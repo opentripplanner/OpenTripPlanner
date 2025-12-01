@@ -29,7 +29,7 @@ import org.opentripplanner.transit.service.DefaultTransitService;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.service.TransitServiceResolver;
 
-class AccessEgressRouterTest extends GraphRoutingTest {
+class DefaultAccessEgressRouterTest extends GraphRoutingTest {
 
   private Graph graph;
   private TransitRepository transitRepository;
@@ -278,7 +278,7 @@ class AccessEgressRouterTest extends GraphRoutingTest {
       var linkingRequest = LinkingContextRequestMapper.map(request);
       var linkingContext = linkingContextFactory.create(verticesContainer, linkingRequest);
 
-      return AccessEgressRouter.findAccessEgresses(
+      return DefaultAccessEgressRouter.findAccessEgresses(
         request,
         StreetMode.WALK,
         List.of(),
