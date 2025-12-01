@@ -65,7 +65,7 @@ class RequestScopedFactoryIntegrationTest {
     FeedScopedId.of("F", "B"),
     100.0,
     List.of(),
-    null
+    List.of()
   );
 
   /**

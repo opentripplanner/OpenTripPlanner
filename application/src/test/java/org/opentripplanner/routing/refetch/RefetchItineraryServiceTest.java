@@ -523,7 +523,7 @@ public class RefetchItineraryServiceTest {
   ) {
     var edges = findPath(from, to, graph);
     var length = edges.stream().mapToDouble(Edge::getDistanceMeters).sum();
-    var path = new NearbyStop(to.getId(), length, edges, null);
+    var path = new NearbyStop(to.getId(), length, edges, List.of());
     return FixedRegularTransfers.of().add(from, to, path).snapshot();
   }
 
