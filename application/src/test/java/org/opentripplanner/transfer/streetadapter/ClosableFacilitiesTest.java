@@ -42,14 +42,14 @@ class ClosableFacilitiesTest {
 
   @Test
   void aPathWithoutEdgesCanNotBeClosed() {
-    var path = new NearbyStop(STOP, 0, null, null);
+    var path = new NearbyStop(STOP, 0, List.of(), List.of());
 
     assertThat(ClosableFacilities.ids(path)).isEmpty();
     assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
   }
 
   private static NearbyStop path(Edge... edges) {
-    return new NearbyStop(STOP, 100, List.of(edges), null);
+    return new NearbyStop(STOP, 100, List.of(edges), List.of());
   }
 
   private static Edge elevator(String label, String id) {
