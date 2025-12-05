@@ -16,8 +16,10 @@ import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.AdditionalSearchDays;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
+import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
+import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
@@ -28,6 +30,8 @@ public class DirectFlexRouter {
     Graph graph,
     TransitService transitService,
     FlexTransferService transferService,
+    GeofencingZoneService geofencingZoneService,
+    StreetLimitationParametersService streetLimitationParametersService,
     StreetDetailsService streetDetailsService,
     FlexParameters flexParameters,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
@@ -52,7 +56,11 @@ public class DirectFlexRouter {
       AccessEgressType.ACCESS,
       flexParameters.maxAccessWalkDuration(),
       0,
-      linkingContext
+      linkingContext,
+      streetLimitationParametersService,
+      geofencingZoneService,
+      null,
+      null
     );
     Collection<NearbyStop> egressStops = accessEgressRouter.findAccessEgresses(
       request,
@@ -61,7 +69,11 @@ public class DirectFlexRouter {
       AccessEgressType.EGRESS,
       flexParameters.maxEgressWalkDuration(),
       0,
-      linkingContext
+      linkingContext,
+      streetLimitationParametersService,
+      geofencingZoneService,
+      null,
+      null
     );
 
     var flexRouter = new FlexRouter(

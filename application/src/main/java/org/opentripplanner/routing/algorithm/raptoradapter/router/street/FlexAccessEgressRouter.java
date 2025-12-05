@@ -11,9 +11,11 @@ import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.AdditionalSearchDays;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
+import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.edge.ExtensionRequestContext;
+import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
@@ -27,6 +29,8 @@ public class FlexAccessEgressRouter {
     TransitService transitService,
     Graph graph,
     FlexTransferService transferService,
+    GeofencingZoneService geofencingZoneService,
+    StreetLimitationParametersService streetLimitationParametersService,
     StreetDetailsService streetDetailsService,
     AccessEgressRouter accessEgressRouter,
     AdditionalSearchDays searchDays,
@@ -45,7 +49,11 @@ public class FlexAccessEgressRouter {
           AccessEgressType.ACCESS,
           config.maxAccessWalkDuration(),
           0,
-          linkingContext
+          linkingContext,
+          streetLimitationParametersService,
+          geofencingZoneService,
+          null,
+          null
         )
       : List.of();
 
@@ -57,7 +65,11 @@ public class FlexAccessEgressRouter {
           AccessEgressType.EGRESS,
           config.maxEgressWalkDuration(),
           0,
-          linkingContext
+          linkingContext,
+          streetLimitationParametersService,
+          geofencingZoneService,
+          null,
+          null
         )
       : List.of();
 
