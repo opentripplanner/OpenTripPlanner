@@ -101,6 +101,13 @@ public final class DefaultStreetPath implements StreetPath {
     return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
   }
 
+  // TODO don't expose edges
+  @Override
+  public List<Edge> edges() {
+    return edges;
+  }
+
+  /// The start of the path in seconds
   @Override
   public Instant startTime() {
     return states.getFirst().getTime();
@@ -116,7 +123,8 @@ public final class DefaultStreetPath implements StreetPath {
     return states.getLast().weight - states.getFirst().weight;
   }
 
-  double distanceMeters() {
+  @Override
+  public Double distanceMeters() {
     return edges.stream().mapToDouble(Edge::getDistanceMeters).sum();
   }
 
@@ -137,7 +145,8 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   /// Get the last state in the path
-  State lastState() {
+  @Override
+  public State lastState() {
     return states.getLast();
   }
 

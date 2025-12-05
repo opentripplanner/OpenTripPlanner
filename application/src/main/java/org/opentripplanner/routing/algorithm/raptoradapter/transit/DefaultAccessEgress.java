@@ -170,7 +170,7 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
 
   @Override
   public int numberOfViaLocationsVisited() {
-    return Math.max(0, finalStates.size() - 1);
+    return Math.max(0, arrivals.size() - 1);
   }
 
   @Override

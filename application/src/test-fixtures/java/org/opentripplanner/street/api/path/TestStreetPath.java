@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 /// A [StreetPath] for tests which consists of the given legs. Its cost and duration are derived
@@ -58,5 +60,20 @@ public class TestStreetPath implements StreetPath {
     StreetDetailsService streetDetailsService
   ) {
     return legs;
+  }
+
+  @Override
+  public State lastState() {
+    return null;
+  }
+
+  @Override
+  public List<Edge> edges() {
+    return List.of();
+  }
+
+  @Override
+  public Double distanceMeters() {
+    return legs.stream().mapToDouble(StreetLeg::distanceMeters).sum();
   }
 }
