@@ -94,7 +94,7 @@ class DefaultAccessEgressTest {
   void streetPath() {
     assertEquals(
       Duration.ofSeconds(FINAL_STATE.getElapsedTimeSeconds()),
-      subject.streetPath().duration()
+      subject.streetPaths().getFirst().duration()
     );
   }
 
@@ -111,7 +111,7 @@ class DefaultAccessEgressTest {
       .build();
     assertTrue(finalState.getRequest().arriveBy());
 
-    var path = new DefaultAccessEgress(STOP, finalState).streetPath();
+    var path = new DefaultAccessEgress(STOP, finalState).streetPaths().getFirst();
 
     assertEquals(Duration.ofSeconds(finalState.getElapsedTimeSeconds()), path.duration());
     assertTrue(path.startTime().isBefore(path.endTime()));

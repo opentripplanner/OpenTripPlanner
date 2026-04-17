@@ -532,11 +532,15 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     RaptorAccessEgress accessEgress,
     ZonedDateTime startTime
   ) {
-    return accessEgress
+    var paths = accessEgress
       .findOriginal(DefaultAccessEgress.class)
-      .map(DefaultAccessEgress::streetPath)
-      .map(path -> streetLegMapper.map(path, request, startTime))
+      .map(DefaultAccessEgress::streetPaths)
       .orElseThrow();
+    var delay = Duration.between(paths.getFirst().startTime(), startTime);
+    return paths
+      .stream()
+      .flatMap(path -> streetLegMapper.map(path, request, delay).stream())
+      .toList();
   }
 
   private TimeAndCost mapAccessEgressPenalty(RaptorAccessEgress accessEgress) {

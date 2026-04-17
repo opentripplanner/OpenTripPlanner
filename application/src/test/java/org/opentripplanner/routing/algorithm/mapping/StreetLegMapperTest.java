@@ -162,7 +162,7 @@ class StreetLegMapperTest {
     var unshifted = mapper.map(path, RouteRequest.defaultValue());
     var delay = Duration.between(unshifted.getFirst().startTime(), PATH_START);
 
-    var shifted = mapper.map(path, RouteRequest.defaultValue(), PATH_START);
+    var shifted = mapper.map(path, RouteRequest.defaultValue(), delay);
 
     assertThat(shifted).hasSize(unshifted.size());
     assertEquals(PATH_START, shifted.getFirst().startTime());
@@ -321,7 +321,7 @@ class StreetLegMapperTest {
     var path = new StreetPath(edge.traverse(flexState(edge.getFromVertex()))[0]);
     var delay = Duration.ofMinutes(5);
 
-    var legs = mapper.map(path, RouteRequest.defaultValue(), PATH_START.plus(delay));
+    var legs = mapper.map(path, RouteRequest.defaultValue(), delay);
 
     assertThat(legs).hasSize(1);
     var leg = assertInstanceOf(FlexibleTransitLeg.class, legs.getFirst());
