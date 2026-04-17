@@ -1,5 +1,6 @@
 package org.opentripplanner.ext.flex;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -142,9 +143,9 @@ public class FlexRouter {
 
     for (DirectFlexPath it : directFlexPaths) {
       var startTime = startOfTime.plusSeconds(it.startTime());
-      streetLegMapper
-        .mapToItinerary(new DefaultStreetPath(it.state()), request, startTime)
-        .ifPresent(itineraries::add);
+      var path = new DefaultStreetPath(it.state());
+      var delay = Duration.between(path.startTime(), startTime);
+      streetLegMapper.mapToItinerary(path, request, delay).ifPresent(itineraries::add);
     }
     return itineraries;
   }

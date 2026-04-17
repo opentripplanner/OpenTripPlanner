@@ -1,5 +1,6 @@
 package org.opentripplanner.routing.algorithm.raptoradapter.transit;
 
+import java.util.List;
 import java.util.Objects;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.raptor.spi.RaptorConstants;
@@ -25,15 +26,27 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
   /** Keep this to be able to map back to itinerary */
   private final TimeAndCost penalty;
 
-  private final VertexArrival arrival;
+  private final List<VertexArrival> arrivals;
 
   public DefaultAccessEgress(int stop, VertexArrival arrival) {
+    this(stop, List.of(arrival));
+  }
+
+  public DefaultAccessEgress(int stop, List<VertexArrival> arrivals) {
     this(
       stop,
-      (int) arrival.duration().toSeconds(),
-      CostLimit.toRaptorCost(arrival.generalizedCost().toCentiSeconds() / 100.0),
+      (int) arrivals
+        .stream()
+        .mapToLong(a -> a.duration().toSeconds())
+        .sum(),
+      CostLimit.toRaptorCost(
+        arrivals
+          .stream()
+          .mapToDouble(a -> a.generalizedCost().toCentiSeconds() / 100.0)
+          .sum()
+      ),
       TimeAndCost.ZERO,
-      arrival
+      arrivals
     );
   }
 
@@ -46,14 +59,14 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
     int durationInSeconds,
     int generalizedCost,
     TimeAndCost penalty,
-    VertexArrival arrival
+    List<VertexArrival> arrivals
   ) {
     this.stop = stop;
     this.durationInSeconds = durationInSeconds;
     this.generalizedCost = generalizedCost;
     this.timePenalty = penalty.isZero() ? RaptorConstants.TIME_NOT_SET : penalty.timeInSeconds();
     this.penalty = penalty;
-    this.arrival = Objects.requireNonNull(arrival);
+    this.arrivals = Objects.requireNonNull(arrivals);
   }
 
   /**
@@ -61,7 +74,7 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
    * cost are derived from the street search again, so any penalty of {@code other} is dropped.
    */
   protected DefaultAccessEgress(DefaultAccessEgress other) {
-    this(other.stop, other.arrival);
+    this(other.stop, other.arrivals);
   }
 
   protected DefaultAccessEgress(DefaultAccessEgress other, TimeAndCost penalty) {
@@ -73,7 +86,7 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
       other.durationInSeconds(),
       other.c1() + penalty.cost().toCentiSeconds(),
       penalty,
-      other.arrival
+      other.arrivals
     );
     if (other.penalty() != TimeAndCost.ZERO) {
       throw new IllegalStateException("Can not add penalty twice...");
@@ -106,28 +119,28 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
   }
 
   /**
-   * The street path of this access/egress in chronological order. The path is built on every
+   * The street paths of this access/egress in chronological order. The paths are built on every
    * call, so only call this for paths which are actually used, like when mapping an itinerary.
    */
-  public StreetPath streetPath() {
-    return arrival.toPath();
+  public List<StreetPath> streetPaths() {
+    return arrivals.stream().map(VertexArrival::toPath).toList();
   }
 
   @Override
   public boolean isRentingVehicleFromStation() {
-    return arrival.isRentingVehicleFromStation();
+    return arrivals.stream().allMatch(VertexArrival::isRentingVehicleFromStation);
   }
 
   /**
    * Return true if any part of the access/egress is traversed by car.
    */
   public boolean containsModeCar() {
-    return arrival.containsModeCar();
+    return arrivals.stream().allMatch(VertexArrival::containsModeCar);
   }
 
   @Override
   public boolean isWalkOnly() {
-    return arrival.containsOnlyWalkMode();
+    return arrivals.stream().allMatch(VertexArrival::containsOnlyWalkMode);
   }
 
   @Override
@@ -166,7 +179,7 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
       return true;
     }
     // We check the contract of DefaultAccessEgress used for routing for equality, we do not care
-    // if the entries are different implementation or have different AStar paths(lastState).
+    // if the entries are different implementation or have different AStar paths(finalState).
     if (!(o instanceof RoutingAccessEgress that)) {
       return false;
     }
