@@ -3606,6 +3606,46 @@ enum AlertEffectType {
   UNKNOWN_EFFECT
 }
 
+"Whether an entity affected by an alert resolves to something in the transit data."
+enum AlertEntityResolution {
+  """
+  The entity exists in the transit data. For entities which refer to several things, for example
+  a stop on a route, all of them must exist.
+  """
+  RESOLVED
+  """
+  The entity doesn't exist in the transit data or its type isn't supported. These entities are
+  returned as `Unknown` in `Alert.entities`.
+  """
+  UNRESOLVED
+}
+
+"""
+The type of an entity affected by an alert. The type depends only on the kind of the entity, not
+on whether it exists in the transit data: for example, a route which doesn't exist is still a
+`ROUTE`. Use `AlertEntitySelectInput.resolutions` to select entities based on whether they exist.
+"""
+enum AlertEntityType {
+  "An agency."
+  AGENCY
+  "A pattern, i.e. a route in a direction."
+  PATTERN
+  "A route."
+  ROUTE
+  "A route type, either for the whole feed or for a single agency."
+  ROUTE_TYPE
+  "A stop or a station."
+  STOP
+  "A stop or a station on a route."
+  STOP_ON_ROUTE
+  "A stop or a station on a trip."
+  STOP_ON_TRIP
+  "A trip."
+  TRIP
+  "An entity which doesn't refer to anything recognised, for example an unsupported type."
+  UNKNOWN
+}
+
 "Severity level of a alert"
 enum AlertSeverityLevelType {
   """
@@ -4574,6 +4614,125 @@ input AccessibilityPreferencesInput {
 }
 
 """
+Selects the entities that alerts affect. The fields are combined with AND semantics: an entity
+must be of one of the `entityTypes`, have one of the `resolutions` and it must be related to both
+the selected `routes` and the selected `stopsOrStations`, if they are set. At least one of
+`entityTypes`, `routes` and `stopsOrStations` must be set.
+"""
+input AlertEntitySelectInput {
+  """
+  The types of affected entities to select.
+    
+  When not set, only the entities which directly refer to the selected routes and stops are
+  selected: `ROUTE` if only `routes` is set, `STOP` if only `stopsOrStations` is set and
+  `STOP_ON_ROUTE` if both are set. `entityTypes` must be set if neither `routes` nor
+  `stopsOrStations` is set, in which case all entities of the given types are selected.
+    
+  An empty list is forbidden.
+  """
+  entityTypes: [AlertEntityType!]
+  """
+  Whether to select entities which exist in the transit data, entities which don't or both. For
+  example, `{ entityTypes: [ROUTE], resolutions: [UNRESOLVED] }` selects the routes which don't
+  exist. When not set, both are selected.
+    
+  An empty list is forbidden.
+  """
+  resolutions: [AlertEntityResolution!]
+  """
+  Selects entities which are related to any of these routes. The relations follow the ones used
+  in `Route.alerts`:
+   - `AGENCY`: the agency of the route
+   - `PATTERN`: the route, in any direction
+   - `ROUTE`: the route itself
+   - `ROUTE_TYPE`: the route type of the route, either for the whole feed or for the agency
+   - `STOP`: the stops which the route visits and their parent stations
+   - `STOP_ON_ROUTE`: any stop on the route
+   - `STOP_ON_TRIP`: any stop on the trips of the route
+   - `TRIP`: the trips of the route
+   - `UNKNOWN`: never related to a route
+    
+  Entities which don't exist in the transit data can only be related to a route by its id, for
+  example a `ROUTE` or a `STOP_ON_ROUTE` which refers to a route id which doesn't exist.
+    
+  What types of matches are included can be limited with the `entityTypes` field. For example, if only `ROUTE` is set,
+  only the route itself is selected and not its stops or trips.
+    
+  An empty list is forbidden.
+  """
+  routes: [AlertRouteSelectInput!]
+  """
+  Selects entities which are related to any of these stops or stations. The relations follow
+  the ones used in `Stop.alerts`:
+   - `AGENCY`: the agencies of the routes which visit the stop
+   - `PATTERN`: the patterns which visit the stop
+   - `ROUTE`: the routes which visit the stop
+   - `ROUTE_TYPE`: never related to a stop
+   - `STOP`: the stop or station itself
+   - `STOP_ON_ROUTE`: the stop or station on any route
+   - `STOP_ON_TRIP`: the stop or station on any trip
+   - `TRIP`: the trips which visit the stop
+   - `UNKNOWN`: never related to a stop
+    
+  For the relations to patterns, routes, trips and agencies a stop is also selected if its
+  parent station is selected.
+    
+  Entities which don't exist in the transit data can only be related to a stop by its id, for
+  example a `STOP` or a `STOP_ON_ROUTE` which refers to a stop id which doesn't exist.
+    
+  What types of matches are included can be limited with the `entityTypes` field. For example, if only `STOP` is set,
+  only the stop itself is selected and trips that visit it.
+    
+  An empty list is forbidden.
+  """
+  stopsOrStations: [AlertStopOrStationSelectInput!]
+}
+
+"Selects routes. Either `ids` or `modes` must be set, they can't be combined."
+input AlertRouteSelectInput {
+  """
+  Selects the routes with these ids, for example `HSL:1009`.
+    
+  An empty list is forbidden.
+  """
+  ids: [String!]
+  """
+  Selects the routes with any of these modes.
+    
+  An empty list is forbidden.
+  """
+  modes: [TransitMode!]
+}
+
+"Selects stops and stations. Either `ids` or `modes` must be set, they can't be combined."
+input AlertStopOrStationSelectInput {
+  """
+  Selects the stops or stations with these ids, for example `HSL:1040601`.
+    
+  An empty list is forbidden.
+  """
+  ids: [String!]
+  """
+  Also select the child stops of the selected stations, i.e. return the alerts of the child
+  stops. This is ignored for stops.
+  """
+  includeChildStopAlerts: Boolean = false
+  """
+  Also select the parent stations of the selected stops, i.e. return the alerts of the parent
+  stations. This is ignored for stations.
+  """
+  includeParentStationAlerts: Boolean = false
+  """
+  Selects the stops and stations with any of these modes. The modes of a stop are either its
+  vehicle mode or the modes of the patterns visiting it. The modes of a station are the modes of
+  its child stops.
+    
+  An empty list is forbidden.
+  """
+  modes: [TransitMode!]
+}
+
+"""
 A collection of selectors for including or excluding alerts from the alerts search.
 An alert matches a filter if it matches at least one of the `include` selectors and none of the
 `exclude` selectors. Both `include` and `exclude` can be set in the same filter, but at least one
@@ -4609,6 +4768,13 @@ input AlertsFilterSelectInput {
   causes: [AlertCauseType!]
   "Matches alerts which have any of these effects."
   effects: [AlertEffectType!]
+  """
+  Matches alerts which affect an entity selected by any of these entity selectors.
+    
+  If used in an include, an alert is included if it affects any of the selected entities. If used in an exclude,
+  an alert is excluded if all of its entities are excluded.
+  """
+  entities: [AlertEntitySelectInput!]
   """
   Matches alerts which belong to any of these feeds. The values are feed ids, i.e. the part
   before the colon in an id such as `HSL:1234`.
