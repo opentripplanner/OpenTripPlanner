@@ -28,7 +28,7 @@ class StreetPathToLegsMapperTest {
   void singleLeg() {
     var state = TestStateBuilder.ofWalking().streetEdge().streetEdge().build();
 
-    var legs = new StreetPath(state).computeLegs(0, STREET_DETAILS);
+    var legs = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS);
 
     assertThat(legs).hasSize(1);
     var leg = legs.getFirst();
@@ -42,7 +42,7 @@ class StreetPathToLegsMapperTest {
   void noMaxSlopeWithoutElevation() {
     var state = TestStateBuilder.ofWalking().streetEdge().build();
 
-    var leg = new StreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
+    var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
     assertThat(leg.maxSlope()).isEmpty();
   }
@@ -68,7 +68,7 @@ class StreetPathToLegsMapperTest {
       .ifPresent(hillyEdge::setElevationExtension);
     var state = hillyEdge.traverse(start)[0];
 
-    var leg = new StreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
+    var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
     assertThat(hillyEdge.getMaxSlope()).isGreaterThan(0d);
     assertThat(leg.maxSlope()).hasValue(hillyEdge.getMaxSlope());
@@ -78,7 +78,7 @@ class StreetPathToLegsMapperTest {
   void wheelchairAccessible() {
     var state = TestStateBuilder.ofWalking().streetEdge().streetEdge().build();
 
-    var leg = new StreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
+    var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
     assertThat(leg.isWheelchairAccessible()).isTrue();
   }
@@ -91,7 +91,7 @@ class StreetPathToLegsMapperTest {
       .streetEdge()
       .build();
 
-    var leg = new StreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
+    var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
     assertThat(leg.isWheelchairAccessible()).isFalse();
   }
@@ -100,7 +100,7 @@ class StreetPathToLegsMapperTest {
   void carRentalPickUp() {
     var state = TestStateBuilder.ofCarRental().streetEdge().pickUpCarFromStation().build();
 
-    var legs = new StreetPath(state).computeLegs(0, STREET_DETAILS);
+    var legs = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS);
 
     assertThat(legs).hasSize(2);
     var walk = legs.get(0);
@@ -117,7 +117,7 @@ class StreetPathToLegsMapperTest {
     var edge = new ExternalTestEdge(walk.getVertex(), StreetModelFactory.V3);
     var state = edge.traverse(walk)[0];
 
-    var legs = new StreetPath(state).computeLegs(0, STREET_DETAILS);
+    var legs = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS);
 
     assertThat(legs).hasSize(2);
     assertThat(legs.get(0)).isInstanceOf(DefaultStreetLeg.class);
@@ -141,7 +141,7 @@ class StreetPathToLegsMapperTest {
   void noLegsForEmptyPath() {
     var state = TestStateBuilder.ofWalking().build();
 
-    assertThat(new StreetPath(state).computeLegs(0, STREET_DETAILS)).isEmpty();
+    assertThat(new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS)).isEmpty();
   }
 
   /**

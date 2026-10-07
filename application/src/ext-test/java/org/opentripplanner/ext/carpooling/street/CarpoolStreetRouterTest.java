@@ -71,7 +71,7 @@ class CarpoolStreetRouterTest extends GraphRoutingTest {
   void geometryIsInTravelOrder() {
     var path = ROUTER.route(vertexA, vertexC).path();
 
-    assertThat(List.of(path.geometry().getCoordinates()))
+    assertThat(List.of(StreetPathUtils.geometry(List.of(path)).getCoordinates()))
       .containsExactly(vertexA.getCoordinate(), vertexB.getCoordinate(), vertexC.getCoordinate())
       .inOrder();
   }
