@@ -214,11 +214,21 @@ transfers of the stop that need it. A path with `n` elevators needs `2^n - 1` se
 more than 8 elevators gets one search that avoids all of them, and the graph build logs a warning
 with the stops of these transfers. Street paths are only reused between profiles if they use the
 same elevators, the alternatives are not reused. `elevatorAlternatives` is `false` by default: no
-alternative paths are generated and the build is unchanged. Turn it on if the elevator status is
-updated at runtime.
+alternative paths are generated and the build is unchanged.
 
-The alternative paths are stored in the graph, but nothing closes an elevator at runtime yet, so the
-transfers always use the best street paths.
+At runtime, a transfer uses its best path if none of its elevators is out of service, and otherwise
+an alternative path whose elevators are all in service. If there is none, the stops have no
+transfer. **Turn `elevatorAlternatives` on if the elevator status is updated at runtime**, for
+example with the `siri-fm-elevator` updater. Without the alternative paths, the regular transfers do
+not follow the elevator status: a transfer can keep using an elevator that is out of service, or
+stay missing after it is back in service, until OTP is restarted. OTP logs a warning at startup in
+that case.
+
+The alternatives are only stored for the stops a transfer goes to when every elevator is in service.
+With `ConsiderPatternsForDirectTransfers` (on by default), these are the closest stops of each
+pattern. If an elevator out of service makes another stop of a pattern the closest one, the
+transfers do not go to that stop, so a stop can lose all its transfers to a pattern although another
+of its stops can be reached.
 
 ## Warmup
 
