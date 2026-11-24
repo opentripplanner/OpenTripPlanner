@@ -13,6 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
+import org.opentripplanner.routing.api.request.preference.CarPreferences;
 import org.opentripplanner.street.model.StreetMode;
 
 class ItineraryReferenceTest {
@@ -62,6 +63,41 @@ class ItineraryReferenceTest {
     assertThat(reference(List.of(LEG), 1.3).toString()).contains("walkSpeed: 1.3");
   }
 
+  /** Without them, a refetch would quietly use the server's preferences for the rental mode. */
+  @Test
+  void rentalModeRequiresItsPreferences() {
+    assertThrows(IllegalArgumentException.class, () ->
+      carRentalEgress(StreetMode.CAR_RENTAL, null)
+    );
+  }
+
+  @Test
+  void rentalPreferencesRequireTheirRentalMode() {
+    assertThrows(IllegalArgumentException.class, () ->
+      carRentalEgress(StreetMode.WALK, CarPreferences.DEFAULT)
+    );
+  }
+
+  private static ItineraryReference carRentalEgress(StreetMode egressMode, CarPreferences car) {
+    return new ItineraryReference(
+      List.of(LEG),
+      null,
+      null,
+      StreetMode.WALK,
+      egressMode,
+      StreetMode.WALK,
+      Duration.ZERO,
+      Duration.ZERO,
+      1.3,
+      2.0,
+      1.0,
+      false,
+      null,
+      car,
+      null
+    );
+  }
+
   private static ItineraryReference reference(List<LegReference> legs, double walkSpeed) {
     return new ItineraryReference(
       legs,
@@ -75,7 +111,10 @@ class ItineraryReferenceTest {
       walkSpeed,
       2.0,
       1.0,
-      false
+      false,
+      null,
+      null,
+      null
     );
   }
 }

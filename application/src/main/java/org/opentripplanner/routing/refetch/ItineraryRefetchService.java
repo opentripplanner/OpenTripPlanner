@@ -16,6 +16,7 @@ import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
+import org.opentripplanner.model.plan.itineraryreference.ItineraryReference;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
@@ -111,10 +112,62 @@ public class ItineraryRefetchService {
     if (legReferences.isEmpty()) {
       throw new IllegalArgumentException("legReferences must not be empty");
     }
+    return linkAndRefetch(from, to, getScheduledTransitLegs(legReferences), routeRequest);
+  }
 
+  /// Refetch the itinerary that {@code reference} points to, with current transit and rental data.
+  ///
+  /// The request is built from the values stored in the reference, on top of
+  /// {@code defaultRouteRequest}, see {@link ItineraryReferenceMapper#toRouteRequest}. Whether a
+  /// rental access or egress uses live rental availability is decided like for a planned trip, see
+  /// {@link #withRentalAvailability}.
+  ///
+  /// @throws ItineraryRefetchException If the reference cannot be refetched, for example because a
+  ///                                   leg no longer exists or no access is found.
+  public RefetchedItinerary refetchItinerary(
+    ItineraryReference reference,
+    RouteRequest defaultRouteRequest
+  ) throws ItineraryRefetchException {
+    var storedRequest = ItineraryReferenceMapper.toRouteRequest(reference, defaultRouteRequest);
+    var transitLegs = getScheduledTransitLegs(reference.legReferences());
+    var routeRequest = withRentalAvailability(storedRequest, transitLegs.getFirst());
+    var itinerary = linkAndRefetch(reference.from(), reference.to(), transitLegs, routeRequest);
+    return new RefetchedItinerary(itinerary, routeRequest);
+  }
+
+  /// A planned trip uses live rental availability only if it is planned for now, see
+  /// {@link RouteRequest#isAPIGtfsTripPlannedForNow}: the vehicles available now say little about
+  /// those available hours later. The reference holds no time, and the start of the itinerary is
+  /// only known once the access is found, so the current departure of the first transit leg is used
+  /// instead. Without a rental access or egress, the request is returned as it is.
+  private static RouteRequest withRentalAvailability(
+    RouteRequest routeRequest,
+    ScheduledTransitLeg firstTransitLeg
+  ) {
+    var journey = routeRequest.journey();
+    if (!journey.access().mode().includesRenting() && !journey.egress().mode().includesRenting()) {
+      return routeRequest;
+    }
+    var plannedForNow = RouteRequest.isAPIGtfsTripPlannedForNow(
+      firstTransitLeg.startTime().toInstant()
+    );
+    return routeRequest
+      .copyOf()
+      .withPreferences(preferences ->
+        preferences.withUseRentalAvailabilityInformation(plannedForNow)
+      )
+      .buildRequest();
+  }
+
+  /// Links {@code from} and {@code to} to the street graph, unless they are the stops of the first
+  /// and last transit leg, and refetches the itinerary between them.
+  private Itinerary linkAndRefetch(
+    @Nullable GenericLocation from,
+    @Nullable GenericLocation to,
+    List<ScheduledTransitLeg> transitLegs,
+    RouteRequest routeRequest
+  ) {
     try (var temporaryVerticesContainer = new TemporaryVerticesContainer()) {
-      var transitLegs = getScheduledTransitLegs(legReferences);
-
       Set<Vertex> fromVertices = null;
       if (from != null) {
         var fromStop = Objects.requireNonNull(transitLegs.getFirst().from().stop);

@@ -15,6 +15,8 @@ import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.station
 import static org.opentripplanner.street.model.RentalFormFactor.BICYCLE;
 import static org.opentripplanner.street.model.RentalFormFactor.SCOOTER;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -25,19 +27,29 @@ import org.opentripplanner._support.geometry.Polygons;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
+import org.opentripplanner.model.plan.itineraryreference.ItineraryReference;
 import org.opentripplanner.model.plan.leg.StreetLeg;
+import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.routing.api.request.request.StreetRequest;
 import org.opentripplanner.routing.refetch.ItineraryRefetchServiceTest.GraphBuilder;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
 import org.opentripplanner.service.vehiclerental.street.geofencing.GeofencingBoundaryExtension;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.search.TraverseMode;
+import org.opentripplanner.transit.model.TransitTestEnvironment;
+import org.opentripplanner.transit.model.TripInput;
+import org.opentripplanner.utils.time.TimeUtils;
 
 /// Refetch of an itinerary with a rental access and egress, see {@link RentalRefetchTestModel}.
 /// The access is searched backwards from the boarding stop and the egress forwards from the
-/// alighting stop, so these tests check that both end in a state the router would also accept.
+/// alighting stop, so these tests check that both end in a state the router would also accept. A
+/// refetch by reference also decides whether live rental availability is used, like a planned
+/// trip.
 class ItineraryRefetchServiceRentalTest {
+
+  private static final ZoneId TIME_ZONE = ZoneId.of("Europe/Paris");
 
   @ParameterizedTest
   @CsvSource({
@@ -142,8 +154,109 @@ class ItineraryRefetchServiceRentalTest {
     assertEquals(expected, itinerary.toStr());
   }
 
+  /// Like a planned trip, a refetch by reference uses live rental availability for a trip around
+  /// now. The server's default does not use it, so the refetch turns it on.
+  @Test
+  void refetchByReferenceUsesLiveRentalAvailabilityForATripPlannedForNow() {
+    var departure = ZonedDateTime.now(TIME_ZONE).plusHours(1);
+    var envBuilder = TransitTestEnvironment.of(departure.toLocalDate(), TIME_ZONE);
+    var stopA = envBuilder.stop("A");
+    var stopB = envBuilder.stop("B");
+    var departureTime = departure.toLocalTime().toSecondOfDay();
+    var transitEnv = envBuilder
+      .addTrip(
+        TripInput.of("tripNow")
+          .addStop(stopA, TimeUtils.timeToStrLong(departureTime))
+          .addStop(stopB, TimeUtils.timeToStrLong(departureTime + 600))
+      )
+      .build();
+    var g = GraphBuilder.of();
+    g.linkStop(stopA);
+    g.linkStop(stopB);
+    var service = createRefetchService(
+      g.build(),
+      transitEnv.transitService(),
+      GeofencingZoneService.EMPTY
+    );
+    var legRef = new ScheduledTransitLegReference(
+      transitEnv.tripData("tripNow").trip().getId(),
+      departure.toLocalDate(),
+      0,
+      1,
+      stopA.getId(),
+      stopB.getId(),
+      null
+    );
+    var planRequest = RouteRequest.of()
+      .withFrom(GenericLocation.fromStopId(stopA.getId()))
+      .withTo(GenericLocation.fromStopId(stopB.getId()))
+      .withJourney(journey ->
+        journey
+          .withAccess(new StreetRequest(StreetMode.BIKE_RENTAL))
+          .withEgress(new StreetRequest(StreetMode.BIKE_RENTAL))
+      )
+      .buildRequest();
+    var reference = referenceOf(service, legRef, planRequest);
+
+    var refetched = service.refetchItinerary(reference, serverDefault(false));
+
+    assertUsesRentalAvailability(true, refetched.routeRequest());
+  }
+
+  /// For a trip later on, the vehicles available now say little about the ones available then. The
+  /// server's default uses them, so the refetch turns them off.
+  @Test
+  void refetchByReferenceDoesNotUseLiveRentalAvailabilityForATripLaterOn() {
+    var service = createRefetchService();
+    var reference = referenceOf(service, legRef(), request(StreetMode.BIKE_RENTAL));
+
+    var refetched = service.refetchItinerary(reference, serverDefault(true));
+
+    assertUsesRentalAvailability(false, refetched.routeRequest());
+  }
+
+  /// Rental availability does not matter without rental, so the server's default is kept.
+  @Test
+  void refetchByReferenceKeepsTheServersRentalAvailabilityWithoutRental() {
+    var service = createRefetchService();
+    var reference = referenceOf(service, legRef(), request(StreetMode.WALK));
+
+    var refetched = service.refetchItinerary(reference, serverDefault(true));
+
+    assertUsesRentalAvailability(true, refetched.routeRequest());
+  }
+
   private static Itinerary refetch(RouteRequest request) {
     return createRefetchService().refetchItinerary(ORIGIN, DESTINATION, List.of(legRef()), request);
+  }
+
+  /// The reference of the itinerary that {@code planRequest} gives for {@code legRef}.
+  private static ItineraryReference referenceOf(
+    ItineraryRefetchService service,
+    ScheduledTransitLegReference legRef,
+    RouteRequest planRequest
+  ) {
+    var planned = service.refetchItinerary(
+      planRequest.from(),
+      planRequest.to(),
+      List.of(legRef),
+      planRequest
+    );
+    return ItineraryReferenceMapper.toItineraryReference(planned, planRequest);
+  }
+
+  private static RouteRequest serverDefault(boolean useRentalAvailability) {
+    return RouteRequest.defaultValue()
+      .copyOf()
+      .withPreferences(p -> p.withUseRentalAvailabilityInformation(useRentalAvailability))
+      .buildDefault();
+  }
+
+  private static void assertUsesRentalAvailability(boolean expected, RouteRequest request) {
+    var preferences = request.preferences();
+    assertEquals(expected, preferences.bike().rental().useAvailabilityInformation());
+    assertEquals(expected, preferences.car().rental().useAvailabilityInformation());
+    assertEquals(expected, preferences.scooter().rental().useAvailabilityInformation());
   }
 
   private static RouteRequest requestAllowingToKeepTheBicycle() {

@@ -34,6 +34,7 @@ import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.NoopSiteResolver;
+import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.FixedRegularTransfers;
 
 /// A trip from stop A to stop D, with rental vehicles on the way to A and from D, for testing the
@@ -141,6 +142,14 @@ public final class RentalRefetchTestModel {
     Graph graph,
     GeofencingZoneService geofencingZoneService
   ) {
+    return createRefetchService(graph, TRANSIT_ENV.transitService(), geofencingZoneService);
+  }
+
+  public static ItineraryRefetchService createRefetchService(
+    Graph graph,
+    TransitService transitService,
+    GeofencingZoneService geofencingZoneService
+  ) {
     var vertexCreationService = new VertexCreationService(
       new VertexLinker(
         graph,
@@ -157,7 +166,7 @@ public final class RentalRefetchTestModel {
     );
     return new ItineraryRefetchService(
       graph,
-      TRANSIT_ENV.transitService(),
+      transitService,
       new TransitAlertServiceImpl(),
       FixedRegularTransfers.of().snapshot(),
       null,
