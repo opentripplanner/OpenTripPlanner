@@ -7,13 +7,19 @@
 
 ## Documentation
 
-The carpooling feature enables passengers to join existing driver journeys by being picked up and
-dropped off along the driver's route. The system finds optimal insertion points for new passengers
-while respecting capacity constraints, time windows, and route deviation budgets.
+Carpooling lets a passenger join a trip that a driver has published. The driver makes a detour to
+pick the passenger up and to drop the passenger off. The ride can cover the whole journey, or take
+the passenger to or from public transport.
+
+OTP offers a trip only if the car has a free seat for the whole ride and the detour stays within the
+trip's deviation budgets: how much later than planned the car may arrive at each stop. Of the ways a
+trip can take the passenger, OTP uses the one that adds the least driving time.
+
+The carpool leg carries the provider's booking information.
 
 ### Configuration
 
-The carpooling extension is a sandbox feature that must be enabled in `otp-config.json`:
+Carpooling is a sandbox feature. Enable it in `otp-config.json`:
 
 ```json
 {
@@ -23,11 +29,7 @@ The carpooling extension is a sandbox feature that must be enabled in `otp-confi
 }
 ```
 
-Routing settings go in the `carpooling` section of `router-config.json`:
-
-<!-- INSERT: config -->
-
-To enable receiving carpooling data, add the `SiriETCarpoolingUpdater` to your `router-config.json`:
+The driver trips are read from a SIRI-ET feed. Add an updater for it to `router-config.json`:
 
 ```json
 {
@@ -35,146 +37,112 @@ To enable receiving carpooling data, add the `SiriETCarpoolingUpdater` to your `
     {
       "type": "siri-et-carpooling-updater",
       "feedId": "carpooling",
-      "url": "https://example.com/siri-et",
-      "frequency": "1m",
-      "timeout": "15s",
-      "requestorRef": "OTP",
-      "blockReadinessUntilInitialized": false,
-      "fuzzyTripMatching": false,
-      "producerMetrics": false
+      "url": "https://example.com/siri-et"
     }
   ]
 }
 ```
 
-#### Configuration Parameters
+The updater takes the parameters of the `siri-et-updater`, see
+[SIRI configuration](../SIRI-Config.md), except that `fuzzyTripMatching`, `fuzzyMatching` and
+`producerMetrics` have no effect. To read several feeds, add one updater per feed, each with its own
+`feedId`.
 
-| Parameter                        | Type       | Default | Description                                                                |
-| -------------------------------- | ---------- | ------- | -------------------------------------------------------------------------- |
-| `feedId`                         | `string`   |         | **Required**. The ID of the feed to apply the updates to.                  |
-| `url`                            | `string`   |         | **Required**. The URL to send HTTP requests to for SIRI-ET updates.        |
-| `frequency`                      | `duration` | `1m`    | How often updates should be retrieved.                                     |
-| `timeout`                        | `duration` | `15s`   | HTTP timeout for downloading updates.                                      |
-| `requestorRef`                   | `string`   | `null`  | The requester reference sent in SIRI requests.                             |
-| `blockReadinessUntilInitialized` | `boolean`  | `false` | Whether catching up with updates should block readiness check.             |
-| `fuzzyTripMatching`              | `boolean`  | `false` | If the fuzzy trip matcher should be used to match trips.                   |
-| `producerMetrics`                | `boolean`  | `false` | If failure, success, and warning metrics should be collected per producer. |
+Routing settings go in the `carpooling` section of `router-config.json`:
 
-### SIRI-ET Data Format
+<!-- INSERT: config -->
 
-The carpooling system uses SIRI-ET (Estimated Timetable) messages to receive real-time updates about
-carpool trips. The system maps SIRI-ET data as follows:
+### Requesting a carpool ride
 
-- `EstimatedVehicleJourneyCode` → Trip ID
-- `EstimatedCalls` → Stops on the carpooling trip. The first and the last are origin and destination
-  stops, intermediate ones represent passenger pickup/dropoff
+Carpool is a street mode of the `trip` query in the Transmodel API:
 
-The system supports multi-stop trips where drivers have already accepted multiple passengers.
+| Mode                  | The passenger rides                    |
+| --------------------- | -------------------------------------- |
+| `directMode: carpool` | from the origin to the destination     |
+| `accessMode: carpool` | from the origin to a transit stop      |
+| `egressMode: carpool` | from a transit stop to the destination |
 
-#### Booking URL templates
+As access or egress, carpool comes in addition to walking.
 
-A trip's `PublicContact/Url` is treated as a URL template. OTP expands two placeholders in it before
-returning the URL on the carpool leg's booking information:
+The ride is a leg with the mode `carpool`. Its times are those of the driver's trip: they are not
+moved to the requested time. Where the car cannot stop right at the origin, the destination or the
+transit stop, the passenger walks to or from a nearby place where it can.
 
-| Placeholder | Expanded with                                                        |
-| ----------- | -------------------------------------------------------------------- |
-| `{from}`    | The carpool **boarding** point — where the passenger gets in the car |
-| `{to}`      | The carpool **alighting** point — where the passenger gets out       |
+These request parameters, named as in [`routingDefaults`](../RouteRequest.md), apply to carpooling:
 
-Each is replaced by `latitude,longitude` at six decimals, for example `59.911491,10.750184`. These
-are the points on the driver's route, which are generally _not_ the passenger's requested origin and
-destination (the passenger walks to and from them) and not the driver's own origin and destination.
+- `car.reluctance`: the cost of the time in the car. Carpooling has no reluctance of its own.
+- `car.pickupTime`: how long the car stops for a pickup or a dropoff, as part of the detour.
+- `accessEgress.maxDuration`, or `maxDurationForMode` for `walk`: the longest walk to or from the
+  car.
+- `accessEgress.maxDuration`, or `maxDurationForMode` for `carpool`: the longest access or egress
+  leg, its walks included.
+- `searchWindow`: how long after the requested time a direct ride may start or, for an arrive-by
+  request, how long before it the ride may end. 5 hours if the request has none.
 
-So a provider publishing
+### SIRI-ET data format
+
+Every `EstimatedVehicleJourney` is a driver trip:
+
+- `EstimatedVehicleJourneyCode`: the trip id. A later journey with the same code replaces the trip.
+- `OperatorRef`: the provider. Required.
+- `Cancellation`: `true` removes the trip.
+- `PublicContact`: how to book, see Booking below.
+- `EstimatedCalls`: the stops in driving order: the origin, the stops of the passengers already
+  booked, the destination.
+
+Every `EstimatedCall` is a stop:
+
+- **Location**: exactly one `DepartureStopAssignment`, or else exactly one `ArrivalStopAssignment`,
+  with an `ExpectedFlexibleArea`: the centre of its `CircularArea`, or else the centroid of its
+  `Polygon`, with positions as longitude latitude pairs.
+- **Times**: `ExpectedDepartureTime` and `ExpectedArrivalTime`, or else the aimed times. The trip
+  starts at the departure of the first call and ends at the arrival of the last; both are required.
+- **Deviation budget**: how much a new passenger may delay the stop: the time from its arrival to
+  its `LatestExpectedArrivalTime`, or 15 minutes if the call lacks either.
+- **Seats**: `ExpectedDepartureCapacities/TotalCapacity` is the number of seats, taken from the
+  first call that has it, or 5. `ExpectedDepartureOccupancy/OnboardCount` is the number of people in
+  the car when it leaves the stop, or 1. Both include the driver.
+- **Cancellation**: `true` leaves the stop out. A trip with fewer than two stops left is removed.
+
+A journey is rejected if it is malformed, if OTP cannot route a car along its stops, or if it lasts
+more than 2.5 hours from its start to the latest arrival at its destination.
+
+### Booking
+
+The trip's `PublicContact` is returned as the booking information of the carpool leg,
+`bookingArrangements` in the Transmodel API: the `PhoneNumber` as it is, the `Url` as the booking
+link.
+
+The `Url` is a template in which OTP replaces two placeholders:
+
+| Placeholder | Replaced by                             |
+| ----------- | --------------------------------------- |
+| `{from}`    | Where the passenger gets into the car   |
+| `{to}`      | Where the passenger gets out of the car |
+
+Each becomes `latitude,longitude` with six decimals. The passenger may walk to and from the car, so
+these are not always the requested origin and destination. For example,
 
 ```
 https://example.com/book/ENT:ServiceJourney:1?pickup={from}&dropoff={to}
 ```
 
-receives
+becomes
 
 ```
 https://example.com/book/ENT:ServiceJourney:1?pickup=59.911491,10.750184&dropoff=59.933077,10.784618
 ```
 
-Notes:
-
-- **The provider owns the URL.** OTP does not choose the parameter names, their order, or where in
-  the URL the coordinates land. Placeholders are expanded wherever they appear — query string, path
-  segment or fragment — and every occurrence is expanded.
-- **Both placeholders are optional.** A URL containing neither is passed through unchanged, so a
-  provider that does not want the passenger's coordinates simply publishes a plain URL.
-- **Names are case-sensitive.** `{From}` is not recognised, and since curly braces are not legal URI
-  characters, its leftover braces would make the expanded URL unparseable.
-
-#### Contact validation
-
-The booking URL of an incoming SIRI message is checked when the message is read: it must expand to a
-parseable URI. A URL that fails is logged and left off the trip; the trip itself is kept either way,
-and the booking information on the carpool leg advertises only the channels that survived.
-
-## Features
-
-### Trip Matching
-
-The carpooling service matches passengers with compatible carpool trips based on several criteria:
-
-- **Availability**: Checks if seats are available in the vehicle
-- **Time Compatibility**: Ensures the trip timing works for the passenger
-- **Route Alignment**: Validates that pickup and dropoff locations are reasonably close to the
-  driver's route
-
-The system automatically calculates the optimal pickup and dropoff points along the driver's route
-that minimize additional travel time while respecting all constraints.
-
-### Constraints and Protections
-
-To ensure a good experience for all users, the system enforces several constraints:
-
-- **Vehicle Capacity**: Never exceeds the maximum number of seats
-- **Existing Passenger Protection**: Limits additional delay to existing passengers (maximum 5
-  minutes)
-- **Driver Deviation Budget**: Respects the driver's maximum acceptable detour time (currently 15
-  minutes)
-
-### Multi-Stop Trips
-
-The system supports trips where drivers have already accepted multiple passengers. When matching a
-new passenger to such a trip, the system:
-
-- Considers all existing pickup and dropoff points
-- Ensures the vehicle capacity is never exceeded at any point in the trip
-- Protects all existing passengers from excessive delays
-- Finds the optimal insertion point for the new passenger
-
-### API Integration
-
-Carpooling results are available through the standard OTP GraphQL API. Carpool legs appear as a
-distinct mode (`CARPOOL`) in multi-modal itineraries, alongside transit, walking, and biking legs.
+- A placeholder is replaced wherever and as often as it appears in the URL.
+- Both placeholders are optional: a URL with neither is returned unchanged.
+- The names are case-sensitive: `{From}` is not replaced.
+- Once the placeholders are replaced, the URL must be a valid URI. Curly braces are not allowed in
+  one, so a misspelt placeholder makes the URL invalid. An invalid URL is logged and left out, and
+  the trip is kept.
 
 ## Current Limitations
 
-- **Static deviation budget**: We currently assume a 15 minute budget for carpooling
-- **Static capacity**: Available seats are static trip properties; no reservation system
-- **Basic time windows**: Only simple departure time compatibility; no "arrive by" constraints
-
-## Future Enhancements
-
-### Short Term
-
-- Improved time window handling (including arrive by constraints)
-- Add a street mode for carpooling (carpool) for filtering carpooling searches
-- Access/Egress searches for carpooling in order to integrate with transit searches
-- Establish an exchange mechanism for deviation budget and occupancy
-
-### Medium Term
-
-- Improved carpool stop representation
-- Stable IDs for trips and stops for use in reservation
-- Lookup of specific trips and stops in API, not just routing
-- Support for multiple providers
-
-### Long Term
-
-- Driver and passenger preference matching (eg. smoker, talker, pets, front/back seat)
-- References to scheduled data (eg. areas in NeTEx)
+- A carpool ride can only be requested through the Transmodel API.
+- A request considers at most 30 trips, the ones passing closest to the passenger.
+- A feed can have at most 10 000 trips at a time.
+- The latest booking time of a carpool leg is a placeholder: the time the trip starts.
