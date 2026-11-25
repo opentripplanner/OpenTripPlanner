@@ -134,6 +134,14 @@ class InsertionEvaluatorTest {
     return path == null ? null : RoutedSegment.of(path);
   }
 
+  /** The driving time of each segment, in minutes. */
+  private static List<Integer> minutes(List<RoutedSegment> segments) {
+    return segments
+      .stream()
+      .map(segment -> segment.durationSeconds() / 60)
+      .toList();
+  }
+
   @Test
   void findOptimalInsertion_onDeviationBudgetExceeded_returnsNull() {
     var deviationBudget = Duration.ofMinutes(5);
@@ -331,7 +339,7 @@ class InsertionEvaluatorTest {
     assertNotNull(result);
     assertEquals(2, result.pickupPosition());
     assertEquals(3, result.dropoffPosition());
-    assertEquals(Duration.ofMinutes(22), result.totalTripDuration());
+    assertEquals(List.of(10, 3, 4, 5), minutes(result.routeSegments()));
   }
 
   @Test
@@ -582,7 +590,7 @@ class InsertionEvaluatorTest {
     assertNotNull(result);
     assertEquals(1, result.pickupPosition());
     assertEquals(4, result.dropoffPosition());
-    assertEquals(Duration.ofMinutes(34), result.totalTripDuration());
+    assertEquals(List.of(6, 6, 10, 6, 6), minutes(result.routeSegments()));
   }
 
   /**
