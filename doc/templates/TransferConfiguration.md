@@ -207,10 +207,12 @@ path that avoids the subset is stored as an alternative, if there is one. Identi
 once. A transfer without a street path that avoids the subset has no alternative for it.
 
 Each distinct subset of a stop costs one extra street search from the stop, shared by all the
-transfers of the stop that need it. A path with `n` elevators needs `2^n - 1` searches. Street paths
-are only reused between profiles if they use the same elevators, the alternatives are not reused.
-`elevatorAlternatives` is `false` by default: no alternative paths are generated and the build is
-unchanged. Turn it on if the elevator status is updated at runtime.
+transfers of the stop that need it. A path with `n` elevators needs `2^n - 1` searches. A path with
+more than 8 elevators gets one search that avoids all of them, and the graph build logs a warning
+with the stops of these transfers. Street paths are only reused between profiles if they use the
+same elevators, the alternatives are not reused. `elevatorAlternatives` is `false` by default: no
+alternative paths are generated and the build is unchanged. Turn it on if the elevator status is
+updated at runtime.
 
 The alternative paths are stored in the graph, but nothing closes an elevator at runtime yet, so the
 transfers always use the best street paths.
