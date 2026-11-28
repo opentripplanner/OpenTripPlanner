@@ -179,7 +179,9 @@ public class MultiCriteriaRoutingStrategy<
     final T trip = boarding.trip();
     final int boardTime = boarding.time();
 
-    if (prevArrival.arrivedBy(ACCESS)) {
+    // Only an access arrival has no previous arrival. The test for it is cheap, and the arrivals
+    // are of several classes, so asking each of them how it arrived is not
+    if (prevArrival.previous() == null && prevArrival.arrivedBy(ACCESS)) {
       int latestArrivalTime = boardTime - slackProvider.boardSlack(trip.pattern().slackIndex());
       prevArrival = prevArrival.timeShiftNewArrivalTime(latestArrivalTime);
     }
