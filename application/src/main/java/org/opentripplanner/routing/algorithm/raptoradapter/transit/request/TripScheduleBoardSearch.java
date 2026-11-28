@@ -20,7 +20,8 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * <p>
  * If the trips depart from every stop in the order of their index, see
  * {@link TripSearchTimetable#departuresInTripOrder()}, the first trip to board is found with a
- * binary search alone. It is the trip the scan finds.
+ * binary search alone. It is the trip the scan finds. The search starts at the trip it found last:
+ * the arrivals at the stops of a pattern mostly board the same trip, or one close to it.
  *
  * @param <T> The TripSchedule type defined by the user of the raptor API.
  */
@@ -146,11 +147,47 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
    * Find the first trip departing at or after the {@code earliestBoardTime} with a binary search.
    * The departure times at the stop must be in the order of the trips; the trips that can be
    * boarded are then the last ones, and the first of them is the trip the scan finds.
+   * <p>
+   * Before the binary search, the range is narrowed around the trip found last: the trips at a
+   * distance of 1, 2, 4 and so on from it are tested, until the trip to board is between two of
+   * them. The trip found is the same, whatever trips are tested.
    */
   private RaptorBoardOrAlightEvent<T> findFirstBoardingInTripOrder() {
     // All trips before 'lower' depart too early, all trips from 'upper' can be boarded
     int lower = 0;
     int upper = nTrips;
+
+    final int last = lastTripIndex;
+
+    if (last != RaptorConstants.NOT_FOUND) {
+      int step = 1;
+
+      if (timetable.departureTime(stopPositionInPattern, last) >= earliestBoardTime) {
+        upper = last;
+        while (upper - step >= 0) {
+          int i = upper - step;
+          if (timetable.departureTime(stopPositionInPattern, i) >= earliestBoardTime) {
+            upper = i;
+            step <<= 1;
+          } else {
+            lower = i + 1;
+            break;
+          }
+        }
+      } else {
+        lower = last + 1;
+        while (lower - 1 + step < nTrips) {
+          int i = lower - 1 + step;
+          if (timetable.departureTime(stopPositionInPattern, i) >= earliestBoardTime) {
+            upper = i;
+            break;
+          } else {
+            lower = i + 1;
+            step <<= 1;
+          }
+        }
+      }
+    }
 
     while (lower < upper) {
       int m = (lower + upper) >>> 1;
