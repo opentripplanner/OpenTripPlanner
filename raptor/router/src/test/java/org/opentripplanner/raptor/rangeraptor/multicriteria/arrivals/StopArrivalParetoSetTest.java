@@ -254,6 +254,55 @@ class StopArrivalParetoSetTest {
     }
   }
 
+  /**
+   * An arrival that the set says is dominated is rejected, at once and after any arrivals that
+   * are added later: a set only gets better.
+   */
+  @ParameterizedTest(name = "{0}, compare arrived on-board: {2}")
+  @MethodSource("testCases")
+  void anArrivalThatIsDominatedStaysRejected(
+    String name,
+    ArrivalParetoSetComparatorFactory<McStopArrival<TestTripSchedule>> comparatorFactory,
+    boolean compareArrivedOnBoard
+  ) {
+    for (int seed = 0; seed < N_SEQUENCES; ++seed) {
+      var random = new Random(seed);
+      var dominated = new ArrayList<McStopArrival<TestTripSchedule>>();
+      var subject = new StopArrivalParetoSet<TestTripSchedule>(
+        comparatorFactory.compareCriteria(),
+        compareArrivedOnBoard,
+        null
+      );
+
+      for (int i = 0; i < N_ARRIVALS; ++i) {
+        var arrival = randomArrival(random);
+        String step = "sequence " + seed + ", arrival " + i + " " + arrival;
+
+        if (
+          subject.isDominatedByGoodElement(
+            arrival.arrivalTime(),
+            arrival.round(),
+            arrival.c1(),
+            arrival.c2(),
+            arrival.arrivedOnBoard()
+          )
+        ) {
+          dominated.add(arrival);
+        } else if (random.nextBoolean()) {
+          subject.add(arrival);
+        }
+
+        for (var it : dominated) {
+          assertEquals(
+            StopArrivalParetoSet.REJECTED,
+            subject.positionOf(it.arrivalTime(), it.round(), it.c1(), it.c2(), it.arrivedOnBoard()),
+            step + ", dominated before: " + it
+          );
+        }
+      }
+    }
+  }
+
   private static boolean add(
     StopArrivalParetoSet<TestTripSchedule> set,
     McStopArrival<TestTripSchedule> arrival,

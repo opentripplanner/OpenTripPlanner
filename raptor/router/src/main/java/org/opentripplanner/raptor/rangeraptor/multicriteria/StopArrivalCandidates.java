@@ -19,7 +19,8 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  * Most candidates are rejected, so the arrival is not created when it is added: the list keeps
  * what the arrival is created from, and the values it is compared by. The values are those of the
  * arrival {@link #createArrival(int)} creates. The arrival is created when it is accepted, or when
- * a listener or the debugger needs a rejected arrival.
+ * a listener or the debugger needs a rejected arrival. A candidate that the stop arrivals are
+ * known to reject, see {@link McStopArrivals#isRejected}, is not kept in the list at all.
  * <p>
  * An arrival that exists already can be added as well; it keeps its place in the order.
  *
@@ -103,15 +104,21 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
    * {@link McStopArrivalFactory#createTransitStopArrival}.
    */
   void addTransitArrival(AbstractPatternRide<T> ride, int alightStop, int stopArrivalTime, int c1) {
+    final int round = ride.prevArrival().round() + 1;
+    final int c2 = stopArrivalFactory.transitStopArrivalC2(ride);
+
+    if (arrivals.isRejected(alightStop, stopArrivalTime, round, c1, c2, true)) {
+      return;
+    }
     final int index = nextIndex();
     final int[] v = values;
     final int i = index * N_VALUES;
     sources[index] = ride;
     v[i] = alightStop;
     v[i + 1] = stopArrivalTime;
-    v[i + 2] = ride.prevArrival().round() + 1;
+    v[i + 2] = round;
     v[i + 3] = c1;
-    v[i + 4] = stopArrivalFactory.transitStopArrivalC2(ride);
+    v[i + 4] = c2;
   }
 
   /**
@@ -119,16 +126,24 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
    * {@link McStopArrivalFactory#createTransferStopArrival}.
    */
   void addTransferArrival(McStopArrival<T> previous, RaptorTransfer transfer, int arrivalTime) {
+    final int stop = transfer.stop();
+    final int round = previous.round();
+    final int c1 = previous.c1() + transfer.c1();
+    final int c2 = previous.c2();
+
+    if (arrivals.isRejected(stop, arrivalTime, round, c1, c2, false)) {
+      return;
+    }
     final int index = nextIndex();
     final int[] v = values;
     final int i = index * N_VALUES;
     sources[index] = previous;
     transfers[index] = transfer;
-    v[i] = transfer.stop();
+    v[i] = stop;
     v[i + 1] = arrivalTime;
-    v[i + 2] = previous.round();
-    v[i + 3] = previous.c1() + transfer.c1();
-    v[i + 4] = previous.c2();
+    v[i + 2] = round;
+    v[i + 3] = c1;
+    v[i + 4] = c2;
   }
 
   /** Add an arrival that exists. Its values are not kept, the arrival has them. */

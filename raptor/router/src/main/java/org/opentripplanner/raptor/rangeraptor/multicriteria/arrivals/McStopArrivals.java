@@ -206,6 +206,25 @@ public final class McStopArrivals<T extends RaptorTripSchedule> {
     touchedStops.set(stop);
   }
 
+  /**
+   * Return {@code true} if a stop arrival with the given criteria is rejected at its stop, now
+   * and whenever it is added later, see {@link #addStopArrival(int, int, int, int, int, boolean,
+   * Supplier, StopArrivalFilter)}. Then there is no need to keep it. {@code false} does not mean
+   * that the arrival is accepted. A stop with a listener answers {@code false}: the listener is
+   * notified of the arrivals that are rejected.
+   */
+  public boolean isRejected(
+    int stop,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard
+  ) {
+    var set = arrivals[stop];
+    return set != null && set.isDominatedByGoodElement(arrivalTime, round, c1, c2, arrivedOnBoard);
+  }
+
   public void debugStateInfo() {
     debugStats.debugStatInfo(arrivals);
   }
