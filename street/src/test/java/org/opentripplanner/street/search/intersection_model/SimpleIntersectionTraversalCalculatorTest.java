@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
-import org.opentripplanner.street.api.path.StreetPathForTest;
+import org.opentripplanner.street.api.path.TestStreetPath;
 import org.opentripplanner.street.api.request.BikeRequest;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.api.request.WalkRequest;
@@ -165,7 +165,7 @@ public class SimpleIntersectionTraversalCalculatorTest {
       .withFrom(from)
       .withTo(to)
       .getShortestPathTree();
-    var wentRightWay = StreetPathForTest.states(tree.getState(to))
+    var wentRightWay = TestStreetPath.states(tree.getState(to))
       .stream()
       .anyMatch(state -> state.getBackEdge() == roundabout.southToEast());
     assertTrue(wentRightWay);
