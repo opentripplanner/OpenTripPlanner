@@ -13,6 +13,7 @@ import org.opentripplanner.raptor.rangeraptor.internalapi.SlackProvider;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrival;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.AbstractPatternRide;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideFactory;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideParetoSet;
 import org.opentripplanner.raptor.rangeraptor.support.TimeBasedBoardingSupport;
 import org.opentripplanner.raptor.spi.RaptorBoardOrAlightEvent;
 import org.opentripplanner.raptor.spi.RaptorConstants;
@@ -20,7 +21,6 @@ import org.opentripplanner.raptor.spi.RaptorConstrainedBoardingSearch;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
 import org.opentripplanner.raptor.spi.RaptorRoute;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
-import org.opentripplanner.raptor.util.paretoset.ParetoSet;
 
 /**
  * The purpose of this class is to implement the multi-criteria specific functionality of the
@@ -36,7 +36,7 @@ public class MultiCriteriaRoutingStrategy<
   private final McRangeRaptorWorkerState<T> state;
   private final TimeBasedBoardingSupport<T> boardingSupport;
   private final PatternRideFactory<T, R> patternRideFactory;
-  private final ParetoSet<R> patternRides;
+  private final PatternRideParetoSet<R> patternRides;
   private final RaptorCostCalculator<T> c1Calculator;
   private final SlackProvider slackProvider;
 
@@ -46,7 +46,7 @@ public class MultiCriteriaRoutingStrategy<
     PatternRideFactory<T, R> patternRideFactory,
     RaptorCostCalculator<T> c1Calculator,
     SlackProvider slackProvider,
-    ParetoSet<R> patternRides
+    PatternRideParetoSet<R> patternRides
   ) {
     this.state = Objects.requireNonNull(state);
     this.boardingSupport = Objects.requireNonNull(boardingSupport);
@@ -187,6 +187,17 @@ public class MultiCriteriaRoutingStrategy<
     final int boardC1 = calculateCostAtBoardTime(prevArrival, boarding);
     final int relativeBoardC1 = boardC1 + calculateOnTripRelativeCost(boardTime, trip);
 
+    final int position = patternRides.positionOf(
+      trip.tripSortIndex(),
+      relativeBoardC1,
+      patternRideFactory.rideC2(prevArrival)
+    );
+
+    // Most rides are rejected. A ride is created when it is added, or when it is rejected and a
+    // listener is notified.
+    if (position == PatternRideParetoSet.REJECTED && !patternRides.hasEventListener()) {
+      return;
+    }
     var ride = patternRideFactory.createPatternRide(
       prevArrival,
       boarding.stopPositionInPattern(),
@@ -195,7 +206,11 @@ public class MultiCriteriaRoutingStrategy<
       relativeBoardC1,
       trip
     );
-    patternRides.add(ride);
+    if (position == PatternRideParetoSet.REJECTED) {
+      patternRides.notifyRejected(ride);
+    } else {
+      patternRides.addAt(position, ride);
+    }
   }
 
   /**
