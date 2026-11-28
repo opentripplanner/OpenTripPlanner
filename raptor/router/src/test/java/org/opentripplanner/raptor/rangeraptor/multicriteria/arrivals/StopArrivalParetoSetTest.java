@@ -1,6 +1,8 @@
 package org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -10,6 +12,7 @@ import java.util.Random;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -301,6 +304,137 @@ class StopArrivalParetoSetTest {
         }
       }
     }
+  }
+
+  /**
+   * An arrival that is not better than an expected arrival is rejected when the expected arrival
+   * is added, and after any arrivals that are added later. The expected arrivals are added in
+   * the order they were expected, some at a time.
+   */
+  @ParameterizedTest(name = "{0}, compare arrived on-board: {2}")
+  @MethodSource("testCases")
+  void anArrivalThatIsNotBetterThanAnExpectedOneIsRejected(
+    String name,
+    ArrivalParetoSetComparatorFactory<McStopArrival<TestTripSchedule>> comparatorFactory,
+    boolean compareArrivedOnBoard
+  ) {
+    int nNotBetter = 0;
+
+    for (int seed = 0; seed < N_SEQUENCES; ++seed) {
+      var random = new Random(seed);
+      var expected = new ArrayList<McStopArrival<TestTripSchedule>>();
+      var notBetterThanExpected = new ArrayList<McStopArrival<TestTripSchedule>>();
+      var rejected = new ArrayList<McStopArrival<TestTripSchedule>>();
+      var subject = new StopArrivalParetoSet<TestTripSchedule>(
+        comparatorFactory.compareCriteria(),
+        compareArrivedOnBoard,
+        null
+      );
+
+      for (int i = 0; i < N_ARRIVALS; ++i) {
+        var arrival = randomArrival(random);
+        String step = "sequence " + seed + ", arrival " + i + " " + arrival;
+
+        if (
+          subject.isNotBetterThanExpectedArrival(
+            arrival.arrivalTime(),
+            arrival.round(),
+            arrival.c1(),
+            arrival.c2()
+          )
+        ) {
+          notBetterThanExpected.add(arrival);
+          ++nNotBetter;
+        } else {
+          subject.expectArrival(arrival.arrivalTime(), arrival.round(), arrival.c1(), arrival.c2());
+          expected.add(arrival);
+        }
+
+        if (random.nextInt(4) == 0) {
+          expected.forEach(subject::add);
+          expected.clear();
+          rejected.addAll(notBetterThanExpected);
+          notBetterThanExpected.clear();
+        }
+
+        for (var it : rejected) {
+          assertEquals(
+            StopArrivalParetoSet.REJECTED,
+            subject.positionOf(it.arrivalTime(), it.round(), it.c1(), it.c2(), it.arrivedOnBoard()),
+            step + ", not better than an expected arrival: " + it
+          );
+        }
+      }
+    }
+    // A set that compares arrived-on-board expects no arrival
+    assertEquals(compareArrivedOnBoard, nNotBetter == 0);
+  }
+
+  @Test
+  void expectsAnArrivalUntilItIsForgotten() {
+    var subject = new StopArrivalParetoSet<TestTripSchedule>(
+      ArrivalParetoSetComparatorFactory.<McStopArrival<TestTripSchedule>>ofCompareC1AndC2(
+        C2_DOMINANCE
+      ).compareCriteria(),
+      false,
+      null
+    );
+    int time = FIRST_ARRIVAL_TIME;
+    int round = 2;
+    int c1 = 100;
+    int c2 = 7;
+
+    // Nothing is expected
+    assertFalse(subject.isNotBetterThanExpectedArrival(time, round, c1, c2));
+
+    subject.expectArrival(time, round, c1, c2);
+
+    // The same, later, after more rounds, at a higher cost
+    assertTrue(subject.isNotBetterThanExpectedArrival(time, round, c1, c2));
+    assertTrue(subject.isNotBetterThanExpectedArrival(time + 1, round, c1, c2));
+    assertTrue(subject.isNotBetterThanExpectedArrival(time, round + 1, c1, c2));
+    assertTrue(subject.isNotBetterThanExpectedArrival(time, round, c1 + 1, c2));
+    assertTrue(subject.isNotBetterThanExpectedArrival(time + 1, round + 1, c1 + 1, c2));
+
+    // Better in one criterion, or with another c2
+    assertFalse(subject.isNotBetterThanExpectedArrival(time - 1, round + 1, c1 + 1, c2));
+    assertFalse(subject.isNotBetterThanExpectedArrival(time + 1, round - 1, c1 + 1, c2));
+    assertFalse(subject.isNotBetterThanExpectedArrival(time + 1, round + 1, c1 - 1, c2));
+    assertFalse(subject.isNotBetterThanExpectedArrival(time + 1, round + 1, c1 + 1, c2 - 1));
+    assertFalse(subject.isNotBetterThanExpectedArrival(time + 1, round + 1, c1 + 1, c2 + 1));
+
+    // The arrival that was expected last is the one that is kept
+    subject.expectArrival(time - 60, round, c1 + 50, c2);
+    assertFalse(subject.isNotBetterThanExpectedArrival(time, round, c1, c2));
+    assertTrue(subject.isNotBetterThanExpectedArrival(time, round, c1 + 50, c2));
+
+    subject.forgetExpectedArrival();
+    assertFalse(subject.isNotBetterThanExpectedArrival(time, round, c1 + 50, c2));
+  }
+
+  /**
+   * A listener must be told of every arrival that is rejected, and an arrival that arrived
+   * on-board is better than an expected one that did not.
+   */
+  @Test
+  void aSetWithAListenerOrTheArrivedOnBoardCriterionExpectsNoArrival() {
+    var comparator = ArrivalParetoSetComparatorFactory.<
+      McStopArrival<TestTripSchedule>
+    >ofCompareC1().compareCriteria();
+    var withListener = new StopArrivalParetoSet<TestTripSchedule>(
+      comparator,
+      false,
+      new EventLog(new IdentityHashMap<>())
+    );
+    var withArrivedOnBoard = new StopArrivalParetoSet<TestTripSchedule>(comparator, true, null);
+
+    withListener.expectArrival(FIRST_ARRIVAL_TIME, 1, 100, 0);
+    withArrivedOnBoard.expectArrival(FIRST_ARRIVAL_TIME, 1, 100, 0);
+
+    assertFalse(withListener.isNotBetterThanExpectedArrival(FIRST_ARRIVAL_TIME + 60, 1, 200, 0));
+    assertFalse(
+      withArrivedOnBoard.isNotBetterThanExpectedArrival(FIRST_ARRIVAL_TIME + 60, 1, 200, 0)
+    );
   }
 
   private static boolean add(

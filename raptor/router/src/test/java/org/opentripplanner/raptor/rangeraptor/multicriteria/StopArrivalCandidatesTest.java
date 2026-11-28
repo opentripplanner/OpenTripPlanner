@@ -137,13 +137,14 @@ class StopArrivalCandidatesTest {
     var ride = ride(factory, access);
     int n = 1000;
 
+    // Each candidate is earlier than the one before, at a higher cost: all are kept
     for (int i = 0; i < n; ++i) {
-      subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME + i, TRANSIT_C1 + i);
+      subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME - i, TRANSIT_C1 + i);
     }
     assertEquals(n, subject.size());
     for (int i = 0; i < n; ++i) {
       assertEquals(STOP_B, subject.stop(i));
-      assertEquals(TRANSIT_ARRIVAL_TIME + i, subject.arrivalTime(i));
+      assertEquals(TRANSIT_ARRIVAL_TIME - i, subject.arrivalTime(i));
       assertEquals(TRANSIT_C1 + i, subject.c1(i));
       assertValuesAreThoseOf(subject.createArrival(i), subject, i);
     }
@@ -194,9 +195,89 @@ class StopArrivalCandidatesTest {
   }
 
   /**
+   * The stop of a candidate that is kept expects it as an arrival. A candidate for the same stop
+   * that is not better in any criterion is rejected when it is committed after the expected one,
+   * so it is not kept in the list. A candidate that is better in a criterion is kept.
+   */
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("factories")
+  void aCandidateThatIsNotBetterThanAKeptOneIsNotKept(
+    String name,
+    McStopArrivalFactory<TestTripSchedule> factory
+  ) {
+    var stopArrivals = stopArrivals();
+    var access = factory.createAccessStopArrival(ORIGIN_DEPARTURE_TIME, ACCESS);
+    var ride = ride(factory, access);
+    var subject = StopArrivalCandidates.ofTransitArrivals(factory, HEURISTICS, stopArrivals);
+
+    subject.addTransitArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME, TRANSIT_C1);
+    assertEquals(1, subject.size());
+
+    // The same, later, and at a higher cost
+    subject.addTransitArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME, TRANSIT_C1);
+    subject.addTransitArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME + 60, TRANSIT_C1);
+    subject.addTransitArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME, TRANSIT_C1 + 100);
+    assertEquals(1, subject.size());
+
+    // At another stop
+    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME + 60, TRANSIT_C1 + 100);
+    assertEquals(2, subject.size());
+
+    // Earlier, at a higher cost: kept, and the arrival the stop expects from now on
+    subject.addTransitArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME - 60, TRANSIT_C1 + 100);
+    assertEquals(3, subject.size());
+    subject.addTransitArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME - 60, TRANSIT_C1 + 200);
+    assertEquals(3, subject.size());
+
+    subject.commit();
+    assertEquals(0, subject.size());
+    assertTrue(stopArrivals.reached(STOP_C));
+
+    // The stop still expects it after the commit: an arrival by transfer to the stop is not
+    // kept if it is not better, and is kept if it is earlier
+    var transit = factory.createTransitStopArrival(
+      ride,
+      STOP_B,
+      TRANSIT_ARRIVAL_TIME,
+      TRANSIT_C1 + 100
+    );
+    var transfers = StopArrivalCandidates.ofTransferArrivals(factory, HEURISTICS, stopArrivals);
+
+    transfers.addTransferArrival(transit, TRANSFER, TRANSIT_ARRIVAL_TIME - 60);
+    assertEquals(0, transfers.size());
+    transfers.addTransferArrival(transit, TRANSFER, TRANSIT_ARRIVAL_TIME - 120);
+    assertEquals(1, transfers.size());
+  }
+
+  /**
+   * The candidates of a list that is cleared are not added to the stop arrivals, so their stops
+   * do not expect them any more.
+   */
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("factories")
+  void aCandidateThatIsDroppedIsNotExpected(
+    String name,
+    McStopArrivalFactory<TestTripSchedule> factory
+  ) {
+    var access = factory.createAccessStopArrival(ORIGIN_DEPARTURE_TIME, ACCESS);
+    var ride = ride(factory, access);
+    var subject = StopArrivalCandidates.ofTransitArrivals(factory, HEURISTICS, stopArrivals());
+
+    subject.addArrival(access);
+    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME, TRANSIT_C1);
+    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME + 60, TRANSIT_C1 + 100);
+    assertEquals(2, subject.size());
+
+    subject.clear();
+
+    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME + 60, TRANSIT_C1 + 100);
+    assertEquals(1, subject.size());
+  }
+
+  /**
    * A candidate that the heuristics reject when it is found is not kept. A candidate that passes
    * them is kept, and is tested again at the commit if a destination arrival was added in
-   * between: then it may no longer pass.
+   * between: then it may no longer pass, and its stop does not expect it any more.
    */
   @Test
   void aCandidateTheHeuristicsRejectIsNotKept() {
@@ -256,13 +337,24 @@ class StopArrivalCandidatesTest {
     assertFalse(paths.isEmpty());
 
     // An arrival that can not reach the destination before that is not kept
-    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME + 10, TRANSIT_C1);
+    subject.addTransitArrival(ride, STOP_A, TRANSIT_ARRIVAL_TIME + 10, TRANSIT_C1);
     assertEquals(1, subject.size());
 
-    // The arrival that was kept before the destination was reached is rejected at the commit
+    // Stop B expects the arrival that was kept: it rejects one that is later
+    int round = subject.round(0);
+    int c2 = subject.c2(0);
+    assertTrue(
+      stopArrivals.isRejected(STOP_B, TRANSIT_ARRIVAL_TIME + 10, round, TRANSIT_C1, c2, true)
+    );
+
+    // The arrival that was kept before the destination was reached is rejected at the commit,
+    // and stop B expects it no more
     subject.commit();
     assertEquals(0, subject.size());
     assertFalse(stopArrivals.reached(STOP_B));
+    assertFalse(
+      stopArrivals.isRejected(STOP_B, TRANSIT_ARRIVAL_TIME + 10, round, TRANSIT_C1, c2, true)
+    );
 
     // An arrival that can reach the destination earlier is kept, and accepted at the commit
     subject.addTransitArrival(ride, STOP_A, TRANSIT_ARRIVAL_TIME - 700, TRANSIT_C1);

@@ -22,7 +22,9 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  * a listener or the debugger needs a rejected arrival. A candidate that the stop arrivals are
  * known to reject, see {@link McStopArrivals#isRejected}, is not kept in the list at all, and
  * neither is one that the heuristics reject, see
- * {@link HeuristicsProvider#rejectDestinationArrivalEarly}.
+ * {@link HeuristicsProvider#rejectDestinationArrivalEarly}. The stop of a candidate that is kept
+ * expects it as an arrival, see {@link McStopArrivals#expectStopArrival}: a candidate that is
+ * found later and is not better is known to be rejected.
  * <p>
  * An arrival that exists already can be added as well; it keeps its place in the order.
  *
@@ -128,6 +130,8 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
     ) {
       return;
     }
+    arrivals.expectStopArrival(alightStop, stopArrivalTime, round, c1, c2);
+
     final int index = nextIndex();
     final int[] v = values;
     final int i = index * N_VALUES;
@@ -155,6 +159,8 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
     ) {
       return;
     }
+    arrivals.expectStopArrival(stop, arrivalTime, round, c1, c2);
+
     final int index = nextIndex();
     final int[] v = values;
     final int i = index * N_VALUES;
@@ -219,10 +225,20 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
         candidatesPassHeuristics() ? noPruning : destinationPruning
       );
     }
-    clear();
+    removeAll();
   }
 
+  /** Drop the candidates of the list. They are not added to the stop arrivals. */
   void clear() {
+    for (int index = 0; index < size; ++index) {
+      if (round(index) != ARRIVAL_EXISTS) {
+        arrivals.forgetExpectedStopArrival(stop(index));
+      }
+    }
+    removeAll();
+  }
+
+  private void removeAll() {
     Arrays.fill(sources, 0, size, null);
     if (transfers != null) {
       Arrays.fill(transfers, 0, size, null);

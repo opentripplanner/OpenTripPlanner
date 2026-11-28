@@ -35,6 +35,12 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
   /** In place of a position: the arrival is not added, see {@link #positionOf}. */
   static final int REJECTED = -1;
 
+  /**
+   * In place of the round of the expected arrival: no arrival is expected. No arrival has a round
+   * this high, so none is compared with the other criteria.
+   */
+  private static final int NOT_EXPECTED = Integer.MAX_VALUE;
+
   private final ArrivalCriteriaComparator comparator;
   private final boolean compareArrivedOnBoard;
 
@@ -62,6 +68,12 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
 
   /** The element that rejected the last arrival, kept for the listener only. */
   private McStopArrival<T> rejectedBy = null;
+
+  /** The criteria of the arrival that is expected, see {@link #expectArrival}. */
+  private int expectedArrivalTime;
+  private int expectedRound = NOT_EXPECTED;
+  private int expectedC1;
+  private int expectedC2;
 
   /**
    * @param comparator            compares the arrival-time, round, c1 and c2 of two arrivals.
@@ -264,6 +276,49 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
     return (
       goodElementIsBetter(arrivalTime, round, c1, c2, onStreet) &&
       !newValueIsBetterThanGoodElement(arrivalTime, round, c1, c2, onBoard)
+    );
+  }
+
+  /**
+   * Expect an arrival with the given criteria: it is going to be added to this set, before any
+   * arrival that {@link #isNotBetterThanExpectedArrival} is asked about from now on. The set
+   * keeps the criteria of the arrival it was told to expect last.
+   * <p>
+   * When the expected arrival is added, the set accepts it or has an element that rejects it.
+   * Either way the set rejects, then and later, every arrival the expected one rejects. If the
+   * expected arrival is not added after all, the set must {@link #forgetExpectedArrival()}.
+   * <p>
+   * A set with a listener expects nothing: the listener must be told of every arrival that is
+   * rejected, see {@link #add}. Neither does a set that compares arrived-on-board: an arrival
+   * that arrived on-board is better than an expected one that did not.
+   */
+  void expectArrival(int arrivalTime, int round, int c1, int c2) {
+    if (eventListener != null || compareArrivedOnBoard) {
+      return;
+    }
+    expectedArrivalTime = arrivalTime;
+    expectedRound = round;
+    expectedC1 = c1;
+    expectedC2 = c2;
+  }
+
+  /** The arrival that is expected is not going to be added, see {@link #expectArrival}. */
+  void forgetExpectedArrival() {
+    expectedRound = NOT_EXPECTED;
+  }
+
+  /**
+   * {@code true} if an arrival is expected, see {@link #expectArrival}, and an arrival with the
+   * given criteria is not better than it in arrival-time, round or c1, and has the same c2. The
+   * expected arrival rejects such an arrival: two equal c2 values do not dominate each other, so
+   * the c1 is compared as it is. {@code false} does not mean that the arrival is accepted.
+   */
+  boolean isNotBetterThanExpectedArrival(int arrivalTime, int round, int c1, int c2) {
+    return (
+      round >= expectedRound &&
+      arrivalTime >= expectedArrivalTime &&
+      c1 >= expectedC1 &&
+      c2 == expectedC2
     );
   }
 
