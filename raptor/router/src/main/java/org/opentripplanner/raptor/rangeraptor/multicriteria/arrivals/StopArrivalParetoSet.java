@@ -32,6 +32,9 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
 
   private static final int INITIAL_CAPACITY = 8;
 
+  /** In place of a position: the arrival is not added, see {@link #positionOf}. */
+  static final int REJECTED = -1;
+
   private final ArrivalCriteriaComparator comparator;
   private final boolean compareArrivedOnBoard;
 
@@ -57,6 +60,9 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
   private int goodC1;
   private int goodC2;
 
+  /** The element that rejected the last arrival, kept for the listener only. */
+  private McStopArrival<T> rejectedBy = null;
+
   /**
    * @param comparator            compares the arrival-time, round, c1 and c2 of two arrivals.
    * @param compareArrivedOnBoard if {@code true}, an arrival that arrived on-board is also better
@@ -79,6 +85,11 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
 
   boolean isEmpty() {
     return size == 0;
+  }
+
+  /** A set with a listener must be told of every arrival that is rejected, see {@link #add}. */
+  boolean hasEventListener() {
+    return eventListener != null;
   }
 
   Stream<McStopArrival<T>> stream() {
@@ -162,10 +173,28 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
     @Nullable McStopArrival<T> newValue,
     @Nullable Supplier<McStopArrival<T>> newValueSupplier
   ) {
+    final int position = positionOf(arrivalTime, round, c1, c2, arrivedOnBoard);
+
+    if (position == REJECTED) {
+      if (eventListener != null) {
+        newValue = newValue != null ? newValue : newValueSupplier.get();
+        eventListener.notifyElementRejected(newValue, rejectedBy);
+      }
+      return false;
+    }
+    newValue = newValue != null ? newValue : newValueSupplier.get();
+    addAt(position, newValue, arrivalTime, round, c1, c2, arrivedOnBoard);
+    return true;
+  }
+
+  /**
+   * The position where {@link #addAt} adds an arrival with the given criteria, or
+   * {@link #REJECTED} if the arrival is not pareto-optimal. The elements of the set are not
+   * changed. The position is valid until the set is changed.
+   */
+  int positionOf(int arrivalTime, int round, int c1, int c2, boolean arrivedOnBoard) {
     if (size == 0) {
-      newValue = newValue != null ? newValue : newValueSupplier.get();
-      acceptAndAppendValue(newValue, arrivalTime, round, c1, c2);
-      return true;
+      return 0;
     }
 
     // With the arrived-on-board criterion, the new arrival is either better than the elements that
@@ -180,10 +209,9 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
       !newValueIsBetterThanGoodElement(arrivalTime, round, c1, c2, onBoard)
     ) {
       if (eventListener != null) {
-        newValue = newValue != null ? newValue : newValueSupplier.get();
-        eventListener.notifyElementRejected(newValue, goodElement);
+        rejectedBy = goodElement;
       }
-      return false;
+      return REJECTED;
     }
 
     for (int i = 0; i < size; ++i) {
@@ -195,34 +223,51 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
           // Mutual dominance
           continue;
         }
-        newValue = newValue != null ? newValue : newValueSupplier.get();
-        removeDominatedElementsFromRestOfSetAndAddNewElement(
-          newValue,
-          arrivalTime,
-          round,
-          c1,
-          c2,
-          onBoard,
-          onStreet,
-          i
-        );
-        return true;
+        // The new value dominates the element, and takes its place
+        return i;
       }
       // The element dominates the new value, or the two are equal
       if (elementIsBetter) {
         setGoodElement(i);
       }
       if (eventListener != null) {
-        newValue = newValue != null ? newValue : newValueSupplier.get();
-        eventListener.notifyElementRejected(newValue, elements[i]);
+        rejectedBy = elements[i];
       }
-      return false;
+      return REJECTED;
     }
+    return size;
+  }
 
-    assertEnoughSpaceInSet();
-    newValue = newValue != null ? newValue : newValueSupplier.get();
-    acceptAndAppendValue(newValue, arrivalTime, round, c1, c2);
-    return true;
+  /**
+   * Add an arrival at the position {@link #positionOf} returned for its criteria, and drop the
+   * elements it dominates.
+   */
+  void addAt(
+    int position,
+    McStopArrival<T> newValue,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard
+  ) {
+    if (position == size) {
+      assertEnoughSpaceInSet();
+      acceptAndAppendValue(newValue, arrivalTime, round, c1, c2);
+    } else {
+      final boolean onBoard = compareArrivedOnBoard && arrivedOnBoard;
+      final boolean onStreet = compareArrivedOnBoard && !onBoard;
+      removeDominatedElementsFromRestOfSetAndAddNewElement(
+        newValue,
+        arrivalTime,
+        round,
+        c1,
+        c2,
+        onBoard,
+        onStreet,
+        position
+      );
+    }
   }
 
   @Override

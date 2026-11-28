@@ -182,6 +182,78 @@ class StopArrivalParetoSetTest {
     }
   }
 
+  /**
+   * An arrival can be added in two steps: ask for its position, then add it there. In between,
+   * the caller may decide not to add it. The set must then be as if the arrival was never
+   * offered: asking for a position may only change which element the set tries first.
+   */
+  @ParameterizedTest(name = "{0}, compare arrived on-board: {2}")
+  @MethodSource("testCases")
+  void addsAnArrivalAtItsPositionOrNotAtAll(
+    String name,
+    ArrivalParetoSetComparatorFactory<McStopArrival<TestTripSchedule>> comparatorFactory,
+    boolean compareArrivedOnBoard
+  ) {
+    for (int seed = 0; seed < N_SEQUENCES; ++seed) {
+      var random = new Random(seed);
+      var ids = new IdentityHashMap<McStopArrival<TestTripSchedule>, Integer>();
+      var comparator = comparatorFactory.compareCriteria();
+
+      var expected = new StopArrivalParetoSet<TestTripSchedule>(
+        comparator,
+        compareArrivedOnBoard,
+        null
+      );
+      var subject = new StopArrivalParetoSet<TestTripSchedule>(
+        comparator,
+        compareArrivedOnBoard,
+        null
+      );
+
+      for (int i = 0; i < N_ARRIVALS; ++i) {
+        var arrival = randomArrival(random);
+        ids.put(arrival, i);
+        String step = "sequence " + seed + ", arrival " + i + " " + arrival;
+        boolean addIt = random.nextInt(4) != 0;
+
+        int position = subject.positionOf(
+          arrival.arrivalTime(),
+          arrival.round(),
+          arrival.c1(),
+          arrival.c2(),
+          arrival.arrivedOnBoard()
+        );
+
+        if (addIt) {
+          boolean added = expected.add(arrival);
+          assertEquals(added, position != StopArrivalParetoSet.REJECTED, step);
+          if (added) {
+            subject.addAt(
+              position,
+              arrival,
+              arrival.arrivalTime(),
+              arrival.round(),
+              arrival.c1(),
+              arrival.c2(),
+              arrival.arrivedOnBoard()
+            );
+          }
+        }
+        assertEquals(ids(ids, expected.stream()), ids(ids, subject.stream()), step);
+        assertEquals(
+          ids(ids, StreamSupport.stream(expected.elementsAfterMarker().spliterator(), false)),
+          ids(ids, StreamSupport.stream(subject.elementsAfterMarker().spliterator(), false)),
+          step
+        );
+
+        if (random.nextInt(8) == 0) {
+          expected.markAtEndOfSet();
+          subject.markAtEndOfSet();
+        }
+      }
+    }
+  }
+
   private static boolean add(
     StopArrivalParetoSet<TestTripSchedule> set,
     McStopArrival<TestTripSchedule> arrival,

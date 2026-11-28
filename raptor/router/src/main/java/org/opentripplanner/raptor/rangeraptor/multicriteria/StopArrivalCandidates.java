@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.McStopArrivals;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.StopArrivalFilter;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrival;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrivalFactory;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.heuristic.HeuristicsProvider;
@@ -36,6 +37,7 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
 
   private final McStopArrivalFactory<T> stopArrivalFactory;
   private final HeuristicsProvider<T> heuristics;
+  private final StopArrivalFilter<T> destinationPruning;
   private final McStopArrivals<T> arrivals;
 
   /** Creates the arrival of the candidate that is being committed. */
@@ -63,6 +65,7 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
   ) {
     this.stopArrivalFactory = stopArrivalFactory;
     this.heuristics = heuristics;
+    this.destinationPruning = heuristics::rejectDestinationArrivalBasedOnHeuristic;
     this.arrivals = arrivals;
     this.transfers = byTransfer ? new RaptorTransfer[INITIAL_CAPACITY] : null;
   }
@@ -141,8 +144,8 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
 
   /**
    * Add the candidates to the stop arrivals, in the order they were added to this list, and clear
-   * the list. A candidate is added as an arrival is: unless the heuristics reject it, the pareto
-   * set of its stop accepts or rejects it.
+   * the list. A candidate is accepted as an arrival is: if the heuristics do not reject it and it
+   * is pareto-optimal at its stop.
    */
   @SuppressWarnings("unchecked")
   void commit() {
@@ -166,17 +169,16 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
       final int c2 = v[i + 4];
       current = index;
 
-      if (
-        !heuristics.rejectDestinationArrivalBasedOnHeuristic(
-          stop,
-          arrivalTime,
-          c1,
-          c2,
-          createCurrent
-        )
-      ) {
-        arrivals.addStopArrival(stop, arrivalTime, round, c1, c2, arrivedOnBoard, createCurrent);
-      }
+      arrivals.addStopArrival(
+        stop,
+        arrivalTime,
+        round,
+        c1,
+        c2,
+        arrivedOnBoard,
+        createCurrent,
+        destinationPruning
+      );
     }
     clear();
   }

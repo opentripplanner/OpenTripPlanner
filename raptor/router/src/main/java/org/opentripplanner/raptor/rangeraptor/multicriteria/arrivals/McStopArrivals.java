@@ -161,10 +161,16 @@ public final class McStopArrivals<T extends RaptorTripSchedule> {
   }
 
   /**
-   * Add a stop arrival that is not created yet in the Pareto set for its stop. The criteria given
-   * must be those of the arrival the supplier creates. The arrival is created at most once: when
-   * it is accepted, or when it is rejected and a listener of the stop is notified. If the arrival
-   * is accepted, the stop is marked as touched.
+   * Add a stop arrival that is not created yet in the Pareto set for its stop, unless the filter
+   * rejects it. The criteria given must be those of the arrival the supplier creates. The arrival
+   * is created at most once: when it is accepted, or when it is rejected and a listener of the
+   * stop is notified. If the arrival is accepted, the stop is marked as touched.
+   * <p>
+   * An arrival is accepted if the filter does not reject it and it is pareto-optimal at its stop.
+   * The filter is the more expensive test of the two, and most arrivals are not pareto-optimal,
+   * so the filter is only asked for the arrivals that are. A stop with a listener is the
+   * exception: its listener is notified of the arrivals that pass the filter and are not
+   * pareto-optimal, so the filter is asked first.
    */
   public void addStopArrival(
     int stop,
@@ -173,13 +179,31 @@ public final class McStopArrivals<T extends RaptorTripSchedule> {
     int c1,
     int c2,
     boolean arrivedOnBoard,
-    Supplier<McStopArrival<T>> arrival
+    Supplier<McStopArrival<T>> arrival,
+    StopArrivalFilter<T> filter
   ) {
-    boolean added = findOrCreateSet(stop).add(arrivalTime, round, c1, c2, arrivedOnBoard, arrival);
+    var set = arrivals[stop];
 
-    if (added) {
-      touchedStops.set(stop);
+    if (set == null || set.hasEventListener()) {
+      if (filter.reject(stop, arrivalTime, c1, c2, arrival)) {
+        return;
+      }
+      set = findOrCreateSet(stop);
+      if (!set.add(arrivalTime, round, c1, c2, arrivedOnBoard, arrival)) {
+        return;
+      }
+    } else {
+      int position = set.positionOf(arrivalTime, round, c1, c2, arrivedOnBoard);
+
+      if (
+        position == StopArrivalParetoSet.REJECTED ||
+        filter.reject(stop, arrivalTime, c1, c2, arrival)
+      ) {
+        return;
+      }
+      set.addAt(position, arrival.get(), arrivalTime, round, c1, c2, arrivedOnBoard);
     }
+    touchedStops.set(stop);
   }
 
   public void debugStateInfo() {
