@@ -13,6 +13,11 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  */
 @FunctionalInterface
 public interface StopArrivalFilter<T extends RaptorTripSchedule> {
+  /** A filter that rejects no arrival. */
+  static <T extends RaptorTripSchedule> StopArrivalFilter<T> none() {
+    return (stop, arrivalTime, c1, c2, arrival) -> false;
+  }
+
   /**
    * {@code true} if an arrival with the given values is rejected. The values must be those of the
    * arrival the supplier creates.

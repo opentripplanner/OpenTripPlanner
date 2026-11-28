@@ -39,6 +39,9 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
   private final int[] stops;
   private final DebugHandlerFactory<T> debugHandlerFactory;
 
+  /** See {@link #canRejectArrivalsEarly()}. */
+  private final boolean canRejectArrivalsEarly;
+
   private int round;
 
   public HeuristicsProvider() {
@@ -46,6 +49,7 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
     this.paths = null;
     this.stops = null;
     this.debugHandlerFactory = null;
+    this.canRejectArrivalsEarly = false;
   }
 
   public HeuristicsProvider(
@@ -58,6 +62,7 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
     this.paths = Objects.requireNonNull(paths);
     this.stops = new int[heuristics.size() * N_VALUES];
     this.debugHandlerFactory = Objects.requireNonNull(debugHandlerFactory);
+    this.canRejectArrivalsEarly = !debugHandlerFactory.isDebugStopArrival();
 
     // Use life-cycle events to inject the range-raptor round
     lifeCycle.onPrepareForNextRound(r -> this.round = r);
@@ -100,6 +105,37 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
       debugRejectByOptimization(arrival.get());
     }
     return rejected;
+  }
+
+  /**
+   * {@code true} if {@link #rejectDestinationArrivalEarly} can reject an arrival. It never does
+   * without heuristics, and not when stop arrivals are debugged: the debugger is told of an
+   * arrival that is rejected, with the arrival, when it is added.
+   */
+  public boolean canRejectArrivalsEarly() {
+    return canRejectArrivalsEarly;
+  }
+
+  /**
+   * The test of {@link #rejectDestinationArrivalBasedOnHeuristic(int, int, int, int, Supplier)}
+   * for a stop arrival that is found in the current round and is added to the stop arrivals
+   * later in the round. An arrival that is rejected here is rejected when it is added too: the
+   * destination arrivals only get better. An arrival that is not rejected here must be tested
+   * again when it is added, unless {@link #destinationArrivalsVersion()} is the same then.
+   * <p>
+   * Only to be used if {@link #canRejectArrivalsEarly()}.
+   */
+  public boolean rejectDestinationArrivalEarly(int stop, int arrivalTime, int c1, int c2) {
+    return !paths.isEmpty() && !qualify(stop, arrivalTime, c1, c2);
+  }
+
+  /**
+   * A number that changes whenever the destination arrivals change. While it is the same, an
+   * arrival that is not rejected stays not rejected, within a round. Only to be used if
+   * {@link #canRejectArrivalsEarly()}.
+   */
+  public int destinationArrivalsVersion() {
+    return paths.numberOfArrivalsAdded();
   }
 
   /* private methods */

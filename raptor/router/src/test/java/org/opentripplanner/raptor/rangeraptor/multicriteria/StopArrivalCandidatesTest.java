@@ -1,12 +1,15 @@
 package org.opentripplanner.raptor.rangeraptor.multicriteria;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.carrotsearch.hppc.IntHashSet;
 import com.carrotsearch.hppc.IntObjectHashMap;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -15,9 +18,18 @@ import org.opentripplanner.raptor._data.transit.TestTransfer;
 import org.opentripplanner.raptor._data.transit.TestTripPattern;
 import org.opentripplanner.raptor._data.transit.TestTripSchedule;
 import org.opentripplanner.raptor.api.debug.DebugLogger;
+import org.opentripplanner.raptor.api.model.RelaxFunction;
 import org.opentripplanner.raptor.api.request.DebugRequest;
 import org.opentripplanner.raptor.api.view.PathLegType;
 import org.opentripplanner.raptor.rangeraptor.debug.DebugHandlerFactory;
+import org.opentripplanner.raptor.rangeraptor.destination.DestinationArrivalParetoSetComparators;
+import org.opentripplanner.raptor.rangeraptor.destination.DestinationArrivalPaths;
+import org.opentripplanner.raptor.rangeraptor.internalapi.HeuristicAtStop;
+import org.opentripplanner.raptor.rangeraptor.internalapi.Heuristics;
+import org.opentripplanner.raptor.rangeraptor.internalapi.ParetoSetCost;
+import org.opentripplanner.raptor.rangeraptor.internalapi.ParetoSetTime;
+import org.opentripplanner.raptor.rangeraptor.internalapi.SlackProvider;
+import org.opentripplanner.raptor.rangeraptor.lifecycle.LifeCycleEventPublisher;
 import org.opentripplanner.raptor.rangeraptor.lifecycle.LifeCycleSubscriptions;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.McStopArrivals;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.ArrivalParetoSetComparatorFactory;
@@ -29,6 +41,9 @@ import org.opentripplanner.raptor.rangeraptor.multicriteria.heuristic.Heuristics
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.AbstractPatternRide;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideC1;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideC2;
+import org.opentripplanner.raptor.rangeraptor.transit.ForwardRaptorTransitCalculator;
+import org.opentripplanner.raptor.spi.RaptorConstants;
+import org.opentripplanner.raptor.spi.SearchDirection;
 import org.opentripplanner.utils.time.TimeUtils;
 
 class StopArrivalCandidatesTest {
@@ -178,15 +193,162 @@ class StopArrivalCandidatesTest {
     assertEquals(2, subject.size());
   }
 
+  /**
+   * A candidate that the heuristics reject when it is found is not kept. A candidate that passes
+   * them is kept, and is tested again at the commit if a destination arrival was added in
+   * between: then it may no longer pass.
+   */
+  @Test
+  void aCandidateTheHeuristicsRejectIsNotKept() {
+    var factory = new StopArrivalFactoryC1<TestTripSchedule>();
+    var subscriptions = new LifeCycleSubscriptions();
+    var debugHandlerFactory = new DebugHandlerFactory<TestTripSchedule>(NO_DEBUG, subscriptions);
+    var paths = new DestinationArrivalPaths<TestTripSchedule>(
+      DestinationArrivalParetoSetComparators.paretoComparator(
+        ParetoSetTime.USE_ARRIVAL_TIME,
+        SearchDirection.FORWARD,
+        ParetoSetCost.NONE,
+        RelaxFunction.NORMAL,
+        null
+      ),
+      true,
+      new ForwardRaptorTransitCalculator<>(
+        ORIGIN_DEPARTURE_TIME,
+        60,
+        RaptorConstants.TIME_NOT_SET,
+        60
+      ),
+      null,
+      null,
+      NO_SLACK,
+      _ -> {
+        throw new UnsupportedOperationException();
+      },
+      debugHandlerFactory,
+      stop -> "Stop " + stop,
+      subscriptions
+    );
+    var heuristics = new HeuristicsProvider<>(
+      TEN_MINUTES_FROM_EVERY_STOP,
+      paths,
+      subscriptions,
+      debugHandlerFactory
+    );
+    var lifeCycle = new LifeCycleEventPublisher(subscriptions);
+    lifeCycle.setupIteration(ORIGIN_DEPARTURE_TIME);
+    lifeCycle.prepareForNextRound(1);
+
+    var stopArrivals = stopArrivals();
+    var access = factory.createAccessStopArrival(ORIGIN_DEPARTURE_TIME, ACCESS);
+    var ride = ride(factory, access);
+    var subject = StopArrivalCandidates.ofTransitArrivals(factory, heuristics, stopArrivals);
+
+    // The destination is not reached yet: the heuristics reject nothing
+    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME, TRANSIT_C1);
+    assertEquals(1, subject.size());
+
+    // The destination is reached one minute after the arrival at stop B, which is ten minutes
+    // from the destination
+    paths.add(
+      factory.createTransitStopArrival(ride, STOP_C, TRANSIT_ARRIVAL_TIME, TRANSIT_C1),
+      TestAccessEgress.walk(STOP_C, 60)
+    );
+    assertFalse(paths.isEmpty());
+
+    // An arrival that can not reach the destination before that is not kept
+    subject.addTransitArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME + 10, TRANSIT_C1);
+    assertEquals(1, subject.size());
+
+    // The arrival that was kept before the destination was reached is rejected at the commit
+    subject.commit();
+    assertEquals(0, subject.size());
+    assertFalse(stopArrivals.reached(STOP_B));
+
+    // An arrival that can reach the destination earlier is kept, and accepted at the commit
+    subject.addTransitArrival(ride, STOP_A, TRANSIT_ARRIVAL_TIME - 700, TRANSIT_C1);
+    assertEquals(1, subject.size());
+    subject.commit();
+    assertTrue(stopArrivals.reached(STOP_A));
+  }
+
+  private static final DebugRequest NO_DEBUG = new DebugRequest(
+    List.of(),
+    List.of(),
+    0,
+    null,
+    null,
+    null,
+    DebugLogger.noop()
+  );
+
+  private static final SlackProvider NO_SLACK = new SlackProvider() {
+    @Override
+    public int boardSlack(int slackIndex) {
+      return 0;
+    }
+
+    @Override
+    public int alightSlack(int slackIndex) {
+      return 0;
+    }
+
+    @Override
+    public int transferSlack() {
+      return 0;
+    }
+  };
+
+  /** Every stop is ten minutes and no transfer from the destination, at no cost. */
+  private static final Heuristics TEN_MINUTES_FROM_EVERY_STOP = new Heuristics() {
+    @Override
+    public HeuristicAtStop createHeuristicAtStop(int stop) {
+      return new HeuristicAtStop(600, 0, 0);
+    }
+
+    @Override
+    public int size() {
+      return N_STOPS;
+    }
+
+    @Override
+    public int[] bestTravelDurationToIntArray(int unreached) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int[] bestNumOfTransfersToIntArray(int unreached) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int[] bestGeneralizedCostToIntArray(int unreached) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int bestOverallJourneyTravelDuration() {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int bestOverallJourneyNumOfTransfers() {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int minWaitTimeForJourneysReachingDestination() {
+      throw new UnsupportedOperationException();
+    }
+  };
+
   /** Stop arrivals without any arrival: they reject no candidate that is added to a list. */
   private static McStopArrivals<TestTripSchedule> stopArrivals() {
-    var noDebug = new DebugRequest(List.of(), List.of(), 0, null, null, null, DebugLogger.noop());
     return new McStopArrivals<>(
       N_STOPS,
       new IntHashSet(),
       new IntObjectHashMap<>(),
       ArrivalParetoSetComparatorFactory.ofCompareC1(),
-      new DebugHandlerFactory<>(noDebug, new LifeCycleSubscriptions())
+      new DebugHandlerFactory<>(NO_DEBUG, new LifeCycleSubscriptions())
     );
   }
 

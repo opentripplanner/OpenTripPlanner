@@ -20,7 +20,9 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  * what the arrival is created from, and the values it is compared by. The values are those of the
  * arrival {@link #createArrival(int)} creates. The arrival is created when it is accepted, or when
  * a listener or the debugger needs a rejected arrival. A candidate that the stop arrivals are
- * known to reject, see {@link McStopArrivals#isRejected}, is not kept in the list at all.
+ * known to reject, see {@link McStopArrivals#isRejected}, is not kept in the list at all, and
+ * neither is one that the heuristics reject, see
+ * {@link HeuristicsProvider#rejectDestinationArrivalEarly}.
  * <p>
  * An arrival that exists already can be added as well; it keeps its place in the order.
  *
@@ -34,12 +36,24 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
   /** In place of the round of a candidate: the candidate is an arrival that exists. */
   private static final int ARRIVAL_EXISTS = -1;
 
+  /** In place of {@link #destinationArrivalsVersion}: no candidate has passed the heuristics. */
+  private static final int NO_VERSION = -1;
+
   private static final int INITIAL_CAPACITY = 256;
 
   private final McStopArrivalFactory<T> stopArrivalFactory;
   private final HeuristicsProvider<T> heuristics;
   private final StopArrivalFilter<T> destinationPruning;
+  private final StopArrivalFilter<T> noPruning = StopArrivalFilter.none();
+  private final boolean pruneCandidates;
   private final McStopArrivals<T> arrivals;
+
+  /**
+   * The {@link HeuristicsProvider#destinationArrivalsVersion()} when the first candidate of the
+   * list passed the heuristics. While it is the same, every candidate in the list still passes
+   * them.
+   */
+  private int destinationArrivalsVersion = NO_VERSION;
 
   /** Creates the arrival of the candidate that is being committed. */
   private final Supplier<McStopArrival<T>> createCurrent = this::createCurrent;
@@ -67,6 +81,7 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
     this.stopArrivalFactory = stopArrivalFactory;
     this.heuristics = heuristics;
     this.destinationPruning = heuristics::rejectDestinationArrivalBasedOnHeuristic;
+    this.pruneCandidates = heuristics.canRejectArrivalsEarly();
     this.arrivals = arrivals;
     this.transfers = byTransfer ? new RaptorTransfer[INITIAL_CAPACITY] : null;
   }
@@ -107,7 +122,10 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
     final int round = ride.prevArrival().round() + 1;
     final int c2 = stopArrivalFactory.transitStopArrivalC2(ride);
 
-    if (arrivals.isRejected(alightStop, stopArrivalTime, round, c1, c2, true)) {
+    if (
+      arrivals.isRejected(alightStop, stopArrivalTime, round, c1, c2, true) ||
+      isPruned(alightStop, stopArrivalTime, c1, c2)
+    ) {
       return;
     }
     final int index = nextIndex();
@@ -131,7 +149,10 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
     final int c1 = previous.c1() + transfer.c1();
     final int c2 = previous.c2();
 
-    if (arrivals.isRejected(stop, arrivalTime, round, c1, c2, false)) {
+    if (
+      arrivals.isRejected(stop, arrivalTime, round, c1, c2, false) ||
+      isPruned(stop, arrivalTime, c1, c2)
+    ) {
       return;
     }
     final int index = nextIndex();
@@ -161,6 +182,9 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
    * Add the candidates to the stop arrivals, in the order they were added to this list, and clear
    * the list. A candidate is accepted as an arrival is: if the heuristics do not reject it and it
    * is pareto-optimal at its stop.
+   * <p>
+   * The candidates passed the heuristics when they were found. The heuristics are only asked
+   * again if a destination arrival was added after that: until then their answer is the same.
    */
   @SuppressWarnings("unchecked")
   void commit() {
@@ -192,7 +216,7 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
         c2,
         arrivedOnBoard,
         createCurrent,
-        destinationPruning
+        candidatesPassHeuristics() ? noPruning : destinationPruning
       );
     }
     clear();
@@ -204,6 +228,36 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
       Arrays.fill(transfers, 0, size, null);
     }
     size = 0;
+    destinationArrivalsVersion = NO_VERSION;
+  }
+
+  /**
+   * {@code true} if the heuristics reject a candidate with the given values, now that it is
+   * found. If they do not, the destination arrivals they compared it with are noted for the
+   * list, see {@link #candidatesPassHeuristics()}.
+   */
+  private boolean isPruned(int stop, int arrivalTime, int c1, int c2) {
+    if (!pruneCandidates) {
+      return false;
+    }
+    if (heuristics.rejectDestinationArrivalEarly(stop, arrivalTime, c1, c2)) {
+      return true;
+    }
+    if (destinationArrivalsVersion == NO_VERSION) {
+      destinationArrivalsVersion = heuristics.destinationArrivalsVersion();
+    }
+    return false;
+  }
+
+  /**
+   * {@code true} if no destination arrival was added since the first candidate of the list passed
+   * the heuristics: then all candidates in the list still pass them.
+   */
+  private boolean candidatesPassHeuristics() {
+    return (
+      destinationArrivalsVersion != NO_VERSION &&
+      destinationArrivalsVersion == heuristics.destinationArrivalsVersion()
+    );
   }
 
   /**

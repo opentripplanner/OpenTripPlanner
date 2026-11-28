@@ -62,6 +62,9 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
    */
   private int bestArrivalTime;
 
+  /** The number of arrivals accepted into {@link #arrivals}. */
+  private int numberOfArrivalsAdded = 0;
+
   /** Reused by {@link #qualify}; never added to {@link #arrivals}. Not thread-safe. */
   private final DestinationArrival<T> probe = DestinationArrival.createProbe();
 
@@ -129,6 +132,7 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
 
   private void addDestinationArrivalToPaths(DestinationArrival<T> destArrival) {
     if (arrivals.add(destArrival)) {
+      ++numberOfArrivalsAdded;
       reachedCurrentRound = true;
       if (transitCalculator.isBefore(destArrival.arrivalTime(), bestArrivalTime)) {
         bestArrivalTime = destArrival.arrivalTime();
@@ -149,6 +153,15 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
 
   public boolean isEmpty() {
     return arrivals.isEmpty();
+  }
+
+  /**
+   * The number of destination arrivals added so far, also those that were dropped later. As long
+   * as it is the same, within an iteration, {@link #qualify} gives the same answer for the same
+   * arrival.
+   */
+  public int numberOfArrivalsAdded() {
+    return numberOfArrivalsAdded;
   }
 
   /**
