@@ -1,6 +1,8 @@
 package org.opentripplanner.raptor.rangeraptor.transit;
 
 import org.opentripplanner.raptor.spi.RaptorBoardOrAlightEvent;
+import org.opentripplanner.raptor.spi.RaptorConstants;
+import org.opentripplanner.raptor.spi.RaptorTransferConstraint;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 import org.opentripplanner.raptor.spi.RaptorTripScheduleSearch;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
@@ -15,15 +17,23 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * TripScheduleBoardSearch} or {@code TripScheduleAlightSearch} is used.
  * <p>
  * This class do not perform the trip search, but delegates this.
+ * <p>
+ * Most trips found are not within the slack. The search is then its own result, an empty event
+ * (the fly-weight pattern), so no object is created for it. The result of a search is valid
+ * until the next search.
  *
  * @param <T> The TripSchedule type defined by the user of the raptor API.
  */
 public final class TripScheduleExactMatchSearch<T extends RaptorTripSchedule> implements
-  RaptorTripScheduleSearch<T> {
+  RaptorTripScheduleSearch<T>,
+  RaptorBoardOrAlightEvent<T> {
 
   private final int slack;
   private final RaptorTripScheduleSearch<T> delegate;
   private final TransitCalculator<T> calculator;
+
+  /** The earliest board time of the last search that found a trip that is not within the slack. */
+  private int earliestBoardTime;
 
   TripScheduleExactMatchSearch(
     RaptorTripScheduleSearch<T> delegate,
@@ -49,9 +59,48 @@ public final class TripScheduleExactMatchSearch<T extends RaptorTripSchedule> im
     if (result.empty() || result.transferConstraint().isNotAllowed()) {
       return result;
     }
-    return isWithinSlack(timeLimit, result.time())
-      ? result
-      : RaptorBoardOrAlightEvent.empty(result.earliestBoardTime());
+    if (isWithinSlack(timeLimit, result.time())) {
+      return result;
+    }
+    this.earliestBoardTime = result.earliestBoardTime();
+    return this;
+  }
+
+  /* An empty RaptorBoardOrAlightEvent: the trip found is not within the slack */
+
+  @Override
+  public int tripScheduleIndex() {
+    return RaptorConstants.NOT_FOUND;
+  }
+
+  @Override
+  public T trip() {
+    return null;
+  }
+
+  @Override
+  public int stopPositionInPattern() {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public int time() {
+    throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public int earliestBoardTime() {
+    return earliestBoardTime;
+  }
+
+  @Override
+  public RaptorTransferConstraint transferConstraint() {
+    return RaptorTransferConstraint.REGULAR_TRANSFER;
+  }
+
+  @Override
+  public boolean empty() {
+    return true;
   }
 
   @Override
