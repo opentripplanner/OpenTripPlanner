@@ -293,6 +293,7 @@ class StopArrivalCandidatesTest {
         null
       ),
       true,
+      false,
       new ForwardRaptorTransitCalculator<>(
         ORIGIN_DEPARTURE_TIME,
         60,

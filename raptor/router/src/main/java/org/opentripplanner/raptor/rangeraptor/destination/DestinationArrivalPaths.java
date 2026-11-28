@@ -9,6 +9,7 @@ import org.opentripplanner.raptor.api.path.RaptorPath;
 import org.opentripplanner.raptor.api.view.ArrivalView;
 import org.opentripplanner.raptor.rangeraptor.debug.DebugHandlerFactory;
 import org.opentripplanner.raptor.rangeraptor.internalapi.DebugHandler;
+import org.opentripplanner.raptor.rangeraptor.internalapi.ParetoSetCost;
 import org.opentripplanner.raptor.rangeraptor.internalapi.SlackProvider;
 import org.opentripplanner.raptor.rangeraptor.internalapi.WorkerLifeCycle;
 import org.opentripplanner.raptor.rangeraptor.transit.RaptorTransitCalculator;
@@ -57,10 +58,23 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
   private final boolean arrivalTimeIsCriterion;
 
   /**
+   * {@code true} if c1 is a criterion of the comparator of {@link #arrivals}, see
+   * {@link #qualify}.
+   */
+  private final boolean c1IsCriterion;
+
+  /**
    * The best arrival time of all arrivals accepted into {@link #arrivals}, also of those dropped
    * from it later.
    */
   private int bestArrivalTime;
+
+  /**
+   * The fewest transfers and the lowest c1 of all arrivals accepted into {@link #arrivals}, also
+   * of those dropped from it later.
+   */
+  private int fewestTransfers = Integer.MAX_VALUE;
+  private int lowestC1 = Integer.MAX_VALUE;
 
   /** The number of arrivals accepted into {@link #arrivals}. */
   private int numberOfArrivalsAdded = 0;
@@ -82,10 +96,13 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
    * @param arrivalTimeIsCriterion {@code true} if the arrival time is a criterion of the
    *                               {@code arrivalComparator}, see
    *                               {@link DestinationArrivalParetoSetComparators#arrivalTimeIsCriterion}.
+   * @param c1IsCriterion          {@code true} if c1 is a criterion of the
+   *                               {@code arrivalComparator}, see {@link ParetoSetCost#useC1()}.
    */
   public DestinationArrivalPaths(
     ParetoComparator<DestinationArrival<T>> arrivalComparator,
     boolean arrivalTimeIsCriterion,
+    boolean c1IsCriterion,
     RaptorTransitCalculator<T> transitCalculator,
     @Nullable RaptorCostCalculator<T> costCalculator,
     @Nullable TimeShiftedDepartureTime<T> departureTimeCalculator,
@@ -100,6 +117,7 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
       debugHandlerFactory.paretoSetDestinationArrivalListener()
     );
     this.arrivalTimeIsCriterion = arrivalTimeIsCriterion;
+    this.c1IsCriterion = c1IsCriterion;
     this.bestArrivalTime = transitCalculator.unreachedTime();
     this.departureTimeCalculator = departureTimeCalculator;
     this.transitCalculator = transitCalculator;
@@ -136,6 +154,12 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
       reachedCurrentRound = true;
       if (transitCalculator.isBefore(destArrival.arrivalTime(), bestArrivalTime)) {
         bestArrivalTime = destArrival.arrivalTime();
+      }
+      if (destArrival.numberOfTransfers() < fewestTransfers) {
+        fewestTransfers = destArrival.numberOfTransfers();
+      }
+      if (destArrival.c1() < lowestC1) {
+        lowestC1 = destArrival.c1();
       }
     }
   }
@@ -186,6 +210,11 @@ public class DestinationArrivalPaths<T extends RaptorTripSchedule> {
     // An arrival time better than that of every arrival accepted so far is better than each
     // arrival in the set, so none of them dominates the given arrival.
     if (arrivalTimeIsCriterion && transitCalculator.isBefore(arrivalTime, bestArrivalTime)) {
+      return true;
+    }
+    // The same goes for the number of transfers, which every comparator compares, and for c1 if
+    // it is compared: a c1 below that of an arrival is below its relaxed c1 too.
+    if (numberOfTransfers < fewestTransfers || (c1IsCriterion && cost < lowestC1)) {
       return true;
     }
     // The probe uses the iteration departure time, which is never later than the actual
