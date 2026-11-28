@@ -78,6 +78,12 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
 
   private final boolean enableTransferConstraints;
 
+  /**
+   * The stops of a pattern are visited in the direction of the search: from the first stop in a
+   * forward search, and from the last stop in a reverse search.
+   */
+  private final boolean searchForward;
+
   private int iterationDepartureTime;
 
   private int round;
@@ -107,6 +113,7 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
     this.timers = timers;
     this.accessPaths = accessPaths;
     this.enableTransferConstraints = enableTransferConstraints;
+    this.searchForward = calculator.searchForward();
 
     lifeCycle.onSetupIteration(time -> this.iterationDepartureTime = time);
     lifeCycle.onPrepareForNextRound(round -> this.round = round);
@@ -156,10 +163,8 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
       while (routeIndexIterator.hasNext()) {
         var routeIndex = routeIndexIterator.next();
         var route = transitData.getRouteForIndex(routeIndex);
-        var pattern = route.pattern();
-        var stopPositions = calculator.patternStopIterator(pattern.numberOfStopsInPattern());
 
-        boardAndAlightRoute(routeIndex, route, pattern, stopPositions);
+        boardAndAlightRoute(routeIndex, route, route.pattern());
       }
       // Called here (per worker) rather than via the lifecycle event, because a via search has
       // multiple workers sharing the same lifecycle. Via search events MUST be propagated before
@@ -210,8 +215,7 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
   private void boardAndAlightRoute(
     int routeIndex,
     RaptorRoute<T> route,
-    RaptorTripPattern pattern,
-    IntIterator stopPositions
+    RaptorTripPattern pattern
   ) {
     var txSearch = enableTransferConstraints
       ? calculator.transferConstraintsSearch(transferData, routeIndex)
@@ -227,8 +231,10 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
     // Nothing is on board before the first attempt to board the pattern
     boolean boardingAttempted = false;
 
-    while (stopPositions.hasNext()) {
-      int stopPos = stopPositions.next();
+    final int nStops = pattern.numberOfStopsInPattern();
+
+    for (int i = 0; i < nStops; ++i) {
+      int stopPos = searchForward ? i : nStops - 1 - i;
       int stopIndex = pattern.stopIndex(stopPos);
 
       // attempt to alight if we're on board, this is done above the board search

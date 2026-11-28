@@ -108,11 +108,6 @@ public final class ReverseRaptorTransitCalculator<T extends RaptorTripSchedule>
   }
 
   @Override
-  public IntIterator patternStopIterator(int nStopsInPattern) {
-    return IntIterators.intDecIterator(nStopsInPattern, 0);
-  }
-
-  @Override
   public RaptorConstrainedBoardingSearch<T> transferConstraintsSearch(
     RaptorTransferDataProvider<T> transferData,
     int routeIndex
