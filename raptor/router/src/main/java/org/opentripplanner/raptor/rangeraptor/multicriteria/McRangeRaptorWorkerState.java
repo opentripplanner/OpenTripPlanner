@@ -3,6 +3,7 @@ package org.opentripplanner.raptor.rangeraptor.multicriteria;
 import static org.opentripplanner.raptor.api.view.PathLegType.ACCESS;
 import static org.opentripplanner.raptor.api.view.PathLegType.TRANSIT;
 
+import java.util.Arrays;
 import java.util.Iterator;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
@@ -69,6 +70,13 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
   private final StopArrivalCandidates<T> transferArrivalsCache;
   private final RaptorCostCalculator<T> calculatorGeneralizedCost;
   private final RaptorTransitCalculator<T> transitCalculator;
+
+  /**
+   * The arrivals to transfer from at one stop. They are read from the stop arrivals once for all
+   * transfers of the stop. Only the first elements are in use, see {@link #transferToStops}.
+   */
+  @SuppressWarnings("unchecked")
+  private McStopArrival<T>[] fromArrivals = (McStopArrival<T>[]) new McStopArrival[8];
 
   /**
    * create a RaptorState for a network with a particular number of stops, and a given maximum
@@ -142,10 +150,17 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
    */
   @Override
   public void transferToStops(int fromStop, Iterator<? extends RaptorTransfer> transfers) {
-    var fromArrivals = arrivals.listArrivalsAfterMarker(fromStop);
+    int nFromArrivals = 0;
+
+    for (McStopArrival<T> it : arrivals.listArrivalsAfterMarker(fromStop)) {
+      if (nFromArrivals == fromArrivals.length) {
+        fromArrivals = Arrays.copyOf(fromArrivals, nFromArrivals * 2);
+      }
+      fromArrivals[nFromArrivals++] = it;
+    }
 
     while (transfers.hasNext()) {
-      transferToStop(fromArrivals, transfers.next());
+      transferToStop(nFromArrivals, transfers.next());
     }
   }
 
@@ -220,13 +235,14 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     commitTransferArrivals();
   }
 
-  private void transferToStop(
-    Iterable<? extends McStopArrival<T>> fromArrivals,
-    RaptorTransfer transfer
-  ) {
+  /**
+   * Transfer from the first {@code nFromArrivals} of the {@link #fromArrivals}.
+   */
+  private void transferToStop(int nFromArrivals, RaptorTransfer transfer) {
     final int transferTimeInSeconds = transfer.durationInSeconds();
 
-    for (McStopArrival<T> it : fromArrivals) {
+    for (int i = 0; i < nFromArrivals; ++i) {
+      McStopArrival<T> it = fromArrivals[i];
       int arrivalTime = it.arrivalTime() + transferTimeInSeconds;
 
       if (!exceedsTimeLimit(arrivalTime)) {
