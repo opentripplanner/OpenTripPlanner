@@ -3,6 +3,7 @@ package org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Objects;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -31,6 +32,15 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
 
   private static final int INITIAL_CAPACITY = 8;
 
+  /** Returned by {@link #positionOf} in place of a position when the arrival is rejected. */
+  static final int REJECTED = -1;
+
+  /**
+   * Stored as the round of the expected arrival when no arrival is expected. No arrival has a
+   * round this high, so {@link #isRejectedByExpectedArrival} is always {@code false}.
+   */
+  private static final int NOT_EXPECTED = Integer.MAX_VALUE;
+
   private final ArrivalCriteriaComparator comparator;
   private final boolean compareArrivedOnBoard;
 
@@ -57,6 +67,15 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
   private int goodC1;
   private int goodC2;
 
+  /** The element that rejected the last arrival, kept for the listener only. */
+  private McStopArrival<T> rejectedBy = null;
+
+  /** The criteria of the arrival that is expected, see {@link #expectArrival}. */
+  private int expectedArrivalTime;
+  private int expectedRound = NOT_EXPECTED;
+  private int expectedC1;
+  private int expectedC2;
+
   /**
    * @param comparator            compares the arrival time, round, c1 and c2 of two arrivals.
    * @param compareArrivedOnBoard if {@code true}, an arrival that arrived on-board is also better
@@ -79,6 +98,11 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
 
   boolean isEmpty() {
     return size == 0;
+  }
+
+  /** A set with a listener must be told of every arrival that is rejected, see {@link #add}. */
+  boolean hasEventListener() {
+    return eventListener != null;
   }
 
   Stream<McStopArrival<T>> stream() {
@@ -119,19 +143,76 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
    * @return {@code true} if the arrival is added.
    */
   boolean add(McStopArrival<T> newValue) {
-    final int arrivalTime = newValue.arrivalTime();
-    final int round = newValue.round();
-    final int c1 = newValue.c1();
-    final int c2 = newValue.c2();
+    return add(
+      newValue.arrivalTime(),
+      newValue.round(),
+      newValue.c1(),
+      newValue.c2(),
+      compareArrivedOnBoard && newValue.arrivedOnBoard(),
+      newValue,
+      null
+    );
+  }
 
+  /**
+   * Add an arrival that is not created yet, if it is pareto-optimal, and drop the elements it
+   * dominates. The criteria given must be those of the arrival the supplier creates. The arrival
+   * is created at most once: when it is added, or when it is rejected and the listener is
+   * notified.
+   *
+   * @return {@code true} if the arrival is added.
+   */
+  boolean add(
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard,
+    Supplier<McStopArrival<T>> newValueSupplier
+  ) {
+    return add(arrivalTime, round, c1, c2, arrivedOnBoard, null, newValueSupplier);
+  }
+
+  /**
+   * @param newValue         the arrival to add, or {@code null} if it is not created yet.
+   * @param newValueSupplier creates the arrival to add if {@code newValue} is {@code null}.
+   */
+  private boolean add(
+    final int arrivalTime,
+    final int round,
+    final int c1,
+    final int c2,
+    final boolean arrivedOnBoard,
+    @Nullable McStopArrival<T> newValue,
+    @Nullable Supplier<McStopArrival<T>> newValueSupplier
+  ) {
+    final int position = positionOf(arrivalTime, round, c1, c2, arrivedOnBoard);
+
+    if (position == REJECTED) {
+      if (eventListener != null) {
+        newValue = newValue != null ? newValue : newValueSupplier.get();
+        eventListener.notifyElementRejected(newValue, rejectedBy);
+      }
+      return false;
+    }
+    newValue = newValue != null ? newValue : newValueSupplier.get();
+    addAt(position, newValue, arrivalTime, round, c1, c2, arrivedOnBoard);
+    return true;
+  }
+
+  /**
+   * The position where {@link #addAt} adds an arrival with the given criteria, or
+   * {@link #REJECTED} if the arrival is not pareto-optimal. The elements of the set are not
+   * changed. The position is valid until the set is changed.
+   */
+  int positionOf(int arrivalTime, int round, int c1, int c2, boolean arrivedOnBoard) {
     if (size == 0) {
-      acceptAndAppendValue(newValue, arrivalTime, round, c1, c2);
-      return true;
+      return 0;
     }
 
     // With the arrived-on-board criterion, the new arrival is either better than the elements that
     // arrived on-street, or worse than the elements that arrived on-board
-    final boolean onBoard = compareArrivedOnBoard && newValue.arrivedOnBoard();
+    final boolean onBoard = compareArrivedOnBoard && arrivedOnBoard;
     final boolean onStreet = compareArrivedOnBoard && !onBoard;
 
     // Quick shortcut, one element probably dominate most of the new elements
@@ -140,8 +221,10 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
       goodElementIsBetter(arrivalTime, round, c1, c2, onStreet) &&
       !newValueIsBetterThanGoodElement(arrivalTime, round, c1, c2, onBoard)
     ) {
-      notifyElementRejected(newValue, goodElement);
-      return false;
+      if (eventListener != null) {
+        rejectedBy = goodElement;
+      }
+      return REJECTED;
     }
 
     for (int i = 0; i < size; ++i) {
@@ -153,31 +236,122 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
           // Mutual dominance
           continue;
         }
-        removeDominatedElementsFromRestOfSetAndAddNewElement(
-          newValue,
-          arrivalTime,
-          round,
-          c1,
-          c2,
-          onBoard,
-          onStreet,
-          i
-        );
-        return true;
+        // The new value dominates the element, and takes its place
+        return i;
       }
       // The element dominates the new value, or the two are equal
       if (elementIsBetter) {
         setGoodElement(i);
       }
       if (eventListener != null) {
-        eventListener.notifyElementRejected(newValue, elements[i]);
+        rejectedBy = elements[i];
       }
+      return REJECTED;
+    }
+    return size;
+  }
+
+  /**
+   * Return {@code true} if the element that last dominated an arrival also dominates an arrival
+   * with the given criteria. The arrival is then rejected by this set, now and whenever it is
+   * added later: an element is only dropped for one that dominates it. {@code false} does not
+   * mean that the arrival is accepted. The set is not changed.
+   * <p>
+   * A set with a listener answers {@code false}: the listener must be told of every arrival that
+   * is rejected, see {@link #add}.
+   */
+  boolean isDominatedByGoodElement(
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard
+  ) {
+    if (goodElement == null || eventListener != null) {
       return false;
     }
+    final boolean onBoard = compareArrivedOnBoard && arrivedOnBoard;
+    final boolean onStreet = compareArrivedOnBoard && !onBoard;
 
-    assertEnoughSpaceInSet();
-    acceptAndAppendValue(newValue, arrivalTime, round, c1, c2);
-    return true;
+    return (
+      goodElementIsBetter(arrivalTime, round, c1, c2, onStreet) &&
+      !newValueIsBetterThanGoodElement(arrivalTime, round, c1, c2, onBoard)
+    );
+  }
+
+  /**
+   * Expect an arrival with the given criteria: the caller guarantees that it is added to this set
+   * before any arrival that {@link #isRejectedByExpectedArrival} is asked about from now on. Only
+   * the arrival expected last is remembered.
+   * <p>
+   * When the expected arrival is added, the set either accepts it or has an element that rejects
+   * it. Either way the set then rejects every arrival the expected one would reject. If the
+   * expected arrival is not added after all, call {@link #forgetExpectedArrival()}.
+   * <p>
+   * A set with a listener expects nothing, since the listener must be told of every arrival that
+   * is rejected, see {@link #add}. Neither does a set that compares arrived-on-board: an arrival
+   * that arrived on-board is better than an expected one that did not.
+   */
+  void expectArrival(int arrivalTime, int round, int c1, int c2) {
+    if (eventListener != null || compareArrivedOnBoard) {
+      return;
+    }
+    expectedArrivalTime = arrivalTime;
+    expectedRound = round;
+    expectedC1 = c1;
+    expectedC2 = c2;
+  }
+
+  /** The arrival that is expected is not going to be added, see {@link #expectArrival}. */
+  void forgetExpectedArrival() {
+    expectedRound = NOT_EXPECTED;
+  }
+
+  /**
+   * Return {@code true} if an arrival is expected, see {@link #expectArrival}, and an arrival with
+   * the given criteria is not better than it in arrival time, round or c1, and has the same c2.
+   * The expected arrival rejects such an arrival: equal c2 values do not dominate each other, so
+   * c1 is compared without relaxation. {@code false} does not mean that the arrival is accepted.
+   */
+  boolean isRejectedByExpectedArrival(int arrivalTime, int round, int c1, int c2) {
+    return (
+      round >= expectedRound &&
+      arrivalTime >= expectedArrivalTime &&
+      c1 >= expectedC1 &&
+      c2 == expectedC2
+    );
+  }
+
+  /**
+   * Add an arrival at the position {@link #positionOf} returned for its criteria, and drop the
+   * elements it dominates.
+   */
+  void addAt(
+    int position,
+    McStopArrival<T> newValue,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard
+  ) {
+    if (position == size) {
+      assertEnoughSpaceInSet();
+      acceptAndAppendValue(newValue, arrivalTime, round, c1, c2);
+    } else {
+      final boolean onBoard = compareArrivedOnBoard && arrivedOnBoard;
+      final boolean onStreet = compareArrivedOnBoard && !onBoard;
+      removeDominatedElementsFromRestOfSetAndAddNewElement(
+        newValue,
+        arrivalTime,
+        round,
+        c1,
+        c2,
+        onBoard,
+        onStreet,
+        position
+      );
+    }
   }
 
   @Override
@@ -418,12 +592,6 @@ final class StopArrivalParetoSet<T extends RaptorTripSchedule> {
   private void notifyElementDropped(McStopArrival<T> element, McStopArrival<T> droppedByElement) {
     if (eventListener != null) {
       eventListener.notifyElementDropped(element, droppedByElement);
-    }
-  }
-
-  private void notifyElementRejected(McStopArrival<T> element, McStopArrival<T> rejectByElement) {
-    if (eventListener != null) {
-      eventListener.notifyElementRejected(element, rejectByElement);
     }
   }
 }

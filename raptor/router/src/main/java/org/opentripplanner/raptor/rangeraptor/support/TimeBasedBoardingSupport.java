@@ -63,6 +63,17 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
   }
 
   /**
+   * The trip search for the pattern set with {@link #prepareForTransitWith}. Calling it with
+   * {@link #earliestBoardTime} does the same as
+   * {@link #searchForRegularBoarding(int, int, int, int)}. The routing strategies use trip
+   * searches of different classes, and the JIT compiler only inlines a call site that has seen
+   * one or two classes, so a strategy that calls the search itself gets a call site of its own.
+   */
+  public RaptorTripScheduleSearch<T> tripSearch() {
+    return tripSearch;
+  }
+
+  /**
    * Same as {@link #searchForRegularBoarding(int, int, int, int)}, but with {@code onTripIndex}
    * unbounded.
    */
@@ -151,7 +162,7 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
    * In a forward search this adds board slack; in a reverse search it subtracts alight slack.
    * The direction-specific arithmetic is delegated to the {@link RaptorTransitCalculator}.
    */
-  private int earliestBoardTime(int prevArrivalTime, int boardSlack) {
+  public int earliestBoardTime(int prevArrivalTime, int boardSlack) {
     return calculator.plusDuration(prevArrivalTime, boardSlack);
   }
 
