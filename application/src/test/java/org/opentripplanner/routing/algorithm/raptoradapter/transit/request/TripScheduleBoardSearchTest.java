@@ -171,6 +171,81 @@ public class TripScheduleBoardSearchTest implements RaptorTestConstants {
     }
   }
 
+  /**
+   * A search starts at the trip the search before it found. The trip found must not depend on
+   * that trip: every trip is searched for after every other trip, with a time that is the
+   * departure of the trip, one second before it and one second after it.
+   */
+  @Test
+  public void tripFoundDoesNotDependOnTheTripFoundBefore() {
+    final int N = 41;
+    final int dT = 1000;
+    List<TestTripSchedule> tripSchedules = new ArrayList<>();
+
+    for (int i = 0; i < N; ++i) {
+      tripSchedules.add(
+        schedule()
+          .departures(dT * (i + 1))
+          .build()
+      );
+    }
+    withTrips(tripSchedules);
+
+    for (int before = 0; before < N; ++before) {
+      for (int i = 0; i < N; ++i) {
+        int tripBoardTime = dT * (i + 1);
+
+        searchForTrip(dT * (before + 1), STOP_POS_0)
+          .assertTripFound()
+          .withIndex(before);
+        searchForTrip(tripBoardTime, STOP_POS_0)
+          .assertTripFound()
+          .withIndex(i)
+          .withBoardTime(tripBoardTime);
+
+        searchForTrip(dT * (before + 1), STOP_POS_0)
+          .assertTripFound()
+          .withIndex(before);
+        searchForTrip(tripBoardTime - 1, STOP_POS_0)
+          .assertTripFound()
+          .withIndex(i)
+          .withBoardTime(tripBoardTime);
+
+        searchForTrip(dT * (before + 1), STOP_POS_0)
+          .assertTripFound()
+          .withIndex(before);
+        if (i + 1 < N) {
+          searchForTrip(tripBoardTime + 1, STOP_POS_0)
+            .assertTripFound()
+            .withIndex(i + 1);
+        } else {
+          searchForTrip(tripBoardTime + 1, STOP_POS_0).assertNoTripFound();
+        }
+      }
+    }
+  }
+
+  /**
+   * The trips depart from the first stop in the order A, B, C and from the second in the order
+   * C, B, A. At the second stop the search steps back from the last trip, and stops at the first
+   * trip that departs too early.
+   */
+  @Test
+  public void tripsThatOvertakeEachOtherAreScannedFromTheLastTrip() {
+    withTrips(
+      schedule().departures(1000, 2000).build(),
+      schedule().departures(1100, 1900).build(),
+      schedule().departures(1200, 1800).build()
+    );
+
+    // The first stop: the trips are in order
+    searchForTrip(1050, STOP_POS_0).assertTripFound().withIndex(TRIP_B).withBoardTime(1100);
+
+    // The second stop: trip C departs before 1850, the search does not look at A and B
+    searchForTrip(1850, STOP_POS_1).assertNoTripFound();
+    searchForTrip(1800, STOP_POS_1).assertTripFound().withIndex(TRIP_A).withBoardTime(2000);
+  }
+
   private void withTrips(TestTripSchedule... schedules) {
     useTripPattern(TestRoute.route(pattern).withTimetable(schedules));
   }
