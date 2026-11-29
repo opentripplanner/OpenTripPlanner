@@ -130,7 +130,15 @@ public final class ForwardRaptorTransitCalculator<T extends RaptorTripSchedule>
   }
 
   @Override
-  public RaptorTripScheduleSearch<T> createExactTripSearch(RaptorTimeTable<T> pattern) {
-    return new TripScheduleExactMatchSearch<>(createTripSearch(pattern), this, iterationStep);
+  public TripScheduleExactMatchSearch<T> createExactTripSearch(
+    RaptorTimeTable<T> pattern,
+    int iterationDepartureTime
+  ) {
+    return new TripScheduleExactMatchSearch<>(
+      createTripSearch(pattern),
+      this,
+      iterationStep,
+      iterationDepartureTime
+    );
   }
 }

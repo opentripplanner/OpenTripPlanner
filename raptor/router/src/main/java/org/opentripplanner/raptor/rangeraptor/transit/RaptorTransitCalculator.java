@@ -120,8 +120,13 @@ public interface RaptorTransitCalculator<T extends RaptorTripSchedule> extends
   /**
    * Same as {@link #createTripSearch(RaptorTimeTable)}, but create a trip search that only accept
    * exact trip timeLimit matches.
+   *
+   * @param iterationDepartureTime the departure time of the iteration the search is used in
    */
-  RaptorTripScheduleSearch<T> createExactTripSearch(RaptorTimeTable<T> timeTable);
+  TripScheduleExactMatchSearch<T> createExactTripSearch(
+    RaptorTimeTable<T> timeTable,
+    int iterationDepartureTime
+  );
 
   /**
    * Return a transfer provider for the given pattern. When searching forward, the given {@code
