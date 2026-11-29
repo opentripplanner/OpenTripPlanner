@@ -37,6 +37,7 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
 
   private int earliestBoardTime;
   private int stopPositionInPattern;
+  private int tripIndexUpperBound = UNBOUNDED_TRIP_INDEX;
 
   private T candidateTrip;
   private int candidateTripIndex = RaptorConstants.NOT_FOUND;
@@ -77,6 +78,32 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
     return earliestBoardTime;
   }
 
+  /**
+   * The trips that depart at or after the earliest board time are the last of the trips searched,
+   * and the search finds the first of them. An earlier board time gives another trip once the trip
+   * before that one departs at or after it; if there is no trip before it, no time does.
+   * <p>
+   * The exception is the search of a large set of trips that do not depart in trip order: where
+   * it starts depends on the earliest board time, so the margin is unknown.
+   */
+  @Override
+  public int earliestBoardTimeMargin() {
+    final boolean unbounded = tripIndexUpperBound == UNBOUNDED_TRIP_INDEX;
+
+    if (unbounded && !departuresInTripOrder && nTrips > binarySearchThreshold) {
+      return 0;
+    }
+    int firstTripToBoard = candidateTripIndex;
+
+    if (firstTripToBoard == RaptorConstants.NOT_FOUND) {
+      firstTripToBoard = unbounded ? nTrips : tripIndexUpperBound;
+    }
+    if (firstTripToBoard <= 0) {
+      return Integer.MAX_VALUE;
+    }
+    return earliestBoardTime - timetable.departureTime(stopPositionInPattern, firstTripToBoard - 1);
+  }
+
   @Override
   public int stopPositionInPattern() {
     return stopPositionInPattern;
@@ -112,6 +139,7 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
   ) {
     this.earliestBoardTime = earliestTime;
     this.stopPositionInPattern = stopPositionInPattern;
+    this.tripIndexUpperBound = tripIndexUpperBound;
     this.candidateTrip = null;
     this.candidateTripIndex = RaptorConstants.NOT_FOUND;
 

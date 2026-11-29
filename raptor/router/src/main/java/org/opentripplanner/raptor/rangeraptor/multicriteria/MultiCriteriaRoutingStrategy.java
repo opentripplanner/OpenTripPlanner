@@ -59,7 +59,21 @@ public class MultiCriteriaRoutingStrategy<
 
   @Override
   public void addAccessStopArrival(RaptorAccessEgress accessPath, int departureTime) {
-    state.addAccessToStop(accessPath, departureTime);
+    if (state.addAccessToStop(accessPath, departureTime)) {
+      boardingSupport.noteAccessArrival(accessPath, departureTime);
+    }
+  }
+
+  /**
+   * The boarding support only knows which routes have no trip to board when the access arrivals
+   * it is told about are all that the first round boards from. That is no longer the case once a
+   * previous segment of a via search has added arrivals to the state.
+   */
+  @Override
+  public boolean isRouteWithoutBoarding(int routeIndex) {
+    return (
+      !state.hasArrivalsOfPreviousSegment() && boardingSupport.isRouteWithoutBoarding(routeIndex)
+    );
   }
 
   @Override

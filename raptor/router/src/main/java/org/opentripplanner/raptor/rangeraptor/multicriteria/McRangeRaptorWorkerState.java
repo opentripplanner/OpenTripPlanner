@@ -79,6 +79,9 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
   @SuppressWarnings("unchecked")
   private McStopArrival<T>[] fromArrivals = (McStopArrival<T>[]) new McStopArrival[8];
 
+  /** {@code true} once a previous segment of a via search has added an arrival to this state. */
+  private boolean arrivalsOfPreviousSegment = false;
+
   /**
    * create a RaptorState for a network with a particular number of stops, and a given maximum
    * duration
@@ -142,8 +145,20 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     return arrivals.hasArrivalsAfterMarker(stopIndex);
   }
 
-  public void addAccessToStop(RaptorAccessEgress accessPath, int departureTime) {
-    addStopArrival(stopArrivalFactory.createAccessStopArrival(departureTime, accessPath));
+  /**
+   * @return {@code true} if the access arrival is accepted at its stop.
+   */
+  public boolean addAccessToStop(RaptorAccessEgress accessPath, int departureTime) {
+    return add(stopArrivalFactory.createAccessStopArrival(departureTime, accessPath));
+  }
+
+  /**
+   * Return {@code true} if a previous segment of a via search has added an arrival to this state.
+   * From then on, the arrivals of a round do not come only from the access paths and the earlier
+   * rounds of this segment.
+   */
+  boolean hasArrivalsOfPreviousSegment() {
+    return arrivalsOfPreviousSegment;
   }
 
   /**
@@ -284,6 +299,7 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     int startRoutingAtStopPosition,
     RaptorTripScheduleStopPosition boardingConstraint
   ) {
+    arrivalsOfPreviousSegment = true;
     arrivals.addOnBoardTripArrival(
       boardingArrival,
       startRoutingAtStopIndex,
@@ -311,22 +327,35 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
    * and produce consecutive transfer legs.
    */
   void addViaArrival(McStopArrival<T> arrival) {
+    arrivalsOfPreviousSegment = true;
+
     if (arrival.arrivedBy(TRANSIT)) {
       transitCandidates.addArrival(arrival);
     } else if (arrival.arrivedBy(ACCESS)) {
-      addStopArrival(arrival);
+      add(arrival);
     } else {
       transferCandidates.addArrival(arrival);
     }
   }
 
+  /**
+   * Add a stop arrival forwarded from the previous via segment.
+   */
   void addStopArrival(McStopArrival<T> arrival) {
+    arrivalsOfPreviousSegment = true;
+    add(arrival);
+  }
+
+  /**
+   * @return {@code true} if the arrival is accepted at its stop.
+   */
+  private boolean add(McStopArrival<T> arrival) {
     // TODO: 2023-05-17 via pass through: this is a problem for passThrough searches
     //  we need to figure out how to perform heuristic optimization for those searches
     if (heuristics.rejectDestinationArrivalBasedOnHeuristic(arrival)) {
-      return;
+      return false;
     }
-    arrivals.addStopArrival(arrival);
+    return arrivals.addStopArrival(arrival);
   }
 
   private int calculateC1(

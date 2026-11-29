@@ -151,13 +151,16 @@ public final class McStopArrivals<T extends RaptorTripSchedule> {
   /**
    * Add a stop arrival in the Pareto set for its stop. If the arrival is accepted, the stop is
    * marked as touched.
+   *
+   * @return {@code true} if the arrival is accepted.
    */
-  public void addStopArrival(McStopArrival<T> arrival) {
+  public boolean addStopArrival(McStopArrival<T> arrival) {
     boolean added = findOrCreateSet(arrival.stop()).add(arrival);
 
     if (added) {
       touchedStops.set(arrival.stop());
     }
+    return added;
   }
 
   /**

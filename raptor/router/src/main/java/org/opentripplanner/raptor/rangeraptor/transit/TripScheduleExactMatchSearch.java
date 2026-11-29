@@ -21,6 +21,9 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * Most trips found are not within the slack. The search then returns itself as the empty event
  * (the fly-weight pattern), so no object is created. The result of a search is only valid until
  * the next search.
+ * <p>
+ * The search belongs to one Range Raptor iteration, and can tell in which later iterations the
+ * same searches match no trip, see {@link #matchesNoTripInIteration(int)}.
  *
  * @param <T> The TripSchedule type defined by the user of the raptor API.
  */
@@ -31,18 +34,33 @@ public final class TripScheduleExactMatchSearch<T extends RaptorTripSchedule> im
   private final int slack;
   private final RaptorTripScheduleSearch<T> delegate;
   private final TransitCalculator<T> calculator;
+  private final int iterationDepartureTime;
 
   /** The earliest board time of the last search that returned this as the empty event. */
   private int earliestBoardTime;
 
+  /**
+   * The smallest {@link RaptorBoardOrAlightEvent#earliestBoardTimeMargin()} of all searches made,
+   * whether or not they matched a trip.
+   */
+  private int minEarliestBoardTimeMargin = Integer.MAX_VALUE;
+
+  /**
+   * @param slack                  a trip matches if it departs less than this after the time
+   *                               limit of a search; negative in a reverse search
+   * @param iterationDepartureTime the departure time of the Range Raptor iteration the searches
+   *                               are made in
+   */
   TripScheduleExactMatchSearch(
     RaptorTripScheduleSearch<T> delegate,
     TransitCalculator<T> calculator,
-    int slack
+    int slack,
+    int iterationDepartureTime
   ) {
     this.delegate = delegate;
     this.slack = slack;
     this.calculator = calculator;
+    this.iterationDepartureTime = iterationDepartureTime;
   }
 
   @Override
@@ -56,6 +74,11 @@ public final class TripScheduleExactMatchSearch<T extends RaptorTripSchedule> im
       stopPositionInPattern,
       tripIndexLimit
     );
+    minEarliestBoardTimeMargin = Math.min(
+      minEarliestBoardTimeMargin,
+      result.earliestBoardTimeMargin()
+    );
+
     if (result.empty() || result.transferConstraint().isNotAllowed()) {
       return result;
     }
@@ -64,6 +87,25 @@ public final class TripScheduleExactMatchSearch<T extends RaptorTripSchedule> im
     }
     this.earliestBoardTime = result.earliestBoardTime();
     return this;
+  }
+
+  /**
+   * Return {@code true} if none of the searches made so far would match a trip if they were
+   * repeated in the iteration with the given departure time: each with the same stop position and
+   * trip index limit, and with the time limit moved as much earlier (later in a reverse search)
+   * as that iteration departs. Then there is no need to repeat them.
+   * <p>
+   * A repeated search finds the same trip as before, or no trip as before, as long as the time
+   * limit is moved by less than the {@link RaptorBoardOrAlightEvent#earliestBoardTimeMargin()} of
+   * the original result. That trip departs at or after the original time limit, so it is not
+   * within the slack of a time limit that is moved by the slack or more.
+   */
+  public boolean matchesNoTripInIteration(int iterationDepartureTime) {
+    int timeLimitsMovedBy = calculator.duration(
+      iterationDepartureTime,
+      this.iterationDepartureTime
+    );
+    return Math.abs(slack) <= timeLimitsMovedBy && timeLimitsMovedBy < minEarliestBoardTimeMargin;
   }
 
   /* The empty RaptorBoardOrAlightEvent returned when the trip found is not within the slack */
