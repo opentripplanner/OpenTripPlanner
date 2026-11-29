@@ -43,6 +43,11 @@ public class TransitGroupPriorityRideFactory<T extends RaptorTripSchedule> imple
   }
 
   @Override
+  public int rideC2(McStopArrival<T> prevArrival) {
+    return calculateC2(prevArrival.c2());
+  }
+
+  @Override
   public void prepareForTransitWith(RaptorTripPattern pattern) {
     this.currentPatternGroupPriority = pattern.priorityGroupId();
   }
