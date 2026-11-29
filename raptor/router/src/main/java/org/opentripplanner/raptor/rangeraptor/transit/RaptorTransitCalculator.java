@@ -109,15 +109,6 @@ public interface RaptorTransitCalculator<T extends RaptorTripSchedule> extends
   boolean isInIteration(int subjectTime, int iterationDepartureTime);
 
   /**
-   * Return an iterator, iterating over the stop positions in a pattern. Iterate from '0' to
-   * 'nStopsInPattern - 1' in a forward search and from 'nStopsInPattern - 1' to '0' in a reverse
-   * search.
-   *
-   * @param nStopsInPattern the number of stops in the trip pattern
-   */
-  IntIterator patternStopIterator(int nStopsInPattern);
-
-  /**
    * Create a trip search, to use to find the correct trip to board/alight for a given pattern. This
    * is used to to inject a forward or reverse search into the worker (strategy design pattern).
    *

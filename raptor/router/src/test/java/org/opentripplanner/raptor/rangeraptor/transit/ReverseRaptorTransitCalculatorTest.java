@@ -78,11 +78,6 @@ public class ReverseRaptorTransitCalculatorTest {
   }
 
   @Test
-  public void patternStopIterator() {
-    assertIntIterator(create().patternStopIterator(2), 1, 0);
-  }
-
-  @Test
   public void getTransfers() {
     var subject = create();
     var transitData = new TestTransitData().withTransfer(
