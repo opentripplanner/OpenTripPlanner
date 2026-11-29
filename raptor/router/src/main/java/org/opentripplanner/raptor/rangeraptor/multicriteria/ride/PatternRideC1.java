@@ -46,6 +46,11 @@ public final class PatternRideC1<T extends RaptorTripSchedule> extends AbstractP
           trip
         );
       }
+
+      @Override
+      public int rideC2(McStopArrival<T> prevArrival) {
+        return RaptorCostCalculator.ZERO_COST;
+      }
     };
   }
 
@@ -53,6 +58,14 @@ public final class PatternRideC1<T extends RaptorTripSchedule> extends AbstractP
     PatternRideC1<T>
   > paretoComparatorRelativeCost() {
     return (l, r) -> l.compareArrivalTime(r) || l.compareC1(r);
+  }
+
+  /**
+   * Compares the criteria of two rides as {@link #paretoComparatorRelativeCost()} compares two
+   * rides. The c2 is not used.
+   */
+  public static PatternRideCriteriaComparator compareRelativeCost() {
+    return (lt, lc1, lc2, rt, rc1, rc2) -> lt < rt || lc1 < rc1;
   }
 
   @Override
