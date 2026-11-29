@@ -250,6 +250,54 @@ class StopArrivalCandidatesTest {
   }
 
   /**
+   * The first test of a candidate can be made before it is added: a candidate that is not better
+   * than the arrival its stop expects is one that the list does not keep.
+   */
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("factories")
+  void theFirstTestOfACandidateIsTheArrivalItsStopExpects(
+    String name,
+    McStopArrivalFactory<TestTripSchedule> factory
+  ) {
+    var stopArrivals = stopArrivals();
+    var access = factory.createAccessStopArrival(ORIGIN_DEPARTURE_TIME, ACCESS);
+    var ride = ride(factory, access);
+    var transit = factory.createTransitStopArrival(ride, STOP_B, TRANSIT_ARRIVAL_TIME, TRANSIT_C1);
+    var subject = StopArrivalCandidates.ofTransitArrivals(factory, HEURISTICS, stopArrivals);
+    var transfers = StopArrivalCandidates.ofTransferArrivals(factory, HEURISTICS, stopArrivals);
+    int time = TRANSIT_ARRIVAL_TIME;
+
+    // No stop expects an arrival
+    assertFalse(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_C, time, TRANSIT_C1));
+    assertFalse(transfers.isTransferArrivalNotBetterThanExpected(transit, TRANSFER, time));
+
+    subject.addTransitArrival(ride, STOP_C, time, TRANSIT_C1);
+    assertEquals(1, subject.size());
+
+    // The same, later, and at a higher cost: not better, and not kept
+    assertTrue(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_C, time, TRANSIT_C1));
+    assertTrue(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_C, time + 60, TRANSIT_C1));
+    assertTrue(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_C, time, TRANSIT_C1 + 1));
+    subject.addTransitArrival(ride, STOP_C, time + 60, TRANSIT_C1 + 1);
+    assertEquals(1, subject.size());
+
+    // Earlier, at a lower cost, at another stop: these may be kept
+    assertFalse(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_C, time - 1, TRANSIT_C1));
+    assertFalse(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_C, time, TRANSIT_C1 - 1));
+    assertFalse(subject.isTransitArrivalNotBetterThanExpected(ride, STOP_B, time, TRANSIT_C1));
+
+    // An arrival by transfer to the stop: the cost of the transfer is added to that of the
+    // arrival it continues from
+    assertTrue(transfers.isTransferArrivalNotBetterThanExpected(transit, TRANSFER, time));
+    assertTrue(transfers.isTransferArrivalNotBetterThanExpected(transit, TRANSFER, time + 60));
+    assertFalse(transfers.isTransferArrivalNotBetterThanExpected(transit, TRANSFER, time - 1));
+    transfers.addTransferArrival(transit, TRANSFER, time);
+    assertEquals(0, transfers.size());
+    transfers.addTransferArrival(transit, TRANSFER, time - 1);
+    assertEquals(1, transfers.size());
+  }
+
+  /**
    * The candidates of a list that is cleared are not added to the stop arrivals, so their stops
    * do not expect them any more.
    */

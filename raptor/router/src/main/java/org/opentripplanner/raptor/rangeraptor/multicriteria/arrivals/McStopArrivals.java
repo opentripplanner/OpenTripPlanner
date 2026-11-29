@@ -237,6 +237,22 @@ public final class McStopArrivals<T extends RaptorTripSchedule> {
   }
 
   /**
+   * Return {@code true} if a stop arrival with the given criteria is not better than the arrival
+   * the stop expects, see {@link #expectStopArrival}. It is one of the two reasons for
+   * {@link #isRejected}, the one that is cheap to test.
+   */
+  public boolean isNotBetterThanExpectedStopArrival(
+    int stop,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2
+  ) {
+    var set = arrivals[stop];
+    return set != null && set.isNotBetterThanExpectedArrival(arrivalTime, round, c1, c2);
+  }
+
+  /**
    * Tell the stop to expect an arrival with the given criteria: the arrival is going to be added
    * with {@link #addStopArrival(int, int, int, int, int, boolean, Supplier, StopArrivalFilter)},
    * before any arrival that {@link #isRejected} is asked about from now on. If it is not added

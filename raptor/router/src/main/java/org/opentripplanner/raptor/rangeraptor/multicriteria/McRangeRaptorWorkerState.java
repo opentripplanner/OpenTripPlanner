@@ -20,6 +20,7 @@ import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStop
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrivalFactory;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.heuristic.HeuristicsProvider;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.AbstractPatternRide;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideParetoSet;
 import org.opentripplanner.raptor.rangeraptor.transit.RaptorTransitCalculator;
 import org.opentripplanner.raptor.spi.IntIterator;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
@@ -191,23 +192,40 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
   }
 
   /**
-   * Set the time at a transit stop iff it is optimal.
+   * Set the time at a transit stop for each of the given rides, iff it is optimal.
+   * <p>
+   * The loop over the rides is here, together with the first test of an arrival, which most
+   * arrivals end at: the JIT compiler then makes that test in the loop, whatever it does with the
+   * call for the arrivals that pass.
    */
   void transitToStop(
-    final AbstractPatternRide<T> ride,
+    final PatternRideParetoSet<? extends AbstractPatternRide<T>> rides,
     final int alightStop,
-    final int alightTime,
+    final int stopPos,
     final int alightSlack
   ) {
-    final int stopArrivalTime = alightTime + alightSlack;
+    for (int i = 0; i < rides.size(); ++i) {
+      final AbstractPatternRide<T> ride = rides.get(i);
+      final int alightTime = ride.trip().arrival(stopPos);
+      final int stopArrivalTime = alightTime + alightSlack;
 
-    if (exceedsTimeLimit(stopArrivalTime)) {
-      return;
+      if (exceedsTimeLimit(stopArrivalTime)) {
+        continue;
+      }
+      final int c1 = calculateC1(ride, alightStop, alightTime, alightSlack);
+
+      // The first test of addTransitArrival
+      if (
+        !transitArrivalsCache.isTransitArrivalNotBetterThanExpected(
+          ride,
+          alightStop,
+          stopArrivalTime,
+          c1
+        )
+      ) {
+        transitArrivalsCache.addTransitArrival(ride, alightStop, stopArrivalTime, c1);
+      }
     }
-
-    final int c1 = calculateC1(ride, alightStop, alightTime, alightSlack);
-
-    transitArrivalsCache.addTransitArrival(ride, alightStop, stopArrivalTime, c1);
   }
 
   /* private methods */
@@ -245,7 +263,11 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
       McStopArrival<T> it = fromArrivals[i];
       int arrivalTime = it.arrivalTime() + transferTimeInSeconds;
 
-      if (!exceedsTimeLimit(arrivalTime)) {
+      // The second test is the first test of addTransferArrival, which most arrivals end at
+      if (
+        !exceedsTimeLimit(arrivalTime) &&
+        !transferArrivalsCache.isTransferArrivalNotBetterThanExpected(it, transfer, arrivalTime)
+      ) {
         transferArrivalsCache.addTransferArrival(it, transfer, arrivalTime);
       }
     }

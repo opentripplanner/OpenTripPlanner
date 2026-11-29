@@ -117,6 +117,47 @@ final class StopArrivalCandidates<T extends RaptorTripSchedule> {
   }
 
   /**
+   * {@code true} if the arrival of the given ride at a stop is not better than the arrival the
+   * stop expects, see {@link McStopArrivals#isNotBetterThanExpectedStopArrival}. Then
+   * {@link #addTransitArrival} does not keep it, and does not need to be called. This is the
+   * first of its tests, and most candidates end at it. It is a method of its own, and small, so
+   * that the JIT compiler inlines it where the candidates are found: it does not inline
+   * {@link #addTransitArrival}, which has the other tests.
+   */
+  boolean isTransitArrivalNotBetterThanExpected(
+    AbstractPatternRide<T> ride,
+    int alightStop,
+    int stopArrivalTime,
+    int c1
+  ) {
+    return arrivals.isNotBetterThanExpectedStopArrival(
+      alightStop,
+      stopArrivalTime,
+      ride.prevArrival().round() + 1,
+      c1,
+      stopArrivalFactory.transitStopArrivalC2(ride)
+    );
+  }
+
+  /**
+   * The same as {@link #isTransitArrivalNotBetterThanExpected} for the arrival by the given
+   * transfer and {@link #addTransferArrival}.
+   */
+  boolean isTransferArrivalNotBetterThanExpected(
+    McStopArrival<T> previous,
+    RaptorTransfer transfer,
+    int arrivalTime
+  ) {
+    return arrivals.isNotBetterThanExpectedStopArrival(
+      transfer.stop(),
+      arrivalTime,
+      previous.round(),
+      previous.c1() + transfer.c1(),
+      previous.c2()
+    );
+  }
+
+  /**
    * Add the arrival of the given ride at a stop. The arguments are those of
    * {@link McStopArrivalFactory#createTransitStopArrival}.
    */

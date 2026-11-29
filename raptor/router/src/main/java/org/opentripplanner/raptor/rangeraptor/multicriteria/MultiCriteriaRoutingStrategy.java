@@ -21,6 +21,7 @@ import org.opentripplanner.raptor.spi.RaptorConstrainedBoardingSearch;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
 import org.opentripplanner.raptor.spi.RaptorRoute;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
+import org.opentripplanner.raptor.spi.RaptorTripScheduleSearch;
 
 /**
  * The purpose of this class is to implement the multi-criteria specific functionality of the
@@ -70,10 +71,7 @@ public class MultiCriteriaRoutingStrategy<
 
   @Override
   public void alightOnlyRegularTransferExist(int stopIndex, int stopPos, int alightSlack) {
-    for (int i = 0; i < patternRides.size(); ++i) {
-      R ride = patternRides.get(i);
-      state.transitToStop(ride, stopIndex, ride.trip().arrival(stopPos), alightSlack);
-    }
+    state.transitToStop(patternRides, stopIndex, stopPos, alightSlack);
   }
 
   @Override
@@ -141,11 +139,14 @@ public class MultiCriteriaRoutingStrategy<
     int stopPos,
     int boardSlack
   ) {
-    var result = boardingSupport.searchForRegularBoarding(
-      prevArrival.arrivalTime(),
-      stopPos,
-      boardSlack
-    );
+    // The search is called here and not by the boarding support, see its tripSearch()
+    var result = boardingSupport
+      .tripSearch()
+      .search(
+        boardingSupport.earliestBoardTime(prevArrival.arrivalTime(), boardSlack),
+        stopPos,
+        RaptorTripScheduleSearch.UNBOUNDED_TRIP_INDEX
+      );
     if (!result.empty()) {
       board(prevArrival, stopIndex, result);
     }
