@@ -162,7 +162,6 @@ public class RealtimeVehicleMatcherTest {
   }
 
   @Test
-  @DisplayName("REPLACEMENT current_stop_sequence maps through the realtime timetable")
   void matchStopSequenceFromRealtimeTimetable() {
     var repository = new DefaultRealtimeVehicleRepository();
     var trip = TransitRepositoryForTest.trip(tripId).build();
