@@ -217,6 +217,11 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
     RaptorRoute<T> route,
     RaptorTripPattern pattern
   ) {
+    var onBoardArrivals = transitWorker.consumeStartOnBoardStopArrivalsForRoute(routeIndex);
+
+    if (onBoardArrivals == null && transitWorker.isRouteWithoutBoarding(routeIndex)) {
+      return;
+    }
     var txSearch = enableTransferConstraints
       ? calculator.transferConstraintsSearch(transferData, routeIndex)
       : null;
@@ -225,8 +230,6 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
     int boardSlack = slackProvider.boardSlack(pattern.slackIndex());
 
     transitWorker.prepareForTransitWith(route);
-
-    var onBoardArrivals = transitWorker.consumeStartOnBoardStopArrivalsForRoute(routeIndex);
 
     // Nothing is on board before the first attempt to board the pattern
     boolean boardingAttempted = false;

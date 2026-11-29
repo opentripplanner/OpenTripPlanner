@@ -35,6 +35,15 @@ public interface RoutingStrategy<T extends RaptorTripSchedule> {
   }
 
   /**
+   * {@code true} if no trip of the given route can be boarded in the current round. A visit of
+   * the route then does nothing, and is left out. It is asked before
+   * {@link #prepareForTransitWith(RaptorRoute)} for the route.
+   */
+  default boolean isRouteWithoutBoarding(int routeIndex) {
+    return false;
+  }
+
+  /**
    * Prepare the {@link RoutingStrategy} to route using the {@link RaptorTimeTable}.
    */
   void prepareForTransitWith(RaptorRoute<T> route);

@@ -37,6 +37,7 @@ public final class TripScheduleAlightSearch<T extends RaptorTripSchedule> implem
 
   private int latestAlightTime;
   private int stopPositionInPattern;
+  private int tripIndexLowerBound = UNBOUNDED_TRIP_INDEX;
 
   private T candidateTrip;
   private int candidateTripIndex = RaptorConstants.NOT_FOUND;
@@ -77,6 +78,34 @@ public final class TripScheduleAlightSearch<T extends RaptorTripSchedule> implem
     return latestAlightTime;
   }
 
+  /**
+   * The trips that arrive at or before the latest alight time are the first of the trips that are
+   * searched, and the last of them is found. A later alight time gives another trip when the trip
+   * after that one arrives at or before it. With no trip after it, none does.
+   * <p>
+   * The search of a large set of trips that do not arrive in trip order is the exception: where
+   * it starts depends on the latest alight time, so its margin is not known.
+   */
+  @Override
+  public int earliestBoardTimeMargin() {
+    if (
+      tripIndexLowerBound == UNBOUNDED_TRIP_INDEX &&
+      !arrivalsInTripOrder &&
+      nTrips > binarySearchThreshold
+    ) {
+      return 0;
+    }
+    // The lower bound is exclusive, and that of an unbounded search is one before the first trip
+    final int firstTripTooLate =
+      (candidateTripIndex == RaptorConstants.NOT_FOUND ? tripIndexLowerBound : candidateTripIndex) +
+      1;
+
+    if (firstTripTooLate >= nTrips) {
+      return Integer.MAX_VALUE;
+    }
+    return timetable.arrivalTime(stopPositionInPattern, firstTripTooLate) - latestAlightTime;
+  }
+
   @Override
   public int stopPositionInPattern() {
     return stopPositionInPattern;
@@ -110,6 +139,7 @@ public final class TripScheduleAlightSearch<T extends RaptorTripSchedule> implem
   ) {
     this.latestAlightTime = latestAlightTime;
     this.stopPositionInPattern = stopPositionInPattern;
+    this.tripIndexLowerBound = tripIndexLowerBound;
     this.candidateTrip = null;
     this.candidateTripIndex = RaptorConstants.NOT_FOUND;
 

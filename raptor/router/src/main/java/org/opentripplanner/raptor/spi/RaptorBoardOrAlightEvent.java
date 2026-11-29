@@ -55,6 +55,26 @@ public interface RaptorBoardOrAlightEvent<T extends RaptorTripSchedule> {
   int earliestBoardTime();
 
   /**
+   * How far the {@link #earliestBoardTime()} of the search can be moved towards the trips that
+   * depart too early to be boarded, before the search finds another trip than the one of this
+   * event. A search for the same stop position and trip index limit finds the same trip, or no
+   * trip if this event is empty, for every earliest-board-time that is less than this number of
+   * seconds earlier. For a search that finds the first trip to depart at or after the
+   * earliest-board-time, it is the time from the departure of the trip before it.
+   * <p>
+   * For a reverse search it is how much later the latest-alight-time can be.
+   * <p>
+   * A Range Raptor search repeats a trip search in every iteration, with an earliest-board-time
+   * that is one step earlier. It leaves out the searches this margin gives the result of.
+   * <p>
+   * {@code 0} if it is not known, which is the default, and {@link Integer#MAX_VALUE} if no
+   * earlier time gives another trip.
+   */
+  default int earliestBoardTimeMargin() {
+    return 0;
+  }
+
+  /**
    * Return the transfer constrains for the transfer before this boarding. If there are no transfer
    * constraints assisiated with the boarding the
    * {@link RaptorTransferConstraint#isRegularTransfer()} is {@code true}.
