@@ -150,29 +150,23 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
       return true;
     }
 
-    // Quick shortcut, one element probably dominate most of the new elements
-    if (
-      goodElement != null &&
-      comparator.leftDominanceExist(goodElement, newValue) &&
-      !comparator.leftDominanceExist(newValue, goodElement)
-    ) {
+    // Quick shortcut, one element probably dominate most of the new elements. The new value is
+    // not better than it in any criterion: the element dominates the new value or is equal to
+    // it. If the element is dropped from the set, the element that dropped it does the same.
+    if (goodElement != null && !comparator.leftDominanceExist(newValue, goodElement)) {
       return false;
     }
 
     for (int i = size - 1; i >= 0; --i) {
       var it = elements[i];
-      boolean newValueIsBetter = comparator.leftDominanceExist(newValue, it);
-      boolean elementIsBetter = comparator.leftDominanceExist(it, newValue);
 
-      if (newValueIsBetter) {
-        if (elementIsBetter) {
-          // Mutual dominance
-          continue;
-        }
-        return true;
+      // The new value is better in a criterion, so this element does not reject it. If the new
+      // value dominates the element, no other element rejects it either.
+      if (comparator.leftDominanceExist(newValue, it)) {
+        continue;
       }
       // The element dominates newValue, or newValue is strictly equal to it
-      if (elementIsBetter) {
+      if (comparator.leftDominanceExist(it, newValue)) {
         goodElement = it;
       }
       return false;
