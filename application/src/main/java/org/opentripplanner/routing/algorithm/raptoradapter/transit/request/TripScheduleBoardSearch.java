@@ -17,6 +17,12 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * The search uses a binary search if the number of trip schedules is above a given threshold. A
  * linear search is slow when the number of schedules is very large, let say more than 300 trip
  * schedules.
+ * <p>
+ * If the trips depart from every stop in trip index order, see
+ * {@link TripSearchTimetable#departuresInTripOrder()}, the first trip to board is found with a
+ * binary search alone; it is the same trip the scan finds. The binary search starts around the
+ * trip found last, since the boardings along a pattern mostly find the same trip, or one close to
+ * it.
  *
  * @param <T> The TripSchedule type defined by the user of the raptor API.
  */
@@ -27,12 +33,16 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
   private final TripSearchTimetable<T> timetable;
   private final int nTrips;
   private final int binarySearchThreshold;
+  private final boolean departuresInTripOrder;
 
   private int earliestBoardTime;
   private int stopPositionInPattern;
 
   private T candidateTrip;
   private int candidateTripIndex = RaptorConstants.NOT_FOUND;
+
+  private T lastTrip;
+  private int lastTripIndex = RaptorConstants.NOT_FOUND;
 
   /**
    * Use {@link TripScheduleSearchFactory#create(SearchDirection, TripSearchTimetable)} to create a
@@ -42,6 +52,7 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
     this.timetable = timetable;
     this.nTrips = timetable.numberOfTripSchedules();
     this.binarySearchThreshold = binarySearchThreshold;
+    this.departuresInTripOrder = timetable.departuresInTripOrder();
   }
 
   /* TripScheduleBoardOrAlightEvent implementation using fly-weight pattern */
@@ -106,6 +117,9 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
 
     // No previous trip is found
     if (tripIndexUpperBound == UNBOUNDED_TRIP_INDEX) {
+      if (departuresInTripOrder) {
+        return findFirstBoardingInTripOrder();
+      }
       if (nTrips > binarySearchThreshold) {
         return findFirstBoardingOptimizedForLargeSetOfTrips();
       } else {
@@ -129,6 +143,68 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
   }
 
   /* private methods */
+
+  /**
+   * Find the first trip departing at or after the {@code earliestBoardTime} with a binary search.
+   * The departure times at the stop must be in trip order; the trips that can be boarded are then
+   * the last ones, and the first of them is the trip the scan finds.
+   * <p>
+   * Before the binary search, the range is narrowed around the trip found last: the trips at a
+   * distance of 1, 2, 4 and so on from it are tested until the trip to board lies between two of
+   * them. This only changes which trips are compared, not the trip found.
+   */
+  private RaptorBoardOrAlightEvent<T> findFirstBoardingInTripOrder() {
+    // All trips before 'lower' depart too early, all trips from 'upper' can be boarded
+    int lower = 0;
+    int upper = nTrips;
+
+    final int last = lastTripIndex;
+
+    if (last != RaptorConstants.NOT_FOUND) {
+      int step = 1;
+
+      if (timetable.departureTime(stopPositionInPattern, last) >= earliestBoardTime) {
+        upper = last;
+        while (upper - step >= 0) {
+          int i = upper - step;
+          if (timetable.departureTime(stopPositionInPattern, i) >= earliestBoardTime) {
+            upper = i;
+            step <<= 1;
+          } else {
+            lower = i + 1;
+            break;
+          }
+        }
+      } else {
+        lower = last + 1;
+        while (lower - 1 + step < nTrips) {
+          int i = lower - 1 + step;
+          if (timetable.departureTime(stopPositionInPattern, i) >= earliestBoardTime) {
+            upper = i;
+            break;
+          } else {
+            lower = i + 1;
+            step <<= 1;
+          }
+        }
+      }
+    }
+
+    while (lower < upper) {
+      int m = (lower + upper) >>> 1;
+
+      if (timetable.departureTime(stopPositionInPattern, m) >= earliestBoardTime) {
+        upper = m;
+      } else {
+        lower = m + 1;
+      }
+    }
+    if (lower < nTrips) {
+      candidateTripIndex = lower;
+      candidateTrip = tripSchedule(lower);
+    }
+    return this;
+  }
 
   private RaptorBoardOrAlightEvent<T> findFirstBoardingOptimizedForLargeSetOfTrips() {
     int indexBestGuess = binarySearchForTripIndex();
@@ -173,7 +249,7 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
       }
     }
     if (candidateTripIndex != RaptorConstants.NOT_FOUND) {
-      candidateTrip = timetable.getTripSchedule(candidateTripIndex);
+      candidateTrip = tripSchedule(candidateTripIndex);
     }
     return this;
   }
@@ -189,12 +265,25 @@ public final class TripScheduleBoardSearch<T extends RaptorTripSchedule> impleme
   ) {
     for (int i = tripIndexLowerBound; i < nTrips; ++i) {
       if (timetable.departureTime(stopPositionInPattern, i) >= earliestBoardTime) {
-        candidateTrip = timetable.getTripSchedule(i);
+        candidateTrip = tripSchedule(i);
         candidateTripIndex = i;
         return this;
       }
     }
     return this;
+  }
+
+  /**
+   * The schedule of the trip with the given index. The last one is cached: the searches of one
+   * visit of the route often find the same trip, and the timetable may create a new schedule
+   * object every time it is asked for one.
+   */
+  private T tripSchedule(int tripIndex) {
+    if (tripIndex != lastTripIndex) {
+      lastTrip = timetable.getTripSchedule(tripIndex);
+      lastTripIndex = tripIndex;
+    }
+    return lastTrip;
   }
 
   /**
