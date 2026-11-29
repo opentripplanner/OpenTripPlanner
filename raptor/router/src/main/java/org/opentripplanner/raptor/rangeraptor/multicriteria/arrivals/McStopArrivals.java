@@ -8,6 +8,7 @@ import com.carrotsearch.hppc.IntSet;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.api.model.RaptorTripScheduleStopPosition;
@@ -156,6 +157,116 @@ public final class McStopArrivals<T extends RaptorTripSchedule> {
 
     if (added) {
       touchedStops.set(arrival.stop());
+    }
+  }
+
+  /**
+   * Add a stop arrival that is not created yet to the Pareto set of its stop, unless the filter
+   * rejects it. The criteria must be those of the arrival the supplier creates. The supplier is
+   * called at most once: when the arrival is accepted, or when it is rejected and a listener of
+   * the stop is notified. If the arrival is accepted, the stop is marked as touched.
+   * <p>
+   * An arrival is accepted if the filter does not reject it and it is pareto-optimal at its stop.
+   * The filter is the more expensive test, and most arrivals are not pareto-optimal, so the
+   * filter is only asked about the arrivals that are. A stop with a listener is the exception:
+   * the listener is notified of the arrivals that pass the filter but are not pareto-optimal, so
+   * the filter is asked first.
+   */
+  public void addStopArrival(
+    int stop,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard,
+    Supplier<McStopArrival<T>> arrival,
+    StopArrivalFilter<T> filter
+  ) {
+    var set = arrivals[stop];
+
+    if (set == null || set.hasEventListener()) {
+      if (filter.reject(stop, arrivalTime, c1, c2, arrival)) {
+        return;
+      }
+      set = findOrCreateSet(stop);
+      if (!set.add(arrivalTime, round, c1, c2, arrivedOnBoard, arrival)) {
+        return;
+      }
+    } else {
+      int position = set.positionOf(arrivalTime, round, c1, c2, arrivedOnBoard);
+
+      if (position == StopArrivalParetoSet.REJECTED) {
+        return;
+      }
+      if (filter.reject(stop, arrivalTime, c1, c2, arrival)) {
+        // The arrival may be the one the stop expects, and that one is not added after all
+        set.forgetExpectedArrival();
+        return;
+      }
+      set.addAt(position, arrival.get(), arrivalTime, round, c1, c2, arrivedOnBoard);
+    }
+    touchedStops.set(stop);
+  }
+
+  /**
+   * Return {@code true} if a stop arrival with the given criteria is known to be rejected by its
+   * stop, now and whenever it is added later in this round, see {@link #addStopArrival(int, int,
+   * int, int, int, boolean, Supplier, StopArrivalFilter)}. Then there is no need to keep it.
+   * {@code false} does not mean that the arrival will be accepted. A stop with a listener always
+   * answers {@code false}, because the listener must be notified of every rejected arrival.
+   * <p>
+   * There are two reasons: an element of the set dominates the arrival, or the arrival is
+   * rejected by the arrival the stop expects, see {@link #isRejectedByExpectedStopArrival}.
+   */
+  public boolean isRejected(
+    int stop,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2,
+    boolean arrivedOnBoard
+  ) {
+    var set = arrivals[stop];
+    return (
+      set != null &&
+      (set.isRejectedByExpectedArrival(arrivalTime, round, c1, c2) ||
+        set.isDominatedByGoodElement(arrivalTime, round, c1, c2, arrivedOnBoard))
+    );
+  }
+
+  /**
+   * Return {@code true} if a stop arrival with the given criteria is not better than the arrival
+   * the stop expects, see {@link #expectStopArrival}. The arrival is then rejected when it is
+   * added after the expected one: by the stop, or by the filter that rejects the expected arrival.
+   * This is the cheap one of the two tests of {@link #isRejected}.
+   */
+  public boolean isRejectedByExpectedStopArrival(
+    int stop,
+    int arrivalTime,
+    int round,
+    int c1,
+    int c2
+  ) {
+    var set = arrivals[stop];
+    return set != null && set.isRejectedByExpectedArrival(arrivalTime, round, c1, c2);
+  }
+
+  /**
+   * Tell the stop to expect an arrival with the given criteria. The caller guarantees that the
+   * arrival is added with {@link #addStopArrival(int, int, int, int, int, boolean, Supplier,
+   * StopArrivalFilter)} before any arrival that {@link #isRejected} is asked about from now on,
+   * and the filter it is added with must reject every arrival of the same round that is not
+   * better than it. If it is not added after all, call {@link #forgetExpectedStopArrival(int)}.
+   */
+  public void expectStopArrival(int stop, int arrivalTime, int round, int c1, int c2) {
+    findOrCreateSet(stop).expectArrival(arrivalTime, round, c1, c2);
+  }
+
+  /** The arrival the stop expects is not going to be added, see {@link #expectStopArrival}. */
+  public void forgetExpectedStopArrival(int stop) {
+    var set = arrivals[stop];
+    if (set != null) {
+      set.forgetExpectedArrival();
     }
   }
 

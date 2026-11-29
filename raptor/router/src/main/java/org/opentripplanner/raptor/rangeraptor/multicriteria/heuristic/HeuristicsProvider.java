@@ -1,6 +1,7 @@
 package org.opentripplanner.raptor.rangeraptor.multicriteria.heuristic;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.opentripplanner.raptor.api.request.Optimization;
 import org.opentripplanner.raptor.rangeraptor.debug.DebugHandlerFactory;
 import org.opentripplanner.raptor.rangeraptor.destination.DestinationArrivalPaths;
@@ -38,6 +39,9 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
   private final int[] stops;
   private final DebugHandlerFactory<T> debugHandlerFactory;
 
+  /** See {@link #canRejectArrivalsEarly()}. */
+  private final boolean canRejectArrivalsEarly;
+
   private int round;
 
   public HeuristicsProvider() {
@@ -45,6 +49,7 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
     this.paths = null;
     this.stops = null;
     this.debugHandlerFactory = null;
+    this.canRejectArrivalsEarly = false;
   }
 
   public HeuristicsProvider(
@@ -57,6 +62,7 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
     this.paths = Objects.requireNonNull(paths);
     this.stops = new int[heuristics.size() * N_VALUES];
     this.debugHandlerFactory = Objects.requireNonNull(debugHandlerFactory);
+    this.canRejectArrivalsEarly = !debugHandlerFactory.isDebugStopArrival();
 
     // Use life-cycle events to inject the range-raptor round
     lifeCycle.onPrepareForNextRound(r -> this.round = r);
@@ -76,6 +82,60 @@ public final class HeuristicsProvider<T extends RaptorTripSchedule> {
       debugRejectByOptimization(arrival);
     }
     return rejected;
+  }
+
+  /**
+   * The same as {@link #rejectDestinationArrivalBasedOnHeuristic(McStopArrival)} for an arrival
+   * that is not created yet. The values given must be those of the arrival the supplier creates;
+   * it is created only if the arrival is rejected and the stop is debugged.
+   */
+  public boolean rejectDestinationArrivalBasedOnHeuristic(
+    int stop,
+    int arrivalTime,
+    int c1,
+    int c2,
+    Supplier<McStopArrival<T>> arrival
+  ) {
+    if (heuristics == null || paths.isEmpty()) {
+      return false;
+    }
+    boolean rejected = !qualify(stop, arrivalTime, c1, c2);
+
+    if (rejected && debugHandlerFactory.isDebugStopArrival(stop)) {
+      debugRejectByOptimization(arrival.get());
+    }
+    return rejected;
+  }
+
+  /**
+   * Return {@code true} if {@link #rejectDestinationArrivalEarly} may be used. It may not without
+   * heuristics, or when stop arrivals are debugged, because the debugger must be given each
+   * rejected arrival when it is added.
+   */
+  public boolean canRejectArrivalsEarly() {
+    return canRejectArrivalsEarly;
+  }
+
+  /**
+   * The test of {@link #rejectDestinationArrivalBasedOnHeuristic(int, int, int, int, Supplier)}
+   * for a stop arrival that is found in the current round and added to the stop arrivals later in
+   * the same round. An arrival rejected now is also rejected when it is added, since the
+   * destination arrivals only get better. An arrival that passes must be tested again when it is
+   * added, unless {@link #destinationArrivalsVersion()} is unchanged by then.
+   * <p>
+   * Only to be used if {@link #canRejectArrivalsEarly()}.
+   */
+  public boolean rejectDestinationArrivalEarly(int stop, int arrivalTime, int c1, int c2) {
+    return !paths.isEmpty() && !qualify(stop, arrivalTime, c1, c2);
+  }
+
+  /**
+   * A number that changes whenever a destination arrival is added. While it is unchanged within a
+   * round, an arrival that passed the destination pruning still passes it. Only to be used if
+   * {@link #canRejectArrivalsEarly()}.
+   */
+  public int destinationArrivalsVersion() {
+    return paths.numberOfArrivalsAdded();
   }
 
   /* private methods */

@@ -160,6 +160,27 @@ class DestinationArrivalPathsTest {
   }
 
   @Test
+  void numberOfArrivalsAddedCountsTheArrivalsThatAreAccepted() {
+    var subject = create(USE_ARRIVAL_TIME, NO_TIME_LIMIT);
+    assertEquals(0, subject.numberOfArrivalsAdded());
+
+    subject.add(stopArrival(ALIGHT_TIME), egress());
+    assertEquals(1, subject.numberOfArrivalsAdded());
+
+    // A rejected arrival does not count
+    subject.add(stopArrival(ALIGHT_TIME + 100), egress());
+    assertEquals(1, subject.numberOfArrivalsAdded());
+
+    // An arrival that takes the place of another does
+    subject.add(stopArrival(ALIGHT_TIME - 100), egress());
+    assertEquals(2, subject.numberOfArrivalsAdded());
+
+    // To ask if an arrival qualifies adds nothing
+    subject.qualify(ANY, 0, ANY, ANY);
+    assertEquals(2, subject.numberOfArrivalsAdded());
+  }
+
+  @Test
   void qualifyOnEmptySetIsTrueAndDoesNotAddToTheSet() {
     var subject = create(USE_ARRIVAL_TIME, NO_TIME_LIMIT);
 
