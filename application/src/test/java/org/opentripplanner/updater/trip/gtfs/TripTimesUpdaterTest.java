@@ -89,7 +89,7 @@ public class TripTimesUpdaterTest {
     var r = assertFailure(TRIP_NOT_FOUND_IN_PATTERN, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.DEFAULT,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -107,7 +107,7 @@ public class TripTimesUpdaterTest {
     assertFailure(INVALID_STOP_SEQUENCE, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.DEFAULT,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -124,7 +124,7 @@ public class TripTimesUpdaterTest {
     assertFailure(NEGATIVE_DWELL_TIME, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.DEFAULT,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -151,7 +151,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -181,7 +181,7 @@ public class TripTimesUpdaterTest {
 
     p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -211,7 +211,7 @@ public class TripTimesUpdaterTest {
 
     p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -241,7 +241,7 @@ public class TripTimesUpdaterTest {
 
     p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -271,7 +271,7 @@ public class TripTimesUpdaterTest {
 
     p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -311,7 +311,7 @@ public class TripTimesUpdaterTest {
     assertFailure(NEGATIVE_HOP_TIME, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.DEFAULT,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -333,7 +333,7 @@ public class TripTimesUpdaterTest {
     assertFailure(INVALID_ARRIVAL_TIME, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.NONE,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -350,7 +350,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.NONE,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -375,7 +375,7 @@ public class TripTimesUpdaterTest {
     assertFailure(INVALID_ARRIVAL_TIME, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.NONE,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -392,7 +392,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -443,7 +443,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -487,7 +487,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -521,7 +521,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.ALWAYS
     );
@@ -554,7 +554,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.ALWAYS
     );
@@ -582,7 +582,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.NONE
     );
@@ -607,7 +607,7 @@ public class TripTimesUpdaterTest {
     assertFailure(INVALID_ARRIVAL_TIME, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.DEFAULT,
         BackwardsDelayPropagationType.NONE
       )
@@ -627,7 +627,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -662,7 +662,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -703,7 +703,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -731,7 +731,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED
     );
@@ -774,7 +774,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -813,7 +813,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -853,7 +853,7 @@ public class TripTimesUpdaterTest {
     assertFailure(NEGATIVE_HOP_TIME, () ->
       TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
         timetable,
-        new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+        new TripUpdate(feedId, tripUpdate, NOW),
         ForwardsDelayPropagationType.DEFAULT,
         BackwardsDelayPropagationType.REQUIRED_NO_DATA
       )
@@ -881,7 +881,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -920,7 +920,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -967,7 +967,7 @@ public class TripTimesUpdaterTest {
       .getScheduledTimetable();
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       scheduledTimetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -1025,7 +1025,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       scheduledTimetable,
-      new TripUpdate(feedId, tripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -1066,7 +1066,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, rawTripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, rawTripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );
@@ -1084,7 +1084,7 @@ public class TripTimesUpdaterTest {
 
     var p = TRIP_TIMES_UPDATER.createUpdatedTripTimesFromGtfsRt(
       timetable,
-      new TripUpdate(feedId, rawTripUpdate, NOW, TIME_ZONE),
+      new TripUpdate(feedId, rawTripUpdate, NOW),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );

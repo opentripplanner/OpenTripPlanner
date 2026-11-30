@@ -289,7 +289,7 @@ public class LegacyTimetableRepositoryIntegrationTest {
     var ttUpdater = new TripTimesUpdater(TIME_ZONE, new Deduplicator());
     var result = ttUpdater.createUpdatedTripTimesFromGtfsRt(
       scheduledTimetable,
-      new TripUpdate(feedId, tripUpdate, () -> serviceDate, TIME_ZONE),
+      new TripUpdate(feedId, tripUpdate, () -> serviceDate),
       ForwardsDelayPropagationType.DEFAULT,
       BackwardsDelayPropagationType.REQUIRED_NO_DATA
     );

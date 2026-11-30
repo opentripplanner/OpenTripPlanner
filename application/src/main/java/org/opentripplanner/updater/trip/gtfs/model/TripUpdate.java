@@ -13,11 +13,9 @@ import com.google.transit.realtime.GtfsRealtime;
 import com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.OptionalLong;
 import java.util.function.Supplier;
 import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.i18n.I18NString;
@@ -25,7 +23,6 @@ import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.transit.model.framework.DataValidationException;
 import org.opentripplanner.updater.spi.UpdateException;
 import org.opentripplanner.utils.lang.StringUtils;
-import org.opentripplanner.utils.time.ServiceDateUtils;
 
 /**
  * A real-time update for trip, which may contain updated stop times and trip properties. Instances
@@ -41,25 +38,17 @@ public final class TripUpdate {
    */
   public static final int MAX_REPLACEMENT_STOPS = 500;
 
-  /**
-   * Maximum time in seconds since the start of the service day for arrivals and departures of new
-   * trips.
-   */
-  private static final long MAX_ARRIVAL_DEPARTURE_TIME = 48 * 60 * 60;
-
   private final String feedId;
   private final GtfsRealtime.TripUpdate tripUpdate;
   private final TripDescriptor tripDescriptor;
   private final List<StopTimeUpdate> stopTimeUpdates;
   private final Supplier<LocalDate> localDateNow;
-  private final ZoneId timeZone;
   private LocalDate startDate;
 
   public TripUpdate(
     String feedId,
     GtfsRealtime.TripUpdate tripUpdate,
-    Supplier<LocalDate> localDateNow,
-    ZoneId timeZone
+    Supplier<LocalDate> localDateNow
   ) {
     this.feedId = feedId;
     this.tripUpdate = tripUpdate;
@@ -70,7 +59,6 @@ public final class TripUpdate {
       .map(StopTimeUpdate::new)
       .toList();
     this.localDateNow = localDateNow;
-    this.timeZone = timeZone;
   }
 
   public TripDescriptor descriptor() {
@@ -149,7 +137,7 @@ public final class TripUpdate {
       case REPLACEMENT -> validateReplacement();
       case NEW, ADDED -> validateNewTrip();
       case DUPLICATED -> validateDuplicated();
-      default -> {
+      case CANCELED, DELETED, UNSCHEDULED -> {
       }
     }
   }
@@ -198,10 +186,6 @@ public final class TripUpdate {
     if (stopTimeUpdates.size() < 2) {
       throw UpdateException.of(tripId(), TOO_FEW_STOPS);
     }
-    final long startOfService = ServiceDateUtils.asStartOfService(
-      startDate(),
-      timeZone
-    ).toEpochSecond();
     for (int i = 0; i < stopTimeUpdates.size(); i++) {
       var update = stopTimeUpdates.get(i);
       if (update.isNoData()) {
@@ -213,21 +197,7 @@ public final class TripUpdate {
           throw UpdateException.of(tripId(), INVALID_DEPARTURE_TIME, i);
         }
       }
-      if (isOutOfRange(update.scheduledArrivalTimeWithRealTimeFallback(), startOfService)) {
-        throw UpdateException.of(tripId(), INVALID_ARRIVAL_TIME, i);
-      }
-      if (isOutOfRange(update.scheduledDepartureTimeWithRealTimeFallback(), startOfService)) {
-        throw UpdateException.of(tripId(), INVALID_DEPARTURE_TIME, i);
-      }
     }
-  }
-
-  private static boolean isOutOfRange(OptionalLong epochSeconds, long startOfService) {
-    if (epochSeconds.isEmpty()) {
-      return false;
-    }
-    var time = epochSeconds.getAsLong() - startOfService;
-    return time < 0 || time > MAX_ARRIVAL_DEPARTURE_TIME;
   }
 
   private void validateDuplicated() {
