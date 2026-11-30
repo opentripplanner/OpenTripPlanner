@@ -98,12 +98,15 @@ stops, and to write the result with `replaceTransfersFrom` in a transaction. The
 cover the subsets of the ids of the best path: a closed facility that is only on an alternative
 path, for example the twin of a closed elevator, has no further alternative.
 
-With `ConsiderPatternsForDirectTransfers` (on by default), a stop only gets transfers to the closest
-stop of each pattern, and the alternatives are only stored for these stops. If a closed facility
-makes another stop of the pattern the closest one, no transfer to that stop is added, so the stop
-can lose all transfers to the pattern although a path to another of its stops exists. On the Hamburg
-data with 25 elevators closed, a new search would find about 1,060 transfers to stops that are not
-stored.
+With `ConsiderPatternsForDirectTransfers` (on by default), the street search of a profile keeps only
+the closest stop of each pattern, and the transfers to the other stops of the pattern are dropped.
+With alternative paths, fewer transfers are dropped, so two patterns stay connected when facilities
+are closed, if there is a way without them: the transfers to the stops of a pattern up to the first
+one reached without a closable facility are kept. This relies on closing a facility only removing
+paths. The street search drops a path that costs less but exceeds the max duration, so a closed
+facility can make a stop reachable that was not reached before. On the Hamburg data with 40
+elevators closed, a new search finds up to about 40 transfers that are not stored, all long walks
+close to the max duration.
 
 ## Constrained Transfers
 

@@ -224,11 +224,12 @@ not follow the elevator status: a transfer can keep using an elevator that is ou
 stay missing after it is back in service, until OTP is restarted. OTP logs a warning at startup in
 that case.
 
-The alternatives are only stored for the stops a transfer goes to when every elevator is in service.
-With `ConsiderPatternsForDirectTransfers` (on by default), these are the closest stops of each
-pattern. If an elevator out of service makes another stop of a pattern the closest one, the
-transfers do not go to that stop, so a stop can lose all its transfers to a pattern although another
-of its stops can be reached.
+With `ConsiderPatternsForDirectTransfers` (on by default), a stop only has a transfer to the closest
+stop of each pattern, and the transfers to the other stops of the pattern are dropped. With
+`elevatorAlternatives`, fewer transfers are dropped, so two patterns stay connected when elevators
+are out of service, if there is a way without them. For example, if the elevator of the closest
+subway station is out of service, the transfer to the next station of the line is kept. On the
+Hamburg data, this keeps about 6% more wheelchair transfers and few more walk transfers.
 
 ## Warmup
 
@@ -367,7 +368,9 @@ likely to be used by real-time trips, see [Configuration](Configuration.md#otp-f
 
 **Transfers to a stop.** Any stop where the station allows transfers can be a transfer target. With
 the feature `ConsiderPatternsForDirectTransfers` only the closest stop of each trip pattern is a
-target, so there is a single transfer to each pattern.
+target, so there is a single transfer to each pattern. With `elevatorAlternatives`, the stops that
+may be the closest when elevators are out of service are targets as well, see
+[Alternative paths for elevators](#alternative-paths-for-elevators).
 
 The data import issue for stops without transfers is reported for every stop that allows transfers
 if `ConsiderPatternsForDirectTransfers` is off. It is not reported if the feature is on, since many

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.NearbyStopFinder;
 import org.opentripplanner.place.api.NearbyStop;
@@ -14,7 +13,6 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.cost.CostLimit;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.EdgeTraverser;
@@ -139,24 +137,11 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
           )
           .ifPresent(criteria ->
             consumer.accept(
-              new TransferPath<>(path.stopId(), path, criteria, closableFacilityIds(path))
+              new TransferPath<>(path.stopId(), path, criteria, ClosableFacilities.ids(path))
             )
           )
       )
       .toList();
-  }
-
-  /** The ids of the elevators on the path. An elevator without an id can not be avoided. */
-  private static Set<String> closableFacilityIds(NearbyStop path) {
-    if (path.edges() == null) {
-      return Set.of();
-    }
-    return path
-      .edges()
-      .stream()
-      .filter(ElevatorHopEdge.class::isInstance)
-      .flatMap(edge -> ((ElevatorHopEdge) edge).id().stream())
-      .collect(Collectors.toUnmodifiableSet());
   }
 
   /**
