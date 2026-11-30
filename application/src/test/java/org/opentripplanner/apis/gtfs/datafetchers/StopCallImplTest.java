@@ -145,7 +145,8 @@ class StopCallImplTest {
     var env = DataFetchingSupport.dataFetchingEnvironment(
       call,
       Map.of(),
-      realtimeEnv.transitService()
+      realtimeEnv.transitService(),
+      realtimeEnv.shapeService()
     );
 
     assertEquals(STOP_B_OTHER_PLATFORM, impl.stopLocation().get(env));
@@ -177,7 +178,8 @@ class StopCallImplTest {
     var env = DataFetchingSupport.dataFetchingEnvironment(
       call,
       Map.of(),
-      realtimeEnv.transitService()
+      realtimeEnv.transitService(),
+      realtimeEnv.shapeService()
     );
 
     assertEquals(STOP_A, impl.stopLocation().get(env));
