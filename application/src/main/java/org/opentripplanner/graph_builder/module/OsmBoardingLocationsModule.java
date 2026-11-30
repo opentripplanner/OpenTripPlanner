@@ -19,11 +19,12 @@ import org.opentripplanner.core.model.i18n.LocalizedString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.issues.StopFarFromBoardingLocation;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
+import org.opentripplanner.street.service.osminfo.model.Platform;
+import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.linking.LinkingDirection;
-import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.Area;
 import org.opentripplanner.street.model.edge.AreaEdge;
@@ -35,11 +36,6 @@ import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.OsmBoardingLocationVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
-import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.TraverseModeSet;
-import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
-import org.opentripplanner.street.service.osminfo.model.Platform;
 import org.opentripplanner.streetadapter.VertexFactory;
 import org.opentripplanner.transit.StopResolver;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -74,7 +70,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
   private static final double FAR_FROM_BOARDING_LOCATION_METERS = 5;
   /**
    * When two linked vertices count as the same attachment point. Above floating-point noise between
-   * a way's forward and back edge, below {@code VertexLinker}'s 0.1 m split-end tolerance.
+   * a way's forward and back edge, below the linker's 0.1 m split-end tolerance.
    */
   private static final double SAME_ATTACHMENT_POINT_TOLERANCE_METERS = 0.01;
 
@@ -83,7 +79,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
   private final StopResolver stopResolver;
   private final PlatformLookup platforms;
   private final VertexFactory vertexFactory;
-  private final VertexLinker linker;
+  private final GraphBuildLinker linker;
   private final BoardingLocationCoordinateSource coordinateSource;
   private final DataImportIssueStore issueStore;
 
@@ -96,7 +92,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
   public OsmBoardingLocationsModule(
     Graph graph,
     TransitRepository transitRepository,
-    VertexLinker linker,
+    GraphBuildLinker linker,
     OsmInfoGraphBuildService osmInfoGraphBuildService,
     BoardingLocationCoordinateSource coordinateSource,
     DataImportIssueStore issueStore
@@ -247,12 +243,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
     var boardingLocation = makeBoardingLocationForPlatform(stop, platform, platform.name());
     var attachmentPoints = closestAttachmentPoint(
       boardingLocation,
-      linker.linkToSpecificStreetEdgesPermanently(
-        boardingLocation,
-        new TraverseModeSet(TraverseMode.WALK),
-        LinkingDirection.BIDIRECTIONAL,
-        platformEdges
-      )
+      linker.linkToPlatformEdges(boardingLocation, platformEdges)
     );
     for (var vertex : attachmentPoints) {
       platforms.addSplitEdges(vertex, platform);
@@ -321,13 +312,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
     for (var boardingLocation : nearbyBoardingLocations) {
       if (matchesReference(stop, boardingLocation.references)) {
         if (!boardingLocation.isConnectedToStreetNetwork()) {
-          linker.linkVertexPermanently(
-            boardingLocation,
-            new TraverseModeSet(TraverseMode.WALK),
-            LinkingDirection.BIDIRECTIONAL,
-            (osmBoardingLocationVertex, splitVertex) ->
-              getConnectingEdges(boardingLocation, osmBoardingLocationVertex, splitVertex)
-          );
+          linker.linkBoardingLocation(boardingLocation);
         }
         var distanceToNode = SphericalDistanceLibrary.distance(
           stop.getCoordinate().asJtsCoordinate(),
@@ -403,7 +388,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
   /**
    * Wire a boarding location into its platform area.
    * <p>
-   * {@link VertexLinker} rejects visibility edges that leave the polygon, so a vertex outside it is
+   * The linker rejects visibility edges that leave the polygon, so a vertex outside it is
    * barely connected and is not registered as a visibility vertex, leaving the next stop on the
    * platform unable to reach it directly. A {@code TRANSIT} coordinate routinely is outside, so
    * rather than move the stop - which would swallow a genuine distance - an <em>access point</em>
@@ -420,7 +405,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
     RegularStop stop
   ) {
     if (coordinateSource != BoardingLocationCoordinateSource.TRANSIT) {
-      linker.addPermanentAreaVertex(boardingLocation, areaGroup);
+      linker.linkToPlatformArea(boardingLocation, areaGroup);
       return;
     }
     var insideCoordinate = ensureInsideArea(
@@ -429,7 +414,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
       platform.geometry().getCoordinate()
     );
     if (insideCoordinate.equals2D(boardingLocation.getCoordinate())) {
-      linker.addPermanentAreaVertex(boardingLocation, areaGroup);
+      linker.linkToPlatformArea(boardingLocation, areaGroup);
       return;
     }
     var accessPoint = vertexFactory.intersection(
@@ -437,7 +422,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
       insideCoordinate.x,
       insideCoordinate.y
     );
-    linker.addPermanentAreaVertex(accessPoint, areaGroup);
+    linker.linkToPlatformArea(accessPoint, areaGroup);
     reportIfFarAway(
       stop,
       "OSM platform area",
@@ -491,7 +476,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
   }
 
   /**
-   * A stop attaches to a platform way at one point, but {@link VertexLinker} splits the forward and
+   * A stop attaches to a platform way at one point, but the linker splits the forward and
    * back edge separately, giving two co-located, mutually unconnected vertices there. Both must be
    * linked, or the stop is reachable from one end of the platform only. Its duplicate-way heuristic
    * can also return vertices at a <em>different</em> point, where an earlier stop already split the
@@ -523,22 +508,6 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
           SAME_ATTACHMENT_POINT_TOLERANCE_METERS
       )
       .collect(Collectors.toSet());
-  }
-
-  private List<Edge> getConnectingEdges(
-    OsmBoardingLocationVertex boardingLocation,
-    Vertex osmBoardingLocationVertex,
-    StreetVertex splitVertex
-  ) {
-    if (osmBoardingLocationVertex == splitVertex) {
-      return List.of();
-    }
-    // the OSM boarding location vertex is not connected to the street network, so we
-    // need to link it first
-    return List.of(
-      connectBoardingLocation(boardingLocation, splitVertex, ConnectorProperties.DEFAULT),
-      connectBoardingLocation(splitVertex, boardingLocation, ConnectorProperties.DEFAULT)
-    );
   }
 
   /** An edge of the real distance between a boarding location and the street network. */
@@ -593,7 +562,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
 
   /**
    * What a connector edge inherits from the platform it runs across, so that it matches the edges
-   * {@link VertexLinker} builds there.
+   * the linker builds there.
    */
   private record ConnectorProperties(
     StreetTraversalPermission permission,
