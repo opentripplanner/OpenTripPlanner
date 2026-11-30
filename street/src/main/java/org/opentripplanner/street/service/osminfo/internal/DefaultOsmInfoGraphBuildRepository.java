@@ -1,5 +1,6 @@
 package org.opentripplanner.street.service.osminfo.internal;
 
+import com.carrotsearch.hppc.ObjectDoubleHashMap;
 import jakarta.inject.Inject;
 import java.io.Serializable;
 import java.util.Collection;
@@ -15,14 +16,18 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.model.Platform;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class DefaultOsmInfoGraphBuildRepository
   implements OsmInfoGraphBuildRepository, Serializable
 {
 
+  private static final Logger LOG = LoggerFactory.getLogger(DefaultOsmInfoGraphBuildRepository.class);
   private final Map<Edge, Platform> platforms = new HashMap<>();
   private final Map<Area, Platform> areaPlatforms = new HashMap<>();
   private final Set<TurnRestriction> turnRestrictions = new HashSet<>();
+  private final ObjectDoubleHashMap<Edge> levels = new ObjectDoubleHashMap<>();
 
   @Inject
   public DefaultOsmInfoGraphBuildRepository() {}
@@ -39,6 +44,19 @@ public class DefaultOsmInfoGraphBuildRepository
     Objects.requireNonNull(area);
     Objects.requireNonNull(platform);
     this.areaPlatforms.put(area, platform);
+  }
+
+  @Override
+  public void addLevel(Edge edge, double level) {
+    Objects.requireNonNull(edge);
+    if (level != 0) {
+      this.levels.put(edge, level);
+    }
+  }
+
+  @Override
+  public double findLevel(Edge edge) {
+    return levels.getOrDefault(edge, 0);
   }
 
   @Override
@@ -67,6 +85,7 @@ public class DefaultOsmInfoGraphBuildRepository
     return ToStringBuilder.of(DefaultOsmInfoGraphBuildRepository.class)
       .addNum("Linear platforms", platforms.size())
       .addNum("Area platforms", areaPlatforms.size())
+      .addNum("Edges with a level", levels.size())
       .toString();
   }
 }

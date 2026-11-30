@@ -25,6 +25,18 @@ public interface OsmInfoGraphBuildRepository extends Serializable {
   void addPlatform(Area area, Platform platform);
 
   /**
+   * Record the vertical position of a street edge: the OSM {@code level} of its way, or the
+   * {@code layer} if the way has no level. A level of 0 is the default and is not stored, so that
+   * the large majority of edges at ground level don't take up memory.
+   */
+  void addLevel(Edge edge, double level);
+
+  /**
+   * The level of the edge, or 0 if none has been recorded.
+   */
+  double findLevel(Edge edge);
+
+  /**
    * Add a known turn restriction
    */
   void addTurnRestriction(TurnRestriction turnRestriction);

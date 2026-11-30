@@ -7,7 +7,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +31,7 @@ import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.edge.AreaEdgeBuilder;
 import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.model.edge.SplitStreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
@@ -77,6 +80,8 @@ public class VertexLinker {
   private static final double DUPLICATE_NODE_EPSILON_DEGREES_SQUARED =
     SphericalDistanceLibrary.metersToDegrees(1) * SphericalDistanceLibrary.metersToDegrees(1);
 
+  private static final Predicate<StreetEdge> ALL_EDGES = edge -> true;
+
   private static final GeometryFactory GEOMETRY_FACTORY = GeometryUtils.getGeometryFactory();
 
   private static final Set<TraverseMode> NO_THRU_MODES = Set.of(
@@ -97,6 +102,7 @@ public class VertexLinker {
   private final VisibilityMode visibilityMode;
   private final int maxAreaNodes;
   private final boolean shouldLinkFlex;
+  private final BiConsumer<StreetEdge, SplitStreetEdge> onPermanentSplit;
 
   /**
    * Construct a new VertexLinker. The linker keeps no state of its own, so several instances can
@@ -109,11 +115,28 @@ public class VertexLinker {
     int maxAreaNodes,
     boolean linkFlex
   ) {
+    this(graph, geofencingZoneService, visibilityMode, maxAreaNodes, linkFlex, (edge, split) -> {});
+  }
+
+  /**
+   * @param onPermanentSplit called with the original edge and its two halves whenever an edge is
+   *                         split permanently, so that information keyed by the edge can be carried
+   *                         over to the halves
+   */
+  VertexLinker(
+    Graph graph,
+    GeofencingZoneService geofencingZoneService,
+    VisibilityMode visibilityMode,
+    int maxAreaNodes,
+    boolean linkFlex,
+    BiConsumer<StreetEdge, SplitStreetEdge> onPermanentSplit
+  ) {
     this.graph = Objects.requireNonNull(graph);
     this.geofencingZoneService = Objects.requireNonNull(geofencingZoneService);
     this.visibilityMode = Objects.requireNonNull(visibilityMode);
     this.maxAreaNodes = maxAreaNodes;
     this.shouldLinkFlex = linkFlex;
+    this.onPermanentSplit = Objects.requireNonNull(onPermanentSplit);
   }
 
   public void linkVertexPermanently(
@@ -122,7 +145,22 @@ public class VertexLinker {
     LinkingDirection direction,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    link(vertex, traverseModes, direction, Scope.PERMANENT, edgeFunction);
+    link(vertex, traverseModes, direction, Scope.PERMANENT, ALL_EDGES, edgeFunction);
+  }
+
+  /**
+   * Link the vertex permanently, preferring some street edges over others. If any of the nearby
+   * edges matches {@code preferredEdges}, only those are considered; otherwise all nearby edges
+   * are, as in {@link #linkVertexPermanently(Vertex, TraverseModeSet, LinkingDirection,
+   * BiFunction)}.
+   */
+  void linkVertexPermanently(
+    Vertex vertex,
+    TraverseModeSet traverseModes,
+          Predicate<StreetEdge> preferredEdges,
+    BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
+  ) {
+    link(vertex, traverseModes, LinkingDirection.BIDIRECTIONAL, Scope.PERMANENT, preferredEdges, edgeFunction);
   }
 
   public DisposableEdgeCollection linkVertexForRealTime(
@@ -131,7 +169,7 @@ public class VertexLinker {
     LinkingDirection direction,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    return link(vertex, traverseModes, direction, Scope.REALTIME, edgeFunction);
+    return link(vertex, traverseModes, direction, Scope.REALTIME, ALL_EDGES, edgeFunction);
   }
 
   public DisposableEdgeCollection linkVertexForRequest(
@@ -140,7 +178,7 @@ public class VertexLinker {
     LinkingDirection direction,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    return link(vertex, traverseModes, direction, Scope.REQUEST, edgeFunction);
+    return link(vertex, traverseModes, direction, Scope.REQUEST, ALL_EDGES, edgeFunction);
   }
 
   private void removeEdgeFromIndex(Edge edge, Scope scope) {
@@ -188,6 +226,7 @@ public class VertexLinker {
    * @param traverseModes Only street edges allowing one of these modes will be linked
    * @param direction     The direction of the new edges to be created
    * @param scope         The scope of the split
+   * @param preferredEdges If any nearby edge matches, only matching edges are linked to
    * @param edgeFunction  How the provided vertex should be linked into the street graph
    * @return A DisposableEdgeCollection with edges created by this method. It is the caller's
    *         responsibility to call the dispose method on this object when the edges are no longer
@@ -198,6 +237,7 @@ public class VertexLinker {
     TraverseModeSet traverseModes,
     LinkingDirection direction,
     Scope scope,
+    Predicate<StreetEdge> preferredEdges,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
     DisposableEdgeCollection tempEdges =
@@ -215,6 +255,7 @@ public class VertexLinker {
           direction,
           scope,
           radius,
+          preferredEdges,
           tempEdges
         );
         if (!streetVertices.isEmpty()) {
@@ -273,6 +314,7 @@ public class VertexLinker {
     LinkingDirection direction,
     Scope scope,
     double radiusDeg,
+    Predicate<StreetEdge> preferredEdges,
     @Nullable DisposableEdgeCollection tempEdges
   ) {
     Envelope env = new Envelope(vertex.getCoordinate());
@@ -296,9 +338,24 @@ public class VertexLinker {
       direction,
       scope,
       tempEdges,
-      collector.nearbyEdges(),
+      preferIfAny(collector.nearbyEdges(), preferredEdges),
       xscale
     );
+  }
+
+  /** The preferred candidates if there are any, otherwise all of them. */
+  private static List<CandidateEdge> preferIfAny(
+    List<CandidateEdge> candidates,
+    Predicate<StreetEdge> preferredEdges
+  ) {
+    if (preferredEdges == ALL_EDGES) {
+      return candidates;
+    }
+    var preferred = candidates
+      .stream()
+      .filter(ce -> preferredEdges.test(ce.edge()))
+      .toList();
+    return preferred.isEmpty() ? candidates : preferred;
   }
 
   private static double getXscale(Vertex vertex) {
@@ -555,6 +612,8 @@ public class VertexLinker {
 
     if (scope != Scope.PERMANENT) {
       newEdges.forEach(tempEdges::addEdge);
+    } else {
+      onPermanentSplit.accept(originalEdge, newEdges);
     }
 
     if (scope == Scope.REALTIME || scope == Scope.PERMANENT) {
