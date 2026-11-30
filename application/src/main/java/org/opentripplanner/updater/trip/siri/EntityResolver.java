@@ -2,6 +2,8 @@ package org.opentripplanner.updater.trip.siri;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -172,9 +174,9 @@ public class EntityResolver {
     }
 
     if (journey.isExtraJourney()) {
-      var replacedServiceDate = resolveReplacedServiceDate(journey);
-      if (replacedServiceDate != null) {
-        return replacedServiceDate;
+      var replacedTrips = resolveReplacedTripsOnServiceDate(journey);
+      if (!replacedTrips.isEmpty()) {
+        return replacedTrips.getFirst().getServiceDate();
       }
     }
 
@@ -194,28 +196,24 @@ public class EntityResolver {
   }
 
   /**
-   * Return the service date of the first journey that {@code journey} replaces and that exists in
-   * the transit model, or {@code null} if there is none.
+   * Return the journeys that {@code journey} replaces and that exist in the transit model: first
+   * the one given by VehicleJourneyRef, then the AdditionalVehicleJourneyRefs in message order.
    */
-  @Nullable
-  private LocalDate resolveReplacedServiceDate(EstimatedVehicleJourneyWrapper journey) {
-    var replacedTripOnServiceDate = journey
+  List<TripOnServiceDate> resolveReplacedTripsOnServiceDate(
+    EstimatedVehicleJourneyWrapper journey
+  ) {
+    var replacedTrips = new ArrayList<TripOnServiceDate>();
+    journey
       .replacedDatedVehicleJourneyRef()
-      .map(this::resolveTripOnServiceDate);
-    if (replacedTripOnServiceDate.isPresent()) {
-      return replacedTripOnServiceDate.get().getServiceDate();
-    }
-
-    var additionalReplacedTripsOnServiceDate = journey
+      .map(this::resolveTripOnServiceDate)
+      .ifPresent(replacedTrips::add);
+    journey
       .additionalReplacedDatedVehicleJourneyRefs()
       .stream()
       .map(this::resolveTripOnServiceDate)
-      .filter(Objects::nonNull);
-
-    return additionalReplacedTripsOnServiceDate
-      .findFirst()
-      .map(TripOnServiceDate::getServiceDate)
-      .orElse(null);
+      .filter(Objects::nonNull)
+      .forEach(replacedTrips::add);
+    return replacedTrips;
   }
 
   /**
