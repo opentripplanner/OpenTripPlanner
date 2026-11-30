@@ -20,8 +20,8 @@ The module follows the same design as the timetable data (`TimetableDataImport` 
 ## Contracts
 
 The service is keyed by the `TripPattern`, so a missing shape can be replaced with straight lines
-based on its stops. The write side is also keyed by the `TripPattern`, so the shape can be
-validated against it. Both `ShapeDataImport` and `ShapeRepository` check on every write, with
+based on its stops. The write side is also keyed by the `TripPattern`, so the shape can be validated
+against it. Both `ShapeDataImport` and `ShapeRepository` check on every write, with
 `TripShapeValidator`, that the pattern has a shape and that it has one hop per pair of stops, and
 fail with `IllegalArgumentException` otherwise. The repository stores shapes by pattern id.
 
