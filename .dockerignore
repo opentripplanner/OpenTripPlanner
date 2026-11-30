@@ -1,0 +1,12 @@
+.git/
+.github/
+.claude/
+doc/
+script/
+.env
+otp-data/
+*.osm
+*.pbf
+*.obj
+target/
+**/target/

@@ -56,3 +56,10 @@ graph.obj
 
 # EPSG files
 application/v??.?.??
+
+# MoveMint local Docker & Cairo map datasets
+!/Dockerfile
+.env
+otp-data/
+*.osm
+*.pbf
