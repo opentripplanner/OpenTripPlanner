@@ -1,14 +1,13 @@
-package org.opentripplanner.street.service.streetdetails.internal;
+package org.opentripplanner.street.service.streetdetails;
 
 import java.util.Optional;
 import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
 import org.opentripplanner.street.service.streetdetails.model.Level;
 
 /**
- * A {@link StreetDetailsService} without any street details. Use it where no level information is
- * available or needed, for example in tests.
+ * A {@link StreetDetailsService} without any street details, for tests that do not need level
+ * information.
  */
 public class NoopStreetDetailsService implements StreetDetailsService {
 

@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
@@ -38,7 +39,8 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
-import org.opentripplanner.street.service.streetdetails.internal.NoopStreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;
 import org.opentripplanner.transfer.constrained.model.TransferConstraint;
 import org.opentripplanner.transfer.constrained.model.TripTransferPoint;
@@ -455,7 +457,17 @@ public class RefetchItineraryServiceTest {
   }
 
   private RefetchItineraryService createRefetchService(TransitTestEnvironment transitEnv) {
-    StreetDetailsService streetDetailsService = new NoopStreetDetailsService();
+    StreetDetailsService streetDetailsService = new StreetDetailsService() {
+      @Override
+      public Optional<InclinedEdgeLevelInfo> findInclinedEdgeLevelInfo(Edge edge) {
+        return Optional.empty();
+      }
+
+      @Override
+      public Optional<Level> findHorizontalEdgeLevelInfo(Edge edge) {
+        return Optional.empty();
+      }
+    };
     VertexCreationService vertexCreationService = new VertexCreationService(
       new VertexLinker(
         GRAPH,

@@ -17,8 +17,8 @@ import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.state.TestStateBuilder;
+import org.opentripplanner.street.service.streetdetails.NoopStreetDetailsService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
-import org.opentripplanner.street.service.streetdetails.internal.NoopStreetDetailsService;
 
 class StreetPathToLegsMapperTest {
 

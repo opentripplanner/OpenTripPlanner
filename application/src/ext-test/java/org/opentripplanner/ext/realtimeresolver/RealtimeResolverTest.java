@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.model.GenericLocation;
@@ -34,10 +35,12 @@ import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.linking.VisibilityMode;
+import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
-import org.opentripplanner.street.service.streetdetails.internal.NoopStreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
@@ -452,7 +455,17 @@ class RealtimeResolverTest {
     TransitAlertService transitAlertService,
     TransitTestEnvironment transitEnv
   ) {
-    StreetDetailsService streetDetailsService = new NoopStreetDetailsService();
+    StreetDetailsService streetDetailsService = new StreetDetailsService() {
+      @Override
+      public Optional<InclinedEdgeLevelInfo> findInclinedEdgeLevelInfo(Edge edge) {
+        return Optional.empty();
+      }
+
+      @Override
+      public Optional<Level> findHorizontalEdgeLevelInfo(Edge edge) {
+        return Optional.empty();
+      }
+    };
 
     VertexCreationService vertexCreationService = new VertexCreationService(
       new VertexLinker(

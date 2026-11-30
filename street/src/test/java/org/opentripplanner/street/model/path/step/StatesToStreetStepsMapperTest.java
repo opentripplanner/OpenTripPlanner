@@ -14,7 +14,7 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.path.StreetPath;
 import org.opentripplanner.street.search.state.TestStateBuilder;
-import org.opentripplanner.street.service.streetdetails.internal.NoopStreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.NoopStreetDetailsService;
 
 class StatesToStreetStepsMapperTest {
 
