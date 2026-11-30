@@ -40,3 +40,26 @@ This updater follows the same definition of SIRI Lite as the SIRI-ET one: it dow
 feed in a single HTTP GET request.
 
 <!-- INSERT: siri-sx-lite -->
+
+## SIRI-FM Elevator Status
+
+This updater reads the status of elevators from a SIRI-FM (Facility Monitoring) feed. It downloads
+the entire feed in a single HTTP GET request, and expects the status of all the elevators of the
+feed in each response, also the ones in service. An elevator that is not in the response keeps its
+last status, until OTP is restarted. A feed that only lists the elevators out of service is not
+supported: an elevator that is repaired would stay out of service. The `ValidityPeriod` of a
+`FacilityCondition` is ignored: a status applies as soon as it is received, also a closure that is
+announced for later.
+
+Several feeds can be configured, each with its own updater. Each elevator must be in one feed only:
+if two feeds report the same elevator, each response overwrites its status.
+
+An elevator that is out of service is not used by street routing, for example for wheelchair users.
+The regular transfers avoid it too, if alternative transfer paths were generated at graph build
+(`elevatorAlternatives` in the transfer configuration).
+
+The `FacilityRef` of a `FacilityCondition` must be the id of an elevator in the street graph. The
+ids of the elevators are read from the OSM tags configured with `elevatorRefTags` in the build
+configuration. A `FacilityCondition` whose features are given and do not include `lift` is ignored.
+
+<!-- INSERT: siri-fm-elevator -->
