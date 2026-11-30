@@ -246,7 +246,11 @@ public class DebugVectorTilesResource {
         layerParameters,
         context.streetDetailsService()
       );
-      case Vertex -> new VertexLayerBuilder(context.graph(), layerParameters);
+      case Vertex -> new VertexLayerBuilder(
+        context.graph(),
+        context.transitService,
+        layerParameters
+      );
       case Rental -> new RentalLayerBuilder(context.vehicleRentalService(), layerParameters);
       case Transfers -> new TransfersLayerBuilder(
         context.transitService(),

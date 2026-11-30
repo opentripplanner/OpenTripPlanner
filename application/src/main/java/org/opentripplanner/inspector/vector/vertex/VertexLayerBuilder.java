@@ -8,6 +8,7 @@ import org.opentripplanner.inspector.vector.LayerParameters;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.transit.service.TransitService;
 
 /**
  * Selects all vertices to be displayed for debugging.
@@ -16,8 +17,16 @@ public class VertexLayerBuilder extends LayerBuilder<Vertex> {
 
   private final Graph graph;
 
-  public VertexLayerBuilder(Graph graph, LayerParameters layerParameters) {
-    super(new VertexPropertyMapper(), layerParameters.name(), layerParameters.expansionFactor());
+  public VertexLayerBuilder(
+    Graph graph,
+    TransitService transitService,
+    LayerParameters layerParameters
+  ) {
+    super(
+      new VertexPropertyMapper(transitService),
+      layerParameters.name(),
+      layerParameters.expansionFactor()
+    );
     this.graph = graph;
   }
 
