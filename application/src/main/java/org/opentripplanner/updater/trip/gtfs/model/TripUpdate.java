@@ -1,8 +1,11 @@
 package org.opentripplanner.updater.trip.gtfs.model;
 
+import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_ARRIVAL_TIME;
+import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_DEPARTURE_TIME;
 import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_INPUT_STRUCTURE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_STOP_SEQUENCE;
-import static org.opentripplanner.updater.spi.UpdateErrorType.NOT_IMPLEMENTED_NO_DATA_IN_REPLACEMENT;
+import static org.opentripplanner.updater.spi.UpdateErrorType.NO_UPDATES;
+import static org.opentripplanner.updater.spi.UpdateErrorType.TOO_FEW_STOPS;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TOO_MANY_STOPS;
 import static org.opentripplanner.updater.trip.gtfs.model.GtfsRealtimeMapper.mapWheelchairAccessible;
 
@@ -14,7 +17,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
@@ -39,6 +41,7 @@ public final class TripUpdate {
   private final String feedId;
   private final GtfsRealtime.TripUpdate tripUpdate;
   private final TripDescriptor tripDescriptor;
+  private final List<StopTimeUpdate> stopTimeUpdates;
   private final Supplier<LocalDate> localDateNow;
   private LocalDate startDate;
 
@@ -50,6 +53,11 @@ public final class TripUpdate {
     this.feedId = feedId;
     this.tripUpdate = tripUpdate;
     this.tripDescriptor = new TripDescriptor(tripUpdate.getTrip());
+    this.stopTimeUpdates = tripUpdate
+      .getStopTimeUpdateList()
+      .stream()
+      .map(StopTimeUpdate::new)
+      .toList();
     this.localDateNow = localDateNow;
   }
 
@@ -58,11 +66,7 @@ public final class TripUpdate {
   }
 
   public List<StopTimeUpdate> stopTimeUpdates() {
-    return tripUpdate
-      .getStopTimeUpdateList()
-      .stream()
-      .map(StopTimeUpdate::new)
-      .collect(Collectors.toList());
+    return stopTimeUpdates;
   }
 
   public Optional<I18NString> tripHeadsign() {
@@ -114,6 +118,10 @@ public final class TripUpdate {
     );
   }
 
+  /**
+   * Validate the structure and content of the update. All checks that depend only on the message
+   * itself (not on the state of the timetable or the static data) belong here.
+   */
   public void validate() throws DataValidationException, UpdateException {
     if (tripDescriptor.tripId().isEmpty()) {
       throw UpdateException.noTripId(INVALID_INPUT_STRUCTURE);
@@ -122,39 +130,77 @@ public final class TripUpdate {
     // exercise the getter, would throw an UpdateException if start date is malformed
     tripDescriptor.startDate();
 
-    if (
-      scheduleRelationship() == ScheduleRelationship.REPLACEMENT &&
-      tripUpdate.getStopTimeUpdateCount() > MAX_REPLACEMENT_STOPS
-    ) {
-      throw UpdateException.of(tripId(), TOO_MANY_STOPS);
-    }
+    validateStopSequences();
 
-    var lastStopSequence = -1;
-    for (StopTimeUpdate update : stopTimeUpdates()) {
-      // validate stop sequence
-      OptionalInt stopSequence = update.stopSequence();
-      if (stopSequence.isPresent()) {
-        var seq = stopSequence.getAsInt();
-        if (seq < 0) {
-          throw UpdateException.of(tripId(), INVALID_STOP_SEQUENCE);
-        }
-        if (seq <= lastStopSequence) {
-          throw UpdateException.of(tripId(), INVALID_STOP_SEQUENCE);
-        }
-        lastStopSequence = seq;
-      }
-      if (
-        scheduleRelationship() == ScheduleRelationship.REPLACEMENT &&
-        update.scheduleRelationship() ==
-          GtfsRealtime.TripUpdate.StopTimeUpdate.ScheduleRelationship.NO_DATA
-      ) {
-        throw UpdateException.of(tripId(), NOT_IMPLEMENTED_NO_DATA_IN_REPLACEMENT);
+    switch (scheduleRelationship()) {
+      case SCHEDULED -> validateScheduled();
+      case REPLACEMENT -> validateReplacement();
+      case NEW, ADDED -> validateNewTrip();
+      case DUPLICATED -> validateDuplicated();
+      case CANCELED, DELETED, UNSCHEDULED -> {
       }
     }
   }
 
-  /// Validates the requirement for the schedule relationship DUPLICATED.
-  public void validateDuplicated() throws DataValidationException {
+  private void validateStopSequences() {
+    var lastStopSequence = -1;
+    for (int i = 0; i < stopTimeUpdates.size(); i++) {
+      OptionalInt stopSequence = stopTimeUpdates.get(i).stopSequence();
+      if (stopSequence.isPresent()) {
+        var seq = stopSequence.getAsInt();
+        if (seq < 0 || seq <= lastStopSequence) {
+          throw UpdateException.of(tripId(), INVALID_STOP_SEQUENCE, i);
+        }
+        lastStopSequence = seq;
+      }
+    }
+  }
+
+  private void validateScheduled() {
+    if (stopTimeUpdates.isEmpty()) {
+      throw UpdateException.of(tripId(), NO_UPDATES);
+    }
+    for (int i = 0; i < stopTimeUpdates.size(); i++) {
+      var update = stopTimeUpdates.get(i);
+      if (update.isSkipped() || update.isNoData()) {
+        continue;
+      }
+      // a provided arrival or departure must contain a time or a delay
+      if (!update.isArrivalValid()) {
+        throw UpdateException.of(tripId(), INVALID_ARRIVAL_TIME, i);
+      }
+      if (!update.isDepartureValid()) {
+        throw UpdateException.of(tripId(), INVALID_DEPARTURE_TIME, i);
+      }
+    }
+  }
+
+  private void validateReplacement() {
+    if (stopTimeUpdates.size() > MAX_REPLACEMENT_STOPS) {
+      throw UpdateException.of(tripId(), TOO_MANY_STOPS);
+    }
+    validateNewTrip();
+  }
+
+  private void validateNewTrip() {
+    if (stopTimeUpdates.size() < 2) {
+      throw UpdateException.of(tripId(), TOO_FEW_STOPS);
+    }
+    for (int i = 0; i < stopTimeUpdates.size(); i++) {
+      var update = stopTimeUpdates.get(i);
+      if (update.isNoData()) {
+        // a NO_DATA stop of a new trip must only contain scheduled times
+        if (!update.hasOnlyScheduledArrivalTime()) {
+          throw UpdateException.of(tripId(), INVALID_ARRIVAL_TIME, i);
+        }
+        if (!update.hasOnlyScheduledDepartureTime()) {
+          throw UpdateException.of(tripId(), INVALID_DEPARTURE_TIME, i);
+        }
+      }
+    }
+  }
+
+  private void validateDuplicated() {
     if (tripDescriptor.startDate().isEmpty() || tripDescriptor.startTime().isEmpty()) {
       throw UpdateException.of(tripId(), INVALID_INPUT_STRUCTURE);
     }

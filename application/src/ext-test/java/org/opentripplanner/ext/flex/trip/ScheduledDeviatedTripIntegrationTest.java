@@ -245,7 +245,7 @@ class ScheduledDeviatedTripIntegrationTest {
         transitService,
         TestServerContext.createShapeService(shapeDataImport),
         graph,
-        TestServerContext.createRaptorConfig(),
+        TestServerContext.createRaptorServiceFactory(),
         Metrics.globalRegistry,
         TestServerContext.createStreetDetailsService(),
         TransferServiceTestFactory.transferService(transferRepository),

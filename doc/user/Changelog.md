@@ -85,6 +85,10 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Ignore empty MQTT payloads in the SIRI-ET MQTT updater [#8219](https://github.com/opentripplanner/OpenTripPlanner/pull/8219)
 - Remove deprecated groupSimilarityKeepNumOfItineraries in Transmodel [#8224](https://github.com/opentripplanner/OpenTripPlanner/pull/8224)
 - Remove refetchTripPattern query in Transmodel API [#8175](https://github.com/opentripplanner/OpenTripPlanner/pull/8175)
+- Index line strings only in the grid bins they pass through [#8242](https://github.com/opentripplanner/OpenTripPlanner/pull/8242)
+- Support `NO_DATA` stop time updates in GTFS-RT `NEW` and `REPLACEMENT` trips [#8265](https://github.com/opentripplanner/OpenTripPlanner/pull/8265)
+- Fix Netty version conflict breaking the Azure SIRI updaters [#8275](https://github.com/opentripplanner/OpenTripPlanner/pull/8275)
+- Match GTFS-RT vehicle positions for NEW and REPLACEMENT trips [#8234](https://github.com/opentripplanner/OpenTripPlanner/pull/8234)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
