@@ -24,9 +24,7 @@ import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
-import org.opentripplanner.graph_builder.module.cache.CacheTask;
 import org.opentripplanner.graph_builder.module.cache.GraphBuildCacheManager;
-import org.opentripplanner.graph_builder.module.cache.KeyValueCache;
 import org.opentripplanner.graph_builder.module.osm.internal.edgelevelinfo.DefaultInclinedEdgeLevelInfoProcessor;
 import org.opentripplanner.graph_builder.module.osm.internal.edgelevelinfo.NoopInclinedEdgeLevelInfoProcessor;
 import org.opentripplanner.graph_builder.module.osm.internal.walkablearea.WalkableAreaBuilder;
@@ -279,11 +277,6 @@ public class OsmModule implements GraphBuilderModule {
       vertexGenerator.nodesInBarrierWays()
     );
 
-    KeyValueCache<Long, double[][]> visibilityCache = null;
-    if (!skipVisibility) {
-      visibilityCache = cacheManager.loadKVCache(CacheTask.VISIBILITY);
-    }
-
     WalkableAreaBuilder walkableAreaBuilder = new WalkableAreaBuilder(
       graph,
       osmdb,
@@ -294,8 +287,7 @@ public class OsmModule implements GraphBuilderModule {
       issueStore,
       params.maxAreaNodes(),
       params.platformEntriesLinking(),
-      params.boardingAreaRefTags(),
-      visibilityCache
+      params.boardingAreaRefTags()
     );
     if (skipVisibility) {
       for (OsmAreaGroup group : areaGroups) {
@@ -314,10 +306,6 @@ public class OsmModule implements GraphBuilderModule {
         progress.step(m -> LOG.info(m));
       }
       LOG.info(progress.completeMessage());
-    }
-
-    if (visibilityCache != null) {
-      cacheManager.saveKVCache(visibilityCache);
     }
 
     if (skipVisibility) {
