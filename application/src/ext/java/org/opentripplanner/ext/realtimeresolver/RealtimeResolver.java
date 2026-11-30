@@ -11,6 +11,7 @@ import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLegBuilder;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.routing.refetch.RefetchItineraryException;
 import org.opentripplanner.routing.refetch.RefetchItineraryService;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.shape.ShapeService;
@@ -89,12 +90,19 @@ public class RealtimeResolver {
 
     // We only call refetchItineraryService if any change has been made of stop places, due to performance reasons since refetch can be heavy.
     if (hasItineraryStopsChanged) {
-      return refetchItineraryService.refetchItinerary(
-        fromLocation,
-        toLocation,
-        legReferences,
-        routeRequest
-      );
+      try {
+        return refetchItineraryService.refetchItinerary(
+          fromLocation,
+          toLocation,
+          legReferences,
+          routeRequest
+        );
+      } catch (RefetchItineraryException e) {
+        // The street legs cannot be found again, for example because a transfer or a rental
+        // vehicle is missing. Keep the itinerary with realtime transit legs instead of failing
+        // the whole plan.
+        return updatedItinerary;
+      }
     }
     return updatedItinerary;
   }
