@@ -74,7 +74,7 @@ config:
     Itinerary: org.opentripplanner.model.plan.Itinerary#Itinerary
     Leg: org.opentripplanner.model.plan.Leg#Leg
     LegTime: org.opentripplanner.model.plan.leg.LegCallTime#LegCallTime
-    Level: org.opentripplanner.service.streetdetails.model.Level#Level
+    Level: org.opentripplanner.street.service.streetdetails.model.Level#Level
     Mode: String
     OccupancyStatus: org.opentripplanner.apis.gtfs.generated.GraphQLTypes.GraphQLOccupancyStatus#GraphQLOccupancyStatus
     TransitMode: org.opentripplanner.apis.gtfs.generated.GraphQLTypes.GraphQLTransitMode#GraphQLTransitMode

@@ -1,7 +1,7 @@
 package org.opentripplanner.model.plan.walkstep.verticaltransportation;
 
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.service.streetdetails.model.Level;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 
 /**
  * Represents information about a single use of a set of stairs related to

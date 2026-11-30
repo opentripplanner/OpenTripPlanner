@@ -10,11 +10,11 @@ import org.opentripplanner.graph_builder.module.osm.parameters.OsmProcessingPara
 import org.opentripplanner.osm.OsmProvider;
 import org.opentripplanner.osm.model.CompoundRefTagGroup;
 import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetConstants;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 
 /**
  * Builder for the {@link OsmModule}

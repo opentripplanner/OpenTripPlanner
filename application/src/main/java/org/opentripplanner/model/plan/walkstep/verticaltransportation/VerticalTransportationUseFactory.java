@@ -2,14 +2,14 @@ package org.opentripplanner.model.plan.walkstep.verticaltransportation;
 
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.path.step.VerticalTransportation;
 import org.opentripplanner.street.model.vertex.OsmVertex;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 
 /**
  * This factory is responsible for creating {@link VerticalTransportationUse} objects. This applies

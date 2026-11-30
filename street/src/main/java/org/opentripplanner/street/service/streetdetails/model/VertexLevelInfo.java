@@ -1,4 +1,4 @@
-package org.opentripplanner.service.streetdetails.model;
+package org.opentripplanner.street.service.streetdetails.model;
 
 import java.io.Serializable;
 import java.util.Objects;
