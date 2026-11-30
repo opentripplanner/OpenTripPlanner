@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.Area;
+import org.opentripplanner.street.model.edge.AreaEdge;
+import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.model.Platform;
@@ -30,6 +32,7 @@ public class DefaultOsmInfoGraphBuildRepository
   private final Map<Area, Platform> areaPlatforms = new HashMap<>();
   private final Set<TurnRestriction> turnRestrictions = new HashSet<>();
   private final ObjectDoubleHashMap<Edge> levels = new ObjectDoubleHashMap<>();
+  private final ObjectDoubleHashMap<AreaGroup> areaGroupLevels = new ObjectDoubleHashMap<>();
 
   @Inject
   public DefaultOsmInfoGraphBuildRepository() {}
@@ -57,7 +60,18 @@ public class DefaultOsmInfoGraphBuildRepository
   }
 
   @Override
+  public void addLevel(AreaGroup areaGroup, double level) {
+    Objects.requireNonNull(areaGroup);
+    if (level != 0) {
+      this.areaGroupLevels.put(areaGroup, level);
+    }
+  }
+
+  @Override
   public double findLevel(Edge edge) {
+    if (edge instanceof AreaEdge areaEdge) {
+      return areaGroupLevels.getOrDefault(areaEdge.getArea(), 0);
+    }
     return levels.getOrDefault(edge, 0);
   }
 
@@ -88,6 +102,7 @@ public class DefaultOsmInfoGraphBuildRepository
       .addNum("Linear platforms", platforms.size())
       .addNum("Area platforms", areaPlatforms.size())
       .addNum("Edges with a level", levels.size())
+      .addNum("Area groups with a level", areaGroupLevels.size())
       .toString();
   }
 }

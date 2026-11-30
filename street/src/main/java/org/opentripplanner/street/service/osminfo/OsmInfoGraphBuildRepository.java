@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.Optional;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.Area;
+import org.opentripplanner.street.model.edge.AreaEdge;
+import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.service.osminfo.model.Platform;
 
@@ -32,7 +34,15 @@ public interface OsmInfoGraphBuildRepository extends Serializable {
   void addLevel(Edge edge, double level);
 
   /**
-   * The level of the edge, or 0 if none has been recorded.
+   * Record the vertical position of all the edges of an area group, like
+   * {@link #addLevel(Edge, double)}. This takes far less memory than storing the level of each
+   * area edge, and the edges a split of an area edge produces belong to the same area group.
+   */
+  void addLevel(AreaGroup areaGroup, double level);
+
+  /**
+   * The level of the edge, or of its area group if it is an {@link AreaEdge}. 0 if none has been
+   * recorded.
    */
   double findLevel(Edge edge);
 

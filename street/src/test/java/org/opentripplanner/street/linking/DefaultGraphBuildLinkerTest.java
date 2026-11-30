@@ -11,6 +11,7 @@ import org.locationtech.jts.geom.Coordinate;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking.VehicleParkingEntranceCreator;
+import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
@@ -18,6 +19,8 @@ import org.opentripplanner.street.graph.summary.GraphSummarizer;
 import org.opentripplanner.street.model.StreetConstants;
 import org.opentripplanner.street.model.StreetModelFactory;
 import org.opentripplanner.street.model.StreetTraversalPermission;
+import org.opentripplanner.street.model.edge.AreaEdgeBuilder;
+import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.OsmBoardingLocationVertex;
@@ -140,6 +143,42 @@ class DefaultGraphBuildLinkerTest {
     subject.linkTransitStop(second, TUNNEL_LEVEL);
 
     // The second stop links to a half of the tunnel edge the first one split
+    assertThat(linkedLatitudes(second)).containsExactly(TUNNEL_LAT);
+  }
+
+  @Test
+  void linkToAreaEdgeOnSameLevel() {
+    var graph = new Graph();
+    var groundStart = intersectionVertex(0, 0);
+    var groundEnd = intersectionVertex(0, 0.002);
+    var areaStart = intersectionVertex(TUNNEL_LAT, 0);
+    var areaEnd = intersectionVertex(TUNNEL_LAT, 0.002);
+    List.of(groundStart, groundEnd, areaStart, areaEnd).forEach(graph::addVertex);
+    street(groundStart, groundEnd, StreetTraversalPermission.PEDESTRIAN);
+    street(groundEnd, groundStart, StreetTraversalPermission.PEDESTRIAN);
+    var areaGroup = AreaGroup.of(null).build();
+    areaEdge(areaStart, areaEnd, areaGroup);
+    areaEdge(areaEnd, areaStart, areaGroup);
+    graph.index();
+    var osmInfo = new DefaultOsmInfoGraphBuildRepository();
+    osmInfo.addLevel(areaGroup, TUNNEL_LEVEL);
+    var linker = new DefaultGraphBuildLinker(
+      graph,
+      new DefaultOsmInfoGraphBuildService(osmInfo),
+      VisibilityMode.TRAVERSE_AREA_EDGES,
+      StreetConstants.DEFAULT_MAX_AREA_NODES,
+      false
+    );
+    var first = StreetModelFactory.transitStopVertex(1, new Coordinate(0.0008, LAT));
+    var second = StreetModelFactory.transitStopVertex(2, new Coordinate(0.0012, LAT));
+    graph.addVertex(first);
+    graph.addVertex(second);
+
+    linker.linkTransitStop(first, TUNNEL_LEVEL);
+    // The second stop links to a half of the area edge the first one split
+    linker.linkTransitStop(second, TUNNEL_LEVEL);
+
+    assertThat(linkedLatitudes(first)).containsExactly(TUNNEL_LAT);
     assertThat(linkedLatitudes(second)).containsExactly(TUNNEL_LAT);
   }
 
@@ -419,6 +458,20 @@ class DefaultGraphBuildLinkerTest {
   ) {
     var meters = SphericalDistanceLibrary.distance(from.getCoordinate(), to.getCoordinate());
     return streetEdge(from, to, meters, permission);
+  }
+
+  private static void areaEdge(StreetVertex from, StreetVertex to, AreaGroup areaGroup) {
+    var meters = SphericalDistanceLibrary.distance(from.getCoordinate(), to.getCoordinate());
+    new AreaEdgeBuilder()
+      .withFromVertex(from)
+      .withToVertex(to)
+      .withGeometry(GeometryUtils.makeLineString(List.of(from.getCoordinate(), to.getCoordinate())))
+      .withName(I18NString.of("platform"))
+      .withMeterLength(meters)
+      .withPermission(StreetTraversalPermission.PEDESTRIAN)
+      .withBack(false)
+      .withArea(areaGroup)
+      .buildAndConnect();
   }
 
   private TransitStopVertex transitStop(int id, double lat, double lon) {
