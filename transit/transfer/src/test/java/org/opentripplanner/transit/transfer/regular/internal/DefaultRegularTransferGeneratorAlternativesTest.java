@@ -181,6 +181,17 @@ class DefaultRegularTransferGeneratorAlternativesTest {
   }
 
   @Test
+  void anAlternativeFoundForSeveralSubsetsIsStoredOnceIfEachSearchReturnsANewPath() {
+    provider.withNewPathPerSearch();
+    provider.addNearby(A, B, 100, 60, Set.of("e1", "e2"));
+    provider.addNearby(A, B, 400, 60);
+
+    var subject = generate(true);
+
+    assertEquals(2, subject.paths(FIRST, B_INDEX).size());
+  }
+
+  @Test
   void theTransfersFromAStopThatNeedTheSameSubsetShareTheSearch() {
     provider.addNearby(A, B, 100, 60, Set.of("e1"));
     provider.addNearby(A, C, 100, 60, Set.of("e1"));

@@ -295,8 +295,9 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
    * these transfers. For each non-empty subset {@code S} of the closable facility ids of a best
    * path, the best path of the transfer that avoids {@code S} is an alternative. There is one
    * search for each distinct subset, it is shared by all the transfers that need it. A transfer
-   * without a path that avoids {@code S} has no alternative for {@code S}. The alternatives of a
-   * transfer are stored once even if several subsets give the same path. The number of searches
+   * without a path that avoids {@code S} has no alternative for {@code S}. If several subsets give
+   * paths with the same closable facility ids and criteria, only the first is stored: the paths are
+   * chosen by these alone, so the others would never be used. The number of searches
    * grows as 2^n for a path with n closable facility ids, so a path with more than
    * {@link #MAX_IDS_FOR_ALL_SUBSETS} ids gets one search that avoids all of them: the transfer then
    * uses that path as soon as one of the ids is closed.
@@ -315,7 +316,7 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
     Map<Integer, AlternativePath<P>> bestPaths
   ) {
     var bestByToStop = new HashMap<Integer, AlternativePath<P>>();
-    var foundByToStop = new HashMap<Integer, Map<AlternativePath<P>, PathCriteria>>();
+    var foundByToStop = new HashMap<Integer, Map<FoundPathKey, FoundPath<P>>>();
     var toStopsByAvoidedIds = new HashMap<Set<String>, List<Integer>>();
     bestPaths.forEach((toStop, best) -> {
       var ids = best.closableFacilityIds();
@@ -340,8 +341,11 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
           foundByToStop
             .get(toStop)
             .putIfAbsent(
-              new AlternativePath<>(alternative.path(), alternative.closableFacilityIds()),
-              alternative.criteria()
+              new FoundPathKey(alternative.closableFacilityIds(), alternative.criteria()),
+              new FoundPath<>(
+                new AlternativePath<>(alternative.path(), alternative.closableFacilityIds()),
+                alternative.criteria()
+              )
             );
         }
       }
@@ -349,19 +353,18 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
 
     var stored = new HashMap<Integer, List<AlternativePath<P>>>();
     bestByToStop.forEach((toStop, best) -> {
-      var found = foundByToStop.get(toStop);
-      found.remove(best);
       var paths = new ArrayList<AlternativePath<P>>();
       paths.add(best);
-      found
-        .entrySet()
+      foundByToStop
+        .get(toStop)
+        .values()
         .stream()
         .sorted(
-          Map.Entry.<AlternativePath<P>, PathCriteria>comparingByValue(
-            PROFILE_COST_ORDER
-          ).thenComparing(e -> idsKey(e.getKey()))
+          Comparator.comparing(FoundPath<P>::criteria, PROFILE_COST_ORDER).thenComparing(f ->
+            idsKey(f.path())
+          )
         )
-        .forEach(e -> paths.add(e.getKey()));
+        .forEach(f -> paths.add(f.path()));
       stored.put(toStop, List.copyOf(paths));
       alternativePaths.add(paths.size());
     });
@@ -369,6 +372,15 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
       buildRepository.setAlternativePaths(profile.userPreferences(), fromStop, stored);
     }
   }
+
+  /**
+   * What an alternative path is chosen and ordered by. The path itself is not part of it: the same
+   * street path found by two searches may not be equal.
+   */
+  private record FoundPathKey(Set<String> closableFacilityIds, PathCriteria criteria) {}
+
+  /** An alternative path and the criteria the search of the profile found it with. */
+  private record FoundPath<P>(AlternativePath<P> path, PathCriteria criteria) {}
 
   /** The sorted closable facility ids, a stable key to order paths that cost the same. */
   private static String idsKey(AlternativePath<?> path) {

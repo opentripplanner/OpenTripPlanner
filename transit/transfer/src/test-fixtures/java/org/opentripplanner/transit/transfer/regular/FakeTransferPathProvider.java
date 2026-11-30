@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.MaxDurationsPreference;
 import org.opentripplanner.transit.transfer.regular.api.preferences.WalkPreferences;
@@ -31,6 +32,8 @@ public class FakeTransferPathProvider
   private final Map<FeedScopedId, List<FakePath>> byStop = new HashMap<>();
   private final Map<CostKey, Integer> costOverrides = new HashMap<>();
   private final Map<Double, Integer> maxDurationOverrides = new HashMap<>();
+  private final AtomicInteger searches = new AtomicInteger();
+  private boolean newPathPerSearch = false;
   private final List<Set<String>> avoidedIdsOfSearches = Collections.synchronizedList(
     new ArrayList<>()
   );
@@ -47,6 +50,15 @@ public class FakeTransferPathProvider
 
   public FakeTransferPathProvider withCost(FakePath path, double reluctance, int cost) {
     costOverrides.put(new CostKey(path, reluctance), cost);
+    return this;
+  }
+
+  /**
+   * Each search returns new paths, not equal to the registered ones or to the ones of other
+   * searches, like a real street search does.
+   */
+  public FakeTransferPathProvider withNewPathPerSearch() {
+    newPathPerSearch = true;
     return this;
   }
 
@@ -94,11 +106,13 @@ public class FakeTransferPathProvider
         Set<String> closedFacilityIds
       ) {
         avoidedIdsOfSearches.add(closedFacilityIds);
+        int search = searches.incrementAndGet();
         return byStop
           .getOrDefault(fromStop, List.of())
           .stream()
           .filter(p -> p.baseDurationSeconds() <= maxSeconds(request, maxDurations))
           .filter(p -> Collections.disjoint(p.closableFacilityIds(), closedFacilityIds))
+          .map(p -> newPathPerSearch ? p.inSearch(search) : p)
           .<TransferPath<FakePath>>mapMulti((p, consumer) ->
             computePathCriteria(p).ifPresent(criteria ->
               consumer.accept(new TransferPath<>(p.to(), p, criteria, p.closableFacilityIds()))
@@ -141,10 +155,26 @@ public class FakeTransferPathProvider
     FeedScopedId to,
     int baseCost,
     int baseDurationSeconds,
-    Set<String> closableFacilityIds
+    Set<String> closableFacilityIds,
+    int search
   ) {
     public FakePath(FeedScopedId from, FeedScopedId to, int baseCost, int baseDurationSeconds) {
       this(from, to, baseCost, baseDurationSeconds, Set.of());
+    }
+
+    public FakePath(
+      FeedScopedId from,
+      FeedScopedId to,
+      int baseCost,
+      int baseDurationSeconds,
+      Set<String> closableFacilityIds
+    ) {
+      this(from, to, baseCost, baseDurationSeconds, closableFacilityIds, 0);
+    }
+
+    /** The same path, as found by the search with the number, see {@link FakeTransferPathProvider#withNewPathPerSearch}. */
+    FakePath inSearch(int search) {
+      return new FakePath(from, to, baseCost, baseDurationSeconds, closableFacilityIds, search);
     }
   }
 }
