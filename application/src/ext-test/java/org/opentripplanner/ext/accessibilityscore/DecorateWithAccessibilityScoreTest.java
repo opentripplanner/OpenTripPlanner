@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
 
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.function.Function;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -14,6 +15,8 @@ import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.model.plan.TestItineraryBuilder;
+import org.opentripplanner.model.plan.leg.StreetLeg;
+import org.opentripplanner.model.plan.leg.StreetLegBuilder;
 import org.opentripplanner.routing.api.request.preference.WheelchairPreferences;
 
 class DecorateWithAccessibilityScoreTest implements PlanTestConstants {
@@ -59,6 +62,53 @@ class DecorateWithAccessibilityScoreTest implements PlanTestConstants {
     assertEquals(expectedAccessibilityScore, itinerary.accessibilityScore());
 
     itinerary.legs().forEach(l -> assertNotNull(l.accessibilityScore()));
+  }
+
+  static List<Arguments> walkLegCases() {
+    var maxSlope = WheelchairPreferences.DEFAULT.maxSlope();
+    return List.of(
+      Arguments.of(
+        "accessible, no elevation data",
+        (Function<StreetLegBuilder, StreetLegBuilder>) b -> b,
+        1f
+      ),
+      Arguments.of(
+        "accessible, below the max slope",
+        (Function<StreetLegBuilder, StreetLegBuilder>) b ->
+          b.withMaxSlope(OptionalDouble.of(maxSlope - 0.01)),
+        1f
+      ),
+      Arguments.of(
+        "accessible, one percent above the max slope",
+        (Function<StreetLegBuilder, StreetLegBuilder>) b ->
+          b.withMaxSlope(OptionalDouble.of(maxSlope + 0.01)),
+        0.9f
+      ),
+      Arguments.of(
+        "not accessible",
+        (Function<StreetLegBuilder, StreetLegBuilder>) b -> b.withWheelchairAccessible(false),
+        0.5f
+      )
+    );
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("walkLegCases")
+  void walkLegScore(
+    String description,
+    Function<StreetLegBuilder, StreetLegBuilder> modifier,
+    float expectedScore
+  ) {
+    var itinerary = newItinerary(A, 0).walk(20, B).build();
+    itinerary = itinerary
+      .copyOf()
+      .transformLegs(leg -> modifier.apply(((StreetLeg) leg).copyOf()).build())
+      .build();
+
+    itinerary = DECORATOR.decorate(itinerary);
+
+    assertEquals(expectedScore, itinerary.legs().getFirst().accessibilityScore(), 0.001f);
+    assertEquals(expectedScore, itinerary.accessibilityScore(), 0.001f);
   }
 
   private static List<Function<TestItineraryBuilder, TestItineraryBuilder>> nonWalkingCases() {

@@ -15,6 +15,7 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
 import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 /// This class represents a path within the street network
 public class StreetPath {
@@ -104,8 +105,13 @@ public class StreetPath {
   /// @param ellipsoidToGeoidDifference The difference between the ellipsoid and the geoid
   ///                                   elevation of the graph, applied to the elevations of the
   ///                                   legs if requested.
-  public List<StreetLeg> computeLegs(double ellipsoidToGeoidDifference) {
-    return new StreetPathToLegsMapper(ellipsoidToGeoidDifference).map(this);
+  /// @param streetDetailsService       Used to look up the levels of elevators, escalators and
+  ///                                   stairs in the turn-by-turn directions.
+  public List<StreetLeg> computeLegs(
+    double ellipsoidToGeoidDifference,
+    StreetDetailsService streetDetailsService
+  ) {
+    return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
   }
 
   /// Get all the states of this path

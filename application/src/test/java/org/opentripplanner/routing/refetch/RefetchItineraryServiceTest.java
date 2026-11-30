@@ -38,6 +38,7 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.internal.NoopStreetDetailsService;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;
 import org.opentripplanner.transfer.constrained.model.TransferConstraint;
 import org.opentripplanner.transfer.constrained.model.TripTransferPoint;
@@ -454,7 +455,7 @@ public class RefetchItineraryServiceTest {
   }
 
   private RefetchItineraryService createRefetchService(TransitTestEnvironment transitEnv) {
-    StreetDetailsService streetDetailsService = null;
+    StreetDetailsService streetDetailsService = new NoopStreetDetailsService();
     VertexCreationService vertexCreationService = new VertexCreationService(
       new VertexLinker(
         GRAPH,

@@ -37,6 +37,7 @@ import org.opentripplanner.street.linking.VisibilityMode;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.internal.NoopStreetDetailsService;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
@@ -451,7 +452,7 @@ class RealtimeResolverTest {
     TransitAlertService transitAlertService,
     TransitTestEnvironment transitEnv
   ) {
-    StreetDetailsService streetDetailsService = null;
+    StreetDetailsService streetDetailsService = new NoopStreetDetailsService();
 
     VertexCreationService vertexCreationService = new VertexCreationService(
       new VertexLinker(

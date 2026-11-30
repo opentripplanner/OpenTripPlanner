@@ -14,7 +14,7 @@ import org.opentripplanner.framework.time.ZoneIdFallback;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.walkstep.WalkStep;
-import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalTransportationUseFactory;
+import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalTransportationUseMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
@@ -41,7 +41,7 @@ public class StreetLegMapper {
 
   private final SiteResolver siteResolver;
   private final ZoneId timeZone;
-  private final VerticalTransportationUseFactory verticalTransportationUseFactory;
+  private final StreetDetailsService streetDetailsService;
   private final double ellipsoidToGeoidDifference;
 
   public StreetLegMapper(
@@ -52,9 +52,7 @@ public class StreetLegMapper {
   ) {
     this.siteResolver = siteResolver;
     this.timeZone = ZoneIdFallback.zoneId(timeZone);
-    this.verticalTransportationUseFactory = new VerticalTransportationUseFactory(
-      streetDetailsService
-    );
+    this.streetDetailsService = streetDetailsService;
     this.ellipsoidToGeoidDifference = ellipsoidToGeoidDifference;
   }
 
@@ -83,7 +81,7 @@ public class StreetLegMapper {
     List<ViaLocation> viaLocations,
     @Nullable ZonedDateTime startTime
   ) {
-    var pathLegs = path.computeLegs(ellipsoidToGeoidDifference);
+    var pathLegs = path.computeLegs(ellipsoidToGeoidDifference, streetDetailsService);
     if (pathLegs.isEmpty()) {
       return List.of();
     }
@@ -122,7 +120,9 @@ public class StreetLegMapper {
       .withGeometry(leg.geometry())
       .withElevationProfile(leg.elevationProfile())
       .withWalkSteps(leg.steps().stream().map(this::mapStep).toList())
-      .withRentedVehicle(leg.rentedVehicle());
+      .withRentedVehicle(leg.rentedVehicle())
+      .withMaxSlope(leg.maxSlope())
+      .withWheelchairAccessible(leg.wheelchairAccessible());
 
     if (leg.vehicleRentalNetwork() != null) {
       builder.withVehicleRentalNetwork(leg.vehicleRentalNetwork());
@@ -173,7 +173,7 @@ public class StreetLegMapper {
       .withExit(step.highwayExit())
       .withEntrance(mapEntrance(step.entrance()))
       .withVerticalTransportationUse(
-        verticalTransportationUseFactory.create(step.verticalTransportation())
+        VerticalTransportationUseMapper.map(step.verticalTransportation())
       )
       .addElevation(step.elevationProfile())
       .withNameIsDerived(step.nameIsDerived())
@@ -181,8 +181,7 @@ public class StreetLegMapper {
       .withArea(step.area())
       .withStayOn(step.stayOn())
       .withAngle(step.angle())
-      .addDistance(step.distance())
-      .withEdges(step.edges());
+      .addDistance(step.distance());
     return builder.build();
   }
 

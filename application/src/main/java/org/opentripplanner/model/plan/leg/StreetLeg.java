@@ -41,6 +41,11 @@ public class StreetLeg implements Leg {
   private final Float accessibilityScore;
   private final Emission emissionPerPerson;
 
+  @Nullable
+  private final Double maxSlope;
+
+  private final boolean wheelchairAccessible;
+
   protected StreetLeg(StreetLegBuilder builder) {
     this.mode = Objects.requireNonNull(builder.getMode());
     this.startTime = TimeUtils.normalize(builder.getStartTime());
@@ -56,6 +61,8 @@ public class StreetLeg implements Leg {
     this.vehicleRentalNetwork = builder.getVehicleRentalNetwork();
     this.accessibilityScore = builder.getAccessibilityScore();
     this.emissionPerPerson = builder.emissionPerPerson();
+    this.maxSlope = builder.getMaxSlope();
+    this.wheelchairAccessible = builder.isWheelchairAccessible();
   }
 
   public static StreetLegBuilder of() {
@@ -126,6 +133,23 @@ public class StreetLeg implements Leg {
   @Override
   public List<WalkStep> listWalkSteps() {
     return walkSteps;
+  }
+
+  /**
+   * The steepest slope of the streets traversed in this leg, or null if there is no elevation data
+   * for any of them.
+   */
+  @Nullable
+  public Double maxSlope() {
+    return maxSlope;
+  }
+
+  /**
+   * Whether all streets, pathways and elevators traversed in this leg that have wheelchair
+   * accessibility information are wheelchair accessible.
+   */
+  public boolean isWheelchairAccessible() {
+    return wheelchairAccessible;
   }
 
   @Override

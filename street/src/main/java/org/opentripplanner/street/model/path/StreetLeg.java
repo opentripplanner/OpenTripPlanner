@@ -2,6 +2,7 @@ package org.opentripplanner.street.model.path;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.OptionalDouble;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
@@ -10,7 +11,7 @@ import org.opentripplanner.street.search.TraverseMode;
 
 /**
  * A part of a {@link StreetPath} which is traversed in a single street mode, see
- * {@link StreetPath#computeLegs(double)}. Note, walking a bike does not start a new leg.
+ * {@link StreetPath#computeLegs(double, StreetDetailsService)}. Note, walking a bike does not start a new leg.
  */
 public interface StreetLeg {
   Instant startTime();
@@ -53,4 +54,16 @@ public interface StreetLeg {
    */
   @Nullable
   String vehicleRentalNetwork();
+
+  /**
+   * The steepest slope of the street edges of this leg, or empty if none of the edges have
+   * elevation data.
+   */
+  OptionalDouble maxSlope();
+
+  /**
+   * Whether all edges of this leg that carry wheelchair accessibility information are wheelchair
+   * accessible. Edges without such information do not affect the result.
+   */
+  boolean wheelchairAccessible();
 }
