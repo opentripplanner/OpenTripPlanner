@@ -22,6 +22,7 @@ import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model.site.GroupStop;
 import org.opentripplanner.transit.model.site.RegularStop;
+import org.opentripplanner.transit.model.site.StationElement;
 import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.utils.logging.ProgressTracker;
@@ -113,9 +114,9 @@ public class StreetLinkerModule implements GraphBuilderModule {
         (OTPFeature.FlexRouting.isOn() && stopLocationsUsedForFlexTrips.contains(stop)) ||
         stopLocationsUsedForCarsAllowedTrips.contains(stop)
       ) {
-        linker.linkTransitStopForWalkAndCar(stopVertex);
+        linker.linkTransitStopForWalkAndCar(stopVertex, level(stop));
       } else {
-        linker.linkTransitStop(stopVertex);
+        linker.linkTransitStop(stopVertex, level(stop));
       }
 
       //noinspection Convert2MethodRef
@@ -147,9 +148,16 @@ public class StreetLinkerModule implements GraphBuilderModule {
 
   private void linkTransitEntrances(Graph graph) {
     LOG.info("Linking transit entrances to graph...");
-    for (TransitEntranceVertex tEntrance : graph.findVertices(TransitEntranceVertex.class)) {
-      linker.linkTransitEntrance(tEntrance);
+    for (var v : graph.findVertices(TransitEntranceVertex.class)) {
+      var entrance = transitRepository.getSiteRepository().getEntrance(v.getId());
+      LOG.info("Linking entrance {} with level {}", entrance, level(entrance));
+      linker.linkTransitEntrance(v, level(entrance));
     }
+  }
+
+  /** The level of the stop or entrance, 0 (the ground level) if it isn't known. */
+  private static double level(StationElement<?, ?> element) {
+    return Objects.requireNonNullElse(element.getLevelIndex(), 0.0);
   }
 
   private void linkStationCentroids(Graph graph) {

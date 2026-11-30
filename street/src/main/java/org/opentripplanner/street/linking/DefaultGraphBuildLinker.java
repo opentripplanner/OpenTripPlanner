@@ -2,8 +2,11 @@ package org.opentripplanner.street.linking;
 
 import static org.opentripplanner.street.linking.LinkingDirection.BIDIRECTIONAL;
 
+import com.carrotsearch.hppc.ObjectDoubleHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.opentripplanner.core.model.i18n.LocalizedString;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.api.linking.GraphBuildLinker;
@@ -12,6 +15,7 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.model.edge.SplitStreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
@@ -27,8 +31,13 @@ import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.TraverseModeSet;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
 
 /// [GraphBuildLinker] backed by a [VertexLinker]. All links are permanent and bidirectional.
+///
+/// The level of street edges comes from [OsmInfoGraphBuildService]. Linking splits street edges, and
+/// the halves are new edges the service doesn't know, so their level is kept here instead. This
+/// linker doesn't write to the repository, which belongs to the OSM import.
 public class DefaultGraphBuildLinker implements GraphBuildLinker {
 
   private static final TraverseModeSet WALK = new TraverseModeSet(TraverseMode.WALK);
@@ -36,42 +45,48 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   private static final LocalizedString PLATFORM_NAME = new LocalizedString("name.platform");
 
   private final VertexLinker linker;
+  private final OsmInfoGraphBuildService osmInfo;
+  private final ObjectDoubleHashMap<Edge> levelsOfSplitEdges = new ObjectDoubleHashMap<>();
 
   /// Geofencing zones are registered at runtime by the vehicle-rental updater, so this build-phase
   /// linker uses an empty zone lookup.
   ///
+  /// @param osmInfo        provides the level of the street edges
   /// @param visibilityMode whether visibility edges are computed when adding vertices to areas
   /// @param maxAreaNodes   areas with more nodes than this don't get visibility edges
   /// @param linkFlex       whether split vertices inherit the flex area stops of the split edge
   public DefaultGraphBuildLinker(
     Graph graph,
+    OsmInfoGraphBuildService osmInfo,
     VisibilityMode visibilityMode,
     int maxAreaNodes,
     boolean linkFlex
   ) {
+    this.osmInfo = Objects.requireNonNull(osmInfo);
     this.linker = new VertexLinker(
       graph,
       GeofencingZoneService.EMPTY,
       visibilityMode,
       maxAreaNodes,
-      linkFlex
+      linkFlex,
+      this::keepLevelOfSplitEdge
     );
   }
 
   @Override
-  public void linkTransitStop(TransitStopVertex stop) {
-    linker.linkVertexPermanently(stop, WALK, BIDIRECTIONAL, (v, streetVertex) ->
+  public void linkTransitStop(TransitStopVertex stop, double level) {
+    linker.linkVertexPermanently(stop, WALK, onLevel(level), (v, streetVertex) ->
       transitStopLinks(stop, streetVertex)
     );
   }
 
   @Override
-  public void linkTransitStopForWalkAndCar(TransitStopVertex stop) {
-    linker.linkVertexPermanently(stop, WALK, BIDIRECTIONAL, (v, streetVertex) -> {
+  public void linkTransitStopForWalkAndCar(TransitStopVertex stop, double level) {
+    linker.linkVertexPermanently(stop, WALK, onLevel(level), (v, streetVertex) -> {
       var links = transitStopLinks(stop, streetVertex);
       if (!streetVertex.isConnectedToDriveableEdge()) {
-        linker.linkVertexPermanently(stop, CAR, BIDIRECTIONAL, (v2, drivableVertex) ->
-          transitStopLinks(stop, drivableVertex)
+        linker.linkVertexPermanently(stop, CAR, onLevel(level), (v2, drivable) ->
+          transitStopLinks(stop, drivable)
         );
       }
       return links;
@@ -79,8 +94,8 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   }
 
   @Override
-  public void linkTransitEntrance(TransitEntranceVertex entrance) {
-    linker.linkVertexPermanently(entrance, WALK, BIDIRECTIONAL, (v, streetVertex) ->
+  public void linkTransitEntrance(TransitEntranceVertex entrance, double level) {
+    linker.linkVertexPermanently(entrance, WALK, onLevel(level), (v, streetVertex) ->
       List.of(
         StreetTransitEntranceLink.createStreetTransitEntranceLink(entrance, streetVertex),
         StreetTransitEntranceLink.createStreetTransitEntranceLink(streetVertex, entrance)
@@ -140,6 +155,29 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   @Override
   public void linkToPlatformArea(IntersectionVertex vertex, AreaGroup areaGroup) {
     linker.addPermanentAreaVertex(vertex, areaGroup);
+  }
+
+  /// The street edges on the given level.
+  private Predicate<StreetEdge> onLevel(double level) {
+    return edge -> level(edge) == level;
+  }
+
+  private double level(StreetEdge edge) {
+    int index = levelsOfSplitEdges.indexOf(edge);
+    return levelsOfSplitEdges.indexExists(index)
+      ? levelsOfSplitEdges.indexGet(index)
+      : osmInfo.findLevel(edge);
+  }
+
+  /// Carry the level of a split edge over to its halves. Like the repository, only levels other
+  /// than 0 are kept.
+  private void keepLevelOfSplitEdge(StreetEdge original, SplitStreetEdge halves) {
+    double level = level(original);
+    // The original edge is removed from the graph and won't be linked to again.
+    levelsOfSplitEdges.remove(original);
+    if (level != 0) {
+      halves.forEach(half -> levelsOfSplitEdges.put(half, level));
+    }
   }
 
   private static List<Edge> transitStopLinks(TransitStopVertex stop, StreetVertex streetVertex) {

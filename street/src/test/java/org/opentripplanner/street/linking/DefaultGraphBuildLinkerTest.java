@@ -23,34 +23,55 @@ import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.OsmBoardingLocationVertex;
 import org.opentripplanner.street.model.vertex.StationCentroidVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
+import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
+import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
 
-/// The street network is a footway and, about 55 meters north of it, a car-only road. Vertices are
-/// linked from a point about 11 meters north of the middle of the footway.
+/// The street network is a footway at ground level, an underground footway at level -1 about 33
+/// meters south of it, and a car-only road about 55 meters north of it. Unless stated otherwise,
+/// vertices are linked from a point about 11 meters north of the middle of the ground footway.
 class DefaultGraphBuildLinkerTest {
 
   private static final double LAT = 0.0001;
   private static final double LON = 0.001;
   private static final double CAR_ROAD_LAT = 0.0005;
+  private static final double TUNNEL_LAT = -0.0003;
+  private static final double TUNNEL_LEVEL = -1;
 
   private final Graph graph = new Graph();
   private final IntersectionVertex footwayStart = intersectionVertex(0, 0);
   private final IntersectionVertex footwayEnd = intersectionVertex(0, 0.002);
   private final IntersectionVertex roadStart = intersectionVertex(CAR_ROAD_LAT, 0);
   private final IntersectionVertex roadEnd = intersectionVertex(CAR_ROAD_LAT, 0.002);
+  private final IntersectionVertex tunnelStart = intersectionVertex(TUNNEL_LAT, 0);
+  private final IntersectionVertex tunnelEnd = intersectionVertex(TUNNEL_LAT, 0.002);
   private final StreetEdge footway;
   private final DefaultGraphBuildLinker subject;
   private final GraphSummarizer summarizer = new GraphSummarizer(graph);
 
   DefaultGraphBuildLinkerTest() {
-    List.of(footwayStart, footwayEnd, roadStart, roadEnd).forEach(graph::addVertex);
+    List.of(footwayStart, footwayEnd, roadStart, roadEnd, tunnelStart, tunnelEnd).forEach(
+      graph::addVertex
+    );
     footway = street(footwayStart, footwayEnd, StreetTraversalPermission.PEDESTRIAN);
     street(footwayEnd, footwayStart, StreetTraversalPermission.PEDESTRIAN);
     street(roadStart, roadEnd, StreetTraversalPermission.CAR);
     street(roadEnd, roadStart, StreetTraversalPermission.CAR);
+    var osmInfo = new DefaultOsmInfoGraphBuildRepository();
+    osmInfo.addLevel(
+      street(tunnelStart, tunnelEnd, StreetTraversalPermission.PEDESTRIAN),
+      TUNNEL_LEVEL
+    );
+    osmInfo.addLevel(
+      street(tunnelEnd, tunnelStart, StreetTraversalPermission.PEDESTRIAN),
+      TUNNEL_LEVEL
+    );
     graph.index();
     subject = new DefaultGraphBuildLinker(
       graph,
+      new DefaultOsmInfoGraphBuildService(osmInfo),
       VisibilityMode.COMPUTE_AREA_VISIBILITY_LINES,
       StreetConstants.DEFAULT_MAX_AREA_NODES,
       false
@@ -62,11 +83,13 @@ class DefaultGraphBuildLinkerTest {
     var stop = StreetModelFactory.transitStopVertex(1, new Coordinate(LON, LAT));
     graph.addVertex(stop);
 
-    subject.linkTransitStop(stop);
+    subject.linkTransitStop(stop, 0);
 
     // The footway is split once per direction, so there are two split vertices at the same
     // coordinate, and the stop is linked to both of them.
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -81,15 +104,67 @@ class DefaultGraphBuildLinkerTest {
   }
 
   @Test
+  void linkTransitStopToEdgeOnSameLevel() {
+    var stop = transitStop(1, LAT, LON);
+
+    subject.linkTransitStop(stop, TUNNEL_LEVEL);
+
+    assertThat(linkedLatitudes(stop)).containsExactly(TUNNEL_LAT);
+  }
+
+  @Test
+  void stopAtGroundLevelIsNotLinkedToCloserTunnel() {
+    // About 5 meters from the tunnel and 28 meters from the ground footway
+    var stop = transitStop(1, -0.00025, LON);
+
+    subject.linkTransitStop(stop, 0);
+
+    assertThat(linkedLatitudes(stop)).containsExactly(0.0);
+  }
+
+  @Test
+  void linkToNearestEdgeIfNoneIsOnTheSameLevel() {
+    var stop = transitStop(1, LAT, LON);
+
+    subject.linkTransitStop(stop, 3);
+
+    assertThat(linkedLatitudes(stop)).containsExactly(0.0);
+  }
+
+  @Test
+  void halvesOfSplitEdgeKeepTheirLevel() {
+    var first = transitStop(1, LAT, 0.0008);
+    var second = transitStop(2, LAT, 0.0012);
+
+    subject.linkTransitStop(first, TUNNEL_LEVEL);
+    subject.linkTransitStop(second, TUNNEL_LEVEL);
+
+    // The second stop links to a half of the tunnel edge the first one split
+    assertThat(linkedLatitudes(second)).containsExactly(TUNNEL_LAT);
+  }
+
+  @Test
+  void linkTransitStopForWalkAndCarOnLevel() {
+    var stop = transitStop(1, LAT, LON);
+
+    subject.linkTransitStopForWalkAndCar(stop, TUNNEL_LEVEL);
+
+    // The car road has no level, so the stop falls back to the nearest drivable edge
+    assertThat(linkedLatitudes(stop)).containsExactly(TUNNEL_LAT, CAR_ROAD_LAT);
+  }
+
+  @Test
   void linkTransitStopForWalkAndCar() {
     var stop = StreetModelFactory.transitStopVertex(1, new Coordinate(LON, LAT));
     graph.addVertex(stop);
 
-    subject.linkTransitStopForWalkAndCar(stop);
+    subject.linkTransitStopForWalkAndCar(stop, 0);
 
     // The car road is linked once for every split vertex of the footway, so each car link exists
     // twice.
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -118,9 +193,11 @@ class DefaultGraphBuildLinkerTest {
     var entrance = StreetModelFactory.transitEntranceVertex("entrance", LAT, LON);
     graph.addVertex(entrance);
 
-    subject.linkTransitEntrance(entrance);
+    subject.linkTransitEntrance(entrance, 0);
 
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -135,6 +212,16 @@ class DefaultGraphBuildLinkerTest {
   }
 
   @Test
+  void linkTransitEntranceOnLevel() {
+    var entrance = StreetModelFactory.transitEntranceVertex("entrance", LAT, LON);
+    graph.addVertex(entrance);
+
+    subject.linkTransitEntrance(entrance, TUNNEL_LEVEL);
+
+    assertThat(linkedLatitudes(entrance)).containsExactly(TUNNEL_LAT);
+  }
+
+  @Test
   void linkStationCentroid() {
     var centroid = new StationCentroidVertex(
       new FeedScopedId("F", "station"),
@@ -146,6 +233,8 @@ class DefaultGraphBuildLinkerTest {
     subject.linkStationCentroid(centroid);
 
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -166,6 +255,8 @@ class DefaultGraphBuildLinkerTest {
     subject.linkVehicleParkingEntrance(entrance);
 
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -186,6 +277,8 @@ class DefaultGraphBuildLinkerTest {
     subject.linkVehicleParkingEntrance(entrance);
 
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.002) PEDESTRIAN ♿✅",
       "(0,0.002) → (0,0) PEDESTRIAN ♿✅",
       "(0.0005,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
@@ -206,6 +299,8 @@ class DefaultGraphBuildLinkerTest {
     subject.linkVehicleParkingEntrance(entrance);
 
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -233,6 +328,8 @@ class DefaultGraphBuildLinkerTest {
 
     // The footway is split once per direction, so there is a connector to each split vertex.
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
@@ -268,6 +365,8 @@ class DefaultGraphBuildLinkerTest {
     assertThat(attachmentPoints).hasSize(1);
     // Only the given direction of the footway is split, and the boarding location is not linked.
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
       "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
       "(0,0.002) → (0,0) PEDESTRIAN ♿✅",
@@ -292,6 +391,8 @@ class DefaultGraphBuildLinkerTest {
 
     // The vertex is connected to the visibility vertices of the area, in both directions.
     assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(-0.0003,0) → (-0.0003,0.002) PEDESTRIAN ♿✅",
+      "(-0.0003,0.002) → (-0.0003,0) PEDESTRIAN ♿✅",
       "(0,0) → (0,0.002) PEDESTRIAN ♿✅",
       "(0,0.002) → (0,0) PEDESTRIAN ♿✅",
       "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
@@ -318,6 +419,22 @@ class DefaultGraphBuildLinkerTest {
   ) {
     var meters = SphericalDistanceLibrary.distance(from.getCoordinate(), to.getCoordinate());
     return streetEdge(from, to, meters, permission);
+  }
+
+  private TransitStopVertex transitStop(int id, double lat, double lon) {
+    var stop = StreetModelFactory.transitStopVertex(id, new Coordinate(lon, lat));
+    graph.addVertex(stop);
+    return stop;
+  }
+
+  /// The latitudes of the street vertices the vertex is linked to.
+  private static List<Double> linkedLatitudes(Vertex vertex) {
+    return vertex
+      .getOutgoing()
+      .stream()
+      .map(e -> e.getToVertex().getLat())
+      .distinct()
+      .toList();
   }
 
   private OsmBoardingLocationVertex boardingLocation() {

@@ -28,6 +28,11 @@ public class DefaultOsmInfoGraphBuildService implements OsmInfoGraphBuildService
   }
 
   @Override
+  public double findLevel(Edge edge) {
+    return repository.findLevel(edge);
+  }
+
+  @Override
   public String toString() {
     return "DefaultOsmInfoGraphBuildService{ repository=" + repository + '}';
   }

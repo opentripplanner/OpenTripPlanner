@@ -27,4 +27,11 @@ public interface OsmInfoGraphBuildService {
    * Find the platform which relates to an area
    */
   Optional<Platform> findPlatform(Area area);
+
+  /**
+   * The vertical position of a street edge from the OSM {@code level} tag of its way, or the
+   * {@code layer} tag if the way has no level. Returns 0, the ground level, if the way has neither
+   * tag or it couldn't be parsed.
+   */
+  double findLevel(Edge edge);
 }
