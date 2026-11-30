@@ -14,7 +14,7 @@ import org.opentripplanner.street.linking.VisibilityMode;
  * Provides the linker for the graph build.
  */
 @Module
-public class VertexLinkerGraphBuildingModule {
+public class GraphBuildLinkerModule {
 
   /** The linker used by the graph build modules to link vertices into the street network. */
   @Provides
