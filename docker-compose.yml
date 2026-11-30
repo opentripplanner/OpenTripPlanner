@@ -1,0 +1,17 @@
+services:
+  otp:
+    build: .
+    restart: unless-stopped
+    command: ["--load", "--serve"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx${OTP_MEMORY:-4G}"
+    ports:
+      - "${OTP_PORT:-8080}:8080"
+    volumes:
+      - ./otp-data:/var/opentripplanner
+    networks:
+      - movemint-shared
+
+networks:
+  movemint-shared:
+    external: true
