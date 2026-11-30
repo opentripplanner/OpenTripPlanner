@@ -15,12 +15,20 @@ import org.opentripplanner.service.vehicleparking.model.VehicleParkingEntrance;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.BarrierVertex;
+import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
+import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.utils.collection.ListUtils;
 
 public class VertexPropertyMapper extends PropertyMapper<Vertex> {
+
+  private final TransitService transitService;
+
+  public VertexPropertyMapper(TransitService transitService) {
+    this.transitService = transitService;
+  }
 
   @Override
   protected Collection<KeyValue> map(Vertex input) {
@@ -40,6 +48,10 @@ public class VertexPropertyMapper extends PropertyMapper<Vertex> {
         kColl("spacesFor", spacesFor(v.getVehicleParking())),
         kColl("traversalPermission", traversalPermissions(v.getParkingEntrance()))
       );
+      case TransitEntranceVertex v -> {
+        var entrance = transitService.getEntrance(v.getId());
+        yield List.of(kv("level", entrance.getLevelIndex()));
+      }
       default -> List.of();
     };
 

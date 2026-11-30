@@ -157,10 +157,17 @@ public class VertexLinker {
   void linkVertexPermanently(
     Vertex vertex,
     TraverseModeSet traverseModes,
-          Predicate<StreetEdge> preferredEdges,
+    Predicate<StreetEdge> preferredEdges,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    link(vertex, traverseModes, LinkingDirection.BIDIRECTIONAL, Scope.PERMANENT, preferredEdges, edgeFunction);
+    link(
+      vertex,
+      traverseModes,
+      LinkingDirection.BIDIRECTIONAL,
+      Scope.PERMANENT,
+      preferredEdges,
+      edgeFunction
+    );
   }
 
   public DisposableEdgeCollection linkVertexForRealTime(
