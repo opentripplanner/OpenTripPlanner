@@ -21,7 +21,6 @@ import org.opentripplanner.transit.model.timetable.TripOnServiceDate;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
 import org.opentripplanner.transit.service.SiteRepository;
 import org.opentripplanner.transit.service.TransitRepository;
-import uk.org.siri.siri21.FramedVehicleJourneyRefStructure;
 
 class EntityResolverTest {
 
@@ -147,18 +146,15 @@ class EntityResolverTest {
 
   @Test
   void extraJourneyGetsServiceDateOfFirstAdditionalReplacedJourneyThatExists() {
-    var evj = journeyBuilderDepartingAfterMidnight(builder ->
-      builder.withIsExtraJourney(true).withVehicleJourneyRef("unknown")
-    ).buildEstimatedVehicleJourney();
-    evj.getAdditionalVehicleJourneyReves().add(framedRef("unknown", NEXT_DAY));
-    evj
-      .getAdditionalVehicleJourneyReves()
-      .add(framedRef(REPLACED_TRIP.getId().getId(), SERVICE_DATE));
-
-    assertEquals(
-      SERVICE_DATE,
-      resolverWithReplacedJourney().resolveServiceDate(EstimatedVehicleJourneyWrapper.of(evj))
+    var journey = journeyDepartingAfterMidnight(builder ->
+      builder
+        .withIsExtraJourney(true)
+        .withVehicleJourneyRef("unknown")
+        .withAdditionalVehicleJourneyRef("unknown", NEXT_DAY)
+        .withAdditionalVehicleJourneyRef(REPLACED_TRIP.getId().getId(), SERVICE_DATE)
     );
+
+    assertEquals(SERVICE_DATE, resolverWithReplacedJourney().resolveServiceDate(journey));
   }
 
   @Test
@@ -220,14 +216,6 @@ class EntityResolverTest {
   private static EstimatedVehicleJourneyWrapper journeyDepartingAfterMidnight(
     UnaryOperator<SiriEtBuilder> configure
   ) {
-    return EstimatedVehicleJourneyWrapper.of(
-      journeyBuilderDepartingAfterMidnight(configure).buildEstimatedVehicleJourney()
-    );
-  }
-
-  private static SiriEtBuilder journeyBuilderDepartingAfterMidnight(
-    UnaryOperator<SiriEtBuilder> configure
-  ) {
     var builder = new SiriEtBuilder(new LocalTimeParser(TIME_ZONE, NEXT_DAY)).withEstimatedCalls(
       calls ->
         calls
@@ -236,14 +224,9 @@ class EntityResolverTest {
           .call(STOP_2)
           .arriveAimedExpected("00:25", "00:25")
     );
-    return configure.apply(builder);
-  }
-
-  private static FramedVehicleJourneyRefStructure framedRef(String journeyId, LocalDate date) {
-    return new SiriEtBuilder.FramedVehicleRefBuilder()
-      .withVehicleJourneyRef(journeyId)
-      .withServiceDate(date)
-      .build();
+    return EstimatedVehicleJourneyWrapper.of(
+      configure.apply(builder).buildEstimatedVehicleJourney()
+    );
   }
 
   private static EstimatedVehicleJourneyWrapper journey(UnaryOperator<SiriEtBuilder> configure) {

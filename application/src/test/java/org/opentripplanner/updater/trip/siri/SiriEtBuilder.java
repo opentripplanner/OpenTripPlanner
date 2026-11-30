@@ -211,6 +211,21 @@ public class SiriEtBuilder {
     return this;
   }
 
+  public SiriEtBuilder withAdditionalVehicleJourneyRef(
+    String vehicleJourneyRef,
+    LocalDate serviceDate
+  ) {
+    evj
+      .getAdditionalVehicleJourneyReves()
+      .add(
+        new FramedVehicleRefBuilder()
+          .withVehicleJourneyRef(vehicleJourneyRef)
+          .withServiceDate(serviceDate)
+          .build()
+      );
+    return this;
+  }
+
   public SiriEtBuilder withPartialReplacement(
     RegularStop fromStop,
     RegularStop toStop,
