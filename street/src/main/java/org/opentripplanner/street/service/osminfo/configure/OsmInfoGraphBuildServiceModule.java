@@ -1,9 +1,9 @@
-package org.opentripplanner.service.osminfo.configure;
+package org.opentripplanner.street.service.osminfo.configure;
 
 import dagger.Binds;
 import dagger.Module;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildService;
-import org.opentripplanner.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
 
 @Module
 public interface OsmInfoGraphBuildServiceModule {

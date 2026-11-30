@@ -1,12 +1,12 @@
-package org.opentripplanner.service.osminfo;
+package org.opentripplanner.street.service.osminfo;
 
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Optional;
-import org.opentripplanner.service.osminfo.model.Platform;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.Area;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.osminfo.model.Platform;
 
 /**
  * Store OSM data used during graph build, but discard it after it is complete.
