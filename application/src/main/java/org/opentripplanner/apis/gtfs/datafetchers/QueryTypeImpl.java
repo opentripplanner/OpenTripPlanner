@@ -64,8 +64,7 @@ import org.opentripplanner.routing.api.response.RoutingResponse;
 import org.opentripplanner.routing.core.FareType;
 import org.opentripplanner.routing.error.RoutingValidationException;
 import org.opentripplanner.routing.fares.FareService;
-import org.opentripplanner.routing.refetch.ItineraryReferenceMapper;
-import org.opentripplanner.routing.refetch.RefetchItineraryException;
+import org.opentripplanner.routing.refetch.ItineraryRefetchException;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
@@ -391,10 +390,10 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
 
   @Override
   @SuppressWarnings("unchecked")
-  public DataFetcher<Itinerary> itinerary() {
+  public DataFetcher<Itinerary> refetchItinerary() {
     DataFetcher<?> fetcher = environment -> {
       GtfsGraphQLRequestContext context = environment.<GtfsGraphQLRequestContext>getContext();
-      var args = new GraphQLTypes.GraphQLQueryTypeItineraryArgs(environment.getArguments());
+      var args = new GraphQLTypes.GraphQLQueryTypeRefetchItineraryArgs(environment.getArguments());
       var reference = ItineraryReference.decode(args.getGraphQLId());
       if (reference == null) {
         return null;
@@ -402,28 +401,26 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
       try {
         // The id holds no locale, so names use the language of this request, like leg(id:).
         var locale = environment.getLocale();
-        var routeRequest = ItineraryReferenceMapper.toRouteRequest(
-          reference,
-          context.defaultRouteRequest()
-        )
+        var defaultRouteRequest = context
+          .defaultRouteRequest()
           .copyOf()
           .withPreferences(preferences -> preferences.withLocale(locale))
-          .buildRequest();
-        var itinerary = context
-          .refetchItineraryService()
-          .refetchItinerary(
-            reference.from(),
-            reference.to(),
-            reference.legReferences(),
-            routeRequest
-          );
+          .buildDefault();
+        var refetched = context
+          .itineraryRefetchService()
+          .refetchItinerary(reference, defaultRouteRequest);
         return DataFetcherResult.<Itinerary>newResult()
-          .data(itinerary)
+          .data(refetched.itinerary())
           .localContext(
-            Map.of("locale", locale, ItineraryImpl.ROUTE_REQUEST_CONTEXT_KEY, routeRequest)
+            Map.of(
+              "locale",
+              locale,
+              ItineraryImpl.ROUTE_REQUEST_CONTEXT_KEY,
+              refetched.routeRequest()
+            )
           )
           .build();
-      } catch (RefetchItineraryException e) {
+      } catch (ItineraryRefetchException e) {
         return null;
       }
     };

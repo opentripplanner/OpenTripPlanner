@@ -85,6 +85,11 @@ public class RoutingPreferencesBuilder {
     return bike == null ? original.bike() : bike;
   }
 
+  public RoutingPreferencesBuilder withBike(BikePreferences bike) {
+    this.bike = bike;
+    return this;
+  }
+
   public RoutingPreferencesBuilder withBike(Consumer<BikePreferences.Builder> body) {
     this.bike = ifNotNull(this.bike, original.bike()).copyOf().apply(body).build();
     return this;
@@ -92,6 +97,11 @@ public class RoutingPreferencesBuilder {
 
   public CarPreferences car() {
     return car == null ? original.car() : car;
+  }
+
+  public RoutingPreferencesBuilder withCar(CarPreferences car) {
+    this.car = car;
+    return this;
   }
 
   public RoutingPreferencesBuilder withCar(Consumer<CarPreferences.Builder> body) {
@@ -103,9 +113,34 @@ public class RoutingPreferencesBuilder {
     return scooter == null ? original.scooter() : scooter;
   }
 
+  public RoutingPreferencesBuilder withScooter(ScooterPreferences scooter) {
+    this.scooter = scooter;
+    return this;
+  }
+
   public RoutingPreferencesBuilder withScooter(Consumer<ScooterPreferences.Builder> body) {
     this.scooter = ifNotNull(this.scooter, original.scooter()).copyOf().apply(body).build();
     return this;
+  }
+
+  /**
+   * Sets whether bike, car and scooter rental use the live availability of vehicles and spaces,
+   * see {@link VehicleRentalPreferences#useAvailabilityInformation()}.
+   */
+  public RoutingPreferencesBuilder withUseRentalAvailabilityInformation(
+    boolean useAvailabilityInformation
+  ) {
+    return withBike(bike ->
+      bike.withRental(rental -> rental.withUseAvailabilityInformation(useAvailabilityInformation))
+    )
+      .withCar(car ->
+        car.withRental(rental -> rental.withUseAvailabilityInformation(useAvailabilityInformation))
+      )
+      .withScooter(scooter ->
+        scooter.withRental(rental ->
+          rental.withUseAvailabilityInformation(useAvailabilityInformation)
+        )
+      );
   }
 
   public SystemPreferences system() {
