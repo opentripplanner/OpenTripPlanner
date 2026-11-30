@@ -174,7 +174,7 @@ class StopCallImplTest {
     var scheduledPattern = tripData.scheduledTripPattern();
     var transitService = realtimeEnv.transitService();
     var shapeService = realtimeEnv.shapeService();
-    var scheduledShape = shapeService.getTripPatternShape(scheduledPattern.getId());
+    var scheduledShape = shapeService.getTripPatternShape(scheduledPattern);
 
     var calls = transitService.findTripTimesOnDate(tripData.trip(), SERVICE_DATE).orElseThrow();
     var geometries = geometriesToNextCall(calls, transitService, shapeService);

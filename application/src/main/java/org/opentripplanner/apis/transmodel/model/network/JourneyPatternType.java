@@ -118,9 +118,7 @@ public class JourneyPatternType {
           .dataFetcher(environment -> {
             TripPattern tripPattern = environment.getSource();
             return EncodedPolyline.of(
-              GqlUtil.getShapeService(environment)
-                .getTripPatternShape(tripPattern.getId())
-                .concatenate()
+              GqlUtil.getShapeService(environment).getTripPatternShape(tripPattern).concatenate()
             );
           })
           .build()
@@ -136,7 +134,7 @@ public class JourneyPatternType {
             TripPattern tripPattern = environment.getSource();
             return GeometryMapper.mapStopToStopGeometries(
               tripPattern,
-              GqlUtil.getShapeService(environment).getTripPatternShape(tripPattern.getId())
+              GqlUtil.getShapeService(environment).getTripPatternShape(tripPattern)
             );
           })
           .build()

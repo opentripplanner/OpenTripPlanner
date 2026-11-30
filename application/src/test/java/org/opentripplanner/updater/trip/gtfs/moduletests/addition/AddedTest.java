@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.service.shape.ShapeAssertions.assertStraightLines;
 import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_ARRIVAL_TIME;
 import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_STOP_REFERENCE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TOO_FEW_STOPS;
@@ -343,7 +343,7 @@ class AddedTest implements RealtimeTestConstants {
   }
 
   @Test
-  void fullDatasetUpdateRemovesTheGeometryOfAddedPattern() {
+  void fullDatasetUpdateUsesStraightLinesForTheAddedPattern() {
     var tripUpdate = gtfsRt
       .tripUpdate(ADDED_TRIP_ID, ADDED)
       .addStopTime(STOP_A_ID, "00:30")
@@ -352,19 +352,18 @@ class AddedTest implements RealtimeTestConstants {
       .build();
     assertSuccess(gtfsRt.applyTripUpdate(tripUpdate));
     var pattern = assertAddedTrip(ADDED_TRIP_ID, env);
-    assertNotNull(env.shapeService().getTripPatternShape(pattern.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
 
     gtfsRt.applyTripUpdates(List.of());
 
-    assertThrows(IllegalArgumentException.class, () ->
-      env.shapeService().getTripPatternShape(pattern.getId())
-    );
+    var fallback = env.shapeService().getTripPatternShape(pattern);
+    assertStraightLines(pattern, fallback);
 
     // The cached pattern is reused and its geometry is created again
     assertSuccess(gtfsRt.applyTripUpdate(tripUpdate));
     var readded = assertAddedTrip(ADDED_TRIP_ID, env);
     assertSame(pattern, readded);
-    assertNotNull(env.shapeService().getTripPatternShape(pattern.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
   }
 
   @Test
@@ -380,7 +379,7 @@ class AddedTest implements RealtimeTestConstants {
 
     gtfsRt.applyTripUpdates(List.of(), DIFFERENTIAL);
 
-    assertNotNull(env.shapeService().getTripPatternShape(pattern.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
   }
 
   private TripPattern assertAddedTrip(String tripId, TransitTestEnvironment env) {

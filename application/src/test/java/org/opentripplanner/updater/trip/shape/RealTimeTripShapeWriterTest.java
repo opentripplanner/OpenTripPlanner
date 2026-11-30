@@ -1,11 +1,9 @@
 package org.opentripplanner.updater.trip.shape;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
 
@@ -180,7 +178,7 @@ class RealTimeTripShapeWriterTest {
   }
 
   @Test
-  void failIfTheOriginalPatternHasNoShape() {
+  void useStraightLinesIfTheOriginalPatternHasNoShape() {
     var pattern = TripPattern.of(id("replacement"))
       .withRoute(ROUTE)
       .withStopPattern(TransitRepositoryForTest.stopPattern(STOP_A, STOP_B))
@@ -188,10 +186,10 @@ class RealTimeTripShapeWriterTest {
       .withOriginalTripPattern(ORIGINAL)
       .build();
 
-    var exception = assertThrows(IllegalStateException.class, () ->
-      subject.ensureTripPatternShape(pattern)
-    );
-    assertThat(exception).hasMessageThat().contains("original trip pattern");
+    subject.ensureTripPatternShape(pattern);
+
+    var shape = repository.getTripPatternShape(pattern.getId());
+    assertEquals(makeLineString(STOP_A.getCoordinate(), STOP_B.getCoordinate()), shape.get(0));
   }
 
   private void givenScheduledTripPatternShape(

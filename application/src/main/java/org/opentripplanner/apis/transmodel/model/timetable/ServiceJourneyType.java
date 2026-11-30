@@ -282,9 +282,7 @@ public class ServiceJourneyType {
             }
 
             return EncodedPolyline.of(
-              GqlUtil.getShapeService(environment)
-                .getTripPatternShape(tripPattern.getId())
-                .concatenate()
+              GqlUtil.getShapeService(environment).getTripPatternShape(tripPattern).concatenate()
             );
           })
           .build()

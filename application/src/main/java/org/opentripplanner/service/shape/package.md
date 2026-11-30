@@ -7,8 +7,8 @@ The module follows the same design as the timetable data (`TimetableDataImport` 
 `ScheduledTimetableData` → `TimetableRepository` publishing snapshots):
 
 - `ShapeService` – read access, used by routing, itinerary mapping and the GraphQL APIs. It is
-  request-scoped and backed by a `ShapeRepositorySnapshot`. Asking for the shape of an unknown
-  pattern is a bug and fails with `IllegalArgumentException`.
+  request-scoped and backed by a `ShapeRepositorySnapshot`. A pattern with no stored shape gets
+  straight lines between its stops.
 - `ShapeDataImport` (`dataimport`) – mutable, filled by the GTFS and NeTEx graph builders and
   serialized with the graph. `toScheduledShapeData()` freezes it into the immutable
   `ScheduledShapeData`.
@@ -19,10 +19,11 @@ The module follows the same design as the timetable data (`TimetableDataImport` 
 
 ## Contracts
 
-The write side is keyed by the `TripPattern`, so the shape can be validated against it. Both
-`ShapeDataImport` and `ShapeRepository` check on every write, with `TripShapeValidator`, that the
-pattern has a shape and that it has one hop per pair of stops, and fail with
-`IllegalArgumentException` otherwise. The data only stores the pattern id and reads are by id.
+The service is keyed by the `TripPattern`, so a missing shape can be replaced with straight lines
+based on its stops. The write side is also keyed by the `TripPattern`, so the shape can be
+validated against it. Both `ShapeDataImport` and `ShapeRepository` check on every write, with
+`TripShapeValidator`, that the pattern has a shape and that it has one hop per pair of stops, and
+fail with `IllegalArgumentException` otherwise. The repository stores shapes by pattern id.
 
 ## Data flow
 
@@ -37,8 +38,9 @@ pattern has a shape and that it has one hop per pair of stops, and fail with
 4. **Update incrementality:** how long real-time shapes are kept depends on the feed.
    - **Full dataset:** the update handlers clear the feed's real-time shapes
      (`ShapeRepository.clear(feedId)`) together with its real-time timetable data. Patterns kept in
-     `TripPatternCache` get their shape created again the next time they are used. If the original
-     of a pattern is a real-time pattern whose shape was cleared, straight lines are used.
+     `TripPatternCache` get their shape created again the next time they are used. Until then, the
+     request-side service uses straight lines for a pattern whose shape was cleared. The realtime
+     shape factory uses the same fallback if the original pattern's shape is unavailable.
    - **Differential:** nothing is cleared. A shape is only added when a real-time pattern without
      one is used, and is kept until the feed sends a full dataset, like the patterns in
      `TripPatternCache`.

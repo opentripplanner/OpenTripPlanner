@@ -299,9 +299,7 @@ public class PatternImpl implements GraphQLDataFetchers.GraphQLPattern {
   }
 
   private LineString getTripPatternGeometry(DataFetchingEnvironment environment) {
-    return getShapeService(environment)
-      .getTripPatternShape(getSource(environment).getId())
-      .concatenate();
+    return getShapeService(environment).getTripPatternShape(getSource(environment)).concatenate();
   }
 
   private RealtimeVehicleService getRealtimeVehiclesService(DataFetchingEnvironment environment) {

@@ -15,9 +15,8 @@ import org.opentripplanner.service.shape.model.CompactLineStringSequence;
  */
 public interface ShapeRepositorySnapshot {
   /**
-   * The shape of the trip pattern with the given id. Shapes stored by real-time updates
-   * take precedence over the scheduled ones. Returns {@code null} only for a real-time pattern
-   * whose shape has not been written yet, see {@link ShapeService}.
+   * The stored shape of the trip pattern with the given id, with realtime shapes taking precedence
+   * over scheduled ones. Returns {@code null} when no shape is stored.
    */
   @Nullable
   CompactLineStringSequence getTripPatternShape(FeedScopedId tripPatternId);

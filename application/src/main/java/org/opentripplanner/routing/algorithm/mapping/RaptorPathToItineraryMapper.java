@@ -90,8 +90,8 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
    *
    * @param raptorTransitData     the currently active transit layer (may have real-time data
    *                              applied)
-   * @param regularTransfers      the request's regular transfers, used to recover the street
-   *                              path of a regular transfer
+   * @param regularTransfers      the request's regular transfers, used to recover the street path
+   *                              of a regular transfer
    * @param transitSearchTimeZero the point in time all times in seconds are counted from
    * @param request               the current routing request
    */
@@ -261,7 +261,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
         .withTripTimes(tripSchedule.getOriginalTripTimes())
         .withTripPattern(tripSchedule.getOriginalTripPattern())
         .withTripPatternShape(
-          shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern().getId())
+          shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern())
         )
         .withBoardStopIndexInPattern(boardStopIndexInPattern)
         .withAlightStopIndexInPattern(alightStopIndexInPattern)
@@ -295,9 +295,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     return new ScheduledTransitLegBuilder<>()
       .withTripTimes(tripSchedule.getOriginalTripTimes())
       .withTripPattern(tripSchedule.getOriginalTripPattern())
-      .withTripPatternShape(
-        shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern().getId())
-      )
+      .withTripPatternShape(shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern()))
       .withBoardStopIndexInPattern(boardStopIndexInPattern)
       .withAlightStopIndexInPattern(alightStopIndexInPattern)
       .withStartTime(createZonedDateTime(pathLeg.fromTime()))

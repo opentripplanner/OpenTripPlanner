@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.service.shape.ShapeAssertions.assertStraightLines;
 import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertFailure;
 import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertSuccess;
 
@@ -762,33 +762,31 @@ class ExtraJourneyTest implements RealtimeTestConstants {
   }
 
   @Test
-  void fullDatasetUpdateRemovesTheGeometryOfAddedPattern() {
+  void fullDatasetUpdateUsesStraightLinesForTheAddedPattern() {
     var env = ENV_BUILDER.addTrip(TRIP_1_INPUT).build();
     var siri = SiriTestHelper.of(env);
     var updates = createValidAddedJourney(siri).buildEstimatedTimetableDeliveries();
 
     assertSuccess(siri.applyEstimatedTimetable(updates));
     var pattern = env.transitService().findPattern(env.transitService().getTrip(id(ADDED_TRIP_ID)));
-    assertNotNull(env.shapeService().getTripPatternShape(pattern.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
 
     siri.applyEstimatedTimetable(List.of(), false, UpdateIncrementality.FULL_DATASET);
-    assertThrows(IllegalArgumentException.class, () ->
-      env.shapeService().getTripPatternShape(pattern.getId())
-    );
+    assertStraightLines(pattern, env.shapeService().getTripPatternShape(pattern));
 
     // An extra journey gets a new pattern, which gets its own geometry
     assertSuccess(siri.applyEstimatedTimetable(updates, false, UpdateIncrementality.FULL_DATASET));
     var readded = env.transitService().findPattern(env.transitService().getTrip(id(ADDED_TRIP_ID)));
-    assertNotNull(env.shapeService().getTripPatternShape(readded.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(readded));
   }
 
   /**
-   * A pickup/drop-off change on an extra journey creates a pattern whose original is the
-   * real-time pattern of the extra journey. When the feed is cleared, the cache keeps the modified
-   * pattern but the original is gone, so the geometry falls back to straight lines.
+   * A pickup/drop-off change on an extra journey creates a pattern whose original is the realtime
+   * pattern of the extra journey. When the feed is cleared, the cache keeps the modified pattern
+   * but the original is gone, so the geometry falls back to straight lines.
    */
   @Test
-  void modifiedExtraJourneyGetsGeometryAfterFullDatasetUpdate() {
+  void modifiedExtraJourneyUsesStraightLinesAfterFullDatasetUpdate() {
     var env = ENV_BUILDER.addTrip(TRIP_1_INPUT).build();
     var siri = SiriTestHelper.of(env);
     var added = createEstimatedOnlyExtraJourney(siri, false).buildEstimatedTimetableDeliveries();
@@ -800,12 +798,10 @@ class ExtraJourneyTest implements RealtimeTestConstants {
       .transitService()
       .findPattern(env.transitService().getTrip(id(ADDED_TRIP_ID)), env.defaultServiceDate());
     assertTrue(modifiedPattern.getOriginalTripPattern().isRealTimeTripPattern());
-    assertNotNull(env.shapeService().getTripPatternShape(modifiedPattern.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(modifiedPattern));
 
     siri.applyEstimatedTimetable(List.of(), false, UpdateIncrementality.FULL_DATASET);
-    assertThrows(IllegalArgumentException.class, () ->
-      env.shapeService().getTripPatternShape(modifiedPattern.getId())
-    );
+    assertStraightLines(modifiedPattern, env.shapeService().getTripPatternShape(modifiedPattern));
 
     assertSuccess(siri.applyEstimatedTimetable(added, false, UpdateIncrementality.FULL_DATASET));
     assertSuccess(siri.applyEstimatedTimetable(modified));
@@ -813,7 +809,7 @@ class ExtraJourneyTest implements RealtimeTestConstants {
       .transitService()
       .findPattern(env.transitService().getTrip(id(ADDED_TRIP_ID)), env.defaultServiceDate());
     assertEquals(modifiedPattern.getId(), readded.getId());
-    assertNotNull(env.shapeService().getTripPatternShape(readded.getId()));
+    assertNotNull(env.shapeService().getTripPatternShape(readded));
   }
 
   private SiriEtBuilder createEstimatedOnlyExtraJourney(SiriTestHelper siri, boolean noBoarding) {
