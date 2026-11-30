@@ -45,7 +45,7 @@ import org.opentripplanner.gtfs.graphbuilder.GtfsModule;
 import org.opentripplanner.netex.NetexModule;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.routing.linking.configure.VertexLinkerGraphBuildingModule;
+import org.opentripplanner.routing.linking.configure.GraphBuildLinkerModule;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
@@ -74,7 +74,7 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferBuildReposito
     GraphBuilderModule.class,
     GraphBuilderModules.class,
     OsmInfoGraphBuildServiceModule.class,
-    VertexLinkerGraphBuildingModule.class,
+    GraphBuildLinkerModule.class,
   }
 )
 public interface GraphBuilderFactory {
