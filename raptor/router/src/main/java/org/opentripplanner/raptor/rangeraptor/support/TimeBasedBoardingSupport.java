@@ -3,12 +3,17 @@ package org.opentripplanner.raptor.rangeraptor.support;
 import static org.opentripplanner.raptor.rangeraptor.transit.RoundTracker.isFirstRound;
 import static org.opentripplanner.raptor.spi.RaptorTripScheduleSearch.UNBOUNDED_TRIP_INDEX;
 
+import com.carrotsearch.hppc.IntObjectHashMap;
+import java.util.Arrays;
+import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.view.TransitArrival;
 import org.opentripplanner.raptor.rangeraptor.internalapi.RoutingStrategy;
 import org.opentripplanner.raptor.rangeraptor.internalapi.SlackProvider;
 import org.opentripplanner.raptor.rangeraptor.internalapi.WorkerLifeCycle;
 import org.opentripplanner.raptor.rangeraptor.transit.RaptorTransitCalculator;
+import org.opentripplanner.raptor.rangeraptor.transit.TripScheduleExactMatchSearch;
 import org.opentripplanner.raptor.spi.RaptorBoardOrAlightEvent;
+import org.opentripplanner.raptor.spi.RaptorConstants;
 import org.opentripplanner.raptor.spi.RaptorConstrainedBoardingSearch;
 import org.opentripplanner.raptor.spi.RaptorTimeTable;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
@@ -21,6 +26,12 @@ import org.opentripplanner.raptor.spi.RaptorTripScheduleSearch;
  * constrained (guaranteed/stay-seated) boardings. The choice between an exact trip search and a
  * standard trip search depends on whether this is the first iteration and the first round, and
  * whether time-dependent access is in use.
+ * <p>
+ * In round 1 of every iteration but the first, the exact trip search only matches trips that
+ * depart within one iteration step, so most routes have no trip to board. The exact trip search of
+ * the last visit of each route is kept. It tells in which later iterations the same searches
+ * cannot match a trip, so the visit of the route can be skipped, see
+ * {@link #isRouteWithoutBoarding(int)}.
  */
 public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
 
@@ -32,6 +43,36 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
   private RaptorTimeTable<T> timeTable;
   private RaptorTripScheduleSearch<T> tripSearch;
   private int round;
+  private int iterationDepartureTime;
+
+  /** {@code true} in the rounds that use an exact trip search, see {@link #createTripSearch}. */
+  private boolean exactTripSearch = false;
+
+  /**
+   * The exact trip search of the last round 1 visit of each route, by route index. All of them
+   * were made in iterations with the same access arrivals as the current one, see
+   * {@link #noteAccessArrival}.
+   */
+  private final IntObjectHashMap<TripScheduleExactMatchSearch<T>> exactTripSearches =
+    new IntObjectHashMap<>();
+
+  /**
+   * The route {@link #isRouteWithoutBoarding(int)} last answered {@code false} for, which is the
+   * next route prepared for transit. The trip search created for its visit is kept in
+   * {@link #exactTripSearches}.
+   */
+  private int routeIndex = RaptorConstants.NOT_SET;
+
+  /**
+   * The access arrivals accepted in round 0 of the previous iteration, overwritten by those of the
+   * current iteration as they are noted. The departure times are relative to the iteration
+   * departure time.
+   */
+  private RaptorAccessEgress[] accessPaths = new RaptorAccessEgress[16];
+  private int[] accessDepartureTimes = new int[16];
+  private int nAccessArrivals = 0;
+  private int nAccessArrivalsOfIterationBefore = 0;
+  private boolean accessArrivalsAsInIterationBefore = true;
 
   /**
    * @param hasTimeDependentAccess {@code true} if any access path is time-dependent, which disables
@@ -49,8 +90,68 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
     this.slackProvider = slackProvider;
     this.calculator = calculator;
 
+    subscriptions.onSetupIteration(this::setupIteration);
     subscriptions.onIterationComplete(() -> inFirstIteration = false);
-    subscriptions.onPrepareForNextRound(r -> this.round = r);
+    subscriptions.onPrepareForNextRound(this::prepareForNextRound);
+  }
+
+  /**
+   * Note an access arrival that is accepted at its stop. The access arrivals of round 0 are what
+   * round 1 boards from. If an iteration does not accept the same access paths as the iteration
+   * before, in the same order and with the same departure times relative to the iteration, the
+   * kept trip searches are discarded, see {@link #isRouteWithoutBoarding(int)}.
+   */
+  public void noteAccessArrival(RaptorAccessEgress accessPath, int departureTime) {
+    if (round != 0) {
+      return;
+    }
+    final int i = nAccessArrivals++;
+    final int time = departureTime - iterationDepartureTime;
+
+    if (
+      i < nAccessArrivalsOfIterationBefore &&
+      accessPaths[i] == accessPath &&
+      accessDepartureTimes[i] == time
+    ) {
+      return;
+    }
+    accessArrivalsAsInIterationBefore = false;
+
+    if (i == accessPaths.length) {
+      accessPaths = Arrays.copyOf(accessPaths, i * 2);
+      accessDepartureTimes = Arrays.copyOf(accessDepartureTimes, i * 2);
+    }
+    accessPaths[i] = accessPath;
+    accessDepartureTimes[i] = time;
+  }
+
+  /**
+   * Return {@code true} if no trip of the given route can be boarded in the current round. The
+   * visit of the route can then be skipped, since nothing is on board before the first boarding.
+   * If the answer is {@code false}, the route must be the next one prepared with
+   * {@link #prepareForTransitWith(RaptorTimeTable)}. A route that is visited without being asked
+   * about first, like a route with a start-on-board access, is not remembered.
+   * <p>
+   * This is only known in a round with an exact trip search, for a route that was visited in the
+   * same round of an earlier iteration, and only if every accepted access arrival is passed to
+   * {@link #noteAccessArrival} and nothing else is boarded from in that round. The arrivals to
+   * board from are then the same as in the earlier iteration, shifted by a whole number of
+   * iteration steps, and the exact trip search of that visit tells whether the same searches can
+   * match a trip now, see {@link TripScheduleExactMatchSearch#matchesNoTripInIteration(int)}.
+   */
+  public boolean isRouteWithoutBoarding(int routeIndex) {
+    if (!exactTripSearch) {
+      return false;
+    }
+    var search = exactTripSearches.get(routeIndex);
+
+    if (search != null && search.matchesNoTripInIteration(iterationDepartureTime)) {
+      // The route is skipped, so the next route prepared for transit is another one
+      this.routeIndex = RaptorConstants.NOT_SET;
+      return true;
+    }
+    this.routeIndex = routeIndex;
+    return false;
   }
 
   /**
@@ -60,6 +161,17 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
   public void prepareForTransitWith(RaptorTimeTable<T> timeTable) {
     this.timeTable = timeTable;
     this.tripSearch = createTripSearch(timeTable);
+  }
+
+  /**
+   * The trip search for the pattern set with {@link #prepareForTransitWith}. Calling it with
+   * {@link #earliestBoardTime} does the same as
+   * {@link #searchForRegularBoarding(int, int, int, int)}. The routing strategies use trip
+   * searches of different classes, and the JIT compiler only inlines a call site that has seen
+   * one or two classes, so a strategy that calls the search itself gets a call site of its own.
+   */
+  public RaptorTripScheduleSearch<T> tripSearch() {
+    return tripSearch;
   }
 
   /**
@@ -151,7 +263,7 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
    * In a forward search this adds board slack; in a reverse search it subtracts alight slack.
    * The direction-specific arithmetic is delegated to the {@link RaptorTransitCalculator}.
    */
-  private int earliestBoardTime(int prevArrivalTime, int boardSlack) {
+  public int earliestBoardTime(int prevArrivalTime, int boardSlack) {
     return calculator.plusDuration(prevArrivalTime, boardSlack);
   }
 
@@ -169,9 +281,35 @@ public final class TimeBasedBoardingSupport<T extends RaptorTripSchedule> {
    * would correctly be dominated by later iterations, but only after those iterations run.
    */
   private RaptorTripScheduleSearch<T> createTripSearch(RaptorTimeTable<T> timeTable) {
-    if (!inFirstIteration && isFirstRound(round) && !hasTimeDependentAccess) {
-      return calculator.createExactTripSearch(timeTable);
+    if (exactTripSearch) {
+      var search = calculator.createExactTripSearch(timeTable, iterationDepartureTime);
+
+      if (routeIndex != RaptorConstants.NOT_SET) {
+        exactTripSearches.put(routeIndex, search);
+        routeIndex = RaptorConstants.NOT_SET;
+      }
+      return search;
     }
     return calculator.createTripSearch(timeTable);
+  }
+
+  private void setupIteration(int iterationDepartureTime) {
+    this.iterationDepartureTime = iterationDepartureTime;
+    this.nAccessArrivalsOfIterationBefore = nAccessArrivals;
+    this.nAccessArrivals = 0;
+    this.accessArrivalsAsInIterationBefore = true;
+  }
+
+  private void prepareForNextRound(int round) {
+    this.round = round;
+    this.exactTripSearch = !inFirstIteration && isFirstRound(round) && !hasTimeDependentAccess;
+    this.routeIndex = RaptorConstants.NOT_SET;
+
+    if (
+      isFirstRound(round) &&
+      !(accessArrivalsAsInIterationBefore && nAccessArrivals == nAccessArrivalsOfIterationBefore)
+    ) {
+      exactTripSearches.clear();
+    }
   }
 }

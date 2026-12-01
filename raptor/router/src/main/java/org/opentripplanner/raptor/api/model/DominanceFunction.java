@@ -22,6 +22,7 @@ public interface DominanceFunction {
    *   <li>If left dominates right, right may or may not dominate left.</li>
    *   <li>If left does not dominate right, right may or may not dominate left.</li>
    * </ul>
+   * A value never dominates itself: {@code leftDominateRight(v, v)} is {@code false}.
    */
   boolean leftDominateRight(int left, int right);
 }

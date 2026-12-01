@@ -78,6 +78,12 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
 
   private final boolean enableTransferConstraints;
 
+  /**
+   * The stops of a pattern are visited in the direction of the search: from the first stop in a
+   * forward search, and from the last stop in a reverse search.
+   */
+  private final boolean searchForward;
+
   private int iterationDepartureTime;
 
   private int round;
@@ -107,6 +113,7 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
     this.timers = timers;
     this.accessPaths = accessPaths;
     this.enableTransferConstraints = enableTransferConstraints;
+    this.searchForward = calculator.searchForward();
 
     lifeCycle.onSetupIteration(time -> this.iterationDepartureTime = time);
     lifeCycle.onPrepareForNextRound(round -> this.round = round);
@@ -156,10 +163,8 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
       while (routeIndexIterator.hasNext()) {
         var routeIndex = routeIndexIterator.next();
         var route = transitData.getRouteForIndex(routeIndex);
-        var pattern = route.pattern();
-        var stopPositions = calculator.patternStopIterator(pattern.numberOfStopsInPattern());
 
-        boardAndAlightRoute(routeIndex, route, pattern, stopPositions);
+        boardAndAlightRoute(routeIndex, route, route.pattern());
       }
       // Called here (per worker) rather than via the lifecycle event, because a via search has
       // multiple workers sharing the same lifecycle. Via search events MUST be propagated before
@@ -210,9 +215,13 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
   private void boardAndAlightRoute(
     int routeIndex,
     RaptorRoute<T> route,
-    RaptorTripPattern pattern,
-    IntIterator stopPositions
+    RaptorTripPattern pattern
   ) {
+    var onBoardArrivals = transitWorker.consumeStartOnBoardStopArrivalsForRoute(routeIndex);
+
+    if (onBoardArrivals == null && transitWorker.isRouteWithoutBoarding(routeIndex)) {
+      return;
+    }
     var txSearch = enableTransferConstraints
       ? calculator.transferConstraintsSearch(transferData, routeIndex)
       : null;
@@ -222,15 +231,19 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
 
     transitWorker.prepareForTransitWith(route);
 
-    var onBoardArrivals = transitWorker.consumeStartOnBoardStopArrivalsForRoute(routeIndex);
+    // Nothing can alight before the first attempt to board the pattern, so alighting is skipped
+    // until then
+    boolean boardingAttempted = false;
 
-    while (stopPositions.hasNext()) {
-      int stopPos = stopPositions.next();
+    final int nStops = pattern.numberOfStopsInPattern();
+
+    for (int i = 0; i < nStops; ++i) {
+      int stopPos = searchForward ? i : nStops - 1 - i;
       int stopIndex = pattern.stopIndex(stopPos);
 
       // attempt to alight if we're on board, this is done above the board search
       // so that we don't alight on first stop boarded
-      if (calculator.alightingPossibleAt(pattern, stopPos)) {
+      if (boardingAttempted && calculator.alightingPossibleAt(pattern, stopPos)) {
         if (enableTransferConstraints && txSearch.transferExistSourceStop(stopPos)) {
           transitWorker.alightConstrainedTransferExist(stopIndex, stopPos, alightSlack);
         } else {
@@ -241,6 +254,7 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
       // attempt to board using on-board trip access/pass-though. This happens after
       // the alight at the given stop position.
       if (onBoardArrivals != null && onBoardArrivals.arrivalExistForStopPosition(stopPos)) {
+        boardingAttempted = true;
         for (var arrival : onBoardArrivals.listArrivals(stopPos)) {
           var boarding = arrival.boardingConstraint();
           var trip = route.timetable().getTripSchedule(boarding.tripScheduleIndex());
@@ -252,16 +266,19 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
         }
       }
 
-      if (calculator.boardingPossibleAt(pattern, stopPos)) {
-        // Don't attempt to board if this stop was not reached in the last round.
-        // Allow to reboard the same pattern - a pattern may loop and visit the same stop twice
-        if (state.isStopReachedInPreviousRound(stopIndex)) {
-          // has constrained transfers
-          if (enableTransferConstraints && txSearch.transferExistTargetStop(stopPos)) {
-            transitWorker.boardWithConstrainedTransfer(stopIndex, stopPos, boardSlack, txSearch);
-          } else {
-            transitWorker.boardWithRegularTransfer(stopIndex, stopPos, boardSlack);
-          }
+      // Don't attempt to board if this stop was not reached in the last round. Most stops are not,
+      // so this is checked first. Allow to reboard the same pattern - a pattern may loop and
+      // visit the same stop twice
+      if (
+        state.isStopReachedInPreviousRound(stopIndex) &&
+        calculator.boardingPossibleAt(pattern, stopPos)
+      ) {
+        boardingAttempted = true;
+        // has constrained transfers
+        if (enableTransferConstraints && txSearch.transferExistTargetStop(stopPos)) {
+          transitWorker.boardWithConstrainedTransfer(stopIndex, stopPos, boardSlack, txSearch);
+        } else {
+          transitWorker.boardWithRegularTransfer(stopIndex, stopPos, boardSlack);
         }
       }
     }

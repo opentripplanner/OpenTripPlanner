@@ -3,6 +3,7 @@ package org.opentripplanner.raptor.api.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.raptor.api.model.GeneralizedCostRelaxFunction.SLACK_RANGE;
 
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,20 @@ class GeneralizedCostRelaxFunctionTest {
       GeneralizedCostRelaxFunction.of(1.0, SLACK_RANGE.endInclusive() + 1)
     );
     assertEquals("Cost slack is not in range: 1440001 not in [0s, 4h]", ex.getMessage());
+  }
+
+  @Test
+  void relaxHighCost() {
+    // The cost multiplied with the ratio in 1/256 does not fit in an int: 10_000_000 * 282 > 2^31
+    assertEquals(11_087_625, GeneralizedCostRelaxFunction.of(1.1, 72_000).relax(10_000_000));
+    assertEquals(398_828_125, GeneralizedCostRelaxFunction.of(3.99).relax(100_000_000));
+
+    // The relaxed cost is never less than the cost, and it increases with the cost, also where
+    // the product passes the limit of an int
+    var relax = GeneralizedCostRelaxFunction.of(1.1);
+    int limit = Integer.MAX_VALUE / 282;
+    assertTrue(relax.relax(limit) <= relax.relax(limit + 1));
+    assertTrue(limit + 1 <= relax.relax(limit + 1));
   }
 
   @Test

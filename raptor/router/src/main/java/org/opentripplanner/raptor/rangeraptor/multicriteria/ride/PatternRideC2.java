@@ -39,6 +39,19 @@ public final class PatternRideC2<T extends RaptorTripSchedule> extends AbstractP
         : l.compareC1(r));
   }
 
+  /**
+   * Compares the criteria of two rides as {@link #comparatorRelaxedC1IfC2IsOptimal} compares two
+   * rides.
+   */
+  public static PatternRideCriteriaComparator compareRelaxedC1IfC2IsOptimal(
+    RelaxFunction relaxC1,
+    DominanceFunction dominanceFunctionC2
+  ) {
+    return (lt, lc1, lc2, rt, rc1, rc2) ->
+      lt < rt ||
+      (dominanceFunctionC2.leftDominateRight(lc2, rc2) ? lc1 < relaxC1.relax(rc1) : lc1 < rc1);
+  }
+
   public final int c2() {
     return c2;
   }
