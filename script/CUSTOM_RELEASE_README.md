@@ -145,8 +145,8 @@ If you organization is _Curium_, then the file would look like this:
 The `<organization name>` must match the GitHub organization name (repository owner) in your local
 Git clone. Use `git remote -v` to list all remote repos. 
 
-The `otp_production_url` is optional. If provided, the release script will include a changelog diff 
-in the release summary between the production and built version.
+The `otp_production_url` is optional. If provided, the release script will include the PRs merged
+between the production and built version in the release summary.
 
 The `include_prs_labelers` is optional, but recommended. It lists the GitHub logins of the users
 who are allowed to label PRs for your releases, see [Pending Pull Requests](#pending-pull-requests).
@@ -168,8 +168,9 @@ Avoid using the default `origin`, instead rename your repositories to avoid mist
 
 ### Setup GitHub Access
 
-The script uses the GitHub GraphQL API to fetch information about pending PRs. This call must
-have a valid access token. The token only need READ access to PUBLIC repositories.
+The script uses the GitHub GraphQL API to fetch information about pending PRs, and the labels of the
+PRs listed in the release summary. These calls must have a valid access token. The token only need
+READ access to PUBLIC repositories.
 
 #### Setting GitHub Access token from a workflow (Continuous Integration Pipeline)
 
@@ -304,17 +305,19 @@ You can roll-back in two ways:
    a hot-fix.
 
 
-## How-to print a changelog summary
+## How-to print a summary of the changes
 
-To add a summary in the CI/CD Pipline you can run the script standing at the tagged version you
-want to produce the summary for. This will list changes in the _changelog.md_ and all PRs merged
-into the current release. This will only compare the release with the previous version, if you want 
-compare with another version you will need to use the `changelog-diff.py` script. The changelog 
-script only make a diff on the changelog, it does not include the PRs.
+OTP no longer maintains a `Changelog.md` file. The changes are found in the git log, and the PRs are
+grouped by their type label - the PR label starting with `!`. All PRs are expected to have one. To
+add a summary in the CI/CD Pipeline you can run the script standing at the tagged version you want
+to produce the summary for. This will list the PRs merged since the previous release and since the
+production version. If you want to compare with another version you will need to use the
+`changelog-diff.py` script.
 
 ```
 # script/custom-release.py --summary
 ```
+
 The report look like this:
 
 > # OTP Release Summary
@@ -326,14 +329,35 @@ The report look like this:
 > - Old serialization version: `EN-0087`
 >
 >
-> ## Pull Requests
-> These PRs are tagged with Entur Test.
+> ## Changes previous release _v2.7.0-entur-67_ vs _v2.7.0-entur-68_
 >
-> - Fix ClassCastExcaption in Itinerary mapper [#6455](https://github.com/opentripplanner/OpenTripPlanner/pull/6455) [`Entur Test`]
-> 
-> ## Changelog v2.7.0-entur-67 vs v2.7.0-entur-68
+> 🧪 = PR merged directly into the release, not merged upstream.
 >
 > ### Added PRs
+>
+> #### Bug fix
+> - Fix ClassCastException in Itinerary mapper [#6455](https://github.com/opentripplanner/OpenTripPlanner/pull/6455) 🧪
+>
+> #### Improvement
 > - Disable OptimizeTransfers for via search temporarily. [#6449](https://github.com/opentripplanner/OpenTripPlanner/pull/6449)
 
+### The `changelog-diff.py` script
 
+The script lists the PRs between two git revisions:
+
+```
+# script/changelog-diff.py v2.7.0-entur-67 v2.7.0-entur-68 "Changes"
+```
+
+- The PRs are found in the git log (`git log A..B`). The PR number and title are read from the
+  `Merge pull request #N` commits. PRs in `A..B` are listed as _Added PRs_, and PRs in `B..A` are
+  listed as _Removed PRs_.
+- The PRs are grouped by the first label starting with `!`. PRs without such a label are listed last
+  under _No type label_.
+- The labels and the current title are read from GitHub using the
+  `CUSTOM_RELEASE_GIT_HUB_API_TOKEN` environment variable, see [Setup GitHub Access](#setup-github-access).
+  If it is not set, the script prints a warning and lists the PRs without grouping.
+- PRs merged directly into a release with the `include_prs_label` are found by their merge commit
+  (`Merge branch 'pull-request-N'`) and listed together with the others. They are marked with 🧪,
+  since they may not be merged upstream. The release script always creates a merge commit for these
+  PRs, so they can be found.
