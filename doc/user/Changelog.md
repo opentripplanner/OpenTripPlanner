@@ -88,6 +88,9 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Index line strings only in the grid bins they pass through [#8242](https://github.com/opentripplanner/OpenTripPlanner/pull/8242)
 - Support `NO_DATA` stop time updates in GTFS-RT `NEW` and `REPLACEMENT` trips [#8265](https://github.com/opentripplanner/OpenTripPlanner/pull/8265)
 - Fix Netty version conflict breaking the Azure SIRI updaters [#8275](https://github.com/opentripplanner/OpenTripPlanner/pull/8275)
+- Match GTFS-RT vehicle positions for NEW and REPLACEMENT trips [#8234](https://github.com/opentripplanner/OpenTripPlanner/pull/8234)
+- Expose scheduled stop location in CallSchedule [#8247](https://github.com/opentripplanner/OpenTripPlanner/pull/8247)
+- Serve the Actuator API on a separate, configurable port [#8271](https://github.com/opentripplanner/OpenTripPlanner/pull/8271)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
