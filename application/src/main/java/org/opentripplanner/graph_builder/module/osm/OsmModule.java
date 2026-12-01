@@ -24,7 +24,6 @@ import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
-import org.opentripplanner.graph_builder.module.cache.GraphBuildCacheManager;
 import org.opentripplanner.graph_builder.module.osm.internal.edgelevelinfo.DefaultInclinedEdgeLevelInfoProcessor;
 import org.opentripplanner.graph_builder.module.osm.internal.edgelevelinfo.NoopInclinedEdgeLevelInfoProcessor;
 import org.opentripplanner.graph_builder.module.osm.internal.walkablearea.WalkableAreaBuilder;
@@ -84,8 +83,6 @@ public class OsmModule implements GraphBuilderModule {
   private final OsmProcessingParameters params;
   private final SafetyValueApplier safetyValueApplier;
 
-  private final GraphBuildCacheManager cacheManager;
-
   OsmModule(
     Collection<OsmProvider> providers,
     Graph graph,
@@ -94,8 +91,7 @@ public class OsmModule implements GraphBuilderModule {
     VehicleParkingRepository parkingRepository,
     StreetRepository streetRepository,
     DataImportIssueStore issueStore,
-    OsmProcessingParameters params,
-    GraphBuildCacheManager cacheManager
+    OsmProcessingParameters params
   ) {
     this.providers = List.copyOf(providers);
     this.graph = graph;
@@ -106,7 +102,6 @@ public class OsmModule implements GraphBuilderModule {
     this.issueStore = issueStore;
     this.params = params;
     this.safetyValueApplier = new SafetyValueApplier(graph);
-    this.cacheManager = cacheManager;
   }
 
   public static OsmModuleBuilder of(
