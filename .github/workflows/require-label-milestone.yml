@@ -1,0 +1,23 @@
+name: Require label and milestone
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, milestoned, demilestoned]
+
+jobs:
+  check:
+    name: Label and milestone
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check "!" label and milestone
+        env:
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          MILESTONE: ${{ github.event.pull_request.milestone.title }}
+        run: |
+          if ! echo "$LABELS" | jq -e 'any(.[]; startswith("!"))' > /dev/null; then
+            echo "::error::PR needs at least one label starting with '!'"
+            exit 1
+          fi
+          if [ -z "$MILESTONE" ]; then
+            echo "::error::PR needs a milestone"
+            exit 1
+          fi
