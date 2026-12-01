@@ -80,7 +80,7 @@ class StreetPathToLegsMapperTest {
 
     var leg = new StreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
-    assertThat(leg.wheelchairAccessible()).isTrue();
+    assertThat(leg.isWheelchairAccessible()).isTrue();
   }
 
   @Test
@@ -93,7 +93,7 @@ class StreetPathToLegsMapperTest {
 
     var leg = new StreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
-    assertThat(leg.wheelchairAccessible()).isFalse();
+    assertThat(leg.isWheelchairAccessible()).isFalse();
   }
 
   @Test

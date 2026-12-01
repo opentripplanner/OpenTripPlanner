@@ -1,6 +1,5 @@
 package org.opentripplanner.routing.algorithm.mapping;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalDouble;
@@ -18,23 +17,28 @@ public class ItinerariesHelper {
     if (!wheelchairEnabled) {
       return itineraries;
     }
-    var result = new ArrayList<Itinerary>();
-    boolean dirty = false;
+    return itineraries
+      .stream()
+      .map(it -> decorateWithMaxSlope(it, wheelchairPreferences))
+      .toList();
+  }
 
-    for (Itinerary it : itineraries) {
-      // Communicate the fact that the only way we were able to get a response
-      // was by removing a slope limit.
-      OptionalDouble maxSlope = getMaxSlope(it);
-      if (maxSlope.isPresent()) {
-        dirty = true;
-        result.add(
-          it.copyOf().withMaxSlope(wheelchairPreferences.maxSlope(), maxSlope.getAsDouble()).build()
-        );
-      } else {
-        result.add(it);
-      }
+  /**
+   * Communicate the fact that the only way we were able to get a response was by removing a slope
+   * limit.
+   */
+  private static Itinerary decorateWithMaxSlope(
+    Itinerary itinerary,
+    WheelchairPreferences wheelchairPreferences
+  ) {
+    var maxSlope = getMaxSlope(itinerary);
+    if (maxSlope.isEmpty()) {
+      return itinerary;
     }
-    return dirty ? result : itineraries;
+    return itinerary
+      .copyOf()
+      .withMaxSlope(wheelchairPreferences.maxSlope(), maxSlope.getAsDouble())
+      .build();
   }
 
   private static OptionalDouble getMaxSlope(Itinerary it) {

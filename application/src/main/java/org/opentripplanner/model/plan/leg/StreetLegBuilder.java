@@ -3,7 +3,6 @@ package org.opentripplanner.model.plan.leg;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.OptionalDouble;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.model.plan.Emission;
 import org.opentripplanner.model.plan.Place;
@@ -189,8 +188,8 @@ public class StreetLegBuilder {
     return this;
   }
 
-  public StreetLegBuilder withMaxSlope(OptionalDouble maxSlope) {
-    this.maxSlope = maxSlope.isPresent() ? maxSlope.getAsDouble() : null;
+  public StreetLegBuilder withMaxSlope(double maxSlope) {
+    this.maxSlope = maxSlope;
     return this;
   }
 

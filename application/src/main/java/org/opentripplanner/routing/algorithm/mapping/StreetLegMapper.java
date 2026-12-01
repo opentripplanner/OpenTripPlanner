@@ -121,8 +121,9 @@ public class StreetLegMapper {
       .withElevationProfile(leg.elevationProfile())
       .withWalkSteps(leg.steps().stream().map(this::mapStep).toList())
       .withRentedVehicle(leg.rentedVehicle())
-      .withMaxSlope(leg.maxSlope())
-      .withWheelchairAccessible(leg.wheelchairAccessible());
+      .withWheelchairAccessible(leg.isWheelchairAccessible());
+
+    leg.maxSlope().ifPresent(builder::withMaxSlope);
 
     if (leg.vehicleRentalNetwork() != null) {
       builder.withVehicleRentalNetwork(leg.vehicleRentalNetwork());

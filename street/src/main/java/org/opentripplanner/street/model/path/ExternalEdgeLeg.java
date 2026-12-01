@@ -54,7 +54,7 @@ public record ExternalEdgeLeg(
   }
 
   @Override
-  public boolean wheelchairAccessible() {
+  public boolean isWheelchairAccessible() {
     return !(edge instanceof WheelchairTraversalInformation info) || info.isWheelchairAccessible();
   }
 

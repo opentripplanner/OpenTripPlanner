@@ -164,7 +164,7 @@ final class DefaultStreetLeg implements StreetLeg {
   }
 
   @Override
-  public boolean wheelchairAccessible() {
+  public boolean isWheelchairAccessible() {
     return edges()
       .filter(WheelchairTraversalInformation.class::isInstance)
       .map(WheelchairTraversalInformation.class::cast)

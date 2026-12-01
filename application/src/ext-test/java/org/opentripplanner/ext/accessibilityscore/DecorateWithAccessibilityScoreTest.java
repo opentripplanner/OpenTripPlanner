@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
 
 import java.util.List;
-import java.util.OptionalDouble;
 import java.util.function.Function;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -74,14 +73,12 @@ class DecorateWithAccessibilityScoreTest implements PlanTestConstants {
       ),
       Arguments.of(
         "accessible, below the max slope",
-        (Function<StreetLegBuilder, StreetLegBuilder>) b ->
-          b.withMaxSlope(OptionalDouble.of(maxSlope - 0.01)),
+        (Function<StreetLegBuilder, StreetLegBuilder>) b -> b.withMaxSlope(maxSlope - 0.01),
         1f
       ),
       Arguments.of(
         "accessible, one percent above the max slope",
-        (Function<StreetLegBuilder, StreetLegBuilder>) b ->
-          b.withMaxSlope(OptionalDouble.of(maxSlope + 0.01)),
+        (Function<StreetLegBuilder, StreetLegBuilder>) b -> b.withMaxSlope(maxSlope + 0.01),
         0.9f
       ),
       Arguments.of(

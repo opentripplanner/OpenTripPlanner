@@ -138,6 +138,9 @@ public class StreetLeg implements Leg {
   /**
    * The steepest slope of the streets traversed in this leg, or null if there is no elevation data
    * for any of them.
+   * <p>
+   * The slope is the absolute ratio of rise to run, independent of the direction of travel, as a
+   * fraction of 1: 9 percent is 0.09. This is the same unit as the wheelchair max slope preference.
    */
   @Nullable
   public Double maxSlope() {

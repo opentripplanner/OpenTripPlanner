@@ -58,6 +58,9 @@ public interface StreetLeg {
   /**
    * The steepest slope of the street edges of this leg, or empty if none of the edges have
    * elevation data.
+   * <p>
+   * The slope is the absolute ratio of rise to run, independent of the direction of travel, as a
+   * fraction of 1: 9 percent is 0.09. This is the same unit as the wheelchair max slope preference.
    */
   OptionalDouble maxSlope();
 
@@ -65,5 +68,5 @@ public interface StreetLeg {
    * Whether all edges of this leg that carry wheelchair accessibility information are wheelchair
    * accessible. Edges without such information do not affect the result.
    */
-  boolean wheelchairAccessible();
+  boolean isWheelchairAccessible();
 }

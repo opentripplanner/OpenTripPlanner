@@ -17,7 +17,7 @@ public sealed interface VerticalTransportation {
   @Nullable
   Level from();
 
-  /** The level where the equipment is left. */
+  /** The level where the equipment is exited. */
   @Nullable
   Level to();
 
