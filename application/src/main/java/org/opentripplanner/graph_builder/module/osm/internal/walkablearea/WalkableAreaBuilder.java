@@ -383,7 +383,7 @@ public class WalkableAreaBuilder {
     return pairs;
   }
 
-  // ---- Phase 3a: add visibility edges (cache miss) -----------------------------------
+  // ---- Phase 3: add visibility edges -------------------------------------------------
 
   /**
    * Create graph edges for each visibility pair and return them split into all edges and the subset
