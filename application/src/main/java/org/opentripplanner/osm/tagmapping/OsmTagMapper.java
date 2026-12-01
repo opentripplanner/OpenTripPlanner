@@ -268,7 +268,10 @@ public class OsmTagMapper {
     // The direction follows Poudel & Singleton (2021), but the size of each factor is a judgment call.
     var roundabout = new Condition.OneOf(
       "junction",
-      OsmEntity.ROUNDABOUT_JUNCTION_VALUES.toArray(String[]::new)
+      // sorted so generated docs are stable
+      OsmEntity.ROUNDABOUT_JUNCTION_VALUES.stream()
+        .sorted()
+        .toArray(String[]::new)
     );
     var multiLane = new Condition.GreaterThan("lanes", 1);
     // avoid major roundabouts
