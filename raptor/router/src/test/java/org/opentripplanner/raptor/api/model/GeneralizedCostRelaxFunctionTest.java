@@ -3,6 +3,7 @@ package org.opentripplanner.raptor.api.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.raptor.api.model.GeneralizedCostRelaxFunction.SLACK_RANGE;
 
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,22 @@ class GeneralizedCostRelaxFunctionTest {
       GeneralizedCostRelaxFunction.of(1.0, SLACK_RANGE.endInclusive() + 1)
     );
     assertEquals("Cost slack is not in range: 1440001 not in [0s, 4h]", ex.getMessage());
+  }
+
+  /**
+   * Relaxing a cost must never lower it, even for very large costs (cost is in centi-seconds, so
+   * 8 million is ~22 hours). The intermediate {@code value * ratio} must not overflow.
+   */
+  @Test
+  void relaxLargeCostDoesNotOverflow() {
+    var f = GeneralizedCostRelaxFunction.of(1.1, 0);
+    int value = 8_000_000;
+    assertTrue(f.relax(value) >= value, "relax(" + value + ") = " + f.relax(value));
+
+    var maxRatio = GeneralizedCostRelaxFunction.of(3.9, SLACK_RANGE.endInclusive());
+    for (int v : new int[] { 3_000_000, 10_000_000, Integer.MAX_VALUE }) {
+      assertTrue(maxRatio.relax(v) >= v, "relax(" + v + ") = " + maxRatio.relax(v));
+    }
   }
 
   @Test
