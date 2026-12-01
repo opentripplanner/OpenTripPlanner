@@ -102,8 +102,7 @@ public class GraphBuilderModules {
     StreetRepository streetRepository,
     VehicleParkingRepository vehicleParkingRepository,
     EdgeNamer edgeNamer,
-    DataImportIssueStore issueStore,
-    GraphBuildCacheManager cacheManager
+    DataImportIssueStore issueStore
   ) {
     List<OsmProvider> providers = new ArrayList<>();
     for (ConfiguredDataSource<OsmExtractParameters> osmConfiguredDataSource : dataSources.getOsmConfiguredDataSource()) {
@@ -135,7 +134,6 @@ public class GraphBuilderModules {
       .withBoardingAreaRefTags(config.boardingLocations.refTags())
       .withElevatorRefTags(config.elevatorRefTags)
       .withIncludeOsmStationEntrances(config.osmDefaults.includeOsmStationEntrances())
-      .withCacheManager(cacheManager)
       .withIssueStore(issueStore)
       .build();
   }
