@@ -93,7 +93,11 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
     }
 
     // Quick shortcut, one element probably dominate most of the new elements
-    if (goodElement != null && leftVectorDominatesRightVector(goodElement, newValue)) {
+    if (
+      goodElement != null &&
+      comparator.leftDominanceExist(goodElement, newValue) &&
+      !comparator.leftDominanceExist(newValue, goodElement)
+    ) {
       notifyElementRejected(newValue, goodElement);
       return false;
     }
@@ -253,7 +257,10 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
     while (j < size) {
       notifyElementMoved(j, i);
       // Move next element(j) forward if it is not dominated by the new value
-      if (!leftVectorDominatesRightVector(newValue, elements[j])) {
+      if (
+        !comparator.leftDominanceExist(newValue, elements[j]) ||
+        comparator.leftDominanceExist(elements[j], newValue)
+      ) {
         elements[i] = elements[j];
         ++i;
       } else {
@@ -266,18 +273,6 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
     notifyElementAccepted(newValue);
     elements[i] = newValue;
     size = i + 1;
-  }
-
-  private boolean leftVectorDominatesRightVector(T left, T right) {
-    return leftDominanceExist(left, right) && !rightDominanceExist(left, right);
-  }
-
-  private boolean leftDominanceExist(T left, T right) {
-    return comparator.leftDominanceExist(left, right);
-  }
-
-  private boolean rightDominanceExist(T left, T right) {
-    return comparator.leftDominanceExist(right, left);
   }
 
   private void acceptAndAppendValue(T newValue) {
