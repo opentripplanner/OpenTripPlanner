@@ -98,24 +98,25 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
       return false;
     }
 
-    loop: for (int i = 0; i < size; ++i) {
+    for (int i = 0; i < size; ++i) {
       T it = elements[i];
+      boolean newValueIsBetter = comparator.leftDominanceExist(newValue, it);
+      boolean elementIsBetter = comparator.leftDominanceExist(it, newValue);
 
-      switch (comparator.compare(newValue, it)) {
-        case MUTUAL:
-          continue loop;
-        case LEFT:
-          removeDominatedElementsFromRestOfSetAndAddNewElement(newValue, i);
-          return true;
-        case RIGHT:
-          goodElement = it;
-          notifyElementRejected(newValue, it);
-          return false;
-        case NONE:
-          // newValue is strictly equal to an existing value
-          notifyElementRejected(newValue, it);
-          return false;
+      if (newValueIsBetter) {
+        if (elementIsBetter) {
+          // Mutual dominance
+          continue;
+        }
+        removeDominatedElementsFromRestOfSetAndAddNewElement(newValue, i);
+        return true;
       }
+      // The element dominates newValue, or newValue is strictly equal to it
+      if (elementIsBetter) {
+        goodElement = it;
+      }
+      notifyElementRejected(newValue, it);
+      return false;
     }
 
     assertEnoughSpaceInSet();
@@ -145,25 +146,26 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
       return true;
     }
 
-    // Quick shortcut, one element probably dominate most of the new elements
-    if (goodElement != null && leftVectorDominatesRightVector(goodElement, newValue)) {
+    // Quick shortcut, one element probably dominate most of the new elements. If the new value is
+    // not better than it in any criterion, the element dominates or equals the new value. If the
+    // element has been dropped from the set, the element that dropped it does too.
+    if (goodElement != null && !comparator.leftDominanceExist(newValue, goodElement)) {
       return false;
     }
 
-    loop: for (int i = size - 1; i >= 0; --i) {
+    for (int i = size - 1; i >= 0; --i) {
       var it = elements[i];
 
-      switch (comparator.compare(newValue, it)) {
-        case MUTUAL:
-          continue loop;
-        case LEFT:
-          return true;
-        case RIGHT:
-          goodElement = it;
-          return false;
-        case NONE:
-          return false;
+      // The new value is better in a criterion, so this element does not reject it. If the new
+      // value dominates the element, no other element rejects it either.
+      if (comparator.leftDominanceExist(newValue, it)) {
+        continue;
       }
+      // The element dominates newValue, or newValue is strictly equal to it
+      if (comparator.leftDominanceExist(it, newValue)) {
+        goodElement = it;
+      }
+      return false;
     }
     return true;
   }
@@ -270,6 +272,14 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
     return leftDominanceExist(left, right) && !rightDominanceExist(left, right);
   }
 
+  private boolean leftDominanceExist(T left, T right) {
+    return comparator.leftDominanceExist(left, right);
+  }
+
+  private boolean rightDominanceExist(T left, T right) {
+    return comparator.leftDominanceExist(right, left);
+  }
+
   private void acceptAndAppendValue(T newValue) {
     notifyElementAccepted(newValue);
     elements[size++] = newValue;
@@ -279,14 +289,6 @@ public sealed class ParetoSet<T> extends AbstractCollection<T> permits ParetoSet
     if (size == elements.length) {
       elements = Arrays.copyOf(elements, elements.length * 2);
     }
-  }
-
-  private boolean leftDominanceExist(T left, T right) {
-    return comparator.leftDominanceExist(left, right);
-  }
-
-  private boolean rightDominanceExist(T left, T right) {
-    return comparator.leftDominanceExist(right, left);
   }
 
   protected void notifyElementAccepted(T newElement) {}
