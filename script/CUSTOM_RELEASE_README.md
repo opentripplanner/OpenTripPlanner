@@ -331,15 +331,15 @@ The report look like this:
 >
 > ## Changes previous release _v2.7.0-entur-67_ vs _v2.7.0-entur-68_
 >
-> 🧪 = PR merged directly into the release, not merged upstream.
->
 > ### Added PRs
 >
-> #### Bug fix
+> #### Bugfixes
 > - Fix ClassCastException in Itinerary mapper [#6455](https://github.com/opentripplanner/OpenTripPlanner/pull/6455) 🧪
 >
 > #### Improvement
 > - Disable OptimizeTransfers for via search temporarily. [#6449](https://github.com/opentripplanner/OpenTripPlanner/pull/6449)
+>
+> 🧪 = PR merged directly into the release, not merged upstream.
 
 ### The `changelog-diff.py` script
 
@@ -357,6 +357,9 @@ The script lists the PRs between two git revisions:
 - The labels and the current title are read from GitHub using the
   `CUSTOM_RELEASE_GIT_HUB_API_TOKEN` environment variable, see [Setup GitHub Access](#setup-github-access).
   If it is not set, the script prints a warning and lists the PRs without grouping.
+- Only upstream PRs are listed. Squash-merged commits (`<title> (#N)`) and PRs GitHub does not find
+  in the upstream repo, like PRs in your fork or config branch, are skipped. The lookup needs the
+  token, without it only the squash-merged commits are skipped.
 - PRs merged directly into a release with the `include_prs_label` are found by their merge commit
   (`Merge branch 'pull-request-N'`) and listed together with the others. They are marked with 🧪,
   since they may not be merged upstream. The release script always creates a merge commit for these

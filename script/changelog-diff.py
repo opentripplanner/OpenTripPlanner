@@ -17,6 +17,8 @@ GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql'
 TOKEN_ENV_NAME = 'CUSTOM_RELEASE_GIT_HUB_API_TOKEN'
 TYPE_LABEL_PREFIX = '!'
 NO_TYPE_LABEL = 'No type label'
+# Group headings that differ from the label name (without the '!' prefix)
+GROUP_HEADINGS = {'Bug': 'Bugfixes'}
 # Number of PRs to look up in one GraphQL request
 GRAPHQL_BATCH_SIZE = 50
 
@@ -26,8 +28,6 @@ MERGE_PR_PATTERN = re.compile(r'^Merge pull request #(\d+) ')
 RELEASE_PR_PATTERN = re.compile(r"^Merge branch 'pull-request-(\d+)'")
 # Marker for PRs merged directly into the release
 RELEASE_PR_MARKER = '🧪'
-# Squash merge commit subject: "Add feature (#8190)"
-SQUASH_PR_PATTERN = re.compile(r'\(#(\d+)\)$')
 
 
 class PullRequest:
@@ -37,6 +37,8 @@ class PullRequest:
         self.labels = []
         # The PR is merged directly into a release, it is not (yet) merged upstream
         self.in_release = False
+        # False if GitHub has no such PR upstream, then it is a PR in a fork or config branch.
+        self.exists_upstream = True
 
     # The label used to group the PR, the first '!' label, or None if the PR has no type label.
     def type_label(self):
@@ -71,20 +73,23 @@ def main():
     added = read_pull_requests(f'{ref_a}..{ref_b}')
     removed = read_pull_requests(f'{ref_b}..{ref_a}')
     read_labels(added + removed)
+    added = [pr for pr in added if pr.exists_upstream]
+    removed = [pr for pr in removed if pr.exists_upstream]
 
     print(f'\n## {title} _{ref_a}_ vs _{ref_b}_\n')
-    if any(pr.in_release for pr in added + removed):
-        print(f'{RELEASE_PR_MARKER} = PR merged directly into the release, not merged upstream.\n')
-
     if not added and not removed:
         print('No changes!')
     if added:
         print_pull_requests('Added PRs', added)
     if removed:
         print_pull_requests('Removed PRs', removed)
+    if any(pr.in_release for pr in added + removed):
+        print(f'{RELEASE_PR_MARKER} = PR merged directly into the release, not merged upstream.')
 
 
-# Find the PRs merged in the given git revision range, the oldest first.
+# Find the PRs merged in the given git revision range, the oldest first. Upstream PRs are merged
+# with a merge commit. Squash-merged commits, like '<title> (#62)', are PRs in a fork or a
+# configuration branch - the number does not belong to the upstream repo - and are skipped.
 def read_pull_requests(rev_range):
     cmd_args = ['git', 'log', '--reverse', '--format=%H%x1f%s%x1f%b%x1e', rev_range]
     p = subprocess.run(args=cmd_args, capture_output=True, text=True, timeout=60)
@@ -110,8 +115,6 @@ def read_pull_requests(rev_range):
         elif m := MERGE_PR_PATTERN.match(subject):
             # The PR title is the first line in the body of the merge commit
             pr_title = next((it.strip() for it in body.splitlines() if it.strip()), subject)
-        elif m := SQUASH_PR_PATTERN.search(subject):
-            pr_title = subject[:m.start()].strip()
         else:
             continue
         number = int(m.group(1))
@@ -127,7 +130,8 @@ def git_subject(rev, default):
 
 
 # Read the labels and the title for the given PRs from GitHub. The title in GitHub is preferred, it
-# may have been edited after the PR was merged. Without a token the PRs are left without labels.
+# may have been edited after the PR was merged. PRs not found upstream, like PRs in a fork, are marked
+# and skipped. Without a token the PRs are left without labels, and no PRs are skipped.
 def read_labels(pull_requests):
     if not pull_requests:
         return
@@ -144,6 +148,8 @@ def read_labels(pull_requests):
             if node:
                 pr.title = node['title']
                 pr.labels = [label['name'] for label in node['labels']['nodes']]
+            else:
+                pr.exists_upstream = False
 
 
 def query_github(token, pull_requests):
@@ -185,7 +191,8 @@ def print_pull_requests(heading, pull_requests):
         return
 
     for label in sorted(it for it in groups if it is not None):
-        print(f'\n#### {label[len(TYPE_LABEL_PREFIX):].strip()}')
+        name = label[len(TYPE_LABEL_PREFIX):].strip()
+        print(f'\n#### {GROUP_HEADINGS.get(name, name)}')
         for pr in groups[label]:
             print(f'- {pr.description()}')
     if None in groups:
