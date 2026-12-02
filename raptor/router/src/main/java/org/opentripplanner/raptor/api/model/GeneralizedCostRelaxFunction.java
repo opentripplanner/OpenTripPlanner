@@ -62,8 +62,13 @@ public final class GeneralizedCostRelaxFunction implements RelaxFunction {
     return of(ratio, SLACK_RANGE.startInclusive());
   }
 
+  /**
+   * The calculation is done in {@code long} to avoid overflow, and the result is capped at
+   * {@link Integer#MAX_VALUE}. Relaxing a value never lowers it.
+   */
   public int relax(int value) {
-    return (value * normalizedRatio) / RATIO_RESOLUTION + slack;
+    long relaxed = ((long) value * normalizedRatio) / RATIO_RESOLUTION + slack;
+    return (int) Math.min(relaxed, Integer.MAX_VALUE);
   }
 
   @Override
