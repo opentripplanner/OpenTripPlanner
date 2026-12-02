@@ -92,6 +92,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Expose scheduled stop location in CallSchedule [#8247](https://github.com/opentripplanner/OpenTripPlanner/pull/8247)
 - Serve the Actuator API on a separate, configurable port [#8271](https://github.com/opentripplanner/OpenTripPlanner/pull/8271)
 - Remove visibility cache [#8295](https://github.com/opentripplanner/OpenTripPlanner/pull/8295)
+- Map trip direction from service journey, service journey pattern [#8278](https://github.com/opentripplanner/OpenTripPlanner/pull/8278)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
