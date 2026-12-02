@@ -14,10 +14,13 @@ the [mainline specification](https://gtfs.org/schedule/reference/) in March 2024
 
 ### Experimental features
 
-This sandbox feature also has experimental support for the following fields:
+This sandbox feature also reads two experimental fields from `trips.txt`:
 
-- `safe_duration_factor`
-- `safe_duration_offset`
+- `safe_duration_factor`: a multiplier for the estimated travel time (default: `1.0`).
+- `safe_duration_offset`: a fixed adjustment in seconds (default: `0`).
+
+When applied, the adjustment multiplies the estimated travel time by the factor, rounds to the
+nearest second, and adds the offset.
 
 These features are currently
 [undergoing specification](https://github.com/MobilityData/gtfs-flex/pull/79) and their definition
