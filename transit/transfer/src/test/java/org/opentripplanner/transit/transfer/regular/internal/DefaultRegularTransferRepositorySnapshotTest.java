@@ -262,7 +262,8 @@ class DefaultRegularTransferRepositorySnapshotTest {
           new TransferProfile<>("far", TransferProfileType.WALK, far, far)
         ),
         Map.of(TransferProfileType.WALK, MaxDurationsPreference.DEFAULT),
-        warmup
+        warmup,
+        false
       ),
       stopIndex().size(),
       RegularTransferServiceCache.DEFAULT_MAX_SIZE,

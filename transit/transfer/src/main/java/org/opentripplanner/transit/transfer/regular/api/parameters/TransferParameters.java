@@ -88,21 +88,12 @@ public final class TransferParameters<R> {
     this(profiles, defaultMaxDurations(profiles));
   }
 
-  /** The profiles without alternative paths for closable facility ids. */
-  public TransferParameters(
-    List<TransferProfile<R>> profiles,
-    Map<TransferProfileType, MaxDurationsPreference> maxDurations,
-    List<WarmupParameters> warmup
-  ) {
-    this(profiles, maxDurations, warmup, false);
-  }
-
-  /** The profiles without warmup entries. */
+  /** The profiles without warmup entries and without alternative paths. */
   public TransferParameters(
     List<TransferProfile<R>> profiles,
     Map<TransferProfileType, MaxDurationsPreference> maxDurations
   ) {
-    this(profiles, maxDurations, List.of());
+    this(profiles, maxDurations, List.of(), false);
   }
 
   public List<TransferProfile<R>> profiles() {
