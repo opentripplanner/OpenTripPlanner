@@ -197,7 +197,6 @@ org.opentripplanner.routing.algorithm.mapping.CarSnapshotTest.directCarPark=[
         }
       ],
       "startTime" : "2009-10-21T23:10:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -376,7 +375,6 @@ org.opentripplanner.routing.algorithm.mapping.CarSnapshotTest.directCarPickupWit
         }
       ],
       "startTime" : "2009-10-21T23:10:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -555,7 +553,6 @@ org.opentripplanner.routing.algorithm.mapping.CarSnapshotTest.directCarPickupWit
         }
       ],
       "startTime" : "2009-10-21T23:10:51.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -638,7 +635,6 @@ org.opentripplanner.routing.algorithm.mapping.CarSnapshotTest.directCarPickupWit
         }
       ],
       "startTime" : "2009-10-21T23:10:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
