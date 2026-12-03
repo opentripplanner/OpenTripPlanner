@@ -5,7 +5,6 @@ import com.esotericsoftware.kryo.KryoException;
 import com.esotericsoftware.kryo.io.Input;
 import com.esotericsoftware.kryo.io.Output;
 import java.io.Closeable;
-import java.io.Serializable;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -129,17 +128,6 @@ public class GraphBuildCacheManager implements Closeable {
   }
 
   /**
-   * <p>
-   * Return {@code null} if the cache is disabled by configuration.
-   */
-  @Nullable
-  public <K extends Serializable, V extends Serializable> KeyValueCache<K, V> loadKVCache(
-    CacheTask task
-  ) {
-    return isEnabled(task) ? new KeyValueCache<>(task, load(task)) : null;
-  }
-
-  /**
    * Schedule an asynchronous write of {@code data} to the cache file for {@code task}.
    * <p>
    * The write is performed on a dedicated background thread so the calling (graph-build) thread
@@ -162,12 +150,6 @@ public class GraphBuildCacheManager implements Closeable {
         LOG.warn("Failed to save {} cache to '{}': {}.", task, entry.path(), e.getMessage());
       }
     });
-  }
-
-  public <K extends Serializable, V extends Serializable> void saveKVCache(
-    KeyValueCache<K, V> cache
-  ) {
-    save(cache.task(), cache.newEntries());
   }
 
   /**

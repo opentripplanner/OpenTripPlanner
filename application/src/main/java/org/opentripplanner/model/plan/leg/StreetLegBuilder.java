@@ -26,6 +26,8 @@ public class StreetLegBuilder {
   private String vehicleRentalNetwork;
   private Float accessibilityScore;
   private Emission emissionPerPerson;
+  private Double maxSlope;
+  private boolean wheelchairAccessible = true;
 
   protected StreetLegBuilder() {}
 
@@ -44,6 +46,8 @@ public class StreetLegBuilder {
     this.vehicleRentalNetwork = leg.vehicleRentalNetwork();
     this.accessibilityScore = leg.accessibilityScore();
     this.emissionPerPerson = leg.emissionPerPerson();
+    this.maxSlope = leg.maxSlope();
+    this.wheelchairAccessible = leg.isWheelchairAccessible();
   }
 
   public StreetLeg build() {
@@ -104,6 +108,14 @@ public class StreetLegBuilder {
 
   public Emission emissionPerPerson() {
     return emissionPerPerson;
+  }
+
+  public Double getMaxSlope() {
+    return maxSlope;
+  }
+
+  public boolean isWheelchairAccessible() {
+    return wheelchairAccessible;
   }
 
   public StreetLegBuilder withMode(TraverseMode mode) {
@@ -173,6 +185,16 @@ public class StreetLegBuilder {
 
   public StreetLegBuilder withEmissionPerPerson(Emission emissionPerPerson) {
     this.emissionPerPerson = emissionPerPerson;
+    return this;
+  }
+
+  public StreetLegBuilder withMaxSlope(double maxSlope) {
+    this.maxSlope = maxSlope;
+    return this;
+  }
+
+  public StreetLegBuilder withWheelchairAccessible(boolean wheelchairAccessible) {
+    this.wheelchairAccessible = wheelchairAccessible;
     return this;
   }
 }

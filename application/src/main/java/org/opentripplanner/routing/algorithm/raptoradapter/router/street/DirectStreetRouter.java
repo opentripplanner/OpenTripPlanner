@@ -8,18 +8,17 @@ import org.opentripplanner.ext.dataoverlay.configuration.DataOverlayParameterBin
 import org.opentripplanner.ext.dataoverlay.routing.DataOverlayContext;
 import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.routing.algorithm.mapping.ItinerariesHelper;
 import org.opentripplanner.routing.algorithm.mapping.LegsToItineraryMapper;
 import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.error.PathNotFoundException;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
 
@@ -80,11 +79,7 @@ public class DirectStreetRouter {
         );
         itinerary.ifPresent(itineraries::add);
       }
-      return ItinerariesHelper.decorateItinerariesWithRequestData(
-        itineraries,
-        request.journey().wheelchair(),
-        request.preferences().wheelchair()
-      );
+      return itineraries;
     } catch (PathNotFoundException e) {
       return Collections.emptyList();
     }
@@ -109,7 +104,7 @@ public class DirectStreetRouter {
    * mode available. This assumes that it is not possible to exceed the speed defined in the
    * RouteRequest.
    */
-  private static double calculateDistanceMaxLimit(RouteRequest request, float maxCarSpeed) {
+  static double calculateDistanceMaxLimit(RouteRequest request, float maxCarSpeed) {
     var preferences = request.preferences();
     double distanceLimit;
     StreetMode mode = request.journey().direct().mode();
@@ -123,7 +118,10 @@ public class DirectStreetRouter {
     } else if (mode.includesScooter()) {
       distanceLimit = durationLimit * preferences.scooter().speed();
     } else if (mode.includesWalking()) {
-      distanceLimit = durationLimit * preferences.walk().speed();
+      var walkSpeed = request.journey().wheelchair()
+        ? preferences.wheelchair().speed()
+        : preferences.walk().speed();
+      distanceLimit = durationLimit * walkSpeed;
     } else {
       throw new IllegalStateException("Could not set max limit for StreetMode");
     }

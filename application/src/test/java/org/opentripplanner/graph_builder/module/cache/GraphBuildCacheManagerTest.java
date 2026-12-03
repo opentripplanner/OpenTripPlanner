@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.datastore.api.FileType.CACHE;
 import static org.opentripplanner.graph_builder.module.cache.CacheTask.ELEVATION;
-import static org.opentripplanner.graph_builder.module.cache.CacheTask.VISIBILITY;
 
 import com.esotericsoftware.kryo.io.Output;
 import java.io.File;
@@ -33,14 +32,10 @@ class GraphBuildCacheManagerTest {
       new File(tempDir, ELEVATION.cacheFileName()),
       CACHE
     );
-    var visibilityDataSource = new FileDataSource(
-      new File(tempDir, VISIBILITY.cacheFileName()),
-      CACHE
-    );
 
     return new GraphBuildCacheManager(
       new GraphBuildCacheParameters(true, EnumSet.allOf(CacheTask.class)),
-      List.of(elevationDataSource, visibilityDataSource)
+      List.of(elevationDataSource)
     );
   }
 
@@ -48,7 +43,6 @@ class GraphBuildCacheManagerTest {
   void loadReturnsNullOnCacheMiss() {
     var subject = newManager();
     assertNull(subject.load(ELEVATION));
-    assertNull(subject.load(VISIBILITY));
     subject.close();
   }
 
@@ -104,10 +98,10 @@ class GraphBuildCacheManagerTest {
   @Test
   void closeWaitsForPendingWrite() {
     var subject = newManager();
-    subject.save(VISIBILITY, Map.of("x", 1.0));
+    subject.save(ELEVATION, Map.of("x", 1.0));
     subject.close();
 
-    var cacheFile = new File(tempDir, VISIBILITY.cacheFileName());
+    var cacheFile = new File(tempDir, ELEVATION.cacheFileName());
     assertTrue(cacheFile.exists());
     assertTrue(cacheFile.length() > 0);
   }
