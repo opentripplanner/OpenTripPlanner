@@ -95,7 +95,7 @@ public class TripResponseMapper {
       new TripStructure()
         .withId(tripId(itinerary))
         .withDuration(Duration.between(itinerary.startTime(), itinerary.endTime()))
-        .withTransfers(itinerary.legs().size() - 1)
+        .withTransfers(itinerary.numberOfTransfers())
         .withStartTime(new XmlDateTime(itinerary.startTime()))
         .withEndTime(new XmlDateTime(itinerary.endTime()))
         .withLeg(mapLegs(itinerary))
