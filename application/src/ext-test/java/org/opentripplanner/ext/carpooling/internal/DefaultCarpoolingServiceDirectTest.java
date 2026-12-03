@@ -274,7 +274,7 @@ class DefaultCarpoolingServiceDirectTest extends GraphRoutingTest {
   }
 
   @Test
-  void routeFollowsIntermediateStopsInsteadOfDirectPath() {
+  void theLegShowsTheRideStraightToTheDropoffButTheDistanceDrivenPastTheStops() {
     var departureTime = SEARCH_TIME.plusMinutes(10);
     var tripWithStops = CarpoolTripTestData.createTripWithTime(
       departureTime,
@@ -318,8 +318,8 @@ class DefaultCarpoolingServiceDirectTest extends GraphRoutingTest {
       }
     }
 
-    assertTrue(passesNearB, "Route geometry should pass near intermediate stop B");
-    assertTrue(passesNearC, "Route geometry should pass near intermediate stop C");
+    assertFalse(passesNearB, "Route geometry should not pass near intermediate stop B");
+    assertFalse(passesNearC, "Route geometry should not pass near intermediate stop C");
 
     // The route through B and C should be longer than the direct beeline distance
     double beelineDistance = passengerPickup.distanceTo(passengerDropoff);

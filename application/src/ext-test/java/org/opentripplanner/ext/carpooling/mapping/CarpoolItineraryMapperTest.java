@@ -389,6 +389,7 @@ class CarpoolItineraryMapperTest {
       PICKUP_POSITION,
       DROPOFF_POSITION,
       List.of(createSegment(PICKUP_SEGMENT_DURATION), createSegment(SHARED_SEGMENT_DURATION)),
+      createSegment(SHARED_SEGMENT_DURATION),
       STOP_DURATION,
       null,
       walkToPickup,

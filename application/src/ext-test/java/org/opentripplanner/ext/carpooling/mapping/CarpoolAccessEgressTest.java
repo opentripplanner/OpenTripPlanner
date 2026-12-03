@@ -221,6 +221,7 @@ class CarpoolAccessEgressTest {
       PICKUP_POSITION,
       DROPOFF_POSITION,
       List.of(createSegment(PICKUP_SEGMENT_DURATION), createSegment(sharedSegmentDuration)),
+      createSegment(sharedSegmentDuration),
       STOP_DURATION,
       null,
       walkToPickup,
