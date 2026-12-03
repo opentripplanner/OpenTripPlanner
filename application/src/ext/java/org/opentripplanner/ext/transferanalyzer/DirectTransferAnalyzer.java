@@ -1,14 +1,15 @@
 package org.opentripplanner.ext.transferanalyzer;
 
+import com.carrotsearch.hppc.ObjectCollection;
 import com.carrotsearch.hppc.ObjectDoubleHashMap;
 import com.carrotsearch.hppc.ObjectDoubleMap;
+import com.carrotsearch.hppc.cursors.ObjectCursor;
+import com.carrotsearch.hppc.cursors.ObjectDoubleCursor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
@@ -159,7 +160,7 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     RegularStop originStop = Objects.requireNonNull(getRegularStop(originVertex));
 
     /* Find nearby stops by euclidean distance */
-    Map<RegularStop, Double> euclideanDistances = new HashMap<>();
+    ObjectDoubleMap<RegularStop> euclideanDistances = new ObjectDoubleHashMap<>();
     for (NearbyStop nearbyStop : straightLineNearbyStopFinder.findNearbyStops(
       originVertex.getCoordinate(),
       radiusMeters
@@ -177,20 +178,16 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     /* Find nearby stops by street distance */
     ObjectDoubleMap<RegularStop> streetDistances = findStreetDistances(
       originVertex,
-      euclideanDistances.keySet()
+      euclideanDistances.keys()
     );
 
-    return euclideanDistances
-      .entrySet()
-      .stream()
-      .map(e ->
-        new TransferInfo(
-          originStop,
-          e.getKey(),
-          e.getValue(),
-          streetDistances.getOrDefault(e.getKey(), -1d)
-        )
+    var transfers = new ArrayList<TransferInfo>(euclideanDistances.size());
+    for (ObjectDoubleCursor<RegularStop> c : euclideanDistances) {
+      transfers.add(
+        new TransferInfo(originStop, c.key, c.value, streetDistances.getOrDefault(c.key, -1d))
       );
+    }
+    return transfers.stream();
   }
 
   /**
@@ -200,11 +197,14 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
    */
   private ObjectDoubleMap<RegularStop> findStreetDistances(
     TransitStopVertex originVertex,
-    Set<RegularStop> targets
+    ObjectCollection<RegularStop> targets
   ) {
     double maxStreetDistance = radiusMeters * RADIUS_MULTIPLIER;
     ObjectDoubleMap<RegularStop> streetDistances = new ObjectDoubleHashMap<>(targets.size());
-    Set<RegularStop> remainingTargets = new HashSet<>(targets);
+    Set<RegularStop> remainingTargets = new HashSet<>(targets.size());
+    for (ObjectCursor<RegularStop> c : targets) {
+      remainingTargets.add(c.value);
+    }
 
     TraverseVisitor<State, Edge> visitor = new TraverseVisitor<>() {
       @Override
