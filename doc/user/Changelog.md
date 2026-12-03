@@ -95,6 +95,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Map trip direction from service journey, service journey pattern [#8278](https://github.com/opentripplanner/OpenTripPlanner/pull/8278)
 - Avoid int overflow in GeneralizedCostRelaxFunction.relax [#8298](https://github.com/opentripplanner/OpenTripPlanner/pull/8298)
 - Remove Cluster from GTFS GraphQL API [#8257](https://github.com/opentripplanner/OpenTripPlanner/pull/8257)
+- Fix GBFS v3 last_updated timestamp conversion [#8290](https://github.com/opentripplanner/OpenTripPlanner/pull/8290)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
