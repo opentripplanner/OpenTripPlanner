@@ -1,5 +1,6 @@
 package org.opentripplanner.transfer.configure;
 
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
@@ -10,6 +11,7 @@ import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
+import org.opentripplanner.transfer.streetadapter.ClosableFacilities;
 import org.opentripplanner.transfer.streetadapter.RaptorStopIndexAdaptor;
 import org.opentripplanner.transfer.streetadapter.RegularTransferPreferencesMapper;
 import org.opentripplanner.transfer.streetadapter.StreetTransferPathProvider;
@@ -57,7 +59,9 @@ public final class StreetTransferFactory {
    * @param stopPatterns the trip patterns visiting the stops. With the feature
    *                     {@code ConsiderPatternsForDirectTransfers} only the stops visited by a
    *                     pattern have transfers from them, and only the closest stop of each pattern
-   *                     is a transfer to; see {@link #isTransferSource}
+   *                     is a transfer to; see {@link #isTransferSource}. With
+   *                     {@link TransferParameters#pathAlternatives()}, also the stops that are the
+   *                     closest when elevators are out of service.
    * @param allowedModes the modes the stops are allowed for, to select the max duration of the
    *                     transfers, see {@code MaxDurationsPreference}
    * @param flexIndex    the flex trips to consider when the transfer stops are found, or
@@ -81,7 +85,8 @@ public final class StreetTransferFactory {
           graph,
           transitRepository,
           stopPatterns,
-          flexIndex
+          flexIndex,
+          mayBeClosed(parameters)
         ),
         stopId -> isTransferSource(transitRepository.getSiteRepository(), stopPatterns, stopId),
         stopId -> transfersAllowed(transitRepository.getSiteRepository(), stopId),
@@ -138,6 +143,14 @@ public final class StreetTransferFactory {
       graph,
       StreetTransferPathProvider.createNearbyStopFinder(graph, transitRepository)
     );
+  }
+
+  /**
+   * Whether a path can be closed later, if alternative paths are generated, or {@code null} to
+   * keep only the closest stop of each pattern.
+   */
+  static @Nullable Predicate<NearbyStop> mayBeClosed(TransferParameters<?> parameters) {
+    return parameters.pathAlternatives() ? ClosableFacilities::mayBeClosed : null;
   }
 
   /**
