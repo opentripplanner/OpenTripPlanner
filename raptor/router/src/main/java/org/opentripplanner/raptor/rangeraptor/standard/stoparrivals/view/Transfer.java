@@ -49,7 +49,7 @@ final class Transfer<T extends RaptorTripSchedule> extends StopArrivalViewAdapte
     return TRANSFER;
   }
 
-  /** The c1 is not part of the standard Raptor state, it is resolved when the path is created. */
+  /** The c1 is not part of the standard Raptor state. */
   @Override
   public int transferC1() {
     return RaptorConstants.NOT_SET;

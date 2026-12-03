@@ -2,7 +2,6 @@ package org.opentripplanner.raptor.rangeraptor.destination;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.raptor._data.stoparrival.TestArrivals.access;
 import static org.opentripplanner.raptor._data.stoparrival.TestArrivals.slackedTransfer;
@@ -14,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.opentripplanner.raptor._data.RaptorTestConstants;
 import org.opentripplanner.raptor._data.transit.TestCostCalculator;
 import org.opentripplanner.raptor._data.transit.TestTransfer;
-import org.opentripplanner.raptor._data.transit.TestTransitData;
 import org.opentripplanner.raptor._data.transit.TestTripSchedule;
 import org.opentripplanner.raptor.api.view.ArrivalView;
 import org.opentripplanner.raptor.path.PathBuilder;
@@ -34,12 +32,10 @@ class TransferLegMapperTest implements RaptorTestConstants {
     null
   );
 
-  private final TestTransitData transitData = new TestTransitData();
   private final ArrivalView<TestTripSchedule> previous = access(STOP_A, START - 60, START, 100, 0);
 
   @Test
   void durationAndC1AreTakenFromTheArrivalsWhenC1IsPartOfTheState() {
-    // The transfer data is empty, so a lookup would fail
     var arrival = transfer(1, STOP_B, START, START + DURATION, 500, previous);
 
     var leg = map(arrival);
@@ -51,15 +47,7 @@ class TransferLegMapperTest implements RaptorTestConstants {
   }
 
   @Test
-  void c1IsLookedUpWhenItIsNotPartOfTheState() {
-    transitData
-      .withTransfer(STOP_A, TestTransfer.transfer(STOP_B, 100, 700))
-      .withTransfer(STOP_A, TestTransfer.transfer(STOP_B, DURATION, 400))
-      // Too long, even if cheaper
-      .withTransfer(STOP_A, TestTransfer.transfer(STOP_B, DURATION + 1, 100))
-      // Other direction and other stop
-      .withTransfer(STOP_B, TestTransfer.transfer(STOP_A, DURATION, 50))
-      .withTransfer(STOP_A, TestTransfer.transfer(STOP_C, DURATION, 10));
+  void c1IsZeroWhenItIsNotPartOfTheState() {
     var arrival = transferWithoutC1(
       1,
       START + DURATION,
@@ -70,20 +58,8 @@ class TransferLegMapperTest implements RaptorTestConstants {
     var leg = map(arrival);
 
     assertEquals(WALK_TWO_MINUTES, leg.toString());
-    assertEquals(400, c1(leg));
-  }
-
-  @Test
-  void theLookupFailsIfNoTransferMatches() {
-    transitData.withTransfer(STOP_A, TestTransfer.transfer(STOP_B, DURATION + 1, 400));
-    var arrival = transferWithoutC1(
-      1,
-      START + DURATION,
-      TestTransfer.transfer(STOP_B, DURATION, 400),
-      previous
-    );
-
-    assertThrows(IllegalStateException.class, () -> map(arrival));
+    // The cost calculator is used to read the c1 of the leg, NOT_SET must not leak into the path
+    assertEquals(RaptorCostCalculator.ZERO_COST, c1(leg));
   }
 
   @Test
@@ -120,9 +96,8 @@ class TransferLegMapperTest implements RaptorTestConstants {
   }
 
   private PathBuilderLeg<TestTripSchedule> map(ArrivalView<TestTripSchedule> arrival) {
-    var mapper = new TransferLegMapper<>(transitData);
     var builder = PathBuilder.tailPathBuilder(SLACK_PROVIDER, START, CALCULATOR, null, null);
-    mapper.addTransfer(builder, arrival, STOP_A, STOP_B);
+    TransferLegMapper.addTransfer(builder, arrival, STOP_B);
     return builder.head();
   }
 

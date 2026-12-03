@@ -3,7 +3,7 @@ package org.opentripplanner.raptor.rangeraptor.destination;
 import org.opentripplanner.raptor.api.view.ArrivalView;
 import org.opentripplanner.raptor.path.PathBuilder;
 import org.opentripplanner.raptor.spi.RaptorConstants;
-import org.opentripplanner.raptor.spi.RaptorTransferDataProvider;
+import org.opentripplanner.raptor.spi.RaptorCostCalculator;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 
 /**
@@ -13,26 +13,21 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  *   <li>The duration is the time between the two arrivals, minus the wait time added by a via
  *       visit, see {@link ArrivalView#viaWaitTime()}.</li>
  *   <li>The cost is the c1 difference between the two arrivals if c1 is part of the state (McRaptor).
- *       Otherwise, it is looked up in the transfer data.</li>
+ *       Otherwise, the cost is zero. A search without c1 in the state does not compute the cost of
+ *       the path either.</li>
  *   <li>The transfer of a via connection is kept in the state and used as is.</li>
  * </ul>
  */
-final class TransferLegMapper<T extends RaptorTripSchedule> {
+final class TransferLegMapper {
 
-  private final RaptorTransferDataProvider<T> transferData;
-
-  TransferLegMapper(RaptorTransferDataProvider<T> transferData) {
-    this.transferData = transferData;
-  }
+  private TransferLegMapper() {}
 
   /**
-   * @param fromStop the stop the transfer starts at, in the direction from origin to destination.
    * @param toStop the stop the transfer arrives at, in the direction from origin to destination.
    */
-  void addTransfer(
+  static <T extends RaptorTripSchedule> void addTransfer(
     PathBuilder<T> pathBuilder,
     ArrivalView<T> transferArrival,
-    int fromStop,
     int toStop
   ) {
     var viaTransfer = transferArrival.viaTransfer();
@@ -44,7 +39,7 @@ final class TransferLegMapper<T extends RaptorTripSchedule> {
     int c1 = transferArrival.transferC1();
 
     if (c1 == RaptorConstants.NOT_SET) {
-      c1 = lookupC1(fromStop, toStop, duration);
+      c1 = RaptorCostCalculator.ZERO_COST;
     }
     pathBuilder.transfer(toStop, duration, c1);
   }
@@ -59,20 +54,5 @@ final class TransferLegMapper<T extends RaptorTripSchedule> {
       return viaTransfer.durationInSeconds();
     }
     return transferArrival.hopDuration() - transferArrival.viaWaitTime();
-  }
-
-  private int lookupC1(int fromStop, int toStop, int duration) {
-    var transfer = transferData.findMaterializedTransfer(fromStop, toStop, duration);
-    if (transfer == null) {
-      throw new IllegalStateException(
-        "No transfer found from stop " +
-          fromStop +
-          " to " +
-          toStop +
-          " with duration <= " +
-          duration
-      );
-    }
-    return transfer.c1();
   }
 }
