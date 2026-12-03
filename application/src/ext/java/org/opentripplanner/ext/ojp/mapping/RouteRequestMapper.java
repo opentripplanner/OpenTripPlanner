@@ -25,6 +25,7 @@ import org.opentripplanner.ojp.schema.ojp.UseRealtimeDataEnumeration;
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.RouteRequestBuilder;
+import org.opentripplanner.routing.api.request.preference.WalkPreferences;
 import org.opentripplanner.routing.api.request.request.filter.SelectRequest;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.transit.model.basic.MainAndSubMode;
@@ -38,6 +39,7 @@ public class RouteRequestMapper {
       TripParamStructure::isLevelEntrance,
       TripParamStructure::isLevelEntranceOrBoardingAid
     );
+  private static final double DEFAULT_WALK_SPEED = WalkPreferences.DEFAULT.speed();
 
   private final FeedScopedIdMapper idMapper;
   private final RouteRequest defaultRequest;
@@ -63,6 +65,7 @@ public class RouteRequestMapper {
         .withNumItineraries(numItineraries(tr))
         .withJourney(j -> j.withModes(extractAccessAndEgressModes(tr)))
         .withPreferences(p -> {
+          p.withWalk(w -> w.withSpeed(walkSpeed(tr)));
           p.withTransit(t -> t.withIgnoreRealtimeUpdates(ignoreRealtime(tr)));
           transferSlack(tr).ifPresent(slack ->
             p.withTransfer(transfer -> transfer.withSlack(slack))
@@ -263,6 +266,13 @@ public class RouteRequestMapper {
     return Optional.ofNullable(tr.getParams())
       .map(TripParamStructure::getNumberOfResults)
       .orElse(100);
+  }
+
+  private static double walkSpeed(OJPTripRequestStructure tr) {
+    return Optional.ofNullable(tr.getParams())
+      .map(TripParamStructure::getWalkSpeed)
+      .map(speed -> DEFAULT_WALK_SPEED * ((double) speed / 100))
+      .orElse(DEFAULT_WALK_SPEED);
   }
 
   private static List<MainAndSubMode> filterModes(
