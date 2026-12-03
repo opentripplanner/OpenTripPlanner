@@ -26,8 +26,6 @@ import org.slf4j.LoggerFactory;
  * the ratio between the two distances). These lists can typically be used to improve the quality of
  * OSM data for transfer purposes. This can take a long time if the transfer distance is long and/or
  * there are many stops to route between.
- * <p>
- * The distances are calculated by {@link StopDistanceCalculator}, in parallel for all stops.
  */
 public class DirectTransferAnalyzer implements GraphBuilderModule {
 
