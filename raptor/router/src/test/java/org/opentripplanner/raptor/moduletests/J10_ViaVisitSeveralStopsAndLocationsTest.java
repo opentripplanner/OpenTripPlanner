@@ -28,15 +28,11 @@ import org.opentripplanner.raptor.configure.RaptorTestFactory;
  */
 class J10_ViaVisitSeveralStopsAndLocationsTest implements RaptorTestConstants {
 
-  private static final Duration MIN_WAIT_TIME = Duration.ofMinutes(2);
-
   private final TestTransitData data = new TestTransitData();
   private final RaptorService<TestTripSchedule> raptorService = RaptorTestFactory.raptorService();
 
   @Test
   void aWalkToAStopOfTheViaLocationWhichIsNotTheVisit() {
-    // The walk to C is too late to wait 2m at C before R2 leaves, so the via location is visited
-    // at D. The walk to C is a regular transfer without any wait time.
     data
       .access("Walk 1m ~ A")
       .withTimetables(
@@ -55,15 +51,22 @@ class J10_ViaVisitSeveralStopsAndLocationsTest implements RaptorTestConstants {
       .withTransfer(STOP_B, transfer(STOP_C, D1_m))
       .egress("E ~ Walk 1m");
 
-    var builder = requestBuilder();
-    builder
+    var request = requestBuilder()
       .searchParams()
-      .addViaLocation(viaVisit("C or D", MIN_WAIT_TIME).addStop(STOP_C).addStop(STOP_D).build());
+      .addViaLocation(
+        viaVisit("C or D", Duration.ofMinutes(2)).addStop(STOP_C).addStop(STOP_D).build()
+      )
+      .build();
 
+    var result = raptorService.route(request, data);
+
+    // The walk arrives at C at 0:09. This is too late to wait 2m at C before R2 leaves at 0:10,
+    // so the via location is visited at D. The walk to C is a regular transfer without any wait
+    // time.
     assertEquals(
       "Walk 1m ~ A ~ BUS R1 0:05 0:08 ~ B ~ Walk 1m ~ C ~ BUS R2 0:10 0:14 ~ D ~ " +
         "BUS R3 0:20 0:25 ~ E ~ Walk 1m [0:04 0:26 22m Tₙ2 C₁3_300]",
-      pathsToString(raptorService.route(builder.build(), data))
+      pathsToString(result)
     );
   }
 
@@ -78,22 +81,28 @@ class J10_ViaVisitSeveralStopsAndLocationsTest implements RaptorTestConstants {
         0:05  0:08
         -- R2
                     C     D
-                    0:15  0:20
+                    0:12  0:17
+                    0:14  0:19
         """
       )
       .withTransfer(STOP_B, transfer(STOP_C, D1_m))
       .egress("D ~ Walk 1m");
 
-    var builder = requestBuilder();
-    builder
+    var request = requestBuilder();
+    request
       .searchParams()
-      .addViaLocation(viaVisit("C", MIN_WAIT_TIME).addStop(STOP_C).build())
-      .addViaLocation(viaVisit("C again", MIN_WAIT_TIME).addStop(STOP_C).build());
+      .addViaLocation(viaVisit("C", Duration.ofMinutes(2)).addStop(STOP_C).build())
+      .addViaLocation(viaVisit("C again", Duration.ofMinutes(2)).addStop(STOP_C).build());
 
+    var result = raptorService.route(request.build(), data);
+
+    // The walk arrives at C at 0:09. The earliest boarding is 0:14, after both wait times (4m)
+    // and the transfer slack (1m). R2 at 0:12 can only be reached if one of the two wait times is
+    // left out.
     assertEquals(
-      "Walk 1m ~ A ~ BUS R1 0:05 0:08 ~ B ~ Walk 1m ~ C ~ BUS R2 0:15 0:20 ~ D ~ Walk 1m " +
-        "[0:04 0:21 17m Tₙ1 C₁2_400]",
-      pathsToString(raptorService.route(builder.build(), data))
+      "Walk 1m ~ A ~ BUS R1 0:05 0:08 ~ B ~ Walk 1m ~ C ~ BUS R2 0:14 0:19 ~ D ~ Walk 1m " +
+        "[0:04 0:20 16m Tₙ1 C₁2_340]",
+      pathsToString(result)
     );
   }
 
