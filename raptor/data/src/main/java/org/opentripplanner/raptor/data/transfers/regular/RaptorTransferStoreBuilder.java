@@ -29,7 +29,7 @@ public final class RaptorTransferStoreBuilder {
   ) {
     IntArrayList list = a[sourceStop];
     if (list == null) {
-      list = new IntArrayList(3);
+      list = new IntArrayList(RaptorTransfers.STRIDE);
       a[sourceStop] = list;
     }
     list.add(targetStop);

@@ -5,14 +5,15 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import org.opentripplanner.raptor.spi.Flyweight;
 import org.opentripplanner.raptor.spi.RaptorTransfer;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 /**
- * Stores the transfers as one packed {@code int[]} per stop: {@code [stop, duration, c1]} for each
- * transfer. There is no object per transfer, which saves memory (no object header or pointer) and
- * avoids pointer-chasing on the hot Raptor search path. The iterator is a flyweight cursor over the
- * row, see {@link org.opentripplanner.raptor.spi.RaptorTransferDataProvider}.
+ * Stores the regular transfers of all stops without an object per transfer. This saves memory and
+ * keeps the transfers of a stop together in memory, which is important on the hot Raptor search
+ * path. The transfers of a stop are read with a flyweight iterator, see
+ * {@link org.opentripplanner.raptor.spi.RaptorTransferDataProvider}.
  * <p>
  * The transfers of each stop are sorted by duration, transfers with the same duration keep their
  * insertion order. The Raptor search stops at the first transfer that is too long, so it relies on
@@ -28,10 +29,19 @@ final class RaptorTransfers implements Serializable {
   /** Number of ints for each transfer in a row: stop, duration and c1. */
   static final int STRIDE = 3;
 
-  private static final int STOP = 0;
-  private static final int DURATION = 1;
-  private static final int C1 = 2;
+  /** The offset of the stop, relative to the first int of a transfer in a row. */
+  static final int STOP = 0;
 
+  /** The offset of the duration, relative to the first int of a transfer in a row. */
+  static final int DURATION = 1;
+
+  /** The offset of the c1, relative to the first int of a transfer in a row. */
+  static final int C1 = 2;
+
+  /**
+   * One row for each stop. A row is the transfers of the stop packed as
+   * {@code [stop, duration, c1, stop, duration, c1, ...]}.
+   */
   private final int[][] rows;
 
   /** The rows are sorted by duration, the given rows are sorted in place. */
@@ -50,6 +60,7 @@ final class RaptorTransfers implements Serializable {
    * The returned iterator is a flyweight, the element returned by {@code next()} is the iterator
    * itself and is only valid until the next call to {@code next()}.
    */
+  @Flyweight
   Iterator<? extends RaptorTransfer> getTransfers(int sourceStop) {
     return new TransferCursor(rows[sourceStop]);
   }
@@ -72,23 +83,49 @@ final class RaptorTransfers implements Serializable {
     return new RaptorTransfers(copy, true);
   }
 
-  /** Stable sort, in place, of the packed transfers by duration. */
+  /**
+   * Sort the packed transfers of a row by duration, in place. The sort is stable: transfers with
+   * the same duration keep their order.
+   * <p>
+   * A transfer is three ints in the row, not an object, so the row can not be sorted with a
+   * comparator. A sort key is created for each transfer instead, see {@link #sortKey(int, int)}.
+   * The keys are sorted as plain longs, and the transfers are then copied in the order of the keys.
+   * This is fast and creates no object per transfer.
+   * <p>
+   * The position of a transfer is its number in the row: 0, 1, 2 and so on. It is not the index of
+   * its first int in the row, which is the position multiplied by {@link #STRIDE}.
+   */
   private static void sortByDuration(int[] row) {
     int size = row.length / STRIDE;
     if (size < 2) {
       return;
     }
-    // Sort (duration, original index) pairs packed in a long, the index gives a stable order
     long[] keys = new long[size];
-    for (int i = 0; i < size; ++i) {
-      keys[i] = ((long) row[i * STRIDE + DURATION] << 32) | i;
+    for (int position = 0; position < size; ++position) {
+      keys[position] = sortKey(row[position * STRIDE + DURATION], position);
     }
     Arrays.sort(keys);
+
     int[] sorted = new int[row.length];
-    for (int i = 0; i < size; ++i) {
-      System.arraycopy(row, (int) keys[i] * STRIDE, sorted, i * STRIDE, STRIDE);
+    for (int newPosition = 0; newPosition < size; ++newPosition) {
+      int oldPosition = positionOf(keys[newPosition]);
+      System.arraycopy(row, oldPosition * STRIDE, sorted, newPosition * STRIDE, STRIDE);
     }
     System.arraycopy(sorted, 0, row, 0, row.length);
+  }
+
+  /**
+   * The sort key of a transfer: the duration in the upper 32 bits and the position of the transfer
+   * in the lower 32 bits. Two keys compare by duration first. If the durations are equal, they
+   * compare by position, which keeps the original order.
+   */
+  private static long sortKey(int duration, int position) {
+    return ((long) duration << 32) | position;
+  }
+
+  /** The position of the transfer of a {@link #sortKey(int, int)}, the lower 32 bits. */
+  private static int positionOf(long sortKey) {
+    return (int) sortKey;
   }
 
   @Override
@@ -96,11 +133,20 @@ final class RaptorTransfers implements Serializable {
     return ToStringBuilder.of(RaptorTransfers.class).addNum("size", rows.length).toString();
   }
 
-  /** The flyweight iterator and transfer. */
+  /**
+   * The flyweight iterator and transfer.
+   * <p>
+   * The cursor points to no transfer before the first call to {@code next()}, and the transfer
+   * methods fail in this state. This can not happen to a caller: a cursor is only created in
+   * {@link #getTransfers(int)}, which returns it as an {@code Iterator}. The only way to get the
+   * cursor as a {@link RaptorTransfer} is to call {@code next()}, and then it points to a transfer.
+   */
   private static final class TransferCursor implements Iterator<RaptorTransfer>, RaptorTransfer {
 
     private final int[] row;
-    private int index = -STRIDE;
+
+    /** The index in the row of the first int of the current transfer. */
+    private int offset = -STRIDE;
 
     TransferCursor(int[] row) {
       this.row = row;
@@ -108,7 +154,7 @@ final class RaptorTransfers implements Serializable {
 
     @Override
     public boolean hasNext() {
-      return index + STRIDE < row.length;
+      return offset + STRIDE < row.length;
     }
 
     @Override
@@ -116,34 +162,35 @@ final class RaptorTransfers implements Serializable {
       if (!hasNext()) {
         throw new NoSuchElementException();
       }
-      index += STRIDE;
+      offset += STRIDE;
       return this;
     }
 
     @Override
     public int stop() {
-      return row[index + STOP];
+      return row[offset + STOP];
     }
 
     @Override
     public int durationInSeconds() {
-      return row[index + DURATION];
+      return row[offset + DURATION];
     }
 
     @Override
     public int c1() {
-      return row[index + C1];
+      return row[offset + C1];
     }
 
     @Override
     public RaptorTransfer materialize() {
-      return new DefaultRaptorTransfer(stop(), c1(), durationInSeconds());
+      return new DefaultRaptorTransfer(stop(), durationInSeconds(), c1());
     }
 
     @Override
     public String toString() {
-      // The cursor points to no transfer before the first next(), and after the last
-      return index < 0 || index >= row.length ? "Transfer cursor" : asString();
+      // The cursor points to no transfer before the first next(), so there is no transfer to
+      // print. A debugger can call this method in that state.
+      return offset < 0 ? "Transfer cursor" : asString();
     }
   }
 }

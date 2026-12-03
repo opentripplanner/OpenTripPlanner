@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class DefaultRaptorTransferTest {
 
-  private final DefaultRaptorTransfer subject = new DefaultRaptorTransfer(7, 12_345, 90);
+  private final DefaultRaptorTransfer subject = new DefaultRaptorTransfer(7, 90, 12_345);
 
   @Test
   void materializeReturnsTheImmutableTransferItself() {

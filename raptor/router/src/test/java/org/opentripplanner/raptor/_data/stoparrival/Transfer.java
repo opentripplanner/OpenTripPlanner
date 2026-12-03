@@ -27,11 +27,6 @@ class Transfer extends AbstractStopArrival {
   }
 
   @Override
-  public int transferC1() {
-    return transfer.c1();
-  }
-
-  @Override
   public boolean arrivedOnBoard() {
     return false;
   }

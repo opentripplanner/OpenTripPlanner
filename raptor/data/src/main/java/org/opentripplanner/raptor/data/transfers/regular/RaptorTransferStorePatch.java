@@ -1,5 +1,10 @@
 package org.opentripplanner.raptor.data.transfers.regular;
 
+import static org.opentripplanner.raptor.data.transfers.regular.RaptorTransfers.C1;
+import static org.opentripplanner.raptor.data.transfers.regular.RaptorTransfers.DURATION;
+import static org.opentripplanner.raptor.data.transfers.regular.RaptorTransfers.STOP;
+import static org.opentripplanner.raptor.data.transfers.regular.RaptorTransfers.STRIDE;
+
 import com.carrotsearch.hppc.IntArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,7 +44,7 @@ public final class RaptorTransferStorePatch {
    */
   public RaptorTransferStorePatch replaceTransfersFrom(int fromStop) {
     assertNotBuilt();
-    newTransfersByFromStop.computeIfAbsent(fromStop, s -> new IntArrayList(3));
+    newTransfersByFromStop.computeIfAbsent(fromStop, s -> new IntArrayList(STRIDE));
     return this;
   }
 
@@ -95,11 +100,11 @@ public final class RaptorTransferStorePatch {
     // The new reverse transfers, by toStop
     var added = new HashMap<Integer, IntArrayList>();
     newTransfersByFromStop.forEach((fromStop, triples) -> {
-      for (int j = 0; j < triples.size(); j += 3) {
-        var row = added.computeIfAbsent(triples.get(j), s -> new IntArrayList(3));
+      for (int j = 0; j < triples.size(); j += STRIDE) {
+        var row = added.computeIfAbsent(triples.get(j + STOP), s -> new IntArrayList(STRIDE));
         row.add(fromStop);
-        row.add(triples.get(j + 1));
-        row.add(triples.get(j + 2));
+        row.add(triples.get(j + DURATION));
+        row.add(triples.get(j + C1));
       }
     });
 
@@ -107,8 +112,8 @@ public final class RaptorTransferStorePatch {
     var affected = new HashSet<>(added.keySet());
     for (int fromStop : replaced) {
       int[] row = fromStops.row(fromStop);
-      for (int j = 0; j < row.length; j += RaptorTransfers.STRIDE) {
-        affected.add(row[j]);
+      for (int j = 0; j < row.length; j += STRIDE) {
+        affected.add(row[j + STOP]);
       }
     }
 
@@ -116,10 +121,10 @@ public final class RaptorTransferStorePatch {
     for (int toStop : affected) {
       var row = new IntArrayList();
       int[] old = toStops.row(toStop);
-      for (int j = 0; j < old.length; j += RaptorTransfers.STRIDE) {
+      for (int j = 0; j < old.length; j += STRIDE) {
         // In a reverse row, the first value is the from-stop of the transfer
-        if (!replaced.contains(old[j])) {
-          row.add(old, j, RaptorTransfers.STRIDE);
+        if (!replaced.contains(old[j + STOP])) {
+          row.add(old, j, STRIDE);
         }
       }
       var newTransfers = added.get(toStop);

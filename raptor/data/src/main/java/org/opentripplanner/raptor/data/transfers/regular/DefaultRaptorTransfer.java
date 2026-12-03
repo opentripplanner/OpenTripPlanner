@@ -9,10 +9,10 @@ import org.opentripplanner.utils.time.DurationUtils;
  * returns for the flyweight cursor over the packed transfers.
  *
  * @param stop              see {@link RaptorTransfer#stop()}
- * @param c1                see {@link RaptorTransfer#c1()}
  * @param durationInSeconds see {@link RaptorTransfer#durationInSeconds()}
+ * @param c1                see {@link RaptorTransfer#c1()}
  */
-record DefaultRaptorTransfer(int stop, int c1, int durationInSeconds) implements RaptorTransfer {
+record DefaultRaptorTransfer(int stop, int durationInSeconds, int c1) implements RaptorTransfer {
   @Override
   public RaptorTransfer materialize() {
     return this;

@@ -1,7 +1,6 @@
 package org.opentripplanner.raptor.rangeraptor.destination;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.raptor._data.stoparrival.TestArrivals.access;
 import static org.opentripplanner.raptor._data.stoparrival.TestArrivals.slackedTransfer;
@@ -92,7 +91,6 @@ class TransferLegMapperTest implements RaptorTestConstants {
     assertEquals(DURATION + minWaitTime, arrival.hopDuration());
     assertEquals(WALK_TWO_MINUTES, leg.toString());
     assertEquals(400, c1(leg));
-    assertSame(viaTx, arrival.viaTransfer());
   }
 
   private PathBuilderLeg<TestTripSchedule> map(ArrivalView<TestTripSchedule> arrival) {

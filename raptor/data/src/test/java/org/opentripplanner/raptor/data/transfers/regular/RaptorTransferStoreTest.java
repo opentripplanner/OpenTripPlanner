@@ -102,7 +102,7 @@ class RaptorTransferStoreTest {
     assertThat(materialized.durationInSeconds()).isEqualTo(TIME_AB);
     assertThat(materialized.c1()).isEqualTo(C1_AB);
     assertThat(materialized.materialize()).isSameInstanceAs(materialized);
-    assertThat(materialized).isEqualTo(new DefaultRaptorTransfer(STOP_B, C1_AB, TIME_AB));
+    assertThat(materialized).isEqualTo(new DefaultRaptorTransfer(STOP_B, TIME_AB, C1_AB));
   }
 
   @Test

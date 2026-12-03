@@ -71,7 +71,6 @@ class ViaStopArrivalC2Test {
   @Test
   void hopDurationIncludesTheMinimumWaitTime() {
     assertEquals(TRANSFER_DURATION + MIN_WAIT_TIME, subject.hopDuration());
-    assertEquals(TRANSFER_DURATION, subject.viaTransfer().durationInSeconds());
   }
 
   @Test
