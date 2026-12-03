@@ -10,8 +10,18 @@ public class UberConfig {
 
   public static RideHailingServiceParameters create(NodeAdapter c) {
     return new RideHailingServiceParameters(
-      c.of("clientId").since(V2_3).summary("OAuth client id to access the API.").asString(),
-      c.of("clientSecret").since(V2_3).summary("OAuth client secret to access the API.").asString(),
+      c
+        .of("clientId")
+        .since(V2_3)
+        .sensitive()
+        .summary("OAuth client id to access the API.")
+        .asString(),
+      c
+        .of("clientSecret")
+        .since(V2_3)
+        .sensitive()
+        .summary("OAuth client secret to access the API.")
+        .asString(),
       c
         .of("wheelchairAccessibleProductId")
         .since(V2_3)

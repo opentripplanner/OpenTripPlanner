@@ -62,6 +62,7 @@ public class VehicleRentalGeofencingConfig {
         c
           .of("headers")
           .since(V2_10)
+          .sensitive()
           .summary("HTTP headers to add to the requests. Any header key, value can be inserted.")
           .asStringMap()
       )

@@ -24,6 +24,7 @@ public class GsConfig implements GsParameters {
     String host = gsRoot
       .of("cloudServiceHost")
       .since(OtpVersion.V2_8)
+      .sensitive()
       .summary("Host of the Google Cloud Storage Server")
       .description(
         """

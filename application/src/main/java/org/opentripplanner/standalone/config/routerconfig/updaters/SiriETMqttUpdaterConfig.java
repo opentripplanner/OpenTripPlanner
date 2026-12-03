@@ -16,6 +16,7 @@ public class SiriETMqttUpdaterConfig {
 
     String host = siriMqttRoot
       .of("host")
+      .sensitive()
       .since(OtpVersion.V2_9)
       .summary("The host of the MQTT broker")
       .asString();
@@ -27,12 +28,14 @@ public class SiriETMqttUpdaterConfig {
     String user = siriMqttRoot
       .of("user")
       .since(OtpVersion.V2_9)
+      .sensitive()
       .summary("The user for authorization at the MQTT broker")
       .description("If no authorization is required, the user does not need to be supplied.")
       .asString(null);
     String password = siriMqttRoot
       .of("password")
       .since(OtpVersion.V2_9)
+      .sensitive()
       .summary("The password for authorization at the MQTT broker")
       .description("If no authorization is required, the password does not need to be supplied.")
       .asString(null);

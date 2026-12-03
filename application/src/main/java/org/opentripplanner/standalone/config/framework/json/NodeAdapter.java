@@ -13,6 +13,8 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.opentripplanner.framework.application.OtpAppException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.StringNode;
 
 /**
  * This class wrap a {@link JsonNode} and decorate it with type-safe parsing of types used in OTP
@@ -208,6 +210,56 @@ public class NodeAdapter {
   /** Return the node as a JSON string. */
   public String toJson() {
     return json.toString();
+  }
+
+  /**
+   * Return a copy of the JSON node where all values that should not be reported are replaced with
+   * the given {@code mask}. This is done <em>fail-closed</em>, a value is only kept if the
+   * parameter was declared (parsed) and not marked {@link ParameterBuilder#sensitive()}:
+   * <ul>
+   *   <li>Parameters marked sensitive are masked.</li>
+   *   <li>Parameters never declared, like unknown parameters or nodes used as
+   *   {@link #rawNode() raw}, are masked, since we cannot know what they hold.</li>
+   * </ul>
+   * Call this after the configuration is parsed.
+   */
+  public JsonNode toMaskedJson(String mask) {
+    var maskNode = StringNode.valueOf(mask);
+    if (usedAsRaw) {
+      return maskNode;
+    }
+    if (json.isArray()) {
+      var result = JsonNodeFactory.instance.arrayNode();
+      for (int i = 0; i < json.size(); ++i) {
+        var child = childrenByName.get("[" + i + "]");
+        result.add(child == null ? maskNode : child.toMaskedJson(mask));
+      }
+      return result;
+    }
+    if (!json.isObject()) {
+      return json.deepCopy();
+    }
+    var result = JsonNodeFactory.instance.objectNode();
+    for (var name : json.propertyNames()) {
+      var info = parameters.get(name);
+      var value = json.get(name);
+      if (info == null || info.sensitive()) {
+        result.set(name, maskNode);
+      } else if (isObjectOrArrayOfObjects(info)) {
+        var child = childrenByName.get(name);
+        result.set(name, child == null ? maskNode : child.toMaskedJson(mask));
+      } else {
+        result.set(name, value.deepCopy());
+      }
+    }
+    return result;
+  }
+
+  private static boolean isObjectOrArrayOfObjects(NodeInfo info) {
+    return (
+      info.type() == ConfigType.OBJECT ||
+      (info.type() == ConfigType.ARRAY && info.elementType() == ConfigType.OBJECT)
+    );
   }
 
   /** Return the node as a pretty JSON string. */

@@ -10,6 +10,7 @@ import org.opentripplanner.apis.transmodel.TransmodelAPIParameters;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.configure.TransmodelSchema;
 import org.opentripplanner.core.model.transaction.TransactionScope;
+import org.opentripplanner.ext.configreport.ConfigReportService;
 import org.opentripplanner.ext.empiricaldelay.EmpiricalDelayService;
 import org.opentripplanner.ext.geocoder.LuceneIndex;
 import org.opentripplanner.ext.ojp.parameters.OjpApiParameters;
@@ -62,6 +63,8 @@ public interface RequestScopedFactory {
   LuceneIndex luceneIndex();
 
   DebugUiConfig debugUiConfig();
+
+  ConfigReportService configReportService();
 
   WorldEnvelopeService worldEnvelopeService();
 

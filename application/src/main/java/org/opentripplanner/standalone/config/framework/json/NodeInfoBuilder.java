@@ -23,6 +23,7 @@ class NodeInfoBuilder {
   private String defaultValue = null;
   private boolean required = true;
   private boolean skipChildren = false;
+  private boolean sensitive = false;
 
   public String name() {
     return name;
@@ -127,6 +128,11 @@ class NodeInfoBuilder {
     return this;
   }
 
+  NodeInfoBuilder withSensitive() {
+    this.sensitive = true;
+    return this;
+  }
+
   NodeInfoBuilder withSkipChild() {
     this.skipChildren = true;
     return this;
@@ -143,7 +149,8 @@ class NodeInfoBuilder {
       since,
       defaultValue,
       required,
-      skipChildren
+      skipChildren,
+      sensitive
     );
   }
 }

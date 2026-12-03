@@ -10,6 +10,7 @@ import org.opentripplanner.apis.gtfs.GtfsGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.TransmodelAPIParameters;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLSchema;
+import org.opentripplanner.ext.configreport.ConfigReportService;
 import org.opentripplanner.ext.geocoder.LuceneIndex;
 import org.opentripplanner.ext.ojp.parameters.OjpApiParameters;
 import org.opentripplanner.ext.ojp.parameters.TriasApiParameters;
@@ -71,6 +72,7 @@ final class DaggerToJerseyBridge extends BlindBinder {
     bridge(factory, RequestScopedFactory::vehicleParkingService, VehicleParkingService.class);
     bridge(factory, RequestScopedFactory::luceneIndex, LuceneIndex.class);
     bridge(factory, RequestScopedFactory::debugUiConfig, DebugUiConfig.class);
+    bridge(factory, RequestScopedFactory::configReportService, ConfigReportService.class);
     bridge(factory, RequestScopedFactory::worldEnvelopeService, WorldEnvelopeService.class);
     bridge(factory, RequestScopedFactory::vehicleRentalService, VehicleRentalService.class);
     bridge(factory, RequestScopedFactory::streetDetailsService, StreetDetailsService.class);
