@@ -15,6 +15,7 @@ import org.opentripplanner.ojp.schema.ojp.OJPStopEventRequestStructure;
 import org.opentripplanner.ojp.schema.ojp.OJPTripRequestStructure;
 import org.opentripplanner.ojp.schema.ojp.PlaceContextStructure;
 import org.opentripplanner.ojp.schema.ojp.PlaceRefStructure;
+import org.opentripplanner.ojp.schema.ojp.StopPlaceRefStructure;
 import org.opentripplanner.ojp.schema.siri.StopPointRefStructure;
 import org.opentripplanner.routing.api.RoutingService;
 import org.opentripplanner.routing.api.request.RouteRequest;
@@ -43,7 +44,7 @@ public class OjpService {
   }
 
   public OJP handleStopEventRequest(OJPStopEventRequestStructure ser) {
-    var stopId = stopPointRef(ser);
+    var stopId = stopRef(ser);
     var coordinate = coordinate(ser);
 
     var seMapper = new StopEventParamsMapper(zoneId, idMapper);
@@ -73,11 +74,22 @@ public class OjpService {
     return mapper.mapTripPlan(tripPlan, ZonedDateTime.now());
   }
 
-  private Optional<FeedScopedId> stopPointRef(OJPStopEventRequestStructure ser) {
+  private Optional<FeedScopedId> stopRef(OJPStopEventRequestStructure ser) {
+    return stopPointRef(ser)
+      .or(() -> stopPlaceRef(ser))
+      .flatMap(idMapper::parse);
+  }
+
+  private static Optional<String> stopPointRef(OJPStopEventRequestStructure ser) {
     return placeRefStructure(ser)
       .map(PlaceRefStructure::getStopPointRef)
-      .map(StopPointRefStructure::getValue)
-      .flatMap(idMapper::parse);
+      .map(StopPointRefStructure::getValue);
+  }
+
+  private static Optional<String> stopPlaceRef(OJPStopEventRequestStructure ser) {
+    return placeRefStructure(ser)
+      .map(PlaceRefStructure::getStopPlaceRef)
+      .map(StopPlaceRefStructure::getValue);
   }
 
   private Optional<WgsCoordinate> coordinate(OJPStopEventRequestStructure ser) {
