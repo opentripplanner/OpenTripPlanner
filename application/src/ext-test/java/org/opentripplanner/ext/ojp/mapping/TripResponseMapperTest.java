@@ -30,6 +30,7 @@ import org.opentripplanner.ojp.schema.ojp.LegTrackStructure;
 import org.opentripplanner.ojp.schema.ojp.OJP;
 import org.opentripplanner.ojp.schema.ojp.OJPTripDeliveryStructure;
 import org.opentripplanner.ojp.schema.ojp.TripResultStructure;
+import org.opentripplanner.ojp.schema.ojp.TripStructure;
 import org.opentripplanner.ojp.schema.siri.LocationStructure;
 import org.opentripplanner.routing.api.response.RoutingResponse;
 import org.opentripplanner.street.geometry.GeometryUtils;
@@ -98,6 +99,25 @@ class TripResponseMapperTest implements PlanTestConstants {
     assertNull(legs.getFirst().getContinuousLeg().getLegTrack());
   }
 
+  @Test
+  void noTransfersForSingleTransitLeg() {
+    // walk, bus, walk: the walk legs are access/egress, not transfers
+    assertEquals(0, trip(map(itinerary(), Set.of())).getTransfers());
+  }
+
+  @Test
+  void transfersBetweenTransitLegs() {
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D2_m, B)
+      .bus(1, T11_05, T11_15, C)
+      .walk(D2_m, D)
+      .bus(2, T11_30, T11_50, E)
+      .walk(D2_m, F)
+      .build();
+
+    assertEquals(1, trip(map(itinerary, Set.of())).getTransfers());
+  }
+
   private static void assertLegTrack(LineString expected, LegTrackStructure legTrack) {
     assertEquals(1, legTrack.getTrackSection().size());
     var positions = legTrack.getTrackSection().getFirst().getLinkProjection().getPosition();
@@ -145,6 +165,10 @@ class TripResponseMapperTest implements PlanTestConstants {
   }
 
   private static List<LegStructure> legs(OJP ojp) {
+    return trip(ojp).getLeg();
+  }
+
+  private static TripStructure trip(OJP ojp) {
     var delivery = (OJPTripDeliveryStructure) ojp
       .getOJPResponse()
       .getServiceDelivery()
@@ -159,8 +183,7 @@ class TripResponseMapperTest implements PlanTestConstants {
       .map(TripResultStructure.class::cast)
       .findFirst()
       .orElseThrow()
-      .getTrip()
-      .getLeg();
+      .getTrip();
   }
 
   private static String toXml(OJP ojp) throws JAXBException {
