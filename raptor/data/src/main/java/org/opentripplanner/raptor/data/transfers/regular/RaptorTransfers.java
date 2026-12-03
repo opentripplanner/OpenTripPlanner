@@ -15,9 +15,10 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * path. The transfers of a stop are read with a flyweight iterator, see
  * {@link org.opentripplanner.raptor.spi.RaptorTransferDataProvider}.
  * <p>
- * The transfers of each stop are sorted by duration, transfers with the same duration keep their
- * insertion order. The Raptor search stops at the first transfer that is too long, so it relies on
- * this order, see {@code StdRangeRaptorWorkerState}.
+ * The transfers of each stop are <b>sorted by duration</b>, transfers with the same duration
+ * keep their insertion order. THIS IS EXPECTED BY RAPTOR, AND REMOVING THE SORT WOULD CAUSE
+ * RAPTOR TO MISS OPTIMAL PATHS. The Raptor search stops at the first transfer that is too long,
+ * so it relies on this order, see {@code StdRangeRaptorWorkerState}.
  * <p>
  * This class is immutable: neither the outer array nor a row is modified after construction. That
  * makes it safe to share rows between instances, see {@link #withRows(Map)}.
