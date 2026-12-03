@@ -12,7 +12,7 @@ import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
 import org.opentripplanner.street.api.stopdistance.StopDistance;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.impl.stopdistance.DefaultStopDistanceCalculator;
+import org.opentripplanner.street.stopdistance.DefaultStopDistanceCalculator;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.utils.logging.ProgressTracker;
@@ -97,7 +97,9 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     List<StopDistance> directTransfersTooLong = distances
       .stream()
       .filter(StopDistance::isRouted)
-      .filter(d -> d.ratio() > MIN_RATIO_TO_LOG && d.streetDistance() > MIN_STREET_DISTANCE_TO_LOG)
+      .filter(
+        d -> d.ratio() > MIN_RATIO_TO_LOG && d.streetDistanceMeters() > MIN_STREET_DISTANCE_TO_LOG
+      )
       .sorted(Comparator.comparingDouble(StopDistance::ratio).reversed())
       .toList();
 
@@ -106,8 +108,8 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
         new TransferRoutingDistanceTooLong(
           getRegularStop(d.from()),
           getRegularStop(d.to()),
-          d.directDistance(),
-          d.streetDistance(),
+          d.directDistanceMeters(),
+          d.streetDistanceMeters(),
           d.ratio()
         )
       );
@@ -117,7 +119,7 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     List<StopDistance> directTransfersNotFound = distances
       .stream()
       .filter(d -> !d.isRouted())
-      .sorted(Comparator.comparingDouble(StopDistance::directDistance))
+      .sorted(Comparator.comparingDouble(StopDistance::directDistanceMeters))
       .toList();
 
     for (StopDistance d : directTransfersNotFound) {
@@ -125,7 +127,7 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
         new TransferCouldNotBeRouted(
           getRegularStop(d.from()),
           getRegularStop(d.to()),
-          d.directDistance()
+          d.directDistanceMeters()
         )
       );
     }
