@@ -478,7 +478,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:14:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1214,
       "waitingTime" : 0,
@@ -964,7 +963,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:29:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1284,
       "waitingTime" : 0,
@@ -1428,7 +1426,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:37:39.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1293,
       "waitingTime" : 208,
@@ -1914,7 +1911,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:44:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1274,
       "waitingTime" : 0,
@@ -2378,7 +2374,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:52:39.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1293,
       "waitingTime" : 268,
@@ -2864,7 +2859,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:59:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1284,
       "waitingTime" : 0,
@@ -3080,7 +3074,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -3613,7 +3606,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:01:52.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1466,
       "waitingTime" : 133,
@@ -4080,7 +4072,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:12:52.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 958,
       "waitingTime" : 356,
@@ -4504,7 +4495,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:12:52.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 742,
       "waitingTime" : 0,
@@ -4928,7 +4918,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:27:52.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 764,
       "waitingTime" : 0,
@@ -5395,7 +5384,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:27:52.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1017,
       "waitingTime" : 367,
@@ -5634,7 +5622,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -5850,7 +5837,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -6027,7 +6013,6 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,

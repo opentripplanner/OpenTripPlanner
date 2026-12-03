@@ -1,12 +1,12 @@
-package org.opentripplanner.service.streetdetails.internal;
+package org.opentripplanner.street.service.streetdetails.internal;
 
 import jakarta.inject.Inject;
 import java.util.Optional;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 
 public class DefaultStreetDetailsService implements StreetDetailsService {
 

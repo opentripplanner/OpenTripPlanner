@@ -4,8 +4,8 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.graph_builder.module.osm.InclinedEdgeLevelInfoProcessor;
 import org.opentripplanner.osm.model.OsmWay;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
 
 public class NoopInclinedEdgeLevelInfoProcessor implements InclinedEdgeLevelInfoProcessor {
 

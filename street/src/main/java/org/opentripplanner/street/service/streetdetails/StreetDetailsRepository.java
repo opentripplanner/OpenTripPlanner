@@ -1,10 +1,10 @@
-package org.opentripplanner.service.streetdetails;
+package org.opentripplanner.street.service.streetdetails;
 
 import java.io.Serializable;
 import java.util.Optional;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 
 /**
  * Store OSM level and incline data used for returning responses to requests.

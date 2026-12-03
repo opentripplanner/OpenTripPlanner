@@ -82,12 +82,6 @@ public class ApiItinerary {
   public List<ApiLeg> legs = new ArrayList<>();
 
   /**
-   * This itinerary has a greater slope than the user requested (but there are no possible
-   * itineraries with a good slope).
-   */
-  public boolean tooSloped = false;
-
-  /**
    * If {@link RouteRequest#allowArrivingInRentalVehicleAtDestination} is set than it is possible to
    * end a trip without dropping off the rented bicycle.
    */
