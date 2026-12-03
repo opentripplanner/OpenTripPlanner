@@ -96,6 +96,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Avoid int overflow in GeneralizedCostRelaxFunction.relax [#8298](https://github.com/opentripplanner/OpenTripPlanner/pull/8298)
 - Remove Cluster from GTFS GraphQL API [#8257](https://github.com/opentripplanner/OpenTripPlanner/pull/8257)
 - Fix GBFS v3 last_updated timestamp conversion [#8290](https://github.com/opentripplanner/OpenTripPlanner/pull/8290)
+- Make extra journeys use the replaced journey's service date [#8273](https://github.com/opentripplanner/OpenTripPlanner/pull/8273)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
