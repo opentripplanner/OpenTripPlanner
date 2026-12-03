@@ -53,7 +53,8 @@ public class APIEndpoints {
 
     // Sandbox extension APIs
     // The ActuatorAPI is not listed here, it is registered together with the Prometheus registry
-    // it needs by the web application serving it, see ActuatorApiComponents.
+    // it needs by the web application serving it, see ActuatorApiComponents. The ActuatorConfigApi
+    // is not listed either, it is served on the actuator port if there is one.
     addIfEnabled(DebugRasterTiles, DebugRasterTileResource.class);
     addIfEnabled(OjpApi, OjpResource.class);
     addIfEnabled(ReportApi, ReportResource.class);

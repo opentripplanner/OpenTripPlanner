@@ -1,5 +1,6 @@
 package org.opentripplanner.standalone.server;
 
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -17,5 +18,14 @@ public record JerseyComponents(Set<Class<?>> classes, Set<Object> singletons) {
   public JerseyComponents {
     classes = Set.copyOf(classes);
     singletons = Set.copyOf(singletons);
+  }
+
+  /** Return the components of both this and the {@code other}. */
+  public JerseyComponents plus(JerseyComponents other) {
+    var c = new HashSet<Class<?>>(classes);
+    c.addAll(other.classes);
+    var s = new HashSet<>(singletons);
+    s.addAll(other.singletons);
+    return new JerseyComponents(c, s);
   }
 }
