@@ -1,36 +1,20 @@
 package org.opentripplanner.ext.transferanalyzer;
 
-import com.carrotsearch.hppc.ObjectCollection;
-import com.carrotsearch.hppc.ObjectDoubleHashMap;
-import com.carrotsearch.hppc.ObjectDoubleMap;
-import com.carrotsearch.hppc.cursors.ObjectCursor;
-import com.carrotsearch.hppc.cursors.ObjectDoubleCursor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Random;
-import java.util.Set;
-import java.util.stream.Stream;
-import org.opentripplanner.astar.spi.TraverseVisitor;
+import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.transferanalyzer.annotations.TransferCouldNotBeRouted;
 import org.opentripplanner.ext.transferanalyzer.annotations.TransferRoutingDistanceTooLong;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
-import org.opentripplanner.place.api.NearbyStop;
-import org.opentripplanner.place.nearbystopfinder.StraightLineNearbyStopFinder;
+import org.opentripplanner.street.api.stopdistance.StopDistance;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.vertex.TransitStopVertex;
-import org.opentripplanner.street.search.StreetSearchBuilder;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
-import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.strategy.DominanceFunctions;
+import org.opentripplanner.street.impl.stopdistance.DefaultStopDistanceCalculator;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.TransitRepository;
-import org.opentripplanner.utils.collection.ListUtils;
 import org.opentripplanner.utils.logging.ProgressTracker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,8 +27,7 @@ import org.slf4j.LoggerFactory;
  * OSM data for transfer purposes. This can take a long time if the transfer distance is long and/or
  * there are many stops to route between.
  * <p>
- * For each stop a street search is started directly at its {@link TransitStopVertex}, collecting
- * all other stop vertices reached. The stops are analyzed in parallel.
+ * The distances are calculated by {@link StopDistanceCalculator}, in parallel for all stops.
  */
 public class DirectTransferAnalyzer implements GraphBuilderModule {
 
@@ -77,66 +60,72 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
 
   @Override
   public void buildGraph() {
-    /* Initialize transit index which is needed by the nearby stop finder. */
-    transitRepository.index();
+    // Stops in dense areas are much more expensive to analyze than others, and stops of the same
+    // area tend to be adjacent. Shuffle them so that the parallel stream, which splits the list
+    // into contiguous chunks, distributes the expensive stops evenly across threads.
+    List<FeedScopedId> stopIds = new ArrayList<>(
+      transitRepository
+        .getSiteRepository()
+        .listRegularStops()
+        .stream()
+        .map(RegularStop::getId)
+        .toList()
+    );
+    Collections.shuffle(stopIds, new Random(SHUFFLE_SEED));
 
-    var straightLineNearbyStopFinder = new StraightLineNearbyStopFinder(
-      transitRepository.getSiteRepository()::findRegularStops
+    var calculator = new DefaultStopDistanceCalculator(
+      graph,
+      radiusMeters,
+      radiusMeters * RADIUS_MULTIPLIER
     );
-    // Stops in dense areas are much more expensive to analyze than others, and vertices of the
-    // same area tend to be adjacent. Shuffle them so that the parallel stream, which splits the
-    // list into contiguous chunks, distributes the expensive stops evenly across threads.
-    List<TransitStopVertex> stopVertices = new ArrayList<>(
-      ListUtils.ofIterable(graph.findVertices(TransitStopVertex.class))
-    );
-    Collections.shuffle(stopVertices, new Random(SHUFFLE_SEED));
-    var progress = ProgressTracker.track("Analyzing transfers", 100, stopVertices.size());
+
+    var progress = ProgressTracker.track("Analyzing transfers", 100, stopIds.size());
     LOG.info(progress.startMessage());
 
-    List<TransferInfo> transfers = stopVertices
+    List<StopDistance> distances = stopIds
       .parallelStream()
-      .flatMap(vertex -> {
-        var result = analyzeStop(vertex, straightLineNearbyStopFinder);
+      .flatMap(stopId -> {
+        var result = calculator.calculate(stopId);
         progress.step(LOG::info);
-        return result;
+        return result.stream();
       })
       .toList();
 
     LOG.info(progress.completeMessage());
 
     /* Sort by street distance to euclidean distance ratio before adding to issues */
-    List<TransferInfo> directTransfersTooLong = transfers
+    List<StopDistance> directTransfersTooLong = distances
       .stream()
-      .filter(TransferInfo::isRouted)
-      .filter(t -> t.ratio() > MIN_RATIO_TO_LOG && t.streetDistance() > MIN_STREET_DISTANCE_TO_LOG)
-      .sorted(Comparator.comparingDouble(TransferInfo::ratio).reversed())
+      .filter(StopDistance::isRouted)
+      .filter(d -> d.ratio() > MIN_RATIO_TO_LOG && d.streetDistance() > MIN_STREET_DISTANCE_TO_LOG)
+      .sorted(Comparator.comparingDouble(StopDistance::ratio).reversed())
       .toList();
 
-    for (TransferInfo transferInfo : directTransfersTooLong) {
+    for (StopDistance d : directTransfersTooLong) {
       issueStore.add(
         new TransferRoutingDistanceTooLong(
-          transferInfo.origin(),
-          transferInfo.destination(),
-          transferInfo.directDistance(),
-          transferInfo.streetDistance(),
-          transferInfo.ratio()
+          getRegularStop(d.from()),
+          getRegularStop(d.to()),
+          d.directDistance(),
+          d.streetDistance(),
+          d.ratio()
         )
       );
     }
 
     /* Sort by direct distance before adding to issues */
-    List<TransferInfo> directTransfersNotFound = transfers
+    List<StopDistance> directTransfersNotFound = distances
       .stream()
-      .filter(t -> !t.isRouted())
-      .sorted(Comparator.comparingDouble(TransferInfo::directDistance))
+      .filter(d -> !d.isRouted())
+      .sorted(Comparator.comparingDouble(StopDistance::directDistance))
       .toList();
 
-    for (TransferInfo transferInfo : directTransfersNotFound) {
+    for (StopDistance d : directTransfersNotFound) {
       issueStore.add(
         new TransferCouldNotBeRouted(
-          transferInfo.origin(),
-          transferInfo.destination(),
-          transferInfo.directDistance()
+          getRegularStop(d.from()),
+          getRegularStop(d.to()),
+          d.directDistance()
         )
       );
     }
@@ -149,119 +138,7 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     );
   }
 
-  /**
-   * Compare the euclidean and street distances from the given stop to all stops within the
-   * euclidean radius.
-   */
-  private Stream<TransferInfo> analyzeStop(
-    TransitStopVertex originVertex,
-    StraightLineNearbyStopFinder straightLineNearbyStopFinder
-  ) {
-    RegularStop originStop = Objects.requireNonNull(getRegularStop(originVertex));
-
-    /* Find nearby stops by euclidean distance */
-    ObjectDoubleMap<RegularStop> euclideanDistances = new ObjectDoubleHashMap<>();
-    for (NearbyStop nearbyStop : straightLineNearbyStopFinder.findNearbyStops(
-      originVertex.getCoordinate(),
-      radiusMeters
-    )) {
-      var stop = transitRepository.getSiteRepository().getRegularStop(nearbyStop.stopId());
-      if (stop != null && stop != originStop) {
-        euclideanDistances.put(stop, nearbyStop.distance());
-      }
-    }
-
-    if (euclideanDistances.isEmpty()) {
-      return Stream.empty();
-    }
-
-    /* Find nearby stops by street distance */
-    ObjectDoubleMap<RegularStop> streetDistances = findStreetDistances(
-      originVertex,
-      euclideanDistances.keys()
-    );
-
-    var transfers = new ArrayList<TransferInfo>(euclideanDistances.size());
-    for (ObjectDoubleCursor<RegularStop> c : euclideanDistances) {
-      transfers.add(
-        new TransferInfo(originStop, c.key, c.value, streetDistances.getOrDefault(c.key, -1d))
-      );
-    }
-    return transfers.stream();
-  }
-
-  /**
-   * Run a street search from the origin stop vertex and record the traversal distance to each of
-   * the target stops. The search stops as soon as all targets are reached, or when the street
-   * radius is exhausted.
-   */
-  private ObjectDoubleMap<RegularStop> findStreetDistances(
-    TransitStopVertex originVertex,
-    ObjectCollection<RegularStop> targets
-  ) {
-    double maxStreetDistance = radiusMeters * RADIUS_MULTIPLIER;
-    ObjectDoubleMap<RegularStop> streetDistances = new ObjectDoubleHashMap<>(targets.size());
-    Set<RegularStop> remainingTargets = new HashSet<>(targets.size());
-    for (ObjectCursor<RegularStop> c : targets) {
-      remainingTargets.add(c.value);
-    }
-
-    TraverseVisitor<State, Edge> visitor = new TraverseVisitor<>() {
-      @Override
-      public void visitEdge(Edge edge) {}
-
-      @Override
-      public void visitVertex(State state) {
-        if (state.getVertex() instanceof TransitStopVertex tsv && tsv != originVertex) {
-          var stop = getRegularStop(tsv);
-          if (stop != null && remainingTargets.remove(stop)) {
-            streetDistances.put(stop, state.getTraversalDistanceMeters());
-          }
-        }
-      }
-
-      @Override
-      public void visitEnqueue() {}
-    };
-
-    StreetSearchBuilder.of()
-      .withRequest(
-        StreetSearchRequest.of()
-          .withWalk(it -> it.withSpeed(1))
-          .build()
-      )
-      .withPreStartHook(() -> {})
-      .withDominanceFunction(new DominanceFunctions.ShortestDistance())
-      .withSkipEdgeStrategy(
-        (current, edge) -> current.getTraversalDistanceMeters() > maxStreetDistance
-      )
-      .withTraverseVisitor(visitor)
-      .withTerminationStrategy(_ -> remainingTargets.isEmpty())
-      .withFrom(originVertex)
-      .run();
-
-    return streetDistances;
-  }
-
-  private RegularStop getRegularStop(TransitStopVertex vertex) {
-    return transitRepository.getSiteRepository().getRegularStop(vertex.getId());
-  }
-
-  /**
-   * A transfer between two stops. A negative street distance means that no street route was found.
-   */
-  private record TransferInfo(
-    RegularStop origin,
-    RegularStop destination,
-    double directDistance,
-    double streetDistance
-  ) {
-    boolean isRouted() {
-      return streetDistance >= 0;
-    }
-
-    double ratio() {
-      return directDistance != 0 ? streetDistance / directDistance : 0;
-    }
+  private RegularStop getRegularStop(FeedScopedId stopId) {
+    return transitRepository.getSiteRepository().getRegularStop(stopId);
   }
 }
