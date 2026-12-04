@@ -155,6 +155,7 @@ public class OTPMain {
         app.streetRepository(),
         app.transitRepository(),
         app.timetableDataImport(),
+        app.shapeDataImport(),
         app.transferRepository(),
         app.regularTransferBuildRepository(),
         app.worldEnvelopeRepository(),

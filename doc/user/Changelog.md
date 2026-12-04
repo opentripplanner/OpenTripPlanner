@@ -99,6 +99,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Make extra journeys use the replaced journey's service date [#8273](https://github.com/opentripplanner/OpenTripPlanner/pull/8273)
 - Add speed, reluctance and stairsTimeFactor to the wheelchair preferences [#8146](https://github.com/opentripplanner/OpenTripPlanner/pull/8146)
 - Improve cycle routing for roundabouts [#8197](https://github.com/opentripplanner/OpenTripPlanner/pull/8197)
+- Add `ShapeService` and move `TripPattern` geometries out of the transit model [#8149](https://github.com/opentripplanner/OpenTripPlanner/pull/8149)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
