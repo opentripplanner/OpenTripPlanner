@@ -1,9 +1,9 @@
-package org.opentripplanner.service.osminfo;
+package org.opentripplanner.street.service.osminfo;
 
 import java.util.Optional;
-import org.opentripplanner.service.osminfo.model.Platform;
 import org.opentripplanner.street.model.edge.Area;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.osminfo.model.Platform;
 
 /**
  * The responsibility of this service is to provide information from Open Street Map, which is NOT
