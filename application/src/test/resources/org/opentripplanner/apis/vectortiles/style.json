@@ -672,6 +672,7 @@
           [
             "StreetEdge",
             "EscalatorEdge",
+            "PathwayEscalatorEdge",
             "PathwayEdge",
             "ElevatorHopEdge",
             "ElevatorBoardEdge",
@@ -841,6 +842,7 @@
           [
             "StreetEdge",
             "EscalatorEdge",
+            "PathwayEscalatorEdge",
             "PathwayEdge",
             "ElevatorHopEdge",
             "ElevatorBoardEdge",
@@ -1010,6 +1012,7 @@
           [
             "StreetEdge",
             "EscalatorEdge",
+            "PathwayEscalatorEdge",
             "PathwayEdge",
             "ElevatorHopEdge",
             "ElevatorBoardEdge",
@@ -1353,6 +1356,7 @@
           [
             "StreetEdge",
             "EscalatorEdge",
+            "PathwayEscalatorEdge",
             "PathwayEdge",
             "ElevatorHopEdge",
             "ElevatorBoardEdge",
@@ -1698,6 +1702,7 @@
           [
             "StreetEdge",
             "EscalatorEdge",
+            "PathwayEscalatorEdge",
             "PathwayEdge",
             "ElevatorHopEdge",
             "ElevatorBoardEdge",
@@ -1739,6 +1744,7 @@
           [
             "StreetEdge",
             "EscalatorEdge",
+            "PathwayEscalatorEdge",
             "PathwayEdge",
             "ElevatorHopEdge",
             "ElevatorBoardEdge",
@@ -2307,7 +2313,8 @@
         [
           "literal",
           [
-            "EscalatorEdge"
+            "EscalatorEdge",
+            "PathwayEscalatorEdge"
           ]
         ]
       ],

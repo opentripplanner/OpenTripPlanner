@@ -151,6 +151,21 @@ public abstract class Edge implements AStarEdge<State, Edge, Vertex>, Serializab
   }
 
   /**
+   * Whether this edge was created from a pathway, for example a GTFS pathway. Stops that have
+   * pathways are reached through them and are therefore not linked directly to the street network.
+   */
+  public boolean isPathway() {
+    return false;
+  }
+
+  /**
+   * Whether this edge represents an escalator. Edges are not escalators by default.
+   */
+  public boolean isEscalator() {
+    return false;
+  }
+
+  /**
    * Returns the default name of the edge
    */
   public String getDefaultName() {

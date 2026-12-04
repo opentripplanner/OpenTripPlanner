@@ -57,6 +57,7 @@ import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.edge.EscalatorEdge;
 import org.opentripplanner.street.model.edge.PathwayEdge;
+import org.opentripplanner.street.model.edge.PathwayEscalatorEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
 import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
@@ -126,6 +127,7 @@ public class DebugStyleSpec {
   private static final Class<Edge>[] ALL_EDGES = new Class[] {
     StreetEdge.class,
     EscalatorEdge.class,
+    PathwayEscalatorEdge.class,
     PathwayEdge.class,
     ElevatorHopEdge.class,
     ElevatorBoardEdge.class,
@@ -384,7 +386,7 @@ public class DebugStyleSpec {
         .group(VERTICAL_TRANSPORTATION)
         .typeLine()
         .vectorSourceLayer(edges)
-        .edgeFilter(EscalatorEdge.class)
+        .edgeFilter(EscalatorEdge.class, PathwayEscalatorEdge.class)
         .lineColor(ORANGE)
         .lineWidth(LINE_WIDTH)
         .lineOffset(LINE_OFFSET)
