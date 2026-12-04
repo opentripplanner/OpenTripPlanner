@@ -150,7 +150,6 @@ public class StreetLinkerModule implements GraphBuilderModule {
     LOG.info("Linking transit entrances to graph...");
     for (var v : graph.findVertices(TransitEntranceVertex.class)) {
       var entrance = transitRepository.getSiteRepository().getEntrance(v.getId());
-      LOG.info("Linking entrance {} with level {}", entrance, level(entrance));
       linker.linkTransitEntrance(v, level(entrance));
     }
   }
