@@ -40,6 +40,10 @@ public class RouteRequestMapper {
       TripParamStructure::isLevelEntranceOrBoardingAid
     );
   private static final double DEFAULT_WALK_SPEED = WalkPreferences.DEFAULT.speed();
+  /// The walk speed in OJP is a percentage of the default walk speed. Values outside of this
+  /// range are rejected.
+  private static final int MIN_WALK_SPEED_PERCENT = 10;
+  private static final int MAX_WALK_SPEED_PERCENT = 500;
 
   private final FeedScopedIdMapper idMapper;
   private final RouteRequest defaultRequest;
@@ -271,8 +275,22 @@ public class RouteRequestMapper {
   private static double walkSpeed(OJPTripRequestStructure tr) {
     return Optional.ofNullable(tr.getParams())
       .map(TripParamStructure::getWalkSpeed)
+      .map(RouteRequestMapper::validateWalkSpeed)
       .map(speed -> DEFAULT_WALK_SPEED * ((double) speed / 100))
       .orElse(DEFAULT_WALK_SPEED);
+  }
+
+  private static int validateWalkSpeed(int speed) {
+    if (speed < MIN_WALK_SPEED_PERCENT || speed > MAX_WALK_SPEED_PERCENT) {
+      throw new IllegalArgumentException(
+        "WalkSpeed must be between %d and %d, but was %d.".formatted(
+          MIN_WALK_SPEED_PERCENT,
+          MAX_WALK_SPEED_PERCENT,
+          speed
+        )
+      );
+    }
+    return speed;
   }
 
   private static List<MainAndSubMode> filterModes(
