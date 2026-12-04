@@ -12,7 +12,8 @@ import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 class ScheduledShapeDataTest {
 
   private static final CompactLineStringSequence TRIP_PATTERN_SHAPE = ShapeTestFactory.straightLine(
-    60.0
+    60.0,
+    2
   );
 
   @Test
@@ -26,7 +27,7 @@ class ScheduledShapeDataTest {
   void ofCopiesTheMapAndSharesTheTripPatternShape() {
     var shapesByTripPattern = new HashMap<>(Map.of(id("A"), TRIP_PATTERN_SHAPE));
 
-    var data = ScheduledShapeData.of(shapesByTripPattern);
+    var data = ScheduledShapeData.of(shapesByTripPattern, Map.of());
     shapesByTripPattern.put(id("B"), TRIP_PATTERN_SHAPE);
 
     assertSame(TRIP_PATTERN_SHAPE, data.getTripPatternShape(id("A")));

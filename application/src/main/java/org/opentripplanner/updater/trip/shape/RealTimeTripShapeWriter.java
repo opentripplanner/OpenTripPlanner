@@ -57,8 +57,10 @@ public class RealTimeTripShapeWriter {
     ShapeRepository repository
   ) {
     // The cached pattern retains the original pattern of the trip that created it, so its shape is
-    // derived from that original once and shared by all trips using the cached pattern. Per-trip
-    // shapes will aim to fix this.
+    // derived from that original's pattern shape once and shared by all trips using the cached
+    // pattern. Scheduled trip shapes are not used, so a trip with a shape of its own follows the
+    // pattern shape while it runs on a real-time pattern. See "Trip shapes" in the shape service
+    // package.md.
     var original = pattern.getOriginalTripPattern();
     if (original == null) {
       return null;
