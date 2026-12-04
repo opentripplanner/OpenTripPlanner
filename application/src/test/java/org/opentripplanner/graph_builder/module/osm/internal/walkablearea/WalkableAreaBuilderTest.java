@@ -27,12 +27,12 @@ import org.opentripplanner.graph_builder.module.osm.storage.OsmDatabase;
 import org.opentripplanner.graph_builder.module.osm.storage.VertexGenerator;
 import org.opentripplanner.osm.DefaultOsmProvider;
 import org.opentripplanner.osm.model.OsmLevel;
-import org.opentripplanner.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.graph.summary.GraphSummarizer;
 import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.vertex.VertexLabel;
 import org.opentripplanner.street.model.vertex.VertexLabel.VertexWithEntityLabel;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 import org.opentripplanner.test.support.ResourceLoader;
 
 public class WalkableAreaBuilderTest {

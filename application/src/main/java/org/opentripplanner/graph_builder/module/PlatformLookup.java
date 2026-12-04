@@ -4,13 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildService;
-import org.opentripplanner.service.osminfo.model.Platform;
 import org.opentripplanner.street.model.edge.Area;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
+import org.opentripplanner.street.service.osminfo.model.Platform;
 
 /**
  * Which platform a street edge or area belongs to, during boarding location linking.

@@ -1,4 +1,4 @@
-package org.opentripplanner.service.osminfo.model;
+package org.opentripplanner.street.service.osminfo.model;
 
 import java.util.Set;
 import org.locationtech.jts.geom.Geometry;

@@ -1,4 +1,4 @@
-package org.opentripplanner.service.osminfo.internal;
+package org.opentripplanner.street.service.osminfo.internal;
 
 import jakarta.inject.Inject;
 import java.io.Serializable;
@@ -9,11 +9,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.osminfo.model.Platform;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.Area;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.model.Platform;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 public class DefaultOsmInfoGraphBuildRepository
