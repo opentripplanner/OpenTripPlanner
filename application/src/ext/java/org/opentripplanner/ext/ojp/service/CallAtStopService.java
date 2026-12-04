@@ -96,9 +96,7 @@ public class CallAtStopService {
     StopEventRequestParams params
   ) {
     if (params.numDepartures > MAX_DEPARTURES) {
-      throw new IllegalArgumentException(
-        "Number of departures must not exceed " + MAX_DEPARTURES
-      );
+      throw new IllegalArgumentException("Number of departures must not exceed " + MAX_DEPARTURES);
     }
     var builder = TripTimeOnDateRequest.of(stopLocations)
       .withTime(params.time)
