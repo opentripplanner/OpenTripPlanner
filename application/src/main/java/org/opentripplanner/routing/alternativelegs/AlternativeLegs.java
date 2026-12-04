@@ -252,7 +252,7 @@ public class AlternativeLegs {
     return new ScheduledTransitLegBuilder<>()
       .withTripTimes(tripTimes)
       .withTripPattern(pattern)
-      .withTripPatternShape(shapeService.getTripPatternShape(pattern))
+      .withTripPatternShape(shapeService.getTripShape(pattern, tripTimes.getTrip().getId()))
       .withBoardStopIndexInPattern(boardingPosition)
       .withAlightStopIndexInPattern(alightingPosition)
       .withStartTime(boardingTime)

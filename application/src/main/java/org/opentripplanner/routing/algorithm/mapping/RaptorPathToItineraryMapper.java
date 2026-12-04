@@ -261,7 +261,10 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
         .withTripTimes(tripSchedule.getOriginalTripTimes())
         .withTripPattern(tripSchedule.getOriginalTripPattern())
         .withTripPatternShape(
-          shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern())
+          shapeService.getTripShape(
+            tripSchedule.getOriginalTripPattern(),
+            tripSchedule.getOriginalTripTimes().getTrip().getId()
+          )
         )
         .withBoardStopIndexInPattern(boardStopIndexInPattern)
         .withAlightStopIndexInPattern(alightStopIndexInPattern)
@@ -295,7 +298,12 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     return new ScheduledTransitLegBuilder<>()
       .withTripTimes(tripSchedule.getOriginalTripTimes())
       .withTripPattern(tripSchedule.getOriginalTripPattern())
-      .withTripPatternShape(shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern()))
+      .withTripPatternShape(
+        shapeService.getTripShape(
+          tripSchedule.getOriginalTripPattern(),
+          tripSchedule.getOriginalTripTimes().getTrip().getId()
+        )
+      )
       .withBoardStopIndexInPattern(boardStopIndexInPattern)
       .withAlightStopIndexInPattern(alightStopIndexInPattern)
       .withStartTime(createZonedDateTime(pathLeg.fromTime()))

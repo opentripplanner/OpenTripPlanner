@@ -209,7 +209,7 @@ public record ScheduledTransitLegReference(
     ScheduledTransitLeg leg = new ScheduledTransitLegBuilder<>()
       .withTripTimes(tripTimes)
       .withTripPattern(tripPattern)
-      .withTripPatternShape(shapeService.getTripPatternShape(tripPattern))
+      .withTripPatternShape(shapeService.getTripShape(tripPattern, trip.getId()))
       .withBoardStopIndexInPattern(updatedFromStopPositionInPattern)
       .withAlightStopIndexInPattern(updatedToStopPositionInPattern)
       .withStartTime(ServiceDateUtils.toZonedDateTime(serviceDate, timeZone, boardingTime))
