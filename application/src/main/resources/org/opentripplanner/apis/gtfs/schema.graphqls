@@ -5321,7 +5321,7 @@ input PlanTransitModePreferenceInput {
   If present and not null, only trips with one of these distance categories match. Every trip has
   a category, see `DistanceCategory`. Like `replacement`, this further limits the transit mode
   selection, and a trip has to match both. The list must not be empty.
-  
+    
   For example, `(mode: RAIL, distanceCategories: [LOCAL, REGIONAL])` matches all trains except the
   long-distance trains.
   """

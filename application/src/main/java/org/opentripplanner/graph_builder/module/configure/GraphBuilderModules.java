@@ -411,13 +411,11 @@ public class GraphBuilderModules {
   @Singleton
   static DirectTransferAnalyzer provideDirectTransferAnalyzer(
     Graph graph,
-    VertexLinker linker,
     TransitRepository transitRepository,
     DataImportIssueStore issueStore
   ) {
     return new DirectTransferAnalyzer(
       graph,
-      linker,
       transitRepository,
       issueStore,
       ANALYZER_MAX_DURATION.toSeconds() * WalkPreferences.DEFAULT.speed()
