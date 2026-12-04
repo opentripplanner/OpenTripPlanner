@@ -46,6 +46,7 @@ import org.opentripplanner.netex.NetexModule;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.routing.linking.configure.VertexLinkerGraphBuildingModule;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
@@ -141,6 +142,9 @@ public interface GraphBuilderFactory {
 
     @BindsInstance
     Builder timetableDataImport(TimetableDataImport timetableDataImport);
+
+    @BindsInstance
+    Builder shapeDataImport(ShapeDataImport shapeDataImport);
 
     @BindsInstance
     Builder transferRepository(TransferRepository transferRepository);
