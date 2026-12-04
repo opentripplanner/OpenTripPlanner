@@ -40,11 +40,11 @@ public final class StopDistance {
     return directDistance != 0 ? streetDistance / directDistance : 0;
   }
 
-  public FeedScopedId from() {
+  public FeedScopedId fromStop() {
     return from;
   }
 
-  public FeedScopedId to() {
+  public FeedScopedId toStop() {
     return to;
   }
 

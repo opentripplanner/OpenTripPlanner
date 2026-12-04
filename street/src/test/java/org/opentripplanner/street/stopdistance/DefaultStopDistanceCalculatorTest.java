@@ -70,7 +70,7 @@ class DefaultStopDistanceCalculatorTest {
     assertEquals(3, result.size());
 
     var ab = result.get(B);
-    assertEquals(A, ab.from());
+    assertEquals(A, ab.fromStop());
     assertEquals(ab.directDistanceMeters(), ab.streetDistanceMeters(), 1.0);
     assertTrue(ab.ratio() < 1.01);
 
@@ -105,7 +105,7 @@ class DefaultStopDistanceCalculatorTest {
   }
 
   private static Map<FeedScopedId, StopDistance> byDestination(List<StopDistance> distances) {
-    return distances.stream().collect(Collectors.toMap(StopDistance::to, Function.identity()));
+    return distances.stream().collect(Collectors.toMap(StopDistance::toStop, Function.identity()));
   }
 
   private IntersectionVertex intersection(String label, double lat, double lon) {

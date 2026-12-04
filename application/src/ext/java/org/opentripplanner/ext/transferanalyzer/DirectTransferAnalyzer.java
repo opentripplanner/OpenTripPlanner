@@ -104,8 +104,8 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     for (StopDistance d : directTransfersTooLong) {
       issueStore.add(
         new TransferRoutingDistanceTooLong(
-          getRegularStop(d.from()),
-          getRegularStop(d.to()),
+          getRegularStop(d.fromStop()),
+          getRegularStop(d.toStop()),
           d.directDistanceMeters(),
           d.streetDistanceMeters(),
           d.ratio()
@@ -123,8 +123,8 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     for (StopDistance d : directTransfersNotFound) {
       issueStore.add(
         new TransferCouldNotBeRouted(
-          getRegularStop(d.from()),
-          getRegularStop(d.to()),
+          getRegularStop(d.fromStop()),
+          getRegularStop(d.toStop()),
           d.directDistanceMeters()
         )
       );
