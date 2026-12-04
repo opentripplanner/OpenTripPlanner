@@ -1,5 +1,6 @@
 package org.opentripplanner.service.shape;
 
+import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 import org.opentripplanner.transit.model.network.TripPattern;
 
@@ -16,4 +17,11 @@ public interface ShapeService {
    * leaves a pattern without a shape.
    */
   CompactLineStringSequence getTripPatternShape(TripPattern tripPattern);
+
+  /**
+   * The shape of the trip when it runs on the given trip pattern. Trips of one pattern can follow
+   * different shapes. A trip without a shape of its own follows the
+   * {@link #getTripPatternShape trip pattern shape}, including its straight-line fallback.
+   */
+  CompactLineStringSequence getTripShape(TripPattern tripPattern, FeedScopedId tripId);
 }

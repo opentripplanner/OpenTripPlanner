@@ -1,10 +1,12 @@
 package org.opentripplanner.service.shape.internal;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.service.shape.ShapeAssertions.assertStraightLines;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.shape.ScheduledShapeData;
 import org.opentripplanner.service.shape.ShapeTestFactory;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
@@ -41,6 +43,8 @@ class DefaultShapeServiceTest {
   )
     .withStopPattern(STOP_PATTERN)
     .build();
+  private static final FeedScopedId TRIP_WITH_OWN_SHAPE = id("tripWithShape");
+  private static final FeedScopedId TRIP_WITHOUT_OWN_SHAPE = id("trip");
 
   private static final CompactLineStringSequence SCHEDULED_TRIP_PATTERN_SHAPE =
     ShapeTestFactory.straightLine(60.0);
@@ -48,9 +52,13 @@ class DefaultShapeServiceTest {
     ShapeTestFactory.straightLine(61.0);
   private static final CompactLineStringSequence OVERRIDING_TRIP_PATTERN_SHAPE =
     ShapeTestFactory.straightLine(62.0);
+  private static final CompactLineStringSequence TRIP_SHAPE = ShapeTestFactory.straightLine(63.0);
 
   private final DefaultShapeRepository repository = new DefaultShapeRepository(
-    ScheduledShapeData.of(Map.of(SCHEDULED_PATTERN.getId(), SCHEDULED_TRIP_PATTERN_SHAPE))
+    ScheduledShapeData.of(
+      Map.of(SCHEDULED_PATTERN.getId(), SCHEDULED_TRIP_PATTERN_SHAPE),
+      Map.of(SCHEDULED_PATTERN.getId(), Map.of(TRIP_WITH_OWN_SHAPE, TRIP_SHAPE))
+    )
   );
 
   @Test
@@ -101,5 +109,30 @@ class DefaultShapeServiceTest {
       MISSING_SCHEDULED_PATTERN,
       service.getTripPatternShape(MISSING_SCHEDULED_PATTERN)
     );
+  }
+
+  @Test
+  void tripShapeTakesPrecedenceOverTripPatternShape() {
+    var service = new DefaultShapeService(repository.createSnapshot());
+
+    assertSame(TRIP_SHAPE, service.getTripShape(SCHEDULED_PATTERN, TRIP_WITH_OWN_SHAPE));
+  }
+
+  @Test
+  void tripWithoutOwnShapeGetsTripPatternShape() {
+    var service = new DefaultShapeService(repository.createSnapshot());
+
+    assertSame(
+      SCHEDULED_TRIP_PATTERN_SHAPE,
+      service.getTripShape(SCHEDULED_PATTERN, TRIP_WITHOUT_OWN_SHAPE)
+    );
+  }
+
+  @Test
+  void tripShapeIsNotUsedOnAnotherTripPattern() {
+    repository.setTripPatternShape(RT_PATTERN, RT_TRIP_PATTERN_SHAPE);
+    var service = new DefaultShapeService(repository.createSnapshot());
+
+    assertSame(RT_TRIP_PATTERN_SHAPE, service.getTripShape(RT_PATTERN, TRIP_WITH_OWN_SHAPE));
   }
 }
