@@ -114,10 +114,13 @@ public class StreetElevationExtensionBuilder {
       );
     }
 
+    // Use 1.0 (flat distance) when walkSafetyFactor = 0.0 so walkSafetyFactor (0.0..1.0)
+    // interpolates cleanly between shortest path and full slope avoidance.
+    effectiveWalkDistanceFactor = 1.0;
+
     if (isStairs) {
       // Ignore elevation related costs for stairs, RouteRequest#stairsTimeFactor is used instead.
       effectiveBikeDistanceFactor = 1.0;
-      effectiveWalkDistanceFactor = 1.0;
     }
 
     return new StreetElevationExtension(

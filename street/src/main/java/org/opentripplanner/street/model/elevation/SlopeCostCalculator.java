@@ -19,46 +19,22 @@ import org.locationtech.jts.geom.CoordinateSequence;
  */
 public class SlopeCostCalculator {
 
-  /*
-   * These numbers disagree with everything else I (David Turner) have read about the energy cost
-   * of cycling but given that we are going to be fudging them anyway, they're not totally crazy
-   */
   private static final double ENERGY_PER_METER_ON_FLAT = 1;
 
   private static final double ENERGY_SLOPE_FACTOR = 4000;
 
-  /**
-   * If the calculated factor is more than this constant, we ignore the calculated factor and use
-   * this constant in stead. See ths table in {@link ToblersHikingFunction} for a mapping between
-   * the factor and angels(degree and percentage). A factor of 3 with take effect for slopes with a
-   * incline above 31.4% and a decline below 41.4%. The worlds steepest road ia about 35%, and the
-   * steepest climes in Tour De France is usually in the range 8-12%. Some walking paths may be
-   * quite steep, but a penalty of 3 is still a large penalty.
-   */
   private static final double MAX_SLOPE_WALK_EFFECTIVE_LENGTH_FACTOR = 3;
 
   private static final ToblersHikingFunction TOBLER_WALKING_FUNCTION = new ToblersHikingFunction(
     MAX_SLOPE_WALK_EFFECTIVE_LENGTH_FACTOR
   );
 
-  /// Slopes steeper than 100% are treated as raster/OSM data glitches and flattened to zero.
-  /// No real road or path is that steep — footpaths and tracks in mountain terrain that
-  /// genuinely exceed 35% stay below this threshold.
   private static final double MAX_ABS_SLOPE = 1.0;
 
-  /// Compute the slope costs for an elevation profile.
-  ///
-  /// Slopes above ±100% ({@link #MAX_ABS_SLOPE}) are treated as raster/OSM data glitches and
-  /// flattened to zero — no real road or path is that steep, so the segment is dropped from
-  /// every cost computation and the {@code flattened} flag is set.
-  ///
-  /// Genuinely steep terrain (alpine footpaths, mountain tracks) between ±35% and ±100% keeps
-  /// its real slope for `maxSlope` (wheelchair reluctance), the bike energy formula, the Tobler
-  /// walking length and the length multiplier. Only the B-spline used for bicycle speed clamps
-  /// its input internally (see {@link BicycleSlopeSpeedFunction}); the rationale is in
-  /// [PR #7579](https://github.com/opentripplanner/OpenTripPlanner/pull/7579).
-  ///
-  /// @param elev The elevation profile, where each (x, y) is (distance along edge, elevation)
+  // Custom uphill slope penalties
+  private static final double UPHILL_SLOPE_THRESHOLD = 0.03;
+  private static final double CLIMB_COUNT_PENALTY_METERS = 30.0;
+
   public static SlopeCosts getSlopeCosts(CoordinateSequence elev) {
     Coordinate[] coordinates = elev.toCoordinateArray();
     boolean flattened = false;
@@ -67,11 +43,11 @@ public class SlopeCostCalculator {
     double slopeWorkCost = 0;
     double slopeSafetyCost = 0;
     double effectiveWalkLength = 0;
+    boolean inUphill = false;
     double[] lengths = getLengthsFromElevation(elev);
     double trueLength = lengths[0];
     double flatLength = lengths[1];
     if (flatLength < 1e-3) {
-      // Too small edge, returning neutral slope costs.
       return new SlopeCosts(1.0, 1.0, 0.0, 0.0, 1.0, false, 1.0);
     }
     double lengthMultiplier = trueLength / flatLength;
@@ -82,7 +58,6 @@ public class SlopeCostCalculator {
         continue;
       }
       double slope = rise / run;
-      // Slopes above 100% can only be raster/OSM glitches — drop the segment entirely.
       if (slope > MAX_ABS_SLOPE || slope < -MAX_ABS_SLOPE) {
         slope = 0;
         flattened = true;
@@ -100,17 +75,22 @@ public class SlopeCostCalculator {
       slopeWorkCost += energy;
       double slopeSpeedCoef = BicycleSlopeSpeedFunction.coefficient(slope, coordinates[i].y);
       slopeSpeedEffectiveLength += run / slopeSpeedCoef;
-      // assume that speed and safety are inverses
       double safetyCost = hypotenuse * (slopeSpeedCoef - 1) * 0.25;
       if (safetyCost > 0) {
         slopeSafetyCost += safetyCost;
       }
       effectiveWalkLength += calculateEffectiveWalkLength(run, rise);
+
+      // Count each distinct uphill climb (>= 3% grade)
+      if (slope >= UPHILL_SLOPE_THRESHOLD) {
+        if (!inUphill) {
+          effectiveWalkLength += CLIMB_COUNT_PENALTY_METERS;
+          inUphill = true;
+        }
+      } else {
+        inUphill = false;
+      }
     }
-    /*
-     * Here we divide by the *flat length* as the slope/work cost factors are multipliers of the
-     * length of the street edge which is the flat one.
-     */
     return new SlopeCosts(
       slopeSpeedEffectiveLength / flatLength,
       slopeWorkCost / flatLength,
@@ -123,16 +103,21 @@ public class SlopeCostCalculator {
   }
 
   /**
-   * <p>
-   * We use the Tobler function {@link ToblersHikingFunction} to calculate this.
-   * </p>
-   * <p>
-   * When testing this we get good results in general, but for some edges the elevation profile is
-   * not accurate. A (serpentine) road is usually build with a constant slope, but the elevation
-   * profile in OTP is not as smooth, resulting in an extra penalty for these roads.
-   * </p>
+   * Custom walking effective length applying stepped penalties for uphill grades:
+   * - >= 8%: 4.0x
+   * - >= 5%: 2.5x
+   * - >= 3%: 1.5x
+   * - otherwise: Tobler's hiking function
    */
   static double calculateEffectiveWalkLength(double run, double rise) {
+    double slope = rise / run;
+    if (slope >= 0.08) {
+      return run * 4.0;
+    } else if (slope >= 0.05) {
+      return run * 2.5;
+    } else if (slope >= 0.03) {
+      return run * 1.5;
+    }
     return run * TOBLER_WALKING_FUNCTION.calculateHorizontalWalkingDistanceMultiplier(run, rise);
   }
 
