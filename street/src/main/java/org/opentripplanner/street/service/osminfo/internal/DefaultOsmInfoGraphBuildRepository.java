@@ -18,16 +18,11 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.model.Platform;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class DefaultOsmInfoGraphBuildRepository
   implements OsmInfoGraphBuildRepository, Serializable
 {
 
-  private static final Logger LOG = LoggerFactory.getLogger(
-    DefaultOsmInfoGraphBuildRepository.class
-  );
   private final Map<Edge, Platform> platforms = new HashMap<>();
   private final Map<Area, Platform> areaPlatforms = new HashMap<>();
   private final Set<TurnRestriction> turnRestrictions = new HashSet<>();
