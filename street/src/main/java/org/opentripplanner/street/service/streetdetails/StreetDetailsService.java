@@ -1,9 +1,9 @@
-package org.opentripplanner.service.streetdetails;
+package org.opentripplanner.street.service.streetdetails;
 
 import java.util.Optional;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 
 /**
  * The responsibility of this service is to provide details that can not be found in the street

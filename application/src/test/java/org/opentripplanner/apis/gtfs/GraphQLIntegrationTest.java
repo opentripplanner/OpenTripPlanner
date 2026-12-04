@@ -68,7 +68,9 @@ import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.leg.ViaLocationType;
 import org.opentripplanner.model.plan.walkstep.WalkStep;
 import org.opentripplanner.model.plan.walkstep.WalkStepBuilder;
-import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalTransportationUseFactory;
+import org.opentripplanner.model.plan.walkstep.verticaltransportation.ElevatorUse;
+import org.opentripplanner.model.plan.walkstep.verticaltransportation.EscalatorUse;
+import org.opentripplanner.model.plan.walkstep.verticaltransportation.StairsUse;
 import org.opentripplanner.place.NearbyPlaceFinder;
 import org.opentripplanner.place.api.PlaceAtDistance;
 import org.opentripplanner.routing.alertpatch.AlertCalendar;
@@ -85,11 +87,6 @@ import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehi
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleService;
 import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepositoryLifecycle;
 import org.opentripplanner.service.realtimevehicles.model.RealtimeVehicle;
-import org.opentripplanner.service.streetdetails.internal.DefaultStreetDetailsRepository;
-import org.opentripplanner.service.streetdetails.internal.DefaultStreetDetailsService;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
-import org.opentripplanner.service.streetdetails.model.VertexLevelInfo;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingService;
@@ -102,10 +99,9 @@ import org.opentripplanner.service.vehiclerental.model.VehicleRentalStation;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
 import org.opentripplanner.standalone.config.framework.json.JsonSupport;
 import org.opentripplanner.street.api.path.step.RelativeDirection;
+import org.opentripplanner.street.api.path.step.VerticalDirection;
 import org.opentripplanner.street.geometry.WgsCoordinate;
-import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
-import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
-import org.opentripplanner.street.search.state.TestStateBuilder;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 import org.opentripplanner.test.support.FilePatternSource;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
@@ -410,29 +406,15 @@ class GraphQLIntegrationTest {
         return routes;
       }
     };
-    var streetDetailsRepository = new DefaultStreetDetailsRepository();
-    VerticalTransportationUseFactory verticalTransportationUseFactory =
-      new VerticalTransportationUseFactory(
-        new DefaultStreetDetailsService(streetDetailsRepository)
-      );
-
     var step1 = walkStep("street")
       .withRelativeDirection(RelativeDirection.DEPART)
       .withAbsoluteDirection(20)
       .build();
 
-    var elevatorState = TestStateBuilder.ofWalking().elevator().build();
-    ElevatorBoardEdge elevatorBoardEdge = (ElevatorBoardEdge) elevatorState
-      .getBackState()
-      .getBackState()
-      .getBackEdge();
-    ElevatorAlightEdge elevatorAlightEdge = (ElevatorAlightEdge) elevatorState.getBackEdge();
-    streetDetailsRepository.addHorizontalEdgeLevelInfo(elevatorBoardEdge, new Level(-2.0, "-2"));
-    streetDetailsRepository.addHorizontalEdgeLevelInfo(elevatorAlightEdge, new Level(-1.0, "-1"));
     var step2 = walkStep("elevator")
       .withRelativeDirection(RelativeDirection.ELEVATOR)
       .withVerticalTransportationUse(
-        verticalTransportationUseFactory.createElevatorUse(elevatorBoardEdge, elevatorAlightEdge)
+        new ElevatorUse(new Level(-2.0, "-2"), new Level(-1.0, "-1"), VerticalDirection.UP)
       )
       .build();
 
@@ -447,28 +429,16 @@ class GraphQLIntegrationTest {
       .withEntrance(entrance)
       .build();
 
-    var stairsState = TestStateBuilder.ofWalking().stairsEdge().build();
-    var stairsEdge = stairsState.getBackEdge();
-    var inclinedEdgeLevelInfo = new InclinedEdgeLevelInfo(
-      new VertexLevelInfo(new Level(1.0, "1"), 1),
-      new VertexLevelInfo(new Level(2.0, "2"), 2)
-    );
-    streetDetailsRepository.addInclinedEdgeLevelInfo(stairsEdge, inclinedEdgeLevelInfo);
+    var level1 = new Level(1.0, "1");
+    var level2 = new Level(2.0, "2");
     var step4 = walkStep("stairs")
       .withRelativeDirection(RelativeDirection.CONTINUE)
-      .withVerticalTransportationUse(verticalTransportationUseFactory.createStairsUse(stairsEdge))
-      .withEdges(List.of(stairsEdge))
+      .withVerticalTransportationUse(new StairsUse(level2, level1, VerticalDirection.DOWN))
       .build();
 
-    var escalatorState = TestStateBuilder.ofWalking().escalatorEdge().build();
-    var escalatorEdge = escalatorState.getBackEdge();
-    streetDetailsRepository.addInclinedEdgeLevelInfo(escalatorEdge, inclinedEdgeLevelInfo);
     var step5 = walkStep("escalator")
       .withRelativeDirection(RelativeDirection.CONTINUE)
-      .withVerticalTransportationUse(
-        verticalTransportationUseFactory.createEscalatorUse(escalatorEdge)
-      )
-      .withEdges(List.of(escalatorEdge))
+      .withVerticalTransportationUse(new EscalatorUse(level2, level1, VerticalDirection.DOWN))
       .build();
 
     var entitySelector = new EntitySelector.Stop(A.stop.getId());

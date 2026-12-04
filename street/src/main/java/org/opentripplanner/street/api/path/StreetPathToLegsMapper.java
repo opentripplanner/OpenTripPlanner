@@ -8,6 +8,7 @@ import java.util.List;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalEdge;
 import org.opentripplanner.street.model.edge.ExternalLegEdge;
 import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.utils.lang.IntUtils;
 
 /**
@@ -18,9 +19,14 @@ import org.opentripplanner.utils.lang.IntUtils;
 class StreetPathToLegsMapper {
 
   private final double ellipsoidToGeoidDifference;
+  private final StreetDetailsService streetDetailsService;
 
-  StreetPathToLegsMapper(double ellipsoidToGeoidDifference) {
+  StreetPathToLegsMapper(
+    double ellipsoidToGeoidDifference,
+    StreetDetailsService streetDetailsService
+  ) {
     this.ellipsoidToGeoidDifference = ellipsoidToGeoidDifference;
+    this.streetDetailsService = streetDetailsService;
   }
 
   private static boolean isRentalPickUp(State state) {
@@ -65,7 +71,8 @@ class StreetPathToLegsMapper {
           slice.startTime(),
           slice.extraWeight(),
           previousStreetLeg,
-          ellipsoidToGeoidDifference
+          ellipsoidToGeoidDifference,
+          streetDetailsService
         );
         legs.add(leg);
         previousStreetLeg = leg;

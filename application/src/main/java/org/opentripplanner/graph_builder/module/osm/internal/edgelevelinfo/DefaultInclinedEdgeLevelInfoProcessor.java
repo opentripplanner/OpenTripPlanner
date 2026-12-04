@@ -10,11 +10,11 @@ import org.opentripplanner.graph_builder.module.osm.InclinedEdgeLevelInfoProcess
 import org.opentripplanner.graph_builder.module.osm.storage.OsmDatabase;
 import org.opentripplanner.osm.model.OsmLevel;
 import org.opentripplanner.osm.model.OsmWay;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
-import org.opentripplanner.service.streetdetails.model.VertexLevelInfo;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
+import org.opentripplanner.street.service.streetdetails.model.VertexLevelInfo;
 
 public class DefaultInclinedEdgeLevelInfoProcessor implements InclinedEdgeLevelInfoProcessor {
 

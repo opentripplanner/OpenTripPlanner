@@ -1,7 +1,7 @@
 package org.opentripplanner.apis.gtfs.mapping;
 
 import org.opentripplanner.apis.gtfs.generated.GraphQLTypes.GraphQLVerticalDirection;
-import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalDirection;
+import org.opentripplanner.street.api.path.step.VerticalDirection;
 
 public class VerticalDirectionMapper {
 

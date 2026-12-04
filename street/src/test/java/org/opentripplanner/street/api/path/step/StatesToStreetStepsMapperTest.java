@@ -14,6 +14,7 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.search.state.TestStateBuilder;
+import org.opentripplanner.street.service.streetdetails.NoopStreetDetailsService;
 
 class StatesToStreetStepsMapperTest {
 
@@ -245,7 +246,12 @@ class StatesToStreetStepsMapperTest {
   private static List<StreetStep> buildWalkSteps(TestStateBuilder builder) {
     var result = builder.build();
     var path = new StreetPath(result);
-    var mapper = new StatesToStreetStepsMapper(path.states(), null, 0);
+    var mapper = new StatesToStreetStepsMapper(
+      path.states(),
+      null,
+      0,
+      new NoopStreetDetailsService()
+    );
     return mapper.generateSteps();
   }
 

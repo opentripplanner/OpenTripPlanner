@@ -10,7 +10,6 @@ class CacheTaskTest {
   @Test
   void cacheFileName_followsNamingConvention() {
     assertEquals("elevation-cache-1.obj", CacheTask.ELEVATION.cacheFileName());
-    assertEquals("visibility-cache-1.obj", CacheTask.VISIBILITY.cacheFileName());
   }
 
   @Test

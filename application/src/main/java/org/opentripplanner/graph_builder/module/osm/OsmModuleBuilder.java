@@ -4,17 +4,16 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
-import org.opentripplanner.graph_builder.module.cache.GraphBuildCacheManager;
 import org.opentripplanner.graph_builder.module.osm.internal.naming.DefaultNamer;
 import org.opentripplanner.graph_builder.module.osm.parameters.OsmProcessingParameters;
 import org.opentripplanner.osm.OsmProvider;
 import org.opentripplanner.osm.model.CompoundRefTagGroup;
 import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetConstants;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 
 /**
  * Builder for the {@link OsmModule}
@@ -39,8 +38,6 @@ public class OsmModuleBuilder {
   private boolean includeInclinedEdgeLevelInfo = false;
   private boolean includeOsmStationEntrances = false;
   private int maxAreaNodes = StreetConstants.DEFAULT_MAX_AREA_NODES;
-
-  private GraphBuildCacheManager cacheManager = GraphBuildCacheManager.NOOP;
 
   public OsmModuleBuilder(
     Collection<OsmProvider> providers,
@@ -80,11 +77,6 @@ public class OsmModuleBuilder {
 
   public OsmModuleBuilder withAreaVisibility(boolean areaVisibility) {
     this.areaVisibility = areaVisibility;
-    return this;
-  }
-
-  public OsmModuleBuilder withCacheManager(GraphBuildCacheManager cacheManager) {
-    this.cacheManager = cacheManager;
     return this;
   }
 
@@ -138,8 +130,7 @@ public class OsmModuleBuilder {
         staticBikeParkAndRide,
         includeInclinedEdgeLevelInfo,
         includeOsmStationEntrances
-      ),
-      cacheManager
+      )
     );
   }
 }

@@ -43,7 +43,6 @@ public class ItineraryMapper {
     api.elevationLost = domain.totalElevationLost();
     api.elevationGained = domain.totalElevationGained();
     api.transfers = domain.numberOfTransfers();
-    api.tooSloped = domain.isTooSloped();
     api.arrivedAtDestinationWithRentedBicycle = domain.isArrivedAtDestinationWithRentedVehicle();
     api.legs = legMapper.mapLegs(domain.legs());
     api.accessibilityScore = domain.accessibilityScore();

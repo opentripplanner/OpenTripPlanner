@@ -3,12 +3,19 @@ package org.opentripplanner.street.api.path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalDouble;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.api.path.step.StatesToStreetStepsMapper;
 import org.opentripplanner.street.api.path.step.StreetStep;
+import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.model.edge.StreetEdge;
+import org.opentripplanner.street.model.edge.WheelchairTraversalInformation;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
 import org.opentripplanner.street.search.TraverseMode;
+import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.utils.lang.IntUtils;
 
 /**
@@ -38,6 +45,8 @@ final class DefaultStreetLeg implements StreetLeg {
 
   private final double ellipsoidToGeoidDifference;
 
+  private final StreetDetailsService streetDetailsService;
+
   private List<StreetStep> steps;
 
   /**
@@ -46,19 +55,23 @@ final class DefaultStreetLeg implements StreetLeg {
    * @param extraWeight Weight added to the weight of the path, like the cost for parking.
    * @param previous    The street leg immediately preceding this one, if any. It is used to
    *                    compute the relative direction of the first step correctly.
+   * @param streetDetailsService Used to look up the levels of elevators, escalators and stairs
+   *                             in the steps.
    */
   DefaultStreetLeg(
     StreetPath path,
     Instant startTime,
     double extraWeight,
     @Nullable DefaultStreetLeg previous,
-    double ellipsoidToGeoidDifference
+    double ellipsoidToGeoidDifference,
+    StreetDetailsService streetDetailsService
   ) {
     this.path = path;
     this.startTime = startTime;
     this.extraWeight = extraWeight;
     this.previous = previous;
     this.ellipsoidToGeoidDifference = ellipsoidToGeoidDifference;
+    this.streetDetailsService = Objects.requireNonNull(streetDetailsService);
   }
 
   @Override
@@ -133,10 +146,37 @@ final class DefaultStreetLeg implements StreetLeg {
       steps = new StatesToStreetStepsMapper(
         path.states(),
         previousStep(),
-        ellipsoidToGeoidDifference
+        ellipsoidToGeoidDifference,
+        streetDetailsService
       ).generateSteps();
     }
     return steps;
+  }
+
+  @Override
+  public OptionalDouble maxSlope() {
+    return edges()
+      .filter(StreetEdge.class::isInstance)
+      .map(StreetEdge.class::cast)
+      .filter(StreetEdge::hasElevationExtension)
+      .mapToDouble(StreetEdge::getMaxSlope)
+      .max();
+  }
+
+  @Override
+  public boolean isWheelchairAccessible() {
+    return edges()
+      .filter(WheelchairTraversalInformation.class::isInstance)
+      .map(WheelchairTraversalInformation.class::cast)
+      .allMatch(WheelchairTraversalInformation::isWheelchairAccessible);
+  }
+
+  /**
+   * The edges traversed in this leg. The first state is part of the previous leg, so its back
+   * edge is not included.
+   */
+  private Stream<Edge> edges() {
+    return path.states().stream().skip(1).map(State::getBackEdge).filter(Objects::nonNull);
   }
 
   @Override

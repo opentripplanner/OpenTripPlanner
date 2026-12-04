@@ -9,8 +9,7 @@ import org.opentripplanner.core.model.doc.DocumentedEnum;
  * specific task.
  */
 public enum CacheTask implements DocumentedEnum<CacheTask> {
-  ELEVATION(1),
-  VISIBILITY(1);
+  ELEVATION(1);
 
   /**
    * Per-task cache format version. Increment when the serialized data structure changes so that
@@ -41,13 +40,6 @@ public enum CacheTask implements DocumentedEnum<CacheTask> {
 
       **Delete the elevation cache when the DEM source file is replaced**, because edge geometries
       are unchanged but the sampled height values would be stale.""";
-      case VISIBILITY -> """
-      Caches pre-computed visibility graphs for walkable OSM areas (parks, plazas, etc.). The cache
-      key is a hash of the OSM entity IDs and all polygon coordinates, so any geometry change
-      causes a cache miss automatically. Only entries accessed during a build are written back, so
-      deleted areas are pruned from the saved file automatically.
-
-      **The visibility cache never needs to be deleted manually.**""";
     };
   }
 

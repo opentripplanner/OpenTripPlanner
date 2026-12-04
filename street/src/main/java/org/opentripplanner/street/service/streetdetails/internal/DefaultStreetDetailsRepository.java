@@ -1,4 +1,4 @@
-package org.opentripplanner.service.streetdetails.internal;
+package org.opentripplanner.street.service.streetdetails.internal;
 
 import jakarta.inject.Inject;
 import java.io.Serializable;
@@ -6,10 +6,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
-import org.opentripplanner.service.streetdetails.model.InclinedEdgeLevelInfo;
-import org.opentripplanner.service.streetdetails.model.Level;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 public class DefaultStreetDetailsRepository implements StreetDetailsRepository, Serializable {

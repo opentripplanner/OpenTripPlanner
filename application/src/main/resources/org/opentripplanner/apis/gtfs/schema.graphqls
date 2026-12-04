@@ -418,6 +418,15 @@ type CallSchedule {
   dropOffType: PickupDropoffType
   "The pick-up type at this call."
   pickupType: PickupDropoffType
+  """
+  The originally scheduled stop location for this call. This is not affected by real-time updates,
+  so if the stop (e.g. the platform) was changed by a real-time update, this differs from
+  `StopCall.stopLocation`.
+    
+  This is null if the call has no scheduled stop location: if the trip or the call was added by a
+  real-time update, or if the real-time stops of the trip can't be matched to the scheduled stops.
+  """
+  stopLocation: CallStopLocation
   "Scheduled time for a trip on a service date for a stop location."
   time: CallScheduledTime
 }
@@ -477,22 +486,6 @@ type CarPark implements Node & PlaceInterface {
   spacesAvailable: Int
   "Source specific tags of the car park, which describe the available features."
   tags: [String]
-}
-
-"Cluster is a list of stops grouped by name and proximity"
-type Cluster implements Node {
-  "ID of the cluster"
-  gtfsId: String! @deprecated(reason : "Not implemented")
-  "Global object ID provided by Relay. This value can be used to refetch this object using **node** query."
-  id: ID!
-  "Latitude of the center of this cluster (i.e. average latitude of stops in this cluster)"
-  lat: Float! @deprecated(reason : "Not implemented")
-  "Longitude of the center of this cluster (i.e. average longitude of stops in this cluster)"
-  lon: Float! @deprecated(reason : "Not implemented")
-  "Name of the cluster"
-  name: String! @deprecated(reason : "Not implemented")
-  "List of stops in the cluster"
-  stops: [Stop!] @deprecated(reason : "Not implemented")
 }
 
 "Contact information for booking an on-demand or flexible service."
@@ -1661,10 +1654,6 @@ type QueryType {
     """
     ids: [String]
   ): [CarPark] @deprecated(reason : "carParks is deprecated. Use vehicleParkings instead.") @timingData
-  "Get a single cluster based on its ID, i.e. value of field `gtfsId`"
-  cluster(id: String!): Cluster @deprecated(reason : "Not implemented") @timingData
-  "Get all clusters"
-  clusters: [Cluster] @deprecated(reason : "Not implemented") @timingData
   "Get a single departure row based on its ID (ID format is `FeedId:StopId:PatternId`)"
   departureRow(id: String!): DepartureRow @timingData
   "Get all available feeds"
@@ -2628,8 +2617,6 @@ type Stop implements Node & PlaceInterface {
     """
     timeRanges: [OffsetDateTimeRangeInput!]
   ): [StopCallOnTripOnServiceDate!]!
-  "The cluster which this stop is part of"
-  cluster: Cluster @deprecated(reason : "Not implemented")
   "Stop code which is visible at the stop"
   code: String
   "Description of the stop, usually a street name"
@@ -2805,9 +2792,13 @@ type StopCall {
   notices: [Notice!]! @deprecated(reason : "Experimental API that can be changed without notice.")
   "Real-time information and state for this stop location."
   realTime: CallRealTime
-  "Scheduled arrival and departure times for this stop location."
+  "The schedule of this call: the scheduled arrival and departure times and stop location."
   schedule: CallSchedule
-  "The stop where this arrival/departure happens."
+  """
+  The stop where this arrival/departure happens. This includes real-time updates, so it can differ
+  from the originally scheduled stop, for example after a platform change. The scheduled stop is
+  available in `schedule.stopLocation`.
+  """
   stopLocation: CallStopLocation!
 }
 
@@ -3697,6 +3688,30 @@ enum DependentFareProductFilter {
   ALL
   "Show only dependencies where the rider category and medium is the same es the main fare product."
   MATCH_CATEGORY_AND_MEDIUM
+}
+
+"""
+The distance category of a transit service: how far it travels and which kind of journeys it is
+meant for. The category is derived from the NeTEx submode or the GTFS extended route type of the
+trip, and it exists for every trip of every transit mode.
+
+Trips whose submode or extended route type isn't specific, e.g. a plain GTFS route type 2, get a
+best guess based on their transit mode: `REGIONAL` for `RAIL` and `FERRY`, `LONG_DISTANCE` for
+`COACH` and `AIRPLANE`, and `LOCAL` for all other modes.
+
+Similarly, all submodes that don't directly refer to travel distance are filtered by a
+best-effort chosen category which might not make sense for some services.
+
+NOTE, THIS FILTER IS EXPERIMENTAL AND THE MAPPING BETWEEN MODES/SUBMODES AND CATEGORIES CAN
+CHANGE WITHOUT PRIOR NOTICE.
+"""
+enum DistanceCategory {
+  "Services within a city or its suburbs, e.g. urban railways, trams, shuttles and local buses."
+  LOCAL
+  "National and international services, including high speed rail, night trains and domestic flights."
+  LONG_DISTANCE
+  "Services connecting the towns and cities of a region, e.g. regional trains and regional buses."
+  REGIONAL
 }
 
 "Entities, which are relevant for a feed and can contain alerts"
@@ -5302,6 +5317,15 @@ input PlanStreetPreferencesInput {
 input PlanTransitModePreferenceInput {
   "Costs related to using a transit mode."
   cost: TransitModePreferenceCostInput
+  """
+  If present and not null, only trips with one of these distance categories match. Every trip has
+  a category, see `DistanceCategory`. Like `replacement`, this further limits the transit mode
+  selection, and a trip has to match both. The list must not be empty.
+  
+  For example, `(mode: RAIL, distanceCategories: [LOCAL, REGIONAL])` matches all trains except the
+  long-distance trains.
+  """
+  distanceCategories: [DistanceCategory!]
   "Transit mode that could be (but doesn't have to be) used in an itinerary."
   mode: TransitMode!
   """

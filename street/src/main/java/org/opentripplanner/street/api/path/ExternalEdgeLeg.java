@@ -2,11 +2,13 @@ package org.opentripplanner.street.api.path;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.api.path.step.StreetStep;
 import org.opentripplanner.street.model.edge.ExternalLegEdge;
+import org.opentripplanner.street.model.edge.WheelchairTraversalInformation;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
 import org.opentripplanner.street.search.TraverseMode;
 
@@ -44,6 +46,16 @@ public record ExternalEdgeLeg(
   @Override
   public List<StreetStep> steps() {
     return List.of();
+  }
+
+  @Override
+  public OptionalDouble maxSlope() {
+    return OptionalDouble.empty();
+  }
+
+  @Override
+  public boolean isWheelchairAccessible() {
+    return !(edge instanceof WheelchairTraversalInformation info) || info.isWheelchairAccessible();
   }
 
   @Override
