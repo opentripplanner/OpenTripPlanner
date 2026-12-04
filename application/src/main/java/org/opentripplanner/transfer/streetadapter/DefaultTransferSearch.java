@@ -191,11 +191,16 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
 
   /**
    * Drop the live street-search {@link org.opentripplanner.street.search.state.State} of a path,
-   * {@link NearbyStop#state}: it is not {@link java.io.Serializable}, and a path can be re-costed
+   * {@link NearbyStop#finalStates}: it is not {@link java.io.Serializable}, and a path can be re-costed
    * from its {@code edges} and {@code distance} without it.
    */
   private static NearbyStop stripState(NearbyStop nearbyStop) {
-    return new NearbyStop(nearbyStop.stopId(), nearbyStop.distance(), nearbyStop.edges(), null);
+    return new NearbyStop(
+      nearbyStop.stopId(),
+      nearbyStop.distance(),
+      nearbyStop.edges(),
+      List.of()
+    );
   }
 
   private static StreetMode mode(RouteRequest request) {

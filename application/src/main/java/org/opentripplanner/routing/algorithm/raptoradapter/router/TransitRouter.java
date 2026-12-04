@@ -43,7 +43,9 @@ import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.routing.linking.LinkingContext;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.model.framework.EntityNotFoundException;
@@ -66,6 +68,8 @@ public class TransitRouter {
   private final StreetDetailsService streetDetailsService;
   private final FlexTransferService transferService;
   private final RegularTransfersService<NearbyStop> regularTransfers;
+  private final GeofencingZoneService geofencingZoneService;
+  private final StreetLimitationParametersService streetLimitationParametersService;
   private final FlexParameters flexParameters;
   private final List<RideHailingService> rideHailingServices;
 
@@ -98,6 +102,8 @@ public class TransitRouter {
     StreetDetailsService streetDetailsService,
     FlexTransferService transferService,
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
+    GeofencingZoneService geofencingZoneService,
+    StreetLimitationParametersService streetLimitationParametersService,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
@@ -120,6 +126,8 @@ public class TransitRouter {
     this.streetDetailsService = streetDetailsService;
     this.transferService = transferService;
     this.regularTransfers = regularTransfers.forRequest(request);
+    this.geofencingZoneService = geofencingZoneService;
+    this.streetLimitationParametersService = streetLimitationParametersService;
     this.flexParameters = flexParameters;
     this.rideHailingServices = rideHailingServices;
     this.dataOverlayParameterBindings = dataOverlayParameterBindings;
@@ -144,6 +152,8 @@ public class TransitRouter {
     StreetDetailsService streetDetailsService,
     FlexTransferService transferService,
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
+    GeofencingZoneService geofencingZoneService,
+    StreetLimitationParametersService streetLimitationParametersService,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
@@ -171,6 +181,8 @@ public class TransitRouter {
       streetDetailsService,
       transferService,
       regularTransfers,
+      geofencingZoneService,
+      streetLimitationParametersService,
       flexParameters,
       rideHailingServices,
       dataOverlayParameterBindings,
@@ -204,6 +216,8 @@ public class TransitRouter {
       transitService,
       graph,
       transferService,
+      geofencingZoneService,
+      streetLimitationParametersService,
       streetDetailsService,
       flexParameters,
       rideHailingServices,

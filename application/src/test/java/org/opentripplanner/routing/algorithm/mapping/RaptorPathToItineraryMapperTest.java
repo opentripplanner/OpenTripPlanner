@@ -202,7 +202,7 @@ public class RaptorPathToItineraryMapperTest {
   void createItineraryWithOnBoardFlexAccess() {
     RaptorPathToItineraryMapper<TestTripSchedule> mapper = getRaptorPathToItineraryMapper(
       FixedRegularTransfers.of()
-        .add(S1, S2, new NearbyStop(S2.getId(), 0, List.of(), null))
+        .add(S1, S2, new NearbyStop(S2.getId(), 0, List.of(), List.of()))
         .snapshot()
         .forRequest(RouteRequest.defaultValue())
     );
