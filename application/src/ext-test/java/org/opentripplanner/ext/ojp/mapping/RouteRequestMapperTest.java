@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner.api.model.transit.DefaultFeedIdMapper;
 import org.opentripplanner.ojp.schema.ojp.LineDirectionFilterStructure;
 import org.opentripplanner.ojp.schema.ojp.ModeAndModeOfOperationFilterStructure;
@@ -266,7 +267,10 @@ class RouteRequestMapperTest {
       // the speed is a percentage of the default (1.35 m/s), rounded to steps of 0.05 m/s
       Arguments.of(new TripParamStructure().withWalkSpeed(50), 0.7),
       Arguments.of(new TripParamStructure().withWalkSpeed(80), 1.1),
-      Arguments.of(new TripParamStructure().withWalkSpeed(200), 2.7)
+      Arguments.of(new TripParamStructure().withWalkSpeed(200), 2.7),
+      // the limits of the allowed range
+      Arguments.of(new TripParamStructure().withWalkSpeed(10), 0.15),
+      Arguments.of(new TripParamStructure().withWalkSpeed(500), 6.8)
     );
   }
 
@@ -278,6 +282,15 @@ class RouteRequestMapperTest {
     var routeRequest = mapper.map(tripRequest);
 
     assertEquals(expectedSpeed, routeRequest.preferences().walk().speed());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = { -50, 0, 9, 501, 1000 })
+  void throwsExceptionForWalkSpeedOutOfRange(int walkSpeed) {
+    var tripRequest = baseRequest().withParams(new TripParamStructure().withWalkSpeed(walkSpeed));
+
+    var exception = assertThrows(IllegalArgumentException.class, () -> mapper.map(tripRequest));
+    assertThat(exception.getMessage()).contains("WalkSpeed must be between 10 and 500");
   }
 
   private static List<Arguments> personalModeCase() {
