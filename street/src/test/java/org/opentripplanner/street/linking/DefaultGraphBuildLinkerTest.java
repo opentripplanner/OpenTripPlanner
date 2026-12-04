@@ -1,8 +1,6 @@
 package org.opentripplanner.street.linking;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.street.model.StreetModelFactory.intersectionVertex;
 import static org.opentripplanner.street.model.StreetModelFactory.streetEdge;
 
@@ -16,20 +14,16 @@ import org.opentripplanner.service.vehicleparking.model.VehicleParking.VehiclePa
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.graph.summary.GraphSummarizer;
 import org.opentripplanner.street.model.StreetConstants;
 import org.opentripplanner.street.model.StreetModelFactory;
 import org.opentripplanner.street.model.StreetTraversalPermission;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
-import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
-import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
-import org.opentripplanner.street.model.edge.StreetVehicleParkingLink;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.OsmBoardingLocationVertex;
 import org.opentripplanner.street.model.vertex.StationCentroidVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
-import org.opentripplanner.street.model.vertex.Vertex;
 
 /// The street network is a footway and, about 55 meters north of it, a car-only road. Vertices are
 /// linked from a point about 11 meters north of the middle of the footway.
@@ -46,6 +40,7 @@ class DefaultGraphBuildLinkerTest {
   private final IntersectionVertex roadEnd = intersectionVertex(CAR_ROAD_LAT, 0.002);
   private final StreetEdge footway;
   private final DefaultGraphBuildLinker subject;
+  private final GraphSummarizer summarizer = new GraphSummarizer(graph);
 
   DefaultGraphBuildLinkerTest() {
     List.of(footwayStart, footwayEnd, roadStart, roadEnd).forEach(graph::addVertex);
@@ -69,8 +64,20 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkTransitStop(stop);
 
-    assertTrue(stop.isLinkedToWalkableEdge());
-    assertFalse(stop.isLinkedToDrivableEdge());
+    // The footway is split once per direction, so there are two split vertices at the same
+    // coordinate, and the stop is linked to both of them.
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0.0001,0.001)[street:1] linked to (0,0.001)",
+      "(0.0001,0.001)[street:1] linked to (0,0.001)",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅"
+    );
   }
 
   @Test
@@ -80,8 +87,30 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkTransitStopForWalkAndCar(stop);
 
-    assertTrue(stop.isLinkedToWalkableEdge());
-    assertTrue(stop.isLinkedToDrivableEdge());
+    // The car road is linked once for every split vertex of the footway, so each car link exists
+    // twice.
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0.0001,0.001)[street:1] linked to (0,0.001)",
+      "(0.0001,0.001)[street:1] linked to (0,0.001)",
+      "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+      "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+      "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+      "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+      "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+      "(0.0005,0) → (0.0005,0.001) CAR ♿✅",
+      "(0.0005,0.001) → (0.0005,0) CAR ♿✅",
+      "(0.0005,0.001) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0.001) CAR ♿✅"
+    );
   }
 
   @Test
@@ -91,8 +120,17 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkTransitEntrance(entrance);
 
-    assertThat(linkedStreetPermissions(entrance, StreetTransitEntranceLink.class)).containsExactly(
-      StreetTraversalPermission.PEDESTRIAN
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) linked to (0.0001,0.001)",
+      "(0,0.001) linked to (0.0001,0.001)",
+      "(0.0001,0.001) linked to (0,0.001)",
+      "(0.0001,0.001) linked to (0,0.001)",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅"
     );
   }
 
@@ -107,8 +145,17 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkStationCentroid(centroid);
 
-    assertThat(linkedStreetPermissions(centroid, StreetStationCentroidLink.class)).containsExactly(
-      StreetTraversalPermission.PEDESTRIAN
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) linked to (0.0001,0.001)",
+      "(0,0.001) linked to (0.0001,0.001)",
+      "(0.0001,0.001) linked to (0,0.001)",
+      "(0.0001,0.001) linked to (0,0.001)",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅"
     );
   }
 
@@ -118,8 +165,17 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkVehicleParkingEntrance(entrance);
 
-    assertThat(linkedStreetPermissions(entrance, StreetVehicleParkingLink.class)).containsExactly(
-      StreetTraversalPermission.PEDESTRIAN
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0,0.001)",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0,0.001)",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅"
     );
   }
 
@@ -129,8 +185,17 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkVehicleParkingEntrance(entrance);
 
-    assertThat(linkedStreetPermissions(entrance, StreetVehicleParkingLink.class)).containsExactly(
-      StreetTraversalPermission.CAR
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0) PEDESTRIAN ♿✅",
+      "(0.0005,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0.0005,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0.0005,0.001)",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0.0005,0.001)",
+      "(0.0005,0) → (0.0005,0.001) CAR ♿✅",
+      "(0.0005,0.001) → (0.0005,0) CAR ♿✅",
+      "(0.0005,0.001) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0.001) CAR ♿✅"
     );
   }
 
@@ -140,9 +205,23 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkVehicleParkingEntrance(entrance);
 
-    assertThat(linkedStreetPermissions(entrance, StreetVehicleParkingLink.class)).containsExactly(
-      StreetTraversalPermission.PEDESTRIAN,
-      StreetTraversalPermission.CAR
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0,0.001)",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0,0.001)",
+      "(0.0005,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0.0005,0.001) linked to (0.0001,0.001)[Vehicle parking F:entrance]",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0.0005,0.001)",
+      "(0.0001,0.001)[Vehicle parking F:entrance] linked to (0.0005,0.001)",
+      "(0.0005,0) → (0.0005,0.001) CAR ♿✅",
+      "(0.0005,0.001) → (0.0005,0) CAR ♿✅",
+      "(0.0005,0.001) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0.001) CAR ♿✅"
     );
   }
 
@@ -152,15 +231,20 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkBoardingLocation(boardingLocation);
 
-    assertTrue(boardingLocation.isConnectedToStreetNetwork());
     // The footway is split once per direction, so there is a connector to each split vertex.
-    var connectors = boardingLocation.getOutgoingStreetEdges();
-    assertThat(connectors).hasSize(2);
-    assertThat(boardingLocation.getIncomingStreetEdges()).hasSize(2);
-    for (var connector : connectors) {
-      assertThat(connector.getPermission()).isEqualTo(
-        StreetTraversalPermission.PEDESTRIAN_AND_BICYCLE
-      );
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0.0001,0.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(0,0.001) → (0.0001,0.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(0.0001,0.001) → (0,0.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(0.0001,0.001) → (0,0.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅"
+    );
+    for (var connector : boardingLocation.getOutgoingStreetEdges()) {
       assertThat(connector.getDistanceMeters())
         .isWithin(0.01)
         .of(
@@ -181,13 +265,15 @@ class DefaultGraphBuildLinkerTest {
       Set.of(footway)
     );
 
-    assertThat(attachmentPoints).isNotEmpty();
-    for (var vertex : attachmentPoints) {
-      assertThat(vertex.getLat()).isWithin(1e-9).of(0);
-      assertThat(vertex.getLon()).isWithin(1e-9).of(LON);
-    }
-    assertThat(boardingLocation.getOutgoing()).isEmpty();
-    assertThat(boardingLocation.getIncoming()).isEmpty();
+    assertThat(attachmentPoints).hasSize(1);
+    // Only the given direction of the footway is split, and the boarding location is not linked.
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.001) PEDESTRIAN ♿✅",
+      "(0,0.001) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0) PEDESTRIAN ♿✅",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅"
+    );
   }
 
   @Test
@@ -204,9 +290,24 @@ class DefaultGraphBuildLinkerTest {
 
     subject.linkToPlatformArea(vertex, areaGroup);
 
-    assertThat(vertex.getOutgoing().stream().map(Edge::getToVertex).toList()).containsExactly(
-      v0,
-      v2
+    // The vertex is connected to the visibility vertices of the area, in both directions.
+    assertThat(summarizer.summarizeEdges()).containsExactly(
+      "(0,0) → (0,0.002) PEDESTRIAN ♿✅",
+      "(0,0.002) → (0,0) PEDESTRIAN ♿✅",
+      "(0.0005,0) → (0.0005,0.002) CAR ♿✅",
+      "(0.0005,0.002) → (0.0005,0) CAR ♿✅",
+      "(1,1) → (1,1.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1,1) → (1.0005,1.0005) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1,1) → (1.001,1) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1,1.001) → (1,1) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1,1.001) → (1.001,1.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.0005,1.0005) → (1,1) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.0005,1.0005) → (1.001,1.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.001,1) → (1,1) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.001,1) → (1.001,1.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.001,1.001) → (1,1.001) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.001,1.001) → (1.0005,1.0005) PEDESTRIAN_AND_BICYCLE ♿✅",
+      "(1.001,1.001) → (1.001,1) PEDESTRIAN_AND_BICYCLE ♿✅"
     );
   }
 
@@ -246,22 +347,5 @@ class DefaultGraphBuildLinkerTest {
     var vertex = new VehicleParkingEntranceVertex(parking.getEntrances().getFirst());
     graph.addVertex(vertex);
     return vertex;
-  }
-
-  /// The permissions of the streets the vertex is linked to, asserting that all its outgoing edges
-  /// are links of the given type.
-  private static List<StreetTraversalPermission> linkedStreetPermissions(
-    Vertex vertex,
-    Class<? extends Edge> linkType
-  ) {
-    return vertex
-      .getOutgoing()
-      .stream()
-      .peek(e -> assertThat(e).isInstanceOf(linkType))
-      .map(Edge::getToVertex)
-      .flatMap(v -> v.getOutgoingStreetEdges().stream())
-      .map(StreetEdge::getPermission)
-      .distinct()
-      .toList();
   }
 }
