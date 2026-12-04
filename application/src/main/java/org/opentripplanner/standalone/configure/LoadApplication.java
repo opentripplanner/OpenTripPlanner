@@ -8,19 +8,22 @@ import org.opentripplanner.ext.stopconsolidation.StopConsolidationRepository;
 import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.graph_builder.GraphBuilderDataSources;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
+import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.routing.graph.SerializedGraphObject;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.CommandLineParameters;
 import org.opentripplanner.standalone.config.ConfigModel;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 
 /**
  * This class is responsible for loading configuration and setting up the OTP data store. This is
@@ -66,7 +69,9 @@ public class LoadApplication {
       obj.streetDetailsRepository,
       obj.transitRepository,
       obj.timetableDataImport,
+      obj.shapeDataImport,
       obj.transferRepository,
+      obj.regularTransferBuildRepository,
       obj.worldEnvelopeRepository,
       obj.parkingRepository,
       obj.issueSummary,
@@ -87,7 +92,9 @@ public class LoadApplication {
       factory.emptyStreetDetailsRepository(),
       factory.emptyTransitRepository(),
       factory.emptyTimetableDataImport(),
+      factory.emptyShapeDataImport(),
       factory.emptyTransferRepository(),
+      factory.emptyRegularTransferBuildRepository(),
       factory.emptyWorldEnvelopeRepository(),
       factory.emptyVehicleParkingRepository(),
       DataImportIssueSummary.empty(),
@@ -117,7 +124,9 @@ public class LoadApplication {
     StreetDetailsRepository streetDetailsRepository,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
+    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository,
     WorldEnvelopeRepository worldEnvelopeRepository,
     VehicleParkingRepository parkingRepository,
     DataImportIssueSummary issueSummary,
@@ -135,7 +144,9 @@ public class LoadApplication {
       streetDetailsRepository,
       transitRepository,
       timetableDataImport,
+      shapeDataImport,
       transferRepository,
+      regularTransferBuildRepository,
       worldEnvelopeRepository,
       config(),
       graphBuilderDataSources(),

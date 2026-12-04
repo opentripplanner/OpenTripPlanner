@@ -361,8 +361,13 @@ public class StopPlaceType {
           )
           .dataFetcher(environment -> {
             ArrivalDeparture arrivalDeparture = environment.getArgument("arrivalDeparture");
-            boolean includeCancelledTrips = environment.getArgument("includeCancelledTrips");
-            int numberOfDepartures = environment.getArgument("numberOfDepartures");
+            boolean includeCancelledTrips = TRUE.equals(
+              environment.getArgument("includeCancelledTrips")
+            );
+            int numberOfDepartures = getPositiveNonNullIntegerArgument(
+              environment,
+              "numberOfDepartures"
+            );
             Integer departuresPerLineAndDestinationDisplay = environment.getArgument(
               "numberOfDeparturesPerLineAndDestinationDisplay"
             );

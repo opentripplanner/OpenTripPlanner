@@ -14,10 +14,11 @@ import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.UpdateManager;
+import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
 import org.opentripplanner.ext.carpooling.CarpoolingService;
 import org.opentripplanner.ext.carpooling.configure.CarpoolingModule;
-import org.opentripplanner.ext.carpooling.routing.CarpoolTripVertexResolver;
+import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTripResolver;
 import org.opentripplanner.ext.dataoverlay.configure.DataOverlayParameterBindingsModule;
 import org.opentripplanner.ext.emission.EmissionRepository;
 import org.opentripplanner.ext.emission.configure.EmissionServiceModule;
@@ -35,7 +36,8 @@ import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.ext.taxi.configure.TaxiServiceModule;
 import org.opentripplanner.framework.transaction.configure.TransactionModule;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
-import org.opentripplanner.raptor.configure.RaptorConfig;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.api.request.RouteRequest;
@@ -49,8 +51,10 @@ import org.opentripplanner.routing.via.configure.ViaModule;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
 import org.opentripplanner.service.realtimevehicles.configure.RealtimeVehicleRepositoryModule;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
-import org.opentripplanner.service.streetdetails.configure.StreetDetailsServiceModule;
+import org.opentripplanner.service.shape.ScheduledShapeData;
+import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
+import org.opentripplanner.service.shape.configure.ShapeModule;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehicleparking.configure.VehicleParkingServiceModule;
@@ -69,6 +73,9 @@ import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.StreetLimitationParametersServiceModule;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.street.service.streetdetails.configure.StreetDetailsServiceModule;
+import org.opentripplanner.transfer.configure.RegularTransferRepositoryModule;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transfer.regular.configure.TransferServiceModule;
 import org.opentripplanner.transit.configure.StaticTransitService;
@@ -78,6 +85,9 @@ import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.warmup.WarmupLauncher;
 import org.opentripplanner.warmup.configure.WarmupModule;
 
@@ -101,6 +111,7 @@ import org.opentripplanner.warmup.configure.WarmupModule;
     StreetDetailsServiceModule.class,
     LinkingServiceModule.class,
     RealtimeVehicleRepositoryModule.class,
+    RegularTransferRepositoryModule.class,
     RideHailingServicesModule.class,
     GtfsSchemaModule.class,
     TransmodelSchemaModule.class,
@@ -108,6 +119,7 @@ import org.opentripplanner.warmup.configure.WarmupModule;
     StopConsolidationServiceModule.class,
     StreetLimitationParametersServiceModule.class,
     TransitModule.class,
+    ShapeModule.class,
     TransitAlertServiceModule.class,
     TransferServiceModule.class,
     VehicleParkingServiceModule.class,
@@ -121,13 +133,20 @@ import org.opentripplanner.warmup.configure.WarmupModule;
 )
 public interface ConstructApplicationFactory {
   ConfigModel config();
-  RaptorConfig<TripSchedule> raptorConfig();
+  RaptorServiceFactory<TripSchedule> raptorServiceFactory();
   Graph graph();
   LinkingContextFactory linkingContextFactory();
   VertexLinker vertexLinker();
   TransitRepository transitRepository();
 
   TransferRepository transferRepository();
+  RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository();
+
+  RepositoryHandle<
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+    RegularTransferRepository<NearbyStop>
+  > regularTransferRepositoryHandle();
+
   WorldEnvelopeRepository worldEnvelopeRepository();
   WorldEnvelopeService worldEnvelopeService();
   RepositoryHandle<
@@ -146,6 +165,9 @@ public interface ConstructApplicationFactory {
   UpdateManager streetUpdateManager();
 
   RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle();
+
+  RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle();
+
   DataImportIssueSummary dataImportIssueSummary();
 
   @Nullable
@@ -155,7 +177,10 @@ public interface ConstructApplicationFactory {
   CarpoolingRepository carpoolingRepository();
 
   @Nullable
-  CarpoolTripVertexResolver carpoolTripVertexResolver();
+  RoutableCarpoolTripResolver routableCarpoolTripResolver();
+
+  @Nullable
+  CarpoolingParameters carpoolingParameters();
 
   @Nullable
   EmissionRepository emissionRepository();
@@ -225,8 +250,19 @@ public interface ConstructApplicationFactory {
     @BindsInstance
     Builder scheduledTimetableData(ScheduledTimetableData scheduledTimetableData);
 
+    /**
+     * The immutable scheduled shape data.
+     */
+    @BindsInstance
+    Builder scheduledShapeData(ScheduledShapeData scheduledShapeData);
+
     @BindsInstance
     Builder transferRepository(TransferRepository transferRepository);
+
+    @BindsInstance
+    Builder regularTransferBuildRepository(
+      RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository
+    );
 
     @BindsInstance
     Builder worldEnvelopeRepository(WorldEnvelopeRepository worldEnvelopeRepository);

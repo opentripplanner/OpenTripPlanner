@@ -4,14 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.routing.algorithm.mapping.LegsToItineraryMapper;
-import org.opentripplanner.routing.algorithm.mapping.StreetPathToLegsMapper;
+import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.path.StreetPath;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
 
@@ -61,7 +61,7 @@ public class DefaultDirectStreetRouter extends DirectStreetRouter {
     RouteRequest request,
     List<StreetPath> paths
   ) {
-    StreetPathToLegsMapper streetPathToLegsMapper = new StreetPathToLegsMapper(
+    StreetLegMapper streetPathToLegsMapper = new StreetLegMapper(
       new TransitServiceResolver(transitService),
       transitService.getTimeZone(),
       streetDetailsService,

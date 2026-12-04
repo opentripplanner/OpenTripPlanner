@@ -18,10 +18,10 @@ import org.opentripplanner.ext.sorlandsbanen.SorlandsbanenNorwayService;
 import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.raptor.RaptorService;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.raptor.api.path.RaptorPath;
 import org.opentripplanner.raptor.api.response.RaptorResponse;
-import org.opentripplanner.raptor.configure.RaptorConfig;
 import org.opentripplanner.raptor.extensions.extrasearch.ExtraMcRouterSearch;
 import org.opentripplanner.routing.algorithm.mapping.RaptorPathToItineraryMapper;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressPenaltyDecorator;
@@ -42,13 +42,16 @@ import org.opentripplanner.routing.error.RoutingValidationException;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.routing.linking.LinkingContext;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.transfer.regular.RegularTransferService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.model.framework.EntityNotFoundException;
 import org.opentripplanner.transit.model.network.grouppriority.TransitGroupPriorityService;
 import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
+import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 
 public class TransitRouter {
 
@@ -56,11 +59,13 @@ public class TransitRouter {
 
   private final RouteRequest request;
   private final TransitService transitService;
+  private final ShapeService shapeService;
   private final Graph graph;
-  private final RaptorConfig<TripSchedule> raptorConfig;
+  private final RaptorServiceFactory<TripSchedule> raptorServiceFactory;
   private final MeterRegistry meterRegistry;
   private final StreetDetailsService streetDetailsService;
-  private final RegularTransferService transferService;
+  private final FlexTransferService transferService;
+  private final RegularTransfersService<NearbyStop> regularTransfers;
   private final FlexParameters flexParameters;
   private final List<RideHailingService> rideHailingServices;
 
@@ -86,11 +91,13 @@ public class TransitRouter {
   private TransitRouter(
     RouteRequest request,
     TransitService transitService,
+    ShapeService shapeService,
     Graph graph,
-    RaptorConfig<TripSchedule> raptorConfig,
+    RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     MeterRegistry meterRegistry,
     StreetDetailsService streetDetailsService,
-    RegularTransferService transferService,
+    FlexTransferService transferService,
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
@@ -106,11 +113,13 @@ public class TransitRouter {
   ) {
     this.request = request;
     this.transitService = transitService;
+    this.shapeService = shapeService;
     this.graph = graph;
-    this.raptorConfig = raptorConfig;
+    this.raptorServiceFactory = raptorServiceFactory;
     this.meterRegistry = meterRegistry;
     this.streetDetailsService = streetDetailsService;
     this.transferService = transferService;
+    this.regularTransfers = regularTransfers.forRequest(request);
     this.flexParameters = flexParameters;
     this.rideHailingServices = rideHailingServices;
     this.dataOverlayParameterBindings = dataOverlayParameterBindings;
@@ -128,11 +137,13 @@ public class TransitRouter {
   public static TransitRouterResult route(
     RouteRequest request,
     TransitService transitService,
+    ShapeService shapeService,
     Graph graph,
-    RaptorConfig<TripSchedule> raptorConfig,
+    RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     MeterRegistry meterRegistry,
     StreetDetailsService streetDetailsService,
-    RegularTransferService transferService,
+    FlexTransferService transferService,
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
@@ -146,14 +157,20 @@ public class TransitRouter {
     @Nullable CarpoolingService carpoolingService,
     @Nullable TaxiService taxiService
   ) {
+    if (!request.journey().transit().enabled() || request.cannotReachTransit()) {
+      return new TransitRouterResult(List.of(), null);
+    }
+
     TransitRouter transitRouter = new TransitRouter(
       request,
       transitService,
+      shapeService,
       graph,
-      raptorConfig,
+      raptorServiceFactory,
       meterRegistry,
       streetDetailsService,
       transferService,
+      regularTransfers,
       flexParameters,
       rideHailingServices,
       dataOverlayParameterBindings,
@@ -172,10 +189,6 @@ public class TransitRouter {
   }
 
   private TransitRouterResult route() {
-    if (!request.journey().transit().enabled() || request.cannotReachTransit()) {
-      return new TransitRouterResult(List.of(), null);
-    }
-
     if (!transitService.transitFeedCovers(request.dateTime())) {
       throw new RoutingValidationException(
         List.of(new RoutingError(RoutingErrorCode.OUTSIDE_SERVICE_PERIOD, InputField.DATE_TIME))
@@ -222,7 +235,7 @@ public class TransitRouter {
     var mapper = RaptorRequestMapper.<TripSchedule>of(
       request,
       transitSearchTimeZero,
-      raptorConfig.isMultiThreaded(),
+      raptorServiceFactory.isMultiThreaded(),
       accessEgresses.getAccesses(),
       accessEgresses.getEgresses(),
       meterRegistry,
@@ -233,7 +246,7 @@ public class TransitRouter {
     var raptorRequest = mapper.mapRaptorRequest();
 
     // Transit routing using Raptor
-    var raptorService = new RaptorService<>(raptorConfig, extraSearchForSorlandsbanen);
+    var raptorService = raptorServiceFactory.createService(extraSearchForSorlandsbanen);
     var transitResponse = raptorService.route(raptorRequest, requestTransitDataProvider);
 
     checkIfTransitConnectionExists(transitResponse);
@@ -285,8 +298,10 @@ public class TransitRouter {
     RaptorPathToItineraryMapper<TripSchedule> itineraryMapper = new RaptorPathToItineraryMapper<>(
       graph,
       transitService,
+      shapeService,
       streetDetailsService,
       raptorTransitData,
+      regularTransfers,
       transitSearchTimeZero,
       request,
       taxiService
@@ -357,6 +372,7 @@ public class TransitRouter {
   ) {
     return new RaptorRoutingRequestTransitData(
       raptorTransitData,
+      regularTransfers.raptorTransfers(),
       transitGroupPriorityService,
       transitSearchTimeZero,
       additionalSearchDays.additionalSearchDaysInPast(),

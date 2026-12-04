@@ -23,8 +23,6 @@ class TripDelaysMapperTest {
   private static final FeedScopedId STOP_ID_A = new FeedScopedId(FEED_ID, "Stop-A");
   private static final FeedScopedId STOP_ID_B = new FeedScopedId(FEED_ID, "Stop-B");
   private static final FeedScopedId STOP_ID_C = new FeedScopedId(FEED_ID, "Stop-C");
-  private static final FeedScopedId STOP_ID_D = new FeedScopedId(FEED_ID, "Stop-D");
-  private static final FeedScopedId STOP_ID_E = new FeedScopedId(FEED_ID, "Stop-E");
   private static final Map<FeedScopedId, List<FeedScopedId>> STOP_PATTERNS = Map.of(
     TRIP_ID_A,
     List.of(STOP_ID_A, STOP_ID_B, STOP_ID_C)
@@ -56,7 +54,7 @@ class TripDelaysMapperTest {
     assertEquals(EMPIRICAL_DELAY_B, res.get(WEEKEND, 1).get());
     assertEquals(EMPIRICAL_DELAY_C, res.get(WEEKEND, 2).get());
     assertEquals(
-      "Deduplicator{EmpiricalDelay: 3(3), TIntObjectHashMap: 1(1)}",
+      "Deduplicator{EmpiricalDelay: 3(3), IntObjectHashMap: 1(1)}",
       deduplicator.toString()
     );
     assertTrue(issueStore.listIssues().isEmpty());
@@ -80,7 +78,7 @@ class TripDelaysMapperTest {
     assertEquals(EMPIRICAL_DELAY_A, res.get(MON_FRI, 0).get());
     assertEquals(EMPIRICAL_DELAY_B, res.get(MON_FRI, 1).get());
     assertEquals(
-      "Deduplicator{EmpiricalDelay: 3(6), TIntObjectHashMap: 1(2)}",
+      "Deduplicator{EmpiricalDelay: 3(6), IntObjectHashMap: 1(2)}",
       deduplicator.toString()
     );
     assertTrue(issueStore.listIssues().isEmpty(), () -> issueStore.listIssues().toString());

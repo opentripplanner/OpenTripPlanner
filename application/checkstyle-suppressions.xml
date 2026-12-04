@@ -13,6 +13,8 @@
     <suppress checks="IllegalImport" files="application/src/test/java/org/opentripplanner/routing/algorithm/filterchain/ItineraryListFilterChainTest.java"/>
     <suppress checks="IllegalImport" files="application/src/test/java/org/opentripplanner/updater/vehicle_parking/VehicleParkingUpdaterTest.java"/>
     <suppress checks="IllegalImport" files="application/src/test-fixtures/java/org/opentripplanner/framework/io/TestHttpClientFactory.java"/>
+    <!-- The private fields of the nested class TxPoint are read by the enclosing class. -->
+    <suppress checks="UnusedPrivateField" files="application/src/ext/java/org/opentripplanner/ext/reportapi/model/TransfersReport.java"/>
 </suppressions>
 
 

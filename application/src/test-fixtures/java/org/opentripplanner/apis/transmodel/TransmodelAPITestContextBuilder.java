@@ -5,8 +5,8 @@ import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transfer.regular.TransferRepository;
-import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
+import org.opentripplanner.transit.transfer.regular.NoRegularTransfers;
 
 public class TransmodelAPITestContextBuilder {
 
@@ -60,21 +60,30 @@ public class TransmodelAPITestContextBuilder {
 
   public TestTransmodelGraphQLRequestContext build() {
     var transitService = transitTestEnvironment.transitService();
+    var shapeService = transitTestEnvironment.shapeService();
     var transferRepository = transferRepository();
+    var regularTransfers = NoRegularTransfers.snapshot();
     var graph = graph();
 
     var vertexLinker = VertexLinkerTestFactory.of(graph);
 
     return new TestTransmodelGraphQLRequestContext(
-      TestServerContext.createRoutingService(graph, transitService, transferRepository),
+      TestServerContext.createRoutingService(
+        graph,
+        transitService,
+        shapeService,
+        transferRepository,
+        regularTransfers
+      ),
       transitService,
+      shapeService,
       null,
       null,
       defaultRequest(),
       TestServerContext.createVehicleRentalService(),
       TestServerContext.createVehicleParkingService(),
       graph,
-      TransferServiceTestFactory.transferService(transferRepository),
+      regularTransfers,
       TestServerContext.createStreetDetailsService(),
       TestServerContext.createLinkingContextFactory(graph, vertexLinker, transitService),
       TestServerContext.createStreetLimitationParametersService()

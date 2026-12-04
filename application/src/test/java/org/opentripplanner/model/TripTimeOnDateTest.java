@@ -17,6 +17,7 @@ import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.basic.TransitMode;
 import org.opentripplanner.transit.model.framework.Deduplicator;
+import org.opentripplanner.transit.model.network.StopPattern;
 import org.opentripplanner.transit.model.timetable.ScheduledTripTimes;
 import org.opentripplanner.transit.model.timetable.Timetable;
 import org.opentripplanner.transit.model.timetable.TripTimes;
@@ -264,6 +265,212 @@ class TripTimeOnDateTest {
     assertEquals(stopA, first.getScheduledStop(shorterScheduledPattern));
     assertEquals(realTimeStop, second.getScheduledStop(shorterScheduledPattern));
     assertEquals(stopC, third.getScheduledStop(shorterScheduledPattern));
+  }
+
+  @Test
+  void scheduledPickupDropoffIgnoresCancellation() {
+    var route = TransitRepositoryForTest.route("R1").build();
+    var stopPattern = TransitRepositoryForTest.stopPattern(
+      TEST_MODEL.stop("A").build(),
+      TEST_MODEL.stop("B").build(),
+      TEST_MODEL.stop("C").build()
+    );
+    var scheduledPattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(stopPattern)
+      .build();
+    var tripTimes = tripTimesFor(3).createRealTimeFromScheduledTimes().withCanceled().build();
+
+    var subject = new TripTimeOnDate(tripTimes, 1, scheduledPattern);
+
+    assertEquals(PickDrop.CANCELLED, subject.getPickupType());
+    assertEquals(PickDrop.CANCELLED, subject.getDropoffType());
+    assertEquals(PickDrop.SCHEDULED, subject.getScheduledPickupType(scheduledPattern));
+    assertEquals(PickDrop.SCHEDULED, subject.getScheduledDropoffType(scheduledPattern));
+  }
+
+  @Test
+  void scheduledPickupDropoffWithExtraCall() {
+    var route = TransitRepositoryForTest.route("R1").build();
+    var stopA = TEST_MODEL.stop("A").build();
+    var stopC = TEST_MODEL.stop("C").build();
+
+    var scheduledStopPattern = StopPattern.create(2);
+    scheduledStopPattern.stops.with(0, stopA);
+    scheduledStopPattern.pickups.with(0, PickDrop.SCHEDULED);
+    scheduledStopPattern.dropoffs.with(0, PickDrop.NONE);
+    scheduledStopPattern.stops.with(1, stopC);
+    scheduledStopPattern.pickups.with(1, PickDrop.NONE);
+    scheduledStopPattern.dropoffs.with(1, PickDrop.CALL_AGENCY);
+    var scheduledPattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(scheduledStopPattern.build())
+      .build();
+    var realTimePattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(
+        TransitRepositoryForTest.stopPattern(stopA, TEST_MODEL.stop("extra").build(), stopC)
+      )
+      .build();
+    var tripTimes = tripTimesFor(3)
+      .createRealTimeFromScheduledTimes()
+      .withExtraCall(1, true)
+      .build();
+
+    var first = new TripTimeOnDate(tripTimes, 0, realTimePattern);
+    var extra = new TripTimeOnDate(tripTimes, 1, realTimePattern);
+    var last = new TripTimeOnDate(tripTimes, 2, realTimePattern);
+
+    assertEquals(PickDrop.SCHEDULED, first.getScheduledPickupType(scheduledPattern));
+    assertEquals(PickDrop.NONE, first.getScheduledDropoffType(scheduledPattern));
+
+    assertNull(extra.getScheduledPickupType(scheduledPattern));
+    assertNull(extra.getScheduledDropoffType(scheduledPattern));
+
+    assertEquals(PickDrop.NONE, last.getScheduledPickupType(scheduledPattern));
+    assertEquals(PickDrop.CALL_AGENCY, last.getScheduledDropoffType(scheduledPattern));
+  }
+
+  @Test
+  void findScheduledStopWhenStopIsChanged() {
+    var route = TransitRepositoryForTest.route("R1").build();
+    var stopA = TEST_MODEL.stop("A").build();
+    var scheduledStop = TEST_MODEL.stop("scheduled").build();
+    var realTimeStop = TEST_MODEL.stop("realtime").build();
+    var stopC = TEST_MODEL.stop("C").build();
+
+    var scheduledPattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, scheduledStop, stopC))
+      .build();
+    var realTimePattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, realTimeStop, stopC))
+      .build();
+    var tripTimes = tripTimesFor(3);
+
+    assertEquals(
+      stopA,
+      new TripTimeOnDate(tripTimes, 0, realTimePattern).findScheduledStop(scheduledPattern)
+    );
+    assertEquals(
+      scheduledStop,
+      new TripTimeOnDate(tripTimes, 1, realTimePattern).findScheduledStop(scheduledPattern)
+    );
+    assertEquals(
+      stopC,
+      new TripTimeOnDate(tripTimes, 2, realTimePattern).findScheduledStop(scheduledPattern)
+    );
+  }
+
+  @Test
+  void findScheduledStopWithExtraCall() {
+    var route = TransitRepositoryForTest.route("R1").build();
+    var stopA = TEST_MODEL.stop("A").build();
+    var extraStop = TEST_MODEL.stop("extra").build();
+    var stopC = TEST_MODEL.stop("C").build();
+
+    var scheduledPattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, stopC))
+      .build();
+    var realTimePattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, extraStop, stopC))
+      .build();
+    var tripTimes = tripTimesFor(3)
+      .createRealTimeFromScheduledTimes()
+      .withExtraCall(1, true)
+      .build();
+
+    assertEquals(
+      stopA,
+      new TripTimeOnDate(tripTimes, 0, realTimePattern).findScheduledStop(scheduledPattern)
+    );
+    // The extra call has no scheduled stop
+    assertNull(
+      new TripTimeOnDate(tripTimes, 1, realTimePattern).findScheduledStop(scheduledPattern)
+    );
+    assertEquals(
+      stopC,
+      new TripTimeOnDate(tripTimes, 2, realTimePattern).findScheduledStop(scheduledPattern)
+    );
+  }
+
+  @Test
+  void findScheduledStopForAddedTrip() {
+    // An added trip has no scheduled pattern; the pattern it was added with stands in for it
+    var pattern = TEST_MODEL.pattern(TransitMode.BUS).build();
+    var numberOfStops = pattern.numberOfStops();
+    var tripTimes = tripTimesFor(numberOfStops)
+      .createRealTimeFromScheduledTimes()
+      .withAdded()
+      .build();
+
+    for (int stopPos = 0; stopPos < numberOfStops; stopPos++) {
+      assertNull(new TripTimeOnDate(tripTimes, stopPos, pattern).findScheduledStop(pattern));
+    }
+  }
+
+  /**
+   * The real-time stops are not the scheduled stops plus extra calls, so they can't be matched to
+   * the scheduled stops, for example when a replacement trip calls at more or fewer stops.
+   */
+  @Test
+  void findScheduledStopWhenStopsCannotBeMatched() {
+    var route = TransitRepositoryForTest.route("R1").build();
+    var stopA = TEST_MODEL.stop("A").build();
+    var stopB = TEST_MODEL.stop("B").build();
+    var stopC = TEST_MODEL.stop("C").build();
+    var stopD = TEST_MODEL.stop("D").build();
+
+    var scheduledPattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, stopB, stopC))
+      .build();
+    var morePattern = TransitRepositoryForTest.tripPattern("P2", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, stopB, stopC, stopD))
+      .build();
+    var fewerPattern = TransitRepositoryForTest.tripPattern("P3", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, stopC))
+      .build();
+
+    var numberOfMoreStops = morePattern.numberOfStops();
+    var moreStops = tripTimesFor(numberOfMoreStops);
+    for (int stopPos = 0; stopPos < numberOfMoreStops; stopPos++) {
+      assertNull(
+        new TripTimeOnDate(moreStops, stopPos, morePattern).findScheduledStop(scheduledPattern)
+      );
+    }
+    var numberOfFewerStops = fewerPattern.numberOfStops();
+    var fewerStops = tripTimesFor(numberOfFewerStops);
+    for (int stopPos = 0; stopPos < numberOfFewerStops; stopPos++) {
+      assertNull(
+        new TripTimeOnDate(fewerStops, stopPos, fewerPattern).findScheduledStop(scheduledPattern)
+      );
+    }
+  }
+
+  /**
+   * If the real-time stops can't be matched to the scheduled stops, there is no scheduled pickup
+   * and drop off type, and the scheduled stop falls back to the real-time stop.
+   */
+  @Test
+  void scheduledPickupDropoffAndStopWhenStopsCannotBeMatched() {
+    var route = TransitRepositoryForTest.route("R1").build();
+    var stopA = TEST_MODEL.stop("A").build();
+    var stopB = TEST_MODEL.stop("B").build();
+    var stopC = TEST_MODEL.stop("C").build();
+    var stopD = TEST_MODEL.stop("D").build();
+
+    var scheduledPattern = TransitRepositoryForTest.tripPattern("P1", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, stopB, stopC))
+      .build();
+    // A replacement trip that calls at one more stop than scheduled
+    var realTimePattern = TransitRepositoryForTest.tripPattern("P2", route)
+      .withStopPattern(TransitRepositoryForTest.stopPattern(stopA, stopB, stopC, stopD))
+      .build();
+    var numberOfStops = realTimePattern.numberOfStops();
+    var tripTimes = tripTimesFor(numberOfStops);
+
+    for (int stopPos = 0; stopPos < numberOfStops; stopPos++) {
+      var subject = new TripTimeOnDate(tripTimes, stopPos, realTimePattern);
+      assertNull(subject.getScheduledPickupType(scheduledPattern));
+      assertNull(subject.getScheduledDropoffType(scheduledPattern));
+      assertEquals(subject.getStop(), subject.getScheduledStop(scheduledPattern));
+    }
   }
 
   private static TripTimes<?> tripTimesFor(int stops) {

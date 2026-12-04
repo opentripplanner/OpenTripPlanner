@@ -25,7 +25,8 @@ import org.opentripplanner.ext.sorlandsbanen.SorlandsbanenNorwayService;
 import org.opentripplanner.ext.stopconsolidation.StopConsolidationService;
 import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.framework.application.OTPFeature;
-import org.opentripplanner.raptor.configure.RaptorConfig;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.filterchain.ext.EmissionDecorator;
 import org.opentripplanner.routing.algorithm.filterchain.framework.spi.ItineraryDecorator;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
@@ -40,7 +41,10 @@ import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleService;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleService;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
+import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.shape.internal.DefaultShapeService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.standalone.api.HttpRequestScoped;
 import org.opentripplanner.standalone.config.RouterConfig;
@@ -48,12 +52,16 @@ import org.opentripplanner.standalone.config.routerconfig.TransitRoutingConfig;
 import org.opentripplanner.standalone.config.routerconfig.VectorTileConfig;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
-import org.opentripplanner.transfer.regular.RegularTransferService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.DefaultTransitService;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
 
 /**
  * Provides the bindings that live inside {@link RequestScopedFactory}. A single
@@ -98,16 +106,47 @@ public class RequestScopedModule {
     return new DefaultTransitService(transitRepository, timetableSnapshot);
   }
 
+  /**
+   * The regular-transfer snapshot of this request's {@link TransactionScope}, so the transfers
+   * used for routing and the paths recovered for the itineraries come from the same snapshot.
+   */
+  @Provides
+  @HttpRequestScoped
+  static RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers(
+    RepositoryHandle<
+      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+      RegularTransferRepository<NearbyStop>
+    > regularTransferRepositoryHandle,
+    TransactionScope transactionScope
+  ) {
+    return regularTransferRepositoryHandle.repositorySnapshot(transactionScope);
+  }
+
+  /** The report of the cache of the Raptor transfers, for the report API. */
+  @Provides
+  @HttpRequestScoped
+  static RegularTransferCacheReport regularTransferCacheReport(
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers
+  ) {
+    return regularTransfers.cacheReport();
+  }
+
   @Provides
   @Nullable
   @HttpRequestScoped
   RealtimeResolver realTimeResolver(
     RefetchItineraryService refetchItineraryService,
     TransitService transitService,
+    ShapeService shapeService,
     TransitAlertService transitAlertService
   ) {
     return OTPFeature.RealtimeResolver.isOn()
-      ? new RealtimeResolver(refetchItineraryService, transitService, transitAlertService)
+      ? new RealtimeResolver(
+          refetchItineraryService,
+          transitService,
+          shapeService,
+          transitAlertService
+        )
       : null;
   }
 
@@ -116,8 +155,9 @@ public class RequestScopedModule {
   static RefetchItineraryService refetchItineraryService(
     Graph graph,
     TransitService transitService,
+    ShapeService shapeService,
     TransitAlertService transitAlertService,
-    RegularTransferService transferService,
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     StreetDetailsService streetDetailsService,
     LinkingContextFactory linkingContextFactory,
     StreetLimitationParametersService streetLimitationParametersService
@@ -125,8 +165,9 @@ public class RequestScopedModule {
     return new RefetchItineraryService(
       graph,
       transitService,
+      shapeService,
       transitAlertService,
-      transferService,
+      regularTransfers,
       streetDetailsService,
       linkingContextFactory,
       streetLimitationParametersService
@@ -188,13 +229,15 @@ public class RequestScopedModule {
   @HttpRequestScoped
   static RoutingService routingService(
     TransitService transitService,
+    ShapeService shapeService,
     TransitAlertService transitAlertService,
     Graph graph,
-    RaptorConfig<TripSchedule> raptorConfig,
+    RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     StreetLimitationParametersService streetLimitationParametersService,
     VehicleRentalService vehicleRentalService,
     StreetDetailsService streetDetailsService,
-    RegularTransferService transferService,
+    FlexTransferService transferService,
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
@@ -210,13 +253,15 @@ public class RequestScopedModule {
   ) {
     return new DefaultRoutingService(
       transitService,
+      shapeService,
       graph,
-      raptorConfig,
+      raptorServiceFactory,
       Metrics.globalRegistry,
       streetLimitationParametersService,
       vehicleRentalService,
       streetDetailsService,
       transferService,
+      regularTransfers,
       transitAlertService,
       flexParameters,
       rideHailingServices,
@@ -233,6 +278,15 @@ public class RequestScopedModule {
       transitRoutingConfig,
       realtimeResolver
     );
+  }
+
+  @Provides
+  @HttpRequestScoped
+  static ShapeService shapeService(
+    RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
+    TransactionScope transactionScope
+  ) {
+    return new DefaultShapeService(shapeRepositoryHandle.repositorySnapshot(transactionScope));
   }
 
   @Provides

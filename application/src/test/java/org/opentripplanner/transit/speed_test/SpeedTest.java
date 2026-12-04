@@ -1,7 +1,6 @@
 package org.opentripplanner.transit.speed_test;
 
 import static org.opentripplanner.model.projectinfo.OtpProjectInfo.projectInfo;
-import static org.opentripplanner.standalone.configure.ConstructApplication.initializeTransferCache;
 import static org.opentripplanner.transit.speed_test.support.AssertSpeedTestSetup.assertTestDateHasData;
 
 import java.lang.ref.WeakReference;
@@ -19,12 +18,14 @@ import org.opentripplanner.framework.application.OtpAppException;
 import org.opentripplanner.framework.transaction.TimetableSnapshotParameters;
 import org.opentripplanner.gbfs.network.GbfsNetworkOverrides;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.raptor.configure.RaptorConfig;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TransitTuningParameters;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.mappers.RaptorTransitDataMapper;
 import org.opentripplanner.routing.api.RoutingService;
+import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.response.RoutingResponse;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
@@ -32,6 +33,10 @@ import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.service.DefaultRoutingService;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepositoryLifecycle;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
+import org.opentripplanner.service.shape.internal.DefaultShapeRepository;
+import org.opentripplanner.service.shape.internal.DefaultShapeService;
+import org.opentripplanner.service.shape.internal.ShapeRepositoryLifecycle;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalRepository;
 import org.opentripplanner.standalone.OtpStartupInfo;
@@ -40,6 +45,7 @@ import org.opentripplanner.standalone.config.OtpConfigLoader;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.standalone.config.routerconfig.RaptorEnvironmentFactory;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.transfer.configure.StreetTransferFactory;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
@@ -60,6 +66,8 @@ import org.opentripplanner.transit.speed_test.model.testcase.TestStatus;
 import org.opentripplanner.transit.speed_test.model.timer.SpeedTestTimer;
 import org.opentripplanner.transit.speed_test.options.SpeedTestCmdLineOpts;
 import org.opentripplanner.transit.speed_test.options.SpeedTestConfig;
+import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
+import org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters;
 import org.opentripplanner.updater.configure.UpdaterConfigurator;
 
 /**
@@ -95,7 +103,10 @@ public class SpeedTest {
     Graph graph,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
-    TransferRepository transferRepository
+    ShapeDataImport shapeDataImport,
+    TransferRepository transferRepository,
+    TransferParameters<RouteRequest> transferProfiles,
+    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository
   ) {
     this.opts = opts;
     this.config = config;
@@ -119,8 +130,7 @@ public class SpeedTest {
     var scheduledRaptorData = RaptorTransitDataMapper.map(
       tuningParameters,
       transitRepository,
-      scheduledTimetableData,
-      transferRepository
+      scheduledTimetableData
     );
 
     transitRepository.initRaptorTransitData(scheduledRaptorData);
@@ -143,6 +153,21 @@ public class SpeedTest {
     var realtimeVehicleHandle = registry.registerRepository(
       new DefaultRealtimeVehicleRepository(),
       new RealtimeVehicleRepositoryLifecycle()
+    );
+    var shapeRepository = new DefaultShapeRepository(shapeDataImport.toScheduledShapeData());
+    var shapeHandle = registry.registerRepository(
+      shapeRepository,
+      new ShapeRepositoryLifecycle(shapeRepository)
+    );
+    // Registered before the updaters start, registration is not thread-safe
+    var regularTransferHandle = StreetTransferFactory.registerRepository(
+      registry,
+      regularTransferBuildRepository,
+      transferProfiles,
+      graph,
+      transitRepository,
+      tuningParameters.transferCacheMaxSize(),
+      false
     );
     var threadFactory = Executors.defaultThreadFactory();
     var transitUpdateManager = TransactionFactory.createUpdateManagerWithPeriodicCommits(
@@ -169,13 +194,14 @@ public class SpeedTest {
         transitRepository,
         DefaultTimetableRepository.scheduledOnly(scheduledTimetableData)
       ),
-      // The speed test does not enable the CarPooling feature, so it supplies neither a carpooling
-      // repository nor a resolver.
+      // The speed test does not enable the CarPooling feature.
+      null,
       null,
       null,
       transitUpdateManager,
       streetUpdateManager,
       timetableHandle,
+      shapeHandle,
       new DelegatingTransitAlertServiceImpl(),
       routerConfig.updaterConfig(),
       // The speed test does not use GBFS vehicle rental.
@@ -185,7 +211,7 @@ public class SpeedTest {
       transitRepository.getUpdaterManager().startUpdaters();
     }
 
-    var raptorConfig = new RaptorConfig<TripSchedule>(
+    var raptorServiceFactory = new RaptorServiceFactory<TripSchedule>(
       routerConfig.transitTuningConfig(),
       RaptorEnvironmentFactory.create(routerConfig.transitTuningConfig().searchThreadPoolSize())
     );
@@ -200,13 +226,15 @@ public class SpeedTest {
 
     this.routingService = new DefaultRoutingService(
       this.transitService,
+      new DefaultShapeService(shapeHandle.repositorySnapshot(transactionScope)),
       graph,
-      raptorConfig,
+      raptorServiceFactory,
       timer.getRegistry(),
       TestServerContext.createStreetLimitationParametersService(),
       TestServerContext.createVehicleRentalService(),
       TestServerContext.createStreetDetailsService(),
       TransferServiceTestFactory.transferService(transferRepository),
+      regularTransferHandle.repositorySnapshot(transactionScope),
       new DelegatingTransitAlertServiceImpl(),
       routerConfig.flexParameters(),
       List.of(),
@@ -222,8 +250,6 @@ public class SpeedTest {
       routerConfig.transitTuningConfig(),
       null
     );
-
-    initializeTransferCache(routerConfig.transitTuningConfig(), transitRepository);
 
     timer.setUp(opts.groupResultsByCategory());
   }
@@ -243,6 +269,7 @@ public class SpeedTest {
       var model = SetupHelper.loadGraph(opts.rootDir(), config.graph());
       var transitRepository = model.transitRepository();
       var timetableDataImport = model.timetableDataImport();
+      var shapeDataImport = model.shapeDataImport();
       var transferRepository = model.transferRepository();
       var buildConfig = model.buildConfig();
       var graph = model.graph();
@@ -255,7 +282,10 @@ public class SpeedTest {
         graph,
         transitRepository,
         timetableDataImport,
-        transferRepository
+        shapeDataImport,
+        transferRepository,
+        buildConfig.transferProfiles(),
+        model.regularTransferBuildRepository()
       );
 
       assertTestDateHasData(transitRepository, config, buildConfig);

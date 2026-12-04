@@ -30,6 +30,7 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.linking.mapping.LinkingContextRequestMapper;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.street.graph.Graph;
@@ -55,6 +56,7 @@ class ScheduledDeviatedTripIntegrationTest {
   static Graph graph;
   static TransitRepository transitRepository;
   static TimetableDataImport timetableDataImport;
+  static ShapeDataImport shapeDataImport;
   static TransferRepository transferRepository;
 
   float delta = 0.01f;
@@ -102,8 +104,7 @@ class ScheduledDeviatedTripIntegrationTest {
 
     var transitService = TestServerContext.createTransitService(
       transitRepository,
-      timetableDataImport,
-      transferRepository
+      timetableDataImport
     );
 
     // from zone 3 to zone 2
@@ -150,8 +151,7 @@ class ScheduledDeviatedTripIntegrationTest {
 
     var transitService = TestServerContext.createTransitService(
       transitRepository,
-      timetableDataImport,
-      transferRepository
+      timetableDataImport
     );
 
     var from = GenericLocation.fromStopId(
@@ -209,6 +209,7 @@ class ScheduledDeviatedTripIntegrationTest {
     graph = model.graph();
     transitRepository = model.transitRepository();
     timetableDataImport = model.timetableDataImport();
+    shapeDataImport = model.shapeDataImport();
     transferRepository = TransferServiceTestFactory.defaultTransferRepository();
   }
 
@@ -242,11 +243,13 @@ class ScheduledDeviatedTripIntegrationTest {
       var result = TransitRouter.route(
         request,
         transitService,
+        TestServerContext.createShapeService(shapeDataImport),
         graph,
-        TestServerContext.createRaptorConfig(),
+        TestServerContext.createRaptorServiceFactory(),
         Metrics.globalRegistry,
         TestServerContext.createStreetDetailsService(),
         TransferServiceTestFactory.transferService(transferRepository),
+        TestServerContext.createRegularTransfers(graph, transitRepository, timetableDataImport),
         RouterConfig.DEFAULT.flexParameters(),
         List.of(),
         null,

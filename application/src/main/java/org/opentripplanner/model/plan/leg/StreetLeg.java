@@ -36,11 +36,15 @@ public class StreetLeg implements Leg {
   private final List<WalkStep> walkSteps;
   private final ElevationProfile elevationProfile;
 
-  private final Boolean walkingBike;
   private final Boolean rentedVehicle;
   private final String vehicleRentalNetwork;
   private final Float accessibilityScore;
   private final Emission emissionPerPerson;
+
+  @Nullable
+  private final Double maxSlope;
+
+  private final boolean wheelchairAccessible;
 
   protected StreetLeg(StreetLegBuilder builder) {
     this.mode = Objects.requireNonNull(builder.getMode());
@@ -53,11 +57,12 @@ public class StreetLeg implements Leg {
     this.elevationProfile = builder.getElevationProfile();
     this.legGeometry = builder.getGeometry();
     this.walkSteps = Objects.requireNonNull(builder.getWalkSteps());
-    this.walkingBike = builder.getWalkingBike();
     this.rentedVehicle = builder.getRentedVehicle();
     this.vehicleRentalNetwork = builder.getVehicleRentalNetwork();
     this.accessibilityScore = builder.getAccessibilityScore();
     this.emissionPerPerson = builder.emissionPerPerson();
+    this.maxSlope = builder.getMaxSlope();
+    this.wheelchairAccessible = builder.isWheelchairAccessible();
   }
 
   public static StreetLegBuilder of() {
@@ -130,14 +135,29 @@ public class StreetLeg implements Leg {
     return walkSteps;
   }
 
-  @Override
-  public Set<TransitAlert> listTransitAlerts() {
-    return Set.of();
+  /**
+   * The steepest slope of the streets traversed in this leg, or null if there is no elevation data
+   * for any of them.
+   * <p>
+   * The slope is the absolute ratio of rise to run, independent of the direction of travel, as a
+   * fraction of 1: 9 percent is 0.09. This is the same unit as the wheelchair max slope preference.
+   */
+  @Nullable
+  public Double maxSlope() {
+    return maxSlope;
+  }
+
+  /**
+   * Whether all streets, pathways and elevators traversed in this leg that have wheelchair
+   * accessibility information are wheelchair accessible.
+   */
+  public boolean isWheelchairAccessible() {
+    return wheelchairAccessible;
   }
 
   @Override
-  public Boolean walkingBike() {
-    return walkingBike;
+  public Set<TransitAlert> listTransitAlerts() {
+    return Set.of();
   }
 
   @Override
@@ -221,7 +241,6 @@ public class StreetLeg implements Leg {
       .addEnum("mode", mode)
       .addNum("distance", distanceMeters, "m")
       .addNum("cost", generalizedCost)
-      .addBool("walkingBike", walkingBike)
       .addBool("rentedVehicle", rentedVehicle)
       .addStr("bikeRentalNetwork", vehicleRentalNetwork)
       .toString();

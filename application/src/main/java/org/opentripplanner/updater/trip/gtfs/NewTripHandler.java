@@ -3,7 +3,6 @@ package org.opentripplanner.updater.trip.gtfs;
 import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_STOP_REFERENCE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.NO_SERVICE_ON_DATE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.OUTSIDE_SERVICE_PERIOD;
-import static org.opentripplanner.updater.spi.UpdateErrorType.TOO_FEW_STOPS;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TRIP_ALREADY_EXISTS;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TRIP_NOT_FOUND;
 import static org.opentripplanner.updater.spi.UpdateErrorType.UNKNOWN_STOP;
@@ -24,9 +23,12 @@ import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.updater.spi.UpdateException;
 import org.opentripplanner.updater.spi.UpdateSuccess;
 import org.opentripplanner.updater.trip.TripUpdateApplier;
+import org.opentripplanner.updater.trip.gtfs.interpolation.BackwardsDelayPropagationType;
+import org.opentripplanner.updater.trip.gtfs.interpolation.ForwardsDelayPropagationType;
 import org.opentripplanner.updater.trip.gtfs.model.StopTimeUpdate;
 import org.opentripplanner.updater.trip.gtfs.model.TripUpdate;
 import org.opentripplanner.updater.trip.patterncache.TripPatternCache;
+import org.opentripplanner.updater.trip.shape.RealTimeTripShapeWriter;
 
 /**
  * Handles GTFS-RT TripUpdates for trips with schedule relationship {@code NEW}, {@code ADDED}, or
@@ -39,23 +41,30 @@ class NewTripHandler {
   private final TimetableRepository buffer;
   private final TripTimesUpdater tripTimesUpdater;
   private final TripPatternCache tripPatternCache;
+  private final RealTimeTripShapeWriter shapeWriter;
 
   NewTripHandler(
     TransitRepository transitRepository,
     TimetableRepository buffer,
     TripTimesUpdater tripTimesUpdater,
-    TripPatternCache tripPatternCache
+    TripPatternCache tripPatternCache,
+    RealTimeTripShapeWriter shapeWriter
   ) {
     this.transitRepository = transitRepository;
     this.buffer = buffer;
     this.tripTimesUpdater = tripTimesUpdater;
     this.tripPatternCache = tripPatternCache;
+    this.shapeWriter = shapeWriter;
   }
 
   /**
-   * Validate and handle GTFS-RT TripUpdate message containing a NEW trip.
+   * Handle GTFS-RT TripUpdate message containing a NEW trip.
    */
-  UpdateSuccess handleNew(final TripUpdate tripUpdate) throws UpdateException {
+  UpdateSuccess handleNew(
+    final TripUpdate tripUpdate,
+    ForwardsDelayPropagationType forwardsDelayPropagationType,
+    BackwardsDelayPropagationType backwardsDelayPropagationType
+  ) throws UpdateException {
     if (buffer.getScheduledTrip(tripUpdate.tripId()) != null) {
       throw UpdateException.of(tripUpdate.tripId(), TRIP_ALREADY_EXISTS);
     }
@@ -76,13 +85,25 @@ class NewTripHandler {
 
     Trip trip = tripBuilder.build();
 
-    return handleNewOrReplacementTrip(trip, tripUpdate, true, false, result.newRouteCreated());
+    return handleNewOrReplacementTrip(
+      trip,
+      tripUpdate,
+      forwardsDelayPropagationType,
+      backwardsDelayPropagationType,
+      true,
+      false,
+      result.newRouteCreated()
+    );
   }
 
   /**
-   * Validate and handle GTFS-RT TripUpdate message containing a REPLACEMENT trip.
+   * Handle GTFS-RT TripUpdate message containing a REPLACEMENT trip.
    */
-  UpdateSuccess handleReplacement(TripUpdate tripUpdate) throws UpdateException {
+  UpdateSuccess handleReplacement(
+    TripUpdate tripUpdate,
+    ForwardsDelayPropagationType forwardsDelayPropagationType,
+    BackwardsDelayPropagationType backwardsDelayPropagationType
+  ) throws UpdateException {
     Trip trip = buffer.getTrip(tripUpdate.tripId());
 
     if (trip == null) {
@@ -97,7 +118,15 @@ class NewTripHandler {
       throw UpdateException.of(tripUpdate.tripId(), NO_SERVICE_ON_DATE);
     }
 
-    return handleNewOrReplacementTrip(trip, tripUpdate, false, true, false);
+    return handleNewOrReplacementTrip(
+      trip,
+      tripUpdate,
+      forwardsDelayPropagationType,
+      backwardsDelayPropagationType,
+      false,
+      true,
+      false
+    );
   }
 
   /**
@@ -106,23 +135,30 @@ class NewTripHandler {
   private UpdateSuccess handleNewOrReplacementTrip(
     Trip trip,
     TripUpdate tripUpdate,
+    ForwardsDelayPropagationType forwardsDelayPropagationType,
+    BackwardsDelayPropagationType backwardsDelayPropagationType,
     boolean added,
     boolean modified,
     boolean hasANewRouteBeenCreated
   ) throws UpdateException {
     FeedScopedId tripId = trip.getId();
-    var stopTimeUpdates = tripUpdate.stopTimeUpdates();
+    var stopAndStopTimeUpdates = resolveStops(tripId, tripUpdate.stopTimeUpdates());
 
-    if (stopTimeUpdates.size() < 2) {
-      throw UpdateException.of(tripId, TOO_FEW_STOPS);
+    if (modified) {
+      stopAndStopTimeUpdates = tripTimesUpdater.flagAddedStops(
+        trip,
+        tripUpdate.startDate(),
+        stopAndStopTimeUpdates,
+        buffer.findPattern(trip)
+      );
     }
-
-    var stopAndStopTimeUpdates = resolveStops(tripId, stopTimeUpdates);
 
     var value = tripTimesUpdater.createNewTripTimesFromGtfsRt(
       trip,
       tripUpdate,
       stopAndStopTimeUpdates,
+      forwardsDelayPropagationType,
+      backwardsDelayPropagationType,
       added,
       modified,
       buffer.getTripCalendars().getServiceCode(trip.getServiceId())
@@ -173,7 +209,7 @@ class NewTripHandler {
         )
         .withTripCreation(true);
     }
-    return TripUpdateApplier.apply(buffer, builder.build());
+    return TripUpdateApplier.apply(buffer, shapeWriter, builder.build());
   }
 
   /**

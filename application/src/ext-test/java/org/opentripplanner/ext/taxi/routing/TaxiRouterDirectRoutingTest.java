@@ -33,7 +33,6 @@ import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.network.Route;
@@ -240,8 +239,7 @@ class TaxiRouterDirectRoutingTest implements PlanTestConstants {
   ) {
     var transitService = TestServerContext.createTransitService(
       new TransitRepository(),
-      new TimetableDataImport(),
-      TransferServiceTestFactory.defaultTransferRepository()
+      new TimetableDataImport()
     );
 
     var taxiRouter = new TaxiRouter(TaxiRouteIndex.createAndIndex(routes));

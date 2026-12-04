@@ -22,11 +22,12 @@ public class StreetLegBuilder {
   private LineString geometry;
   private ElevationProfile elevationProfile;
   private List<WalkStep> walkSteps = List.of();
-  private Boolean walkingBike;
   private Boolean rentedVehicle;
   private String vehicleRentalNetwork;
   private Float accessibilityScore;
   private Emission emissionPerPerson;
+  private Double maxSlope;
+  private boolean wheelchairAccessible = true;
 
   protected StreetLegBuilder() {}
 
@@ -41,11 +42,12 @@ public class StreetLegBuilder {
     this.geometry = leg.legGeometry();
     this.elevationProfile = leg.elevationProfile();
     this.walkSteps = Objects.requireNonNull(leg.listWalkSteps());
-    this.walkingBike = leg.walkingBike();
     this.rentedVehicle = leg.rentedVehicle();
     this.vehicleRentalNetwork = leg.vehicleRentalNetwork();
     this.accessibilityScore = leg.accessibilityScore();
     this.emissionPerPerson = leg.emissionPerPerson();
+    this.maxSlope = leg.maxSlope();
+    this.wheelchairAccessible = leg.isWheelchairAccessible();
   }
 
   public StreetLeg build() {
@@ -92,10 +94,6 @@ public class StreetLegBuilder {
     return walkSteps;
   }
 
-  public Boolean getWalkingBike() {
-    return walkingBike;
-  }
-
   public Boolean getRentedVehicle() {
     return rentedVehicle;
   }
@@ -110,6 +108,14 @@ public class StreetLegBuilder {
 
   public Emission emissionPerPerson() {
     return emissionPerPerson;
+  }
+
+  public Double getMaxSlope() {
+    return maxSlope;
+  }
+
+  public boolean isWheelchairAccessible() {
+    return wheelchairAccessible;
   }
 
   public StreetLegBuilder withMode(TraverseMode mode) {
@@ -162,11 +168,6 @@ public class StreetLegBuilder {
     return this;
   }
 
-  public StreetLegBuilder withWalkingBike(Boolean walkingBike) {
-    this.walkingBike = walkingBike;
-    return this;
-  }
-
   public StreetLegBuilder withRentedVehicle(Boolean rentedVehicle) {
     this.rentedVehicle = rentedVehicle;
     return this;
@@ -184,6 +185,16 @@ public class StreetLegBuilder {
 
   public StreetLegBuilder withEmissionPerPerson(Emission emissionPerPerson) {
     this.emissionPerPerson = emissionPerPerson;
+    return this;
+  }
+
+  public StreetLegBuilder withMaxSlope(double maxSlope) {
+    this.maxSlope = maxSlope;
+    return this;
+  }
+
+  public StreetLegBuilder withWheelchairAccessible(boolean wheelchairAccessible) {
+    this.wheelchairAccessible = wheelchairAccessible;
     return this;
   }
 }

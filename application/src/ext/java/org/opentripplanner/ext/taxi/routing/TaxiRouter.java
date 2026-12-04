@@ -18,14 +18,15 @@ import org.opentripplanner.routing.algorithm.raptoradapter.router.street.DirectS
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.DirectStreetRouterFactory;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.service.TransitServiceResolver;
 import org.opentripplanner.utils.lang.Sandbox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,10 +83,17 @@ public class TaxiRouter {
     ) {
       return List.of();
     }
-    WgsCoordinate pickup = request.from().wgsCoordinate();
-    WgsCoordinate dropoff = request.isViaSearch()
-      ? request.listVisitViaLocations().getFirst().coordinate().get()
-      : request.to().wgsCoordinate();
+    var siteResolver = new TransitServiceResolver(transitService);
+    var pickupOptional = siteResolver.findCoordinate(request.from());
+    var dropoffOptional = request.isViaSearch()
+      ? request.listVisitViaLocations().getFirst().coordinate()
+      : siteResolver.findCoordinate(request.to());
+    if (pickupOptional.isEmpty() || dropoffOptional.isEmpty()) {
+      return List.of();
+    }
+
+    WgsCoordinate pickup = pickupOptional.get();
+    WgsCoordinate dropoff = dropoffOptional.get();
     if (taxiRouteIndex.findFirstRoute(pickup, dropoff).isEmpty()) {
       return List.of();
     }
@@ -127,9 +135,12 @@ public class TaxiRouter {
     AccessEgressType type,
     RouteRequest request
   ) {
-    return type.isAccess()
-      ? filterNearbyStops(transitService, nearbyStops, request.from().wgsCoordinate())
-      : filterNearbyStops(transitService, nearbyStops, request.to().wgsCoordinate());
+    var siteResolver = new TransitServiceResolver(transitService);
+    var location = type.isAccess() ? request.from() : request.to();
+    return siteResolver
+      .findCoordinate(location)
+      .map(coordinate -> filterNearbyStops(transitService, nearbyStops, coordinate))
+      .orElse(List.of());
   }
 
   private Collection<NearbyStop> filterNearbyStops(

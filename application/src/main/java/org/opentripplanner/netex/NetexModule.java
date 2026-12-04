@@ -1,5 +1,6 @@
 package org.opentripplanner.netex;
 
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
@@ -17,11 +18,12 @@ import org.opentripplanner.model.TransitDataImport;
 import org.opentripplanner.model.TripStopTimes;
 import org.opentripplanner.model.calendar.CalendarServiceData;
 import org.opentripplanner.model.impl.TransitDataImportBuilder;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VehicleParkingHelper;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.service.TransitRepository;
 
@@ -40,6 +42,7 @@ public class NetexModule implements GraphBuilderModule {
   private final DeduplicatorService deduplicator;
   private final TransitRepository transitRepository;
   private final TimetableDataImport timetableDataImport;
+  private final ShapeDataImport shapeDataImport;
   private final VehicleParkingRepository parkingRepository;
   private final StreetDetailsRepository streetDetailsRepository;
   private final DataImportIssueStore issueStore;
@@ -61,6 +64,7 @@ public class NetexModule implements GraphBuilderModule {
     DeduplicatorService deduplicator,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport,
     VehicleParkingRepository parkingRepository,
     StreetDetailsRepository streetDetailsRepository,
     DataImportIssueStore issueStore,
@@ -72,6 +76,7 @@ public class NetexModule implements GraphBuilderModule {
     this.deduplicator = deduplicator;
     this.transitRepository = transitRepository;
     this.timetableDataImport = timetableDataImport;
+    this.shapeDataImport = shapeDataImport;
     this.parkingRepository = parkingRepository;
     this.streetDetailsRepository = streetDetailsRepository;
     this.issueStore = issueStore;
@@ -86,11 +91,7 @@ public class NetexModule implements GraphBuilderModule {
       var calendarServiceData = new CalendarServiceData();
 
       while (!netexBundles.isEmpty()) {
-        // removes the bundle from the collection and allows it to be garbage collected
-        var netexBundle = netexBundles.poll();
-        netexBundle.checkInputs();
-
-        TransitDataImportBuilder transitBuilder = netexBundle.loadBundle(deduplicator, issueStore);
+        TransitDataImportBuilder transitBuilder = loadNextBundle();
         transitBuilder.limitServiceDays(transitPeriodLimit);
         calendarServiceData.add(transitBuilder.buildCalendarServiceData());
 
@@ -107,7 +108,8 @@ public class NetexModule implements GraphBuilderModule {
         AddTransitEntitiesToTimetable.addToTimetable(
           otpService,
           transitRepository,
-          timetableDataImport
+          timetableDataImport,
+          shapeDataImport
         );
         AddTransitEntitiesToGraph.addToGraph(
           otpService,
@@ -131,6 +133,19 @@ public class NetexModule implements GraphBuilderModule {
       );
     } catch (Exception e) {
       throw new RuntimeException(e);
+    }
+  }
+
+  /**
+   * Load the next bundle and close its data source. The NeTEx module is the only reader of the
+   * NeTEx data sources, so the source is released as soon as the bundle is loaded - a streamed zip
+   * file keeps its entire uncompressed content in memory until it is closed. The data sources are
+   * closed again at the end of the graph build by their owner, which has no effect.
+   */
+  private TransitDataImportBuilder loadNextBundle() throws IOException {
+    try (var netexBundle = netexBundles.poll()) {
+      netexBundle.checkInputs();
+      return netexBundle.loadBundle(deduplicator, issueStore);
     }
   }
 

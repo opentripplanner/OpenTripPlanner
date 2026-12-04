@@ -11,7 +11,7 @@ import org.opentripplanner.raptor._support.arch.Package;
 public class RaptorArchitectureTest {
 
   private static final Package OTP_ROOT = Package.of("org.opentripplanner");
-  private static final Package GNU_TROVE = Package.of("gnu.trove..");
+  private static final Package HPPC = Package.of("com.carrotsearch.hppc..");
   private static final Package OTP_UTILS = OTP_ROOT.subPackage("utils..");
 
   /* The Raptor module, all packages that other paths of OTP may use. */
@@ -23,22 +23,26 @@ public class RaptorArchitectureTest {
   private static final Package RAPTOR_UTIL = RAPTOR.subPackage("util");
   private static final Package RAPTOR_UTIL_PARETO_SET = RAPTOR_UTIL.subPackage("paretoset");
   private static final Package RAPTOR_UTIL_COMPOSITE = RAPTOR_UTIL.subPackage("composite");
+  private static final Package RAPTOR_UTIL_COLLECTION = RAPTOR_UTIL.subPackage("collection");
   private static final Module RAPTOR_UTILS = Module.of(
     RAPTOR_UTIL,
     RAPTOR_UTIL_PARETO_SET,
-    RAPTOR_UTIL_COMPOSITE
+    RAPTOR_UTIL_COMPOSITE,
+    RAPTOR_UTIL_COLLECTION
   );
   private static final Package RAPTOR_SPI = RAPTOR.subPackage("spi");
   private static final Package RAPTOR_EXTENSIONS = RAPTOR.subPackage("extensions..");
   private static final Package RAPTOR_PATH = RAPTOR.subPackage("path");
   private static final Package CONFIGURE = RAPTOR.subPackage("configure");
+  private static final Package DEBUG = RAPTOR.subPackage("debug");
   private static final Package SERVICE = RAPTOR.subPackage("service");
   private static final Package RANGE_RAPTOR = RAPTOR.subPackage("rangeraptor");
   private static final Package RR_INTERNAL_API = RANGE_RAPTOR.subPackage("internalapi");
   private static final Package RR_TRANSIT = RANGE_RAPTOR.subPackage("transit");
   private static final Package RR_SUPPORT = RANGE_RAPTOR.subPackage("support");
   private static final Package RR_PATH = RANGE_RAPTOR.subPackage("path");
-  private static final Package RR_PATH_CONFIGURE = RR_PATH.subPackage("configure");
+  private static final Package RR_DESTINATION = RANGE_RAPTOR.subPackage("destination");
+  private static final Package RR_DESTINATION_CONFIGURE = RR_DESTINATION.subPackage("configure");
   private static final Package RR_DEBUG = RANGE_RAPTOR.subPackage("debug");
   private static final Package RR_LIFECYCLE = RANGE_RAPTOR.subPackage("lifecycle");
   private static final Package RR_MULTI_CRITERIA = RANGE_RAPTOR.subPackage("multicriteria");
@@ -52,7 +56,7 @@ public class RaptorArchitectureTest {
    */
   private static final Module RR_SHARED_PACKAGES = Module.of(
     OTP_UTILS,
-    GNU_TROVE,
+    HPPC,
     RAPTOR_API,
     RAPTOR_SPI,
     RAPTOR_UTILS,
@@ -61,7 +65,8 @@ public class RaptorArchitectureTest {
     RR_LIFECYCLE,
     RR_TRANSIT,
     RR_SUPPORT,
-    RR_PATH
+    RR_PATH,
+    RR_DESTINATION
   );
 
   @Test
@@ -89,6 +94,7 @@ public class RaptorArchitectureTest {
     RAPTOR_UTIL.dependsOn(OTP_UTILS, RAPTOR_SPI).verify();
     RAPTOR_UTIL_PARETO_SET.dependsOn(RAPTOR_UTIL_COMPOSITE).verify();
     RAPTOR_UTIL_COMPOSITE.verify();
+    RAPTOR_UTIL_COLLECTION.verify();
   }
 
   @Test
@@ -98,7 +104,7 @@ public class RaptorArchitectureTest {
 
   @Test
   void enforcePackageDependenciesInRangeRaptorSharedPackages() {
-    RR_INTERNAL_API.dependsOn(OTP_UTILS, GNU_TROVE, RAPTOR_API, RAPTOR_SPI).verify();
+    RR_INTERNAL_API.dependsOn(OTP_UTILS, HPPC, RAPTOR_API, RAPTOR_SPI).verify();
     RR_DEBUG.dependsOn(RR_SHARED_PACKAGES).verify();
     RR_LIFECYCLE.dependsOn(RR_SHARED_PACKAGES).verify();
     RR_TRANSIT.dependsOn(RR_SHARED_PACKAGES, RR_DEBUG, RR_LIFECYCLE).verify();
@@ -110,7 +116,8 @@ public class RaptorArchitectureTest {
       RR_TRANSIT
     ).verify();
     RR_PATH.dependsOn(RR_SHARED_PACKAGES, RR_DEBUG, RR_TRANSIT, RAPTOR_PATH).verify();
-    RR_PATH_CONFIGURE.dependsOn(RR_SHARED_PACKAGES, RR_CONTEXT, RR_PATH).verify();
+    RR_DESTINATION.dependsOn(RR_SHARED_PACKAGES, RR_DEBUG, RR_TRANSIT, RAPTOR_PATH).verify();
+    RR_DESTINATION_CONFIGURE.dependsOn(RR_SHARED_PACKAGES, RR_CONTEXT, RR_DESTINATION).verify();
     RANGE_RAPTOR.dependsOn(RR_SHARED_PACKAGES, RR_INTERNAL_API, RR_LIFECYCLE, RR_TRANSIT).verify();
   }
 
@@ -146,7 +153,7 @@ public class RaptorArchitectureTest {
     RR_STD_CONFIGURE.dependsOn(
       RR_SHARED_PACKAGES,
       RR_CONTEXT,
-      RR_PATH_CONFIGURE,
+      RR_DESTINATION_CONFIGURE,
       stdInternalApi,
       stdBestTimes,
       stdStopArrivals,
@@ -183,13 +190,22 @@ public class RaptorArchitectureTest {
     RR_MC_CONFIGURE.dependsOn(
       RR_SHARED_PACKAGES,
       RR_CONTEXT,
-      RR_PATH_CONFIGURE,
+      RR_DESTINATION_CONFIGURE,
       mcHeuristics,
       mcArrivals,
       mcArrivalsC1,
       mcRideC1,
       RR_MULTI_CRITERIA
     ).verify();
+  }
+
+  @Test
+  void enforcePackageDependenciesInDebug() {
+    // A concrete DebugLogger implementation is heavier than the pure api.debug interfaces
+    // (DebugEvent/DebugLogger/DebugTopic) - it needs the rest of the public API plus
+    // rangeraptor.transit's trip-search helpers, so it gets its own package rather than
+    // diluting api.debug's minimal dependency footprint.
+    DEBUG.dependsOn(OTP_UTILS, RAPTOR_API, RAPTOR_SPI, RR_TRANSIT).verify();
   }
 
   @Test

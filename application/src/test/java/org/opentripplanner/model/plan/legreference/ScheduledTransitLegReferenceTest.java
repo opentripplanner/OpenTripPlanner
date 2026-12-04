@@ -16,6 +16,9 @@ import org.opentripplanner.core.model.id.FeedScopedIdForTestFactory;
 import org.opentripplanner.model.calendar.CalendarServiceData;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
+import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.shape.ShapeTestFactory;
+import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.framework.Deduplicator;
@@ -37,7 +40,6 @@ import org.opentripplanner.utils.lang.RunnableUtils;
 class ScheduledTransitLegReferenceTest {
 
   private static final TransitRepositoryForTest TEST_MODEL = TransitRepositoryForTest.of();
-  private static final int SERVICE_CODE = 555;
   private static final LocalDate SERVICE_DATE = LocalDate.of(2023, 1, 1);
   private static final int NUMBER_OF_STOPS = 3;
   private static FeedScopedId TRIP_ON_SERVICE_DATE_ID;
@@ -47,6 +49,7 @@ class ScheduledTransitLegReferenceTest {
   public static final FeedScopedId STOP_3_A_ID = id("STOP3A");
   public static final FeedScopedId STOP_3_B_ID = id("STOP3B");
   private static TransitService transitService;
+  private static ShapeService shapeService;
   private static final FeedScopedId SIMPLE_TRIP_ID = id("trip");
   private static final FeedScopedId TRIP_ID_WITH_MULTIPLE_CALLS = id("multiple_calls");
   private static final FeedScopedId LOOP_TRIP_ID = id("loop");
@@ -88,20 +91,22 @@ class ScheduledTransitLegReferenceTest {
       TransitRepositoryForTest.stopPattern(stop1, stop2, stop3a, stop1, stop2, stop3b)
     ).entrySet()) {
       Trip trip = TransitRepositoryForTest.trip(item.getKey().getId()).build();
+      var patternId = id("TRIP_PATTERN_" + item.getKey().getId());
+      timetableDataImport.addNextServiceCodes(List.of(patternId));
+      int serviceCode = timetableDataImport.getServiceCodes().get(patternId);
       var tripTimes = TripTimesFactory.tripTimes(
         trip,
         TEST_MODEL.stopTimesEvery5Minutes(item.getValue().getSize(), trip, "11:00"),
         new Deduplicator()
-      ).withServiceCode(SERVICE_CODE);
+      ).withServiceCode(serviceCode);
       TripPattern tripPattern = TransitRepositoryForTest.tripPattern(
-        "TRIP_PATTERN_" + item.getKey().getId(),
+        patternId.getId(),
         TransitRepositoryForTest.route(id("1")).build()
       )
         .withStopPattern(item.getValue())
         .withScheduledTimeTableBuilder(builder -> builder.addTripTimes(tripTimes))
         .build();
       timetableDataImport.addTripPattern(tripPattern.getId(), tripPattern);
-      timetableDataImport.putServiceCode(tripPattern.getId(), SERVICE_CODE);
       FeedScopedId tripOnServiceDateId = id("TRIP_ON_SERVICE_DATE" + item.getKey().getId());
       timetableDataImport.addTripOnServiceDate(
         TripOnServiceDate.of(tripOnServiceDateId)
@@ -124,6 +129,9 @@ class ScheduledTransitLegReferenceTest {
       transitRepository,
       DefaultTimetableRepository.scheduledOnly(timetableDataImport.toScheduledTimetableData())
     );
+    shapeService = TestServerContext.createShapeService(
+      ShapeTestFactory.shapeDataImport(timetableDataImport.getAllTripPatterns())
+    );
   }
 
   @Test
@@ -141,6 +149,7 @@ class ScheduledTransitLegReferenceTest {
     );
     ScheduledTransitLeg leg = scheduledTransitLegReference.getLeg(
       transitService,
+      shapeService,
       new TransitAlertServiceImpl()
     );
     assertNotNull(leg);
@@ -161,7 +170,13 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       null
     );
-    assertNull(scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl()));
+    assertNull(
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
+    );
   }
 
   @Test
@@ -175,7 +190,13 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       null
     );
-    assertNull(scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl()));
+    assertNull(
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
+    );
   }
 
   @Test
@@ -189,7 +210,13 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       null
     );
-    assertNull(scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl()));
+    assertNull(
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
+    );
   }
 
   @Test
@@ -206,7 +233,11 @@ class ScheduledTransitLegReferenceTest {
       null
     );
     assertNotNull(
-      scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl())
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
     );
   }
 
@@ -221,7 +252,11 @@ class ScheduledTransitLegReferenceTest {
       STOP_3_B_ID,
       null
     );
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(TRIP_ID_WITH_MULTIPLE_CALLS, leg.trip().getId());
     assertEquals(SERVICE_DATE, leg.serviceDate());
@@ -242,7 +277,11 @@ class ScheduledTransitLegReferenceTest {
       STOP_3_B_ID,
       null
     );
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(LOOP_TRIP_ID, leg.trip().getId());
     assertEquals(SERVICE_DATE, leg.serviceDate());
@@ -263,7 +302,11 @@ class ScheduledTransitLegReferenceTest {
       STOP_3_A_ID,
       null
     );
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
     assertEquals(SERVICE_DATE, leg.serviceDate());
@@ -282,7 +325,11 @@ class ScheduledTransitLegReferenceTest {
       STOP_3_B_ID,
       null
     );
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
     assertEquals(SERVICE_DATE, leg.serviceDate());
@@ -301,7 +348,11 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       null
     );
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
     assertEquals(SERVICE_DATE, leg.serviceDate());
@@ -320,7 +371,13 @@ class ScheduledTransitLegReferenceTest {
       STOP_1_ID,
       null
     );
-    assertNull(scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl()));
+    assertNull(
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
+    );
   }
 
   @Test
@@ -335,7 +392,11 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       null
     );
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
     assertEquals(SERVICE_DATE, leg.serviceDate());
@@ -385,7 +446,13 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       TRIP_ON_SERVICE_DATE_ID
     );
-    assertNull(scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl()));
+    assertNull(
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
+    );
   }
 
   @Test
@@ -399,7 +466,13 @@ class ScheduledTransitLegReferenceTest {
       STOP_2_ID,
       FeedScopedIdForTestFactory.id("unknown trip on date id")
     );
-    assertNull(scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl()));
+    assertNull(
+      scheduledTransitLegReference.getLeg(
+        transitService,
+        shapeService,
+        new TransitAlertServiceImpl()
+      )
+    );
   }
 
   @Test
@@ -415,6 +488,7 @@ class ScheduledTransitLegReferenceTest {
     );
     ScheduledTransitLeg leg = scheduledTransitLegReference.getLeg(
       transitService,
+      shapeService,
       new TransitAlertServiceImpl()
     );
     assertNotNull(leg);
@@ -438,7 +512,11 @@ class ScheduledTransitLegReferenceTest {
       null
     );
     // Should handle gracefully by finding the closest matching stops, not throw ArrayIndexOutOfBoundsException
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(0, leg.boardStopPosInPattern());
     assertEquals(1, leg.alightStopPosInPattern());
@@ -459,7 +537,11 @@ class ScheduledTransitLegReferenceTest {
       null
     );
     // Should handle gracefully by finding the closest matching stop, or return null
-    var leg = scheduledTransitLegReference.getLeg(transitService, new TransitAlertServiceImpl());
+    var leg = scheduledTransitLegReference.getLeg(
+      transitService,
+      shapeService,
+      new TransitAlertServiceImpl()
+    );
     assertNotNull(leg);
     assertEquals(0, leg.boardStopPosInPattern());
     assertEquals(1, leg.alightStopPosInPattern());

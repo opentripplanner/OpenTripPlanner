@@ -50,69 +50,24 @@ public class TripPatternByLegIdsQuery {
     GraphQLInputObjectType durationPerStreetModeType,
     GraphQLInputObjectType locationInputType
   ) {
-    var outputType = createOutputType(
-      "TripPatternResult",
-      "A trip pattern built from a given set of legs",
-      "The trip pattern, with realtime changes applied",
-      tripPatternType
-    );
-    return createField(routing, outputType, durationPerStreetModeType, locationInputType)
-      .name("tripPatternByLegIds")
-      .description("Get a trip pattern for the given legs, with realtime changes applied.")
-      .build();
-  }
+    RoutingPreferences preferences = routing.request.preferences();
 
-  /**
-   * The predecessor of {@code tripPatternByLegIds}, kept so that existing clients keep working.
-   */
-  public GraphQLFieldDefinition createRefetchTripPattern(
-    DefaultRouteRequestType routing,
-    GraphQLOutputType tripPatternType,
-    GraphQLInputObjectType durationPerStreetModeType,
-    GraphQLInputObjectType locationInputType
-  ) {
-    var outputType = createOutputType(
-      "RefetchTripPatternResult",
-      "Refetched data for a trip pattern",
-      "The refetched trip pattern",
-      tripPatternType
-    );
-    return createField(routing, outputType, durationPerStreetModeType, locationInputType)
-      .name("refetchTripPattern")
-      .description("Get an updated version of a trip pattern with realtime changes applied.")
-      .deprecate("Use tripPatternByLegIds instead.")
-      .build();
-  }
-
-  private static GraphQLObjectType createOutputType(
-    String name,
-    String description,
-    String tripPatternDescription,
-    GraphQLOutputType tripPatternType
-  ) {
-    return GraphQLObjectType.newObject()
-      .name(name)
-      .description(description)
+    var outputType = GraphQLObjectType.newObject()
+      .name("TripPatternResult")
+      .description("A trip pattern built from a given set of legs")
       .field(
         GraphQLFieldDefinition.newFieldDefinition()
           .name("tripPattern")
-          .description(tripPatternDescription)
+          .description("The trip pattern, with realtime changes applied")
           .type(tripPatternType)
           .dataFetcher(env -> ((TripPatternResult) env.getSource()).itinerary())
           .build()
       )
       .build();
-  }
-
-  private GraphQLFieldDefinition.Builder createField(
-    DefaultRouteRequestType routing,
-    GraphQLObjectType outputType,
-    GraphQLInputObjectType durationPerStreetModeType,
-    GraphQLInputObjectType locationInputType
-  ) {
-    RoutingPreferences preferences = routing.request.preferences();
 
     return GraphQLFieldDefinition.newFieldDefinition()
+      .name("tripPatternByLegIds")
+      .description("Get a trip pattern for the given legs, with realtime changes applied.")
       .withDirective(TransmodelDirectives.TIMING_DATA)
       .type(new GraphQLNonNull(outputType))
       .argument(
@@ -164,19 +119,28 @@ public class TripPatternByLegIdsQuery {
       .argument(
         GraphQLArgument.newArgument()
           .name("walkSpeed")
-          .description("The maximum walk speed along streets, in meters per second.")
+          .description(
+            "The maximum walk speed along streets, in meters per second. The default is " +
+              preferences.walk().speed() +
+              ", or " +
+              preferences.wheelchair().speed() +
+              " if wheelchairAccessible is true."
+          )
           .type(Scalars.GraphQLFloat)
-          .defaultValue(preferences.walk().speed())
           .build()
       )
       .argument(
         GraphQLArgument.newArgument()
           .name("walkReluctance")
           .description(
-            "Walk cost is multiplied by this value. This is the main parameter to use for limiting walking."
+            "Walk cost is multiplied by this value. This is the main parameter to use for limiting walking. " +
+              "The default is " +
+              preferences.walk().reluctance() +
+              ", or " +
+              preferences.wheelchair().reluctance() +
+              " if wheelchairAccessible is true."
           )
           .type(Scalars.GraphQLFloat)
-          .defaultValue(preferences.walk().reluctance())
           .build()
       )
       .argument(
@@ -232,7 +196,8 @@ public class TripPatternByLegIdsQuery {
           )
           .build()
       )
-      .dataFetcher(this::tripPatternByLegIds);
+      .dataFetcher(this::tripPatternByLegIds)
+      .build();
   }
 
   private DataFetcherResult<TripPatternResult> tripPatternByLegIds(
@@ -260,8 +225,9 @@ public class TripPatternByLegIdsQuery {
     var refetcher = new RefetchItineraryService(
       ctx.graph(),
       ctx.transitService(),
+      ctx.shapeService(),
       ctx.transitAlertService(),
-      ctx.transferService(),
+      ctx.regularTransfers(),
       ctx.streetDetailsService(),
       ctx.linkingContextFactory(),
       ctx.streetLimitationParametersService()

@@ -7,8 +7,9 @@ import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.UpdateManager;
+import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
-import org.opentripplanner.ext.carpooling.routing.CarpoolTripVertexResolver;
+import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTripResolver;
 import org.opentripplanner.ext.carpooling.updater.SiriETCarpoolingUpdater;
 import org.opentripplanner.ext.siri.updater.azure.SiriAzureUpdater;
 import org.opentripplanner.ext.siri.updater.mqtt.SiriETMqttUpdater;
@@ -20,6 +21,8 @@ import org.opentripplanner.gbfs.network.GbfsNetworkOverrides;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
+import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehiclerental.VehicleRentalRepository;
 import org.opentripplanner.street.graph.Graph;
@@ -42,6 +45,7 @@ import org.opentripplanner.updater.trip.gtfs.GtfsRealTimeTripUpdateAdapter;
 import org.opentripplanner.updater.trip.gtfs.updater.http.PollingTripUpdater;
 import org.opentripplanner.updater.trip.gtfs.updater.mqtt.MqttGtfsRealtimeUpdater;
 import org.opentripplanner.updater.trip.siri.SiriFuzzyTripMatcherCache;
+import org.opentripplanner.updater.trip.siri.SiriFuzzyTripMatchingParameters;
 import org.opentripplanner.updater.trip.siri.SiriRealTimeTripUpdateAdapter;
 import org.opentripplanner.updater.trip.siri.updater.google.SiriETGooglePubsubUpdater;
 import org.opentripplanner.updater.vehicle_parking.AvailabilityDataSourceFactory;
@@ -82,7 +86,10 @@ public class UpdaterConfigurator {
 
   /** {@code null} when {@link OTPFeature#CarPooling} is off. */
   @Nullable
-  private final CarpoolTripVertexResolver carpoolTripVertexResolver;
+  private final RoutableCarpoolTripResolver routableCarpoolTripResolver;
+
+  @Nullable
+  private final CarpoolingParameters carpoolingParameters;
 
   private final VehicleParkingRepository parkingRepository;
   private final UpdateManager transitUpdateManager;
@@ -91,6 +98,7 @@ public class UpdaterConfigurator {
     TimetableRepositorySnapshot,
     TimetableRepository
   > timetableRepositoryHandle;
+  private final RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle;
   private final DelegatingTransitAlertServiceImpl transitAlertService;
 
   @Nullable
@@ -109,10 +117,12 @@ public class UpdaterConfigurator {
     TransitRepository transitRepository,
     TransitService staticTransitService,
     @Nullable CarpoolingRepository carpoolingRepository,
-    @Nullable CarpoolTripVertexResolver carpoolTripVertexResolver,
+    @Nullable RoutableCarpoolTripResolver routableCarpoolTripResolver,
+    @Nullable CarpoolingParameters carpoolingParameters,
     UpdateManager transitUpdateManager,
     UpdateManager streetUpdateManager,
     RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle,
+    RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
     DelegatingTransitAlertServiceImpl transitAlertService,
     UpdatersParameters updatersParameters,
     GbfsNetworkOverrides gbfsNetworkOverrides
@@ -129,8 +139,10 @@ public class UpdaterConfigurator {
     this.transitUpdateManager = transitUpdateManager;
     this.streetUpdateManager = streetUpdateManager;
     this.timetableRepositoryHandle = timetableRepositoryHandle;
+    this.shapeRepositoryHandle = shapeRepositoryHandle;
     this.carpoolingRepository = carpoolingRepository;
-    this.carpoolTripVertexResolver = carpoolTripVertexResolver;
+    this.routableCarpoolTripResolver = routableCarpoolTripResolver;
+    this.carpoolingParameters = carpoolingParameters;
     this.transitAlertService = transitAlertService;
     this.gbfsNetworkOverrides = gbfsNetworkOverrides;
   }
@@ -148,10 +160,12 @@ public class UpdaterConfigurator {
     TransitRepository transitRepository,
     TransitService staticTransitService,
     @Nullable CarpoolingRepository carpoolingRepository,
-    @Nullable CarpoolTripVertexResolver carpoolTripVertexResolver,
+    @Nullable RoutableCarpoolTripResolver routableCarpoolTripResolver,
+    @Nullable CarpoolingParameters carpoolingParameters,
     UpdateManager transitUpdateManager,
     UpdateManager streetUpdateManager,
     RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle,
+    RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
     DelegatingTransitAlertServiceImpl transitAlertService,
     UpdatersParameters updatersParameters,
     GbfsNetworkOverrides gbfsNetworkOverrides
@@ -166,10 +180,12 @@ public class UpdaterConfigurator {
       transitRepository,
       staticTransitService,
       carpoolingRepository,
-      carpoolTripVertexResolver,
+      routableCarpoolTripResolver,
+      carpoolingParameters,
       transitUpdateManager,
       streetUpdateManager,
       timetableRepositoryHandle,
+      shapeRepositoryHandle,
       transitAlertService,
       updatersParameters,
       gbfsNetworkOverrides
@@ -200,6 +216,7 @@ public class UpdaterConfigurator {
       transitUpdateManager,
       timetableRepositoryHandle,
       realtimeVehicleRepositoryHandle,
+      shapeRepositoryHandle,
       transitRepository
     );
     var streetWriterService = GraphWriterService.forStreetDomain(streetUpdateManager, graph);
@@ -295,7 +312,12 @@ public class UpdaterConfigurator {
     if (OTPFeature.CarPooling.isOn()) {
       for (var configItem : updatersParameters.getSiriETCarpoolingUpdaterParameters()) {
         updaters.add(
-          new SiriETCarpoolingUpdater(configItem, carpoolingRepository, carpoolTripVertexResolver)
+          new SiriETCarpoolingUpdater(
+            configItem,
+            carpoolingRepository,
+            routableCarpoolTripResolver,
+            carpoolingParameters
+          )
         );
       }
     }
@@ -316,10 +338,10 @@ public class UpdaterConfigurator {
       );
     }
     for (var configItem : updatersParameters.getSiriSXUpdaterParameters()) {
-      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem, siriFuzzyTripMatcherCache()));
+      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem));
     }
     for (var configItem : updatersParameters.getSiriSXLiteUpdaterParameters()) {
-      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem, siriFuzzyTripMatcherCache()));
+      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem));
     }
     for (var configItem : updatersParameters.getMqttGtfsRealtimeUpdaterParameters()) {
       updaters.add(new MqttGtfsRealtimeUpdater(configItem, provideGtfsAdapter()));
@@ -345,12 +367,12 @@ public class UpdaterConfigurator {
       updaters.add(
         SiriAzureUpdater.createETUpdater(
           configItem,
-          provideSiriAdapter(configItem.isFuzzyTripMatching())
+          provideSiriAdapter(configItem.getFuzzyMatching())
         )
       );
     }
     for (var configItem : updatersParameters.getSiriAzureSXUpdaterParameters()) {
-      updaters.add(SiriAzureUpdater.createSXUpdater(configItem, siriFuzzyTripMatcherCache()));
+      updaters.add(SiriAzureUpdater.createSXUpdater(configItem));
     }
     for (var configItem : updatersParameters.getMqttSiriETUpdaterParameters()) {
       updaters.add(
@@ -361,9 +383,16 @@ public class UpdaterConfigurator {
     return updaters;
   }
 
-  private SiriRealTimeTripUpdateAdapter provideSiriAdapter(boolean fuzzyTripMatching) {
-    var cache = fuzzyTripMatching ? siriFuzzyTripMatcherCache() : null;
-    return new SiriRealTimeTripUpdateAdapter(transitRepository, deduplicator, cache);
+  private SiriRealTimeTripUpdateAdapter provideSiriAdapter(
+    SiriFuzzyTripMatchingParameters fuzzyTripMatching
+  ) {
+    var cache = fuzzyTripMatching.enabled() ? siriFuzzyTripMatcherCache() : null;
+    return new SiriRealTimeTripUpdateAdapter(
+      transitRepository,
+      deduplicator,
+      cache,
+      fuzzyTripMatching
+    );
   }
 
   private SiriFuzzyTripMatcherCache siriFuzzyTripMatcherCache() {

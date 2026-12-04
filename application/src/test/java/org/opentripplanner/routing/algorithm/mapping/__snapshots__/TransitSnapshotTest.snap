@@ -56,8 +56,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -475,12 +474,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:14:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1214,
       "waitingTime" : 0,
@@ -544,8 +541,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -963,12 +959,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:29:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1284,
       "waitingTime" : 0,
@@ -1045,8 +1039,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -1429,12 +1422,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:37:39.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1293,
       "waitingTime" : 208,
@@ -1498,8 +1489,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -1917,12 +1907,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:44:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1274,
       "waitingTime" : 0,
@@ -1999,8 +1987,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -2383,12 +2370,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:52:39.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1293,
       "waitingTime" : 268,
@@ -2452,8 +2437,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -2871,12 +2855,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:59:54.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 1284,
       "waitingTime" : 0,
@@ -3006,26 +2988,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "WEST",
               "area" : false,
               "bogusName" : false,
-              "distance" : 754.6,
+              "distance" : 765.29,
               "elevation" : "",
               "lat" : 45.5230864,
               "lon" : -122.6625734,
               "relativeDirection" : "SLIGHTLY_RIGHT",
               "stayOn" : false,
               "streetName" : "Burnside Bridge",
-              "walkingBike" : false
-            },
-            {
-              "absoluteDirection" : "WEST",
-              "area" : false,
-              "bogusName" : true,
-              "distance" : 10.69,
-              "elevation" : "",
-              "lat" : 45.5232723,
-              "lon" : -122.6722513,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "path",
               "walkingBike" : false
             },
             {
@@ -3058,7 +3027,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 475.48,
+              "distance" : 592.39,
               "elevation" : "",
               "lat" : 45.5237773,
               "lon" : -122.6764735,
@@ -3068,13 +3037,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "walkingBike" : false
             },
             {
-              "absoluteDirection" : "NORTH",
+              "absoluteDirection" : "NORTHWEST",
               "area" : false,
               "bogusName" : false,
-              "distance" : 465.44,
+              "distance" : 348.53,
               "elevation" : "",
-              "lat" : 45.5280515,
-              "lon" : -122.6766232,
+              "lat" : 45.5288945,
+              "lon" : -122.6774632,
               "relativeDirection" : "CONTINUE",
               "stayOn" : false,
               "streetName" : "Northwest Station Way",
@@ -3101,12 +3070,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -3186,8 +3153,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -3388,8 +3354,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "0"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -3607,26 +3572,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 60.76,
+              "distance" : 68.05,
               "elevation" : "",
               "lat" : 45.5306118,
               "lon" : -122.6987102,
               "relativeDirection" : "DEPART",
               "stayOn" : false,
               "streetName" : "Northwest 23rd Avenue",
-              "walkingBike" : false
-            },
-            {
-              "absoluteDirection" : "NORTH",
-              "area" : false,
-              "bogusName" : true,
-              "distance" : 7.29,
-              "elevation" : "",
-              "lat" : 45.531153,
-              "lon" : -122.6987606,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "path",
               "walkingBike" : false
             },
             {
@@ -3650,12 +3602,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:01:52.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1466,
       "waitingTime" : 133,
@@ -3735,8 +3685,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -4119,12 +4068,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:12:52.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 958,
       "waitingTime" : 356,
@@ -4204,8 +4151,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -4502,7 +4448,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : true,
-              "distance" : 7.27,
+              "distance" : 18.82,
               "elevation" : "",
               "lat" : 45.5305085,
               "lon" : -122.6987072,
@@ -4515,26 +4461,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 64.97,
+              "distance" : 60.71,
               "elevation" : "",
-              "lat" : 45.5305739,
-              "lon" : -122.6987094,
+              "lat" : 45.5306778,
+              "lon" : -122.6987115,
               "relativeDirection" : "CONTINUE",
               "stayOn" : false,
               "streetName" : "Northwest 23rd Avenue",
-              "walkingBike" : false
-            },
-            {
-              "absoluteDirection" : "NORTH",
-              "area" : false,
-              "bogusName" : true,
-              "distance" : 7.29,
-              "elevation" : "",
-              "lat" : 45.531153,
-              "lon" : -122.6987606,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "path",
               "walkingBike" : false
             },
             {
@@ -4558,12 +4491,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:12:52.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 742,
       "waitingTime" : 0,
@@ -4643,8 +4574,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -4941,7 +4871,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : true,
-              "distance" : 7.27,
+              "distance" : 18.82,
               "elevation" : "",
               "lat" : 45.5305085,
               "lon" : -122.6987072,
@@ -4954,26 +4884,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 64.97,
+              "distance" : 60.71,
               "elevation" : "",
-              "lat" : 45.5305739,
-              "lon" : -122.6987094,
+              "lat" : 45.5306778,
+              "lon" : -122.6987115,
               "relativeDirection" : "CONTINUE",
               "stayOn" : false,
               "streetName" : "Northwest 23rd Avenue",
-              "walkingBike" : false
-            },
-            {
-              "absoluteDirection" : "NORTH",
-              "area" : false,
-              "bogusName" : true,
-              "distance" : 7.29,
-              "elevation" : "",
-              "lat" : 45.531153,
-              "lon" : -122.6987606,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "path",
               "walkingBike" : false
             },
             {
@@ -4997,12 +4914,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:27:52.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 764,
       "waitingTime" : 0,
@@ -5082,8 +4997,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "vertexType" : "TRANSIT",
             "zoneId" : "1"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         },
         {
           "agencyId" : "prt:prt",
@@ -5466,12 +5380,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:27:52.000Z",
-      "tooSloped" : false,
       "transfers" : 1,
       "transitTime" : 1017,
       "waitingTime" : 367,
@@ -5611,7 +5523,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "WEST",
               "area" : false,
               "bogusName" : false,
-              "distance" : 749.63,
+              "distance" : 763.83,
               "elevation" : "",
               "lat" : 45.5228125,
               "lon" : -122.6625791,
@@ -5621,23 +5533,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "walkingBike" : false
             },
             {
-              "absoluteDirection" : "WEST",
-              "area" : false,
-              "bogusName" : true,
-              "distance" : 14.2,
-              "elevation" : "",
-              "lat" : 45.5230066,
-              "lon" : -122.6721933,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "path",
-              "walkingBike" : false
-            },
-            {
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 21.69,
+              "distance" : 31.91,
               "elevation" : "",
               "lat" : 45.5230007,
               "lon" : -122.6723754,
@@ -5650,10 +5549,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 72.96,
+              "distance" : 62.74,
               "elevation" : "",
-              "lat" : 45.5231958,
-              "lon" : -122.6723802,
+              "lat" : 45.5232877,
+              "lon" : -122.6723821,
               "relativeDirection" : "CONTINUE",
               "stayOn" : false,
               "streetName" : "Northwest 2nd Avenue",
@@ -5676,7 +5575,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 475.48,
+              "distance" : 592.39,
               "elevation" : "",
               "lat" : 45.5237773,
               "lon" : -122.6764735,
@@ -5686,13 +5585,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "walkingBike" : false
             },
             {
-              "absoluteDirection" : "NORTH",
+              "absoluteDirection" : "NORTHWEST",
               "area" : false,
               "bogusName" : false,
-              "distance" : 465.44,
+              "distance" : 348.53,
               "elevation" : "",
-              "lat" : 45.5280515,
-              "lon" : -122.6766232,
+              "lat" : 45.5288945,
+              "lon" : -122.6774632,
               "relativeDirection" : "CONTINUE",
               "stayOn" : false,
               "streetName" : "Northwest Station Way",
@@ -5719,12 +5618,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -5854,26 +5751,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "WEST",
               "area" : false,
               "bogusName" : false,
-              "distance" : 754.6,
+              "distance" : 765.29,
               "elevation" : "",
               "lat" : 45.5230864,
               "lon" : -122.6625734,
               "relativeDirection" : "SLIGHTLY_RIGHT",
               "stayOn" : false,
               "streetName" : "Burnside Bridge",
-              "walkingBike" : false
-            },
-            {
-              "absoluteDirection" : "WEST",
-              "area" : false,
-              "bogusName" : true,
-              "distance" : 10.69,
-              "elevation" : "",
-              "lat" : 45.5232723,
-              "lon" : -122.6722513,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "path",
               "walkingBike" : false
             },
             {
@@ -5906,7 +5790,7 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "NORTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 475.48,
+              "distance" : 592.39,
               "elevation" : "",
               "lat" : 45.5237773,
               "lon" : -122.6764735,
@@ -5916,13 +5800,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "walkingBike" : false
             },
             {
-              "absoluteDirection" : "NORTH",
+              "absoluteDirection" : "NORTHWEST",
               "area" : false,
               "bogusName" : false,
-              "distance" : 465.44,
+              "distance" : 348.53,
               "elevation" : "",
-              "lat" : 45.5280515,
-              "lon" : -122.6766232,
+              "lat" : 45.5288945,
+              "lon" : -122.6774632,
               "relativeDirection" : "CONTINUE",
               "stayOn" : false,
               "streetName" : "Northwest Station Way",
@@ -5949,12 +5833,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 22nd Ave. (P2)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -6019,26 +5901,13 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
               "absoluteDirection" : "SOUTH",
               "area" : false,
               "bogusName" : false,
-              "distance" : 636.33,
+              "distance" : 663.12,
               "elevation" : "",
               "lat" : 45.5297372,
               "lon" : -122.6674006,
               "relativeDirection" : "RIGHT",
               "stayOn" : false,
               "streetName" : "Steel Bridge (Upper Deck)",
-              "walkingBike" : false
-            },
-            {
-              "absoluteDirection" : "WEST",
-              "area" : false,
-              "bogusName" : false,
-              "distance" : 26.79,
-              "elevation" : "",
-              "lat" : 45.5269014,
-              "lon" : -122.6730696,
-              "relativeDirection" : "CONTINUE",
-              "stayOn" : false,
-              "streetName" : "Northwest Glisan Street",
               "walkingBike" : false
             },
             {
@@ -6140,12 +6009,10 @@ org.opentripplanner.routing.algorithm.mapping.TransitSnapshotTest.test_trip_plan
             "name" : "NW Northrup St. & NW 24th Ave. (P3)",
             "vertexType" : "NORMAL"
           },
-          "transitLeg" : false,
-          "walkingBike" : false
+          "transitLeg" : false
         }
       ],
       "startTime" : "2009-11-17T18:00:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,

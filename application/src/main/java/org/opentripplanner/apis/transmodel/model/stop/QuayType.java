@@ -298,8 +298,13 @@ public class QuayType {
           )
           .dataFetcher(environment -> {
             ArrivalDeparture arrivalDeparture = environment.getArgument("arrivalDeparture");
-            boolean includeCancelledTrips = environment.getArgument("includeCancelledTrips");
-            int numberOfDepartures = environment.getArgument("numberOfDepartures");
+            boolean includeCancelledTrips = Boolean.TRUE.equals(
+              environment.getArgument("includeCancelledTrips")
+            );
+            int numberOfDepartures = getPositiveNonNullIntegerArgument(
+              environment,
+              "numberOfDepartures"
+            );
             int timeRangeInput = getPositiveNonNullIntegerArgument(environment, "timeRange");
             Duration timeRange = Duration.ofSeconds(timeRangeInput);
             StopLocation stop = environment.getSource();

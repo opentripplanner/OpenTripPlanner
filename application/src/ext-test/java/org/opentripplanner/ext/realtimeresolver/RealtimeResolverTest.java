@@ -4,14 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.routing.refetch.RefetchItineraryServiceTest.createTransferService;
-import static org.opentripplanner.routing.refetch.RefetchItineraryServiceTest.makeTransfer;
+import static org.opentripplanner.routing.refetch.RefetchItineraryServiceTest.createRegularTransfers;
 import static org.opentripplanner.routing.refetch.RefetchItineraryServiceTest.staySeated;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.model.GenericLocation;
@@ -20,6 +20,7 @@ import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.leg.StreetLeg;
+import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.alertpatch.AlertCalendar;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
@@ -30,14 +31,16 @@ import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.routing.refetch.RefetchItineraryService;
 import org.opentripplanner.routing.refetch.RefetchItineraryServiceTest;
 import org.opentripplanner.routing.services.TransitAlertService;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.linking.VisibilityMode;
+import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
-import org.opentripplanner.transfer.regular.RegularTransferService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
+import org.opentripplanner.street.service.streetdetails.model.Level;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
@@ -46,7 +49,9 @@ import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
 import org.opentripplanner.transit.repository.ScheduledTimetableData;
 import org.opentripplanner.transit.service.DefaultTransitService;
+import org.opentripplanner.transit.service.NoopSiteResolver;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.updater.spi.UpdateResult;
 import org.opentripplanner.updater.trip.siri.SiriTestHelper;
 import org.opentripplanner.utils.time.TimeUtils;
@@ -125,9 +130,10 @@ class RealtimeResolverTest {
   private static final Graph GRAPH = G.build();
 
   // Setup transfers
-  private static final RegularTransferService TRANSFER_SERVICE = createTransferService(
-    List.of(makeTransfer(STOP_B, STOP_C, GRAPH))
-  );
+  private static final RegularTransferRepositorySnapshot<
+    NearbyStop,
+    RouteRequest
+  > REGULAR_TRANSFERS = createRegularTransfers(STOP_B, STOP_C, GRAPH);
 
   @Test
   void populateLegsWithNoRealTime() {
@@ -158,6 +164,7 @@ class RealtimeResolverTest {
       List.of(itinerary),
       refetchService,
       transitEnv.transitService(),
+      transitEnv.shapeService(),
       new TransitAlertServiceImpl(),
       routeRequest()
     );
@@ -218,6 +225,7 @@ class RealtimeResolverTest {
       List.of(itinerary),
       refetchService,
       transitEnv.transitService(),
+      transitEnv.shapeService(),
       new TransitAlertServiceImpl(),
       routeRequest()
     );
@@ -292,6 +300,7 @@ class RealtimeResolverTest {
       List.of(itinerary),
       createRefetchService(transitAlertService, transitEnv),
       transitEnv.transitService(),
+      transitEnv.shapeService(),
       transitAlertService,
       routeRequest()
     );
@@ -341,6 +350,7 @@ class RealtimeResolverTest {
       itineraries,
       null,
       transitService,
+      transitEnv.shapeService(),
       new TransitAlertServiceImpl(),
       routeRequest()
     );
@@ -378,6 +388,7 @@ class RealtimeResolverTest {
       List.of(itinerary),
       refetchService,
       transitEnv.transitService(),
+      transitEnv.shapeService(),
       new TransitAlertServiceImpl(),
       routeRequest()
     );
@@ -442,6 +453,7 @@ class RealtimeResolverTest {
       .withBoardStopIndexInPattern(boardPos)
       .withAlightStopIndexInPattern(alightPos)
       .withGeneralizedCost(Cost.ZERO.toSeconds())
+      .withTripPatternShape(transitEnv.shapeService().getTripPatternShape(trip.tripPattern()))
       .build();
   }
 
@@ -449,7 +461,17 @@ class RealtimeResolverTest {
     TransitAlertService transitAlertService,
     TransitTestEnvironment transitEnv
   ) {
-    StreetDetailsService streetDetailsService = null;
+    StreetDetailsService streetDetailsService = new StreetDetailsService() {
+      @Override
+      public Optional<InclinedEdgeLevelInfo> findInclinedEdgeLevelInfo(Edge edge) {
+        return Optional.empty();
+      }
+
+      @Override
+      public Optional<Level> findHorizontalEdgeLevelInfo(Edge edge) {
+        return Optional.empty();
+      }
+    };
 
     VertexCreationService vertexCreationService = new VertexCreationService(
       new VertexLinker(
@@ -463,7 +485,8 @@ class RealtimeResolverTest {
 
     LinkingContextFactory linkingContextFactory = new LinkingContextFactory(
       GRAPH,
-      vertexCreationService
+      vertexCreationService,
+      new NoopSiteResolver()
     );
 
     var streetLimitationParametersService = new StreetLimitationParametersService() {
@@ -491,8 +514,9 @@ class RealtimeResolverTest {
     return new RefetchItineraryService(
       GRAPH,
       transitEnv.transitService(),
+      transitEnv.shapeService(),
       transitAlertService,
-      TRANSFER_SERVICE,
+      REGULAR_TRANSFERS,
       streetDetailsService,
       linkingContextFactory,
       streetLimitationParametersService

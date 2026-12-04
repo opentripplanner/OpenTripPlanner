@@ -9,10 +9,10 @@ import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.ext.taxi.internal.DefaultTaxiService;
 import org.opentripplanner.framework.application.OTPFeature;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 @Module
 public class TaxiServiceModule {

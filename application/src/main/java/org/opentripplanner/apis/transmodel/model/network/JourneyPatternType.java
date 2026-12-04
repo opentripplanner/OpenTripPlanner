@@ -1,6 +1,6 @@
 package org.opentripplanner.apis.transmodel.model.network;
 
-import gnu.trove.set.TIntSet;
+import com.carrotsearch.hppc.IntSet;
 import graphql.Scalars;
 import graphql.schema.GraphQLArgument;
 import graphql.schema.GraphQLFieldDefinition;
@@ -13,7 +13,6 @@ import graphql.schema.GraphQLTypeReference;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.api.model.geometry.EncodedPolyline;
 import org.opentripplanner.api.model.transit.FeedScopedIdMapper;
 import org.opentripplanner.apis.transmodel.mapping.GeometryMapper;
@@ -88,7 +87,7 @@ public class JourneyPatternType {
           )
           .type(new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(serviceJourneyType))))
           .dataFetcher(environment -> {
-            TIntSet services = GqlUtil.getTransitService(environment).getServiceCodesRunningForDate(
+            IntSet services = GqlUtil.getTransitService(environment).getServiceCodesRunningForDate(
               Optional.ofNullable((LocalDate) environment.getArgument("date")).orElse(
                 LocalDate.now()
               )
@@ -117,12 +116,10 @@ public class JourneyPatternType {
           .name("pointsOnLink")
           .type(linkGeometryType)
           .dataFetcher(environment -> {
-            LineString geometry = ((TripPattern) environment.getSource()).getGeometry();
-            if (geometry == null) {
-              return null;
-            } else {
-              return EncodedPolyline.of(geometry);
-            }
+            TripPattern tripPattern = environment.getSource();
+            return EncodedPolyline.of(
+              GqlUtil.getShapeService(environment).getTripPatternShape(tripPattern).concatenate()
+            );
           })
           .build()
       )
@@ -133,9 +130,13 @@ public class JourneyPatternType {
             "Detailed path travelled by journey pattern divided into stop-to-stop sections."
           )
           .type(new GraphQLList(stopToStopGeometryType))
-          .dataFetcher(environment ->
-            GeometryMapper.mapStopToStopGeometries(environment.getSource())
-          )
+          .dataFetcher(environment -> {
+            TripPattern tripPattern = environment.getSource();
+            return GeometryMapper.mapStopToStopGeometries(
+              tripPattern,
+              GqlUtil.getShapeService(environment).getTripPatternShape(tripPattern)
+            );
+          })
           .build()
       )
       .field(

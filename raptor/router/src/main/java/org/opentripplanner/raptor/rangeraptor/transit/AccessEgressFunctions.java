@@ -1,7 +1,7 @@
 package org.opentripplanner.raptor.rangeraptor.transit;
 
-import gnu.trove.map.TIntObjectMap;
-import gnu.trove.map.hash.TIntObjectHashMap;
+import com.carrotsearch.hppc.IntObjectHashMap;
+import com.carrotsearch.hppc.IntObjectMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
+import org.opentripplanner.raptor.util.collection.IntIndexList;
 import org.opentripplanner.raptor.util.paretoset.ParetoComparator;
 import org.opentripplanner.raptor.util.paretoset.ParetoSet;
 import org.slf4j.Logger;
@@ -98,48 +99,47 @@ public final class AccessEgressFunctions {
    * Filter the given input keeping all elements satisfying the given include predicate and then
    * group them by number-of-rides.
    */
-  static TIntObjectMap<List<RaptorAccessEgress>> groupByRound(
+  static IntIndexList<RaptorAccessEgress> groupByRound(
     Collection<RaptorAccessEgress> input,
     Predicate<RaptorAccessEgress> include
   ) {
-    return groupBy(
-      input.stream().filter(include).collect(Collectors.toList()),
-      RaptorAccessEgress::numberOfRides
-    );
+    return IntIndexList.of(input, include, RaptorAccessEgress::numberOfRides);
   }
 
-  static TIntObjectMap<List<RaptorAccessEgress>> groupByStop(Collection<RaptorAccessEgress> input) {
+  static IntObjectMap<List<RaptorAccessEgress>> groupByStop(Collection<RaptorAccessEgress> input) {
     return groupBy(input, RaptorAccessEgress::stop);
   }
 
-  static <T extends RaptorAccessEgress> TIntObjectMap<List<T>> filterOnSegment(
-    TIntObjectMap<List<T>> map,
+  static <T extends RaptorAccessEgress> IntIndexList<T> filterOnSegment(
+    IntIndexList<T> index,
     int segment
   ) {
-    TIntObjectMap<List<T>> result = new TIntObjectHashMap<>();
-    for (int nRides : map.keys()) {
-      for (var it : map.get(nRides)) {
-        if (it != null && it.numberOfViaLocationsVisited() == segment) {
-          var list = result.get(nRides);
-          if (list == null) {
-            list = new ArrayList<>();
-            result.put(nRides, list);
-          }
-          list.add(it);
-        }
+    return index.filter(onSegment(segment));
+  }
+
+  static <T extends RaptorAccessEgress> IntObjectMap<List<T>> filterOnSegment(
+    IntObjectMap<List<T>> map,
+    int segment
+  ) {
+    IntObjectMap<List<T>> result = new IntObjectHashMap<>();
+    for (var cursor : map) {
+      var list = filterOnSegment(cursor.value, segment);
+      if (!list.isEmpty()) {
+        result.put(cursor.key, list);
       }
     }
     return result;
   }
 
   static <T extends RaptorAccessEgress> List<T> filterOnSegment(List<T> list, int segment) {
-    return list
-      .stream()
-      .filter(it -> it.numberOfViaLocationsVisited() == segment)
-      .toList();
+    return list.stream().filter(onSegment(segment)).toList();
   }
 
   /* private methods */
+
+  private static <T extends RaptorAccessEgress> Predicate<T> onSegment(int segment) {
+    return it -> it.numberOfViaLocationsVisited() == segment;
+  }
 
   /**
    * Remove relevant access/egress paths. The given set of paths are grouped by stop and the
@@ -153,8 +153,8 @@ public final class AccessEgressFunctions {
     var set = ParetoSet.of(comparator);
     var result = new ArrayList<RaptorAccessEgress>();
 
-    for (int stop : mapByStop.keys()) {
-      var list = mapByStop.get(stop);
+    for (var cursor : mapByStop.keys()) {
+      var list = mapByStop.get(cursor.value);
       set.clear();
       set.addAll(list);
       result.addAll(set);
@@ -164,7 +164,7 @@ public final class AccessEgressFunctions {
 
   private static List<RaptorAccessEgress> getOrCreate(
     int key,
-    TIntObjectMap<List<RaptorAccessEgress>> map
+    IntObjectMap<List<RaptorAccessEgress>> map
   ) {
     if (!map.containsKey(key)) {
       map.put(key, new ArrayList<>());
@@ -172,11 +172,11 @@ public final class AccessEgressFunctions {
     return map.get(key);
   }
 
-  private static TIntObjectMap<List<RaptorAccessEgress>> groupBy(
+  private static IntObjectMap<List<RaptorAccessEgress>> groupBy(
     Collection<RaptorAccessEgress> input,
     ToIntFunction<RaptorAccessEgress> groupBy
   ) {
-    var mapByRound = new TIntObjectHashMap<List<RaptorAccessEgress>>();
+    var mapByRound = new IntObjectHashMap<List<RaptorAccessEgress>>();
 
     for (RaptorAccessEgress it : input) {
       getOrCreate(groupBy.applyAsInt(it), mapByRound).add(it);

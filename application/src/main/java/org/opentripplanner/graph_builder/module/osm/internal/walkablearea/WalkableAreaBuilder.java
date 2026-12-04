@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.Polygon;
 import org.locationtech.jts.geom.prep.PreparedPolygon;
@@ -20,7 +19,6 @@ import org.opentripplanner.astar.spi.SkipEdgeStrategy;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
-import org.opentripplanner.graph_builder.module.cache.KeyValueCache;
 import org.opentripplanner.graph_builder.module.osm.EdgeNamer;
 import org.opentripplanner.graph_builder.module.osm.SafetyValueApplier;
 import org.opentripplanner.graph_builder.module.osm.issues.AreaTooComplicated;
@@ -36,8 +34,6 @@ import org.opentripplanner.osm.model.OsmRelation;
 import org.opentripplanner.osm.model.OsmRelationMember;
 import org.opentripplanner.osm.model.TraverseDirection;
 import org.opentripplanner.osm.wayproperty.WayProperties;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.osminfo.model.Platform;
 import org.opentripplanner.street.geometry.LineStringShrinker;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
@@ -56,6 +52,8 @@ import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.strategy.DominanceFunctions;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.model.Platform;
 
 public class WalkableAreaBuilder {
 
@@ -76,14 +74,6 @@ public class WalkableAreaBuilder {
   private final EdgeNamer namer;
   private final SafetyValueApplier safetyValueApplier;
 
-  /**
-   * Visibility cache loaded from disk before processing begins. Key: area group hash. Value:
-   * survived visibility-edge pairs as {@code {fromX, fromY, toX, toY}} per entry. {@code null} when
-   * visibility caching is disabled.
-   */
-  @Nullable
-  private final KeyValueCache<Long, double[][]> visibilityCache;
-
   // template for AreaEdge names
   private static final String LABEL_TEMPLATE = "way (area) %s from %s to %s";
 
@@ -99,34 +89,6 @@ public class WalkableAreaBuilder {
     boolean platformEntriesLinking,
     Set<String> boardingLocationRefTags
   ) {
-    this(
-      graph,
-      osmdb,
-      osmInfoGraphBuildRepository,
-      vertexBuilder,
-      namer,
-      safetyValueApplier,
-      issueStore,
-      maxAreaNodes,
-      platformEntriesLinking,
-      boardingLocationRefTags,
-      null
-    );
-  }
-
-  public WalkableAreaBuilder(
-    Graph graph,
-    OsmDatabase osmdb,
-    OsmInfoGraphBuildRepository osmInfoGraphBuildRepository,
-    VertexGenerator vertexBuilder,
-    EdgeNamer namer,
-    SafetyValueApplier safetyValueApplier,
-    DataImportIssueStore issueStore,
-    int maxAreaNodes,
-    boolean platformEntriesLinking,
-    Set<String> boardingLocationRefTags,
-    @Nullable KeyValueCache<Long, double[][]> visibilityCache
-  ) {
     this.graph = graph;
     this.osmdb = osmdb;
     this.osmInfoGraphBuildRepository = osmInfoGraphBuildRepository;
@@ -137,7 +99,6 @@ public class WalkableAreaBuilder {
     this.maxAreaNodes = maxAreaNodes;
     this.platformEntriesLinking = platformEntriesLinking;
     this.boardingLocationRefTags = boardingLocationRefTags;
-    this.visibilityCache = visibilityCache;
     this.platformEntranceFinder = platformEntriesLinking
       ? PlatformEntranceFinder.of(graph.getVertices())
       : PlatformEntranceFinder.empty();
@@ -199,15 +160,11 @@ public class WalkableAreaBuilder {
    * Three phases:
    * <ol>
    *   <li>Build immutable AreaGroups and ring edges for each ring.
-   *   <li>Compute which vertex pairs have line-of-sight within the polygon (cache miss), or replay
-   *       previously computed pairs (cache hit).
+   *   <li>Compute which vertex pairs have line-of-sight within the polygon.
    *   <li>Add visibility edges and prune unused ones.
    * </ol>
    */
   public void buildWithVisibility(OsmAreaGroup group) {
-    long cacheKey = group.cacheKey();
-    double[][] cachedPairs = visibilityCache != null ? visibilityCache.get(cacheKey) : null;
-
     Set<Long> osmWayIds = collectOsmWayIds(group);
     RingSetData ringSetData = buildAllRingEdges(group, osmWayIds);
 
@@ -215,33 +172,16 @@ public class WalkableAreaBuilder {
       return;
     }
 
-    if (cachedPairs != null) {
-      replayVisibilityEdges(cachedPairs, ringSetData, group);
-    } else {
-      List<VisibilityPair> visiblePairs = computeVisiblePairs(ringSetData);
-      VisibilityEdgesResult visEdges = addVisibilityEdges(visiblePairs, group);
+    List<VisibilityPair> visiblePairs = computeVisiblePairs(ringSetData);
+    VisibilityEdgesResult visEdges = addVisibilityEdges(visiblePairs, group);
 
-      Set<Edge> allEdges = new HashSet<>(ringSetData.allEdges());
-      allEdges.addAll(visEdges.allEdges());
+    Set<Edge> allEdges = new HashSet<>(ringSetData.allEdges());
+    allEdges.addAll(visEdges.allEdges());
 
-      Set<Edge> edgesToKeep = new HashSet<>(ringSetData.ringEdges());
-      edgesToKeep.addAll(visEdges.platformLinkedEdges());
+    Set<Edge> edgesToKeep = new HashSet<>(ringSetData.ringEdges());
+    edgesToKeep.addAll(visEdges.platformLinkedEdges());
 
-      Set<Edge> surviving = pruneAreaEdges(ringSetData.startingVertices(), allEdges, edgesToKeep);
-
-      if (visibilityCache != null) {
-        double[][] pairs = surviving
-          .stream()
-          .map(e -> new double[] {
-            e.getFromVertex().getX(),
-            e.getFromVertex().getY(),
-            e.getToVertex().getX(),
-            e.getToVertex().getY(),
-          })
-          .toArray(double[][]::new);
-        visibilityCache.put(cacheKey, pairs);
-      }
-    }
+    pruneAreaEdges(ringSetData.startingVertices(), allEdges, edgesToKeep);
   }
 
   // ---- Phase 1: ring traversal -------------------------------------------------------
@@ -443,7 +383,7 @@ public class WalkableAreaBuilder {
     return pairs;
   }
 
-  // ---- Phase 3a: add visibility edges (cache miss) -----------------------------------
+  // ---- Phase 3: add visibility edges -------------------------------------------------
 
   /**
    * Create graph edges for each visibility pair and return them split into all edges and the subset
@@ -468,51 +408,19 @@ public class WalkableAreaBuilder {
     return new VisibilityEdgesResult(allEdges, platformLinkedEdges);
   }
 
-  // ---- Phase 3b: replay visibility edges (cache hit) ---------------------------------
-
-  /**
-   * Reconstruct visibility edges from previously cached coordinate pairs. No pruning step is needed
-   * because the cached pairs are already the pruned survivors of a previous run.
-   */
-  private void replayVisibilityEdges(
-    double[][] cachedPairs,
-    RingSetData ringSetData,
-    OsmAreaGroup group
-  ) {
-    Map<CoordKey, IntersectionVertex> vertexByCoord = new HashMap<>();
-    for (IntersectionVertex v : ringSetData.vertexToAreaGroup().keySet()) {
-      vertexByCoord.put(new CoordKey(v.getX(), v.getY()), v);
-    }
-    for (double[] pair : cachedPairs) {
-      IntersectionVertex v1 = vertexByCoord.get(new CoordKey(pair[0], pair[1]));
-      IntersectionVertex v2 = vertexByCoord.get(new CoordKey(pair[2], pair[3]));
-      if (v1 == null || v2 == null) {
-        continue;
-      }
-      AreaGroup ag = ringSetData
-        .vertexToAreaGroup()
-        .getOrDefault(v1, ringSetData.vertexToAreaGroup().get(v2));
-      if (ag != null) {
-        createSegments(v1, v2, group.areas, ag, true);
-      }
-    }
-  }
-
   // ---- Pruning -----------------------------------------------------------------------
 
   /**
    * Do an all-pairs shortest path search from a list of vertices over a specified set of edges, and
    * retain only those edges which are actually used in some shortest path.
-   *
-   * @return the visibility edges (not in {@code edgesToKeep}) that survived pruning
    */
-  private Set<Edge> pruneAreaEdges(
+  private void pruneAreaEdges(
     Collection<Vertex> startingVertices,
     Set<Edge> edges,
     Set<Edge> edgesToKeep
   ) {
     if (edges.isEmpty()) {
-      return Set.of();
+      return;
     }
     StreetMode mode;
     StreetEdge firstEdge = (StreetEdge) edges.iterator().next();
@@ -545,15 +453,11 @@ public class WalkableAreaBuilder {
         }
       }
     }
-    Set<Edge> survivingVisibilityEdges = new HashSet<>();
     for (Edge edge : edges) {
       if (!usedEdges.contains(edge) && !edgesToKeep.contains(edge)) {
         graph.removeEdge(edge);
-      } else if (!edgesToKeep.contains(edge)) {
-        survivingVisibilityEdges.add(edge);
       }
     }
-    return survivingVisibilityEdges;
   }
 
   // ---- Helpers -----------------------------------------------------------------------
@@ -664,7 +568,7 @@ public class WalkableAreaBuilder {
       .withBack(false)
       .withArea(areaGroup)
       .withCarSpeed(carSpeed)
-      .withBogusName(parent.hasNoName())
+      .withNameIsDerived(parent.hasNoName())
       .withWheelchairAccessible(wheelchairAccessible)
       .withLink(parent.isLink());
 
@@ -681,7 +585,7 @@ public class WalkableAreaBuilder {
       .withBack(true)
       .withArea(areaGroup)
       .withCarSpeed(carSpeed)
-      .withBogusName(parent.hasNoName())
+      .withNameIsDerived(parent.hasNoName())
       .withWheelchairAccessible(wheelchairAccessible)
       .withLink(parent.isLink());
 
@@ -800,11 +704,4 @@ public class WalkableAreaBuilder {
 
   /** Output of Phase 3a: visibility edges split by whether they must survive pruning. */
   private record VisibilityEdgesResult(Set<AreaEdge> allEdges, Set<AreaEdge> platformLinkedEdges) {}
-
-  /** Allocation-free coordinate key for vertex lookup maps. */
-  private record CoordKey(long xBits, long yBits) {
-    CoordKey(double x, double y) {
-      this(Double.doubleToLongBits(x), Double.doubleToLongBits(y));
-    }
-  }
 }

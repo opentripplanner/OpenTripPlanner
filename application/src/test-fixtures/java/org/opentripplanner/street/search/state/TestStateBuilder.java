@@ -7,7 +7,6 @@ import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 import org.opentripplanner.core.model.accessibility.Accessibility;
-import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.service.vehiclerental.model.TestFreeFloatingRentalVehicleBuilder;
 import org.opentripplanner.service.vehiclerental.model.TestVehicleRentalStationBuilder;
@@ -16,6 +15,7 @@ import org.opentripplanner.service.vehiclerental.model.VehicleRentalStation;
 import org.opentripplanner.service.vehiclerental.street.StreetVehicleRentalLink;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalEdge;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
+import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.RentalFormFactor;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelForTest;
@@ -24,8 +24,6 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
-import org.opentripplanner.street.model.edge.PathwayEdge;
-import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.edge.StreetTransitStopLink;
 import org.opentripplanner.street.model.vertex.ElevatorHopVertex;
 import org.opentripplanner.street.model.vertex.StationEntranceVertex;
@@ -33,7 +31,6 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.request.StreetSearchRequest;
-import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.site.RegularStop;
 
 /**
@@ -41,7 +38,7 @@ import org.opentripplanner.transit.model.site.RegularStop;
  */
 public class TestStateBuilder {
 
-  private final TransitRepositoryForTest testModel = TransitRepositoryForTest.of();
+  private static final WgsCoordinate DEFAULT_START = new WgsCoordinate(1, 1);
 
   private static final Instant DEFAULT_START_TIME = OffsetDateTime.parse(
     "2023-04-18T12:00:00+02:00"
@@ -51,12 +48,12 @@ public class TestStateBuilder {
   private State currentState;
 
   private TestStateBuilder(StreetMode mode) {
-    this(mode, AccessEgressType.ACCESS);
+    this(mode, AccessEgressType.ACCESS, DEFAULT_START);
   }
 
-  private TestStateBuilder(StreetMode mode, AccessEgressType type) {
+  private TestStateBuilder(StreetMode mode, AccessEgressType type, WgsCoordinate start) {
     currentState = new State(
-      StreetModelForTest.intersectionVertex(count, count),
+      StreetModelForTest.intersectionVertex(start.latitude(), start.longitude()),
       StreetSearchRequest.of()
         .withArriveBy(type.isEgress())
         .withMode(mode)
@@ -70,6 +67,14 @@ public class TestStateBuilder {
    */
   public static TestStateBuilder ofWalking() {
     return new TestStateBuilder(StreetMode.WALK);
+  }
+
+  /**
+   * Create an initial state that starts walking in an egress (arriveBy) search, so the state chain
+   * runs backward in time.
+   */
+  public static TestStateBuilder ofWalkingEgress() {
+    return new TestStateBuilder(StreetMode.WALK, AccessEgressType.EGRESS, DEFAULT_START);
   }
 
   /**
@@ -112,14 +117,23 @@ public class TestStateBuilder {
     return this;
   }
 
-  public TestStateBuilder streetEdge(String name, int distance) {
+  /**
+   * Traverse a named street edge. In an arriveBy search the edge leads to the current vertex, since
+   * the search runs backward in time.
+   */
+  public TestStateBuilder streetEdge(String name, int distance_m) {
     count++;
-    var from = (StreetVertex) currentState.vertex;
-    var to = StreetModelForTest.intersectionVertex(count, count);
+    return streetEdge(name, distance_m, new WgsCoordinate(count, count));
+  }
+
+  private TestStateBuilder streetEdge(String name, int distance_m, WgsCoordinate to) {
+    var current = (StreetVertex) currentState.vertex;
+    var next = StreetModelForTest.intersectionVertex(to.latitude(), to.longitude());
+    boolean arriveBy = currentState.getRequest().arriveBy();
     var edge = StreetModelForTest.streetEdgeBuilder(
-      from,
-      to,
-      distance,
+      arriveBy ? next : current,
+      arriveBy ? current : next,
+      distance_m,
       StreetTraversalPermission.PEDESTRIAN
     )
       .withName(name)
@@ -158,15 +172,6 @@ public class TestStateBuilder {
     var edge = StreetModelForTest.escalatorEdge(from, to, 30);
 
     currentState = requireSingleState(edge.traverse(currentState));
-    return this;
-  }
-
-  public TestStateBuilder areaEdge(String name, int distance) {
-    count++;
-    var from = (StreetVertex) currentState.vertex;
-    var to = StreetModelForTest.intersectionVertex(count, count);
-    var area = StreetModelForTest.areaEdge(from, to, name, StreetTraversalPermission.PEDESTRIAN);
-    currentState = requireSingleState(area.traverse(currentState));
     return this;
   }
 
@@ -232,30 +237,12 @@ public class TestStateBuilder {
     )
       .withName(name)
       .buildAndConnect();
-    currentState = edge.traverse(currentState)[0];
-    return this;
-  }
-
-  public TestStateBuilder escalatorEdgeAndStationEntrance() {
-    count++;
-    var from = (StreetVertex) currentState.vertex;
-    var to = new StationEntranceVertex(count, count, 12345, "B", Accessibility.POSSIBLE);
-    var edge = StreetModelForTest.escalatorEdge(from, to, 30);
-
     currentState = requireSingleState(edge.traverse(currentState));
     return this;
   }
 
   public TestStateBuilder stop(RegularStop stop) {
     return arriveAtStop(stop);
-  }
-
-  /**
-   * Add a state that arrives at a transit stop.
-   */
-  public TestStateBuilder stop() {
-    count++;
-    return arriveAtStop(testModel.stop("stop", count, count).build());
   }
 
   /**
@@ -267,41 +254,7 @@ public class TestStateBuilder {
     var to = new VehicleRentalPlaceVertex(station);
 
     var link = StreetVehicleRentalLink.createStreetVehicleRentalLink(from, to);
-    currentState = link.traverse(currentState)[0];
-    return this;
-  }
-
-  public TestStateBuilder enterStation(String id) {
-    count++;
-    var from = (StreetVertex) currentState.vertex;
-    final var entranceVertex = StreetModelForTest.transitEntranceVertex(id, count, count);
-    var edge = StreetTransitEntranceLink.createStreetTransitEntranceLink(from, entranceVertex);
-    var states = edge.traverse(currentState);
-    currentState = states[0];
-    return this;
-  }
-
-  public TestStateBuilder exitStation(String id) {
-    count++;
-    var from = (StreetVertex) currentState.vertex;
-    var entranceVertex = StreetModelForTest.transitEntranceVertex(id, count, count);
-    var edge = PathwayEdge.createLowCostPathwayEdge(from, entranceVertex, true);
-    var state = edge.traverse(currentState)[0];
-
-    count++;
-    var to = StreetModelForTest.intersectionVertex(count, count);
-    var link = StreetTransitEntranceLink.createStreetTransitEntranceLink(entranceVertex, to);
-    var states = link.traverse(state);
-    currentState = states[0];
-    return this;
-  }
-
-  public TestStateBuilder pathway(String s) {
-    count++;
-    var from = (StreetVertex) currentState.vertex;
-    var tov = StreetModelForTest.intersectionVertex(count, count);
-    var edge = PathwayEdge.createPathwayEdge(from, tov, I18NString.of(s), 60, 100, 0, 0, true);
-    currentState = edge.traverse(currentState)[0];
+    currentState = requireSingleState(link.traverse(currentState));
     return this;
   }
 

@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.updater.spi.UpdateResult;
+import org.opentripplanner.updater.trip.UpdateIncrementality;
 import uk.org.siri.siri21.EstimatedTimetableDeliveryStructure;
 
 public class SiriTestHelper {
@@ -16,20 +17,35 @@ public class SiriTestHelper {
   private final SiriRealTimeTripUpdateAdapter siriAdapter;
   private final SiriRealTimeTripUpdateAdapter siriAdapterWithFuzzyMatching;
 
-  SiriTestHelper(TransitTestEnvironment transitTestEnvironment) {
+  SiriTestHelper(
+    TransitTestEnvironment transitTestEnvironment,
+    SiriFuzzyTripMatchingParameters fuzzyTripMatching
+  ) {
     this.transitTestEnvironment = transitTestEnvironment;
     var repo = transitTestEnvironment.transitRepository();
-    this.siriAdapter = new SiriRealTimeTripUpdateAdapter(repo, DeduplicatorService.NOOP, null);
+    this.siriAdapter = new SiriRealTimeTripUpdateAdapter(repo, DeduplicatorService.NOOP);
     var cache = SiriFuzzyTripMatcherCache.create(transitTestEnvironment.transitService());
     this.siriAdapterWithFuzzyMatching = new SiriRealTimeTripUpdateAdapter(
       repo,
       DeduplicatorService.NOOP,
-      cache
+      cache,
+      fuzzyTripMatching
     );
   }
 
   public static SiriTestHelper of(TransitTestEnvironment transitTestEnvironment) {
-    return new SiriTestHelper(transitTestEnvironment);
+    return new SiriTestHelper(transitTestEnvironment, SiriFuzzyTripMatchingParameters.EXACT);
+  }
+
+  /**
+   * Create a helper where {@link #applyEstimatedTimetableWithFuzzyMatcher(List)} uses the given
+   * fuzzy trip matching configuration.
+   */
+  public static SiriTestHelper of(
+    TransitTestEnvironment transitTestEnvironment,
+    SiriFuzzyTripMatchingParameters fuzzyTripMatching
+  ) {
+    return new SiriTestHelper(transitTestEnvironment, fuzzyTripMatching);
   }
 
   public SiriEtBuilder etBuilder() {
@@ -43,20 +59,21 @@ public class SiriTestHelper {
   public UpdateResult applyEstimatedTimetableWithFuzzyMatcher(
     List<EstimatedTimetableDeliveryStructure> updates
   ) {
-    return applyEstimatedTimetable(updates, true);
+    return applyEstimatedTimetable(updates, true, DIFFERENTIAL);
   }
 
   public UpdateResult applyEstimatedTimetable(List<EstimatedTimetableDeliveryStructure> updates) {
-    return applyEstimatedTimetable(updates, false);
+    return applyEstimatedTimetable(updates, false, DIFFERENTIAL);
   }
 
   public TransitTestEnvironment realtimeTestEnvironment() {
     return transitTestEnvironment;
   }
 
-  private UpdateResult applyEstimatedTimetable(
+  public UpdateResult applyEstimatedTimetable(
     List<EstimatedTimetableDeliveryStructure> updates,
-    boolean fuzzyMatching
+    boolean fuzzyMatching,
+    UpdateIncrementality incrementality
   ) {
     var resultRef = new AtomicReference<UpdateResult>();
     var adapter = fuzzyMatching ? siriAdapterWithFuzzyMatching : siriAdapter;
@@ -68,11 +85,11 @@ public class SiriTestHelper {
           var feedId = transitTestEnvironment.feedId();
           resultRef.set(
             adapter
-              .forUpdate(buffer)
+              .forUpdate(buffer, () -> ctx.repository(transitTestEnvironment.shapeHandle()))
               .applyEstimatedTimetable(
                 new EntityResolver(buffer, transitTestEnvironment.transitRepository(), feedId),
                 feedId,
-                DIFFERENTIAL,
+                incrementality,
                 updates
               )
           );

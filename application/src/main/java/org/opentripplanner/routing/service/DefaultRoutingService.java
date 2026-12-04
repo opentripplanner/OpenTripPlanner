@@ -14,8 +14,9 @@ import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.framework.time.ZoneIdFallback;
 import org.opentripplanner.model.plan.Itinerary;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.raptor.api.request.RaptorTuningParameters;
-import org.opentripplanner.raptor.configure.RaptorConfig;
 import org.opentripplanner.routing.algorithm.RequestPreProcessor;
 import org.opentripplanner.routing.algorithm.RoutingWorker;
 import org.opentripplanner.routing.algorithm.RoutingWorkerRequest;
@@ -31,12 +32,14 @@ import org.opentripplanner.routing.api.response.ViaRoutingResponse;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
-import org.opentripplanner.transfer.regular.RegularTransferService;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.utils.tostring.MultiLineToStringBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,14 +54,16 @@ public class DefaultRoutingService implements RoutingService {
   private static final Logger LOG = LoggerFactory.getLogger(DefaultRoutingService.class);
 
   private final TransitService transitService;
+  private final ShapeService shapeService;
   private final TransitAlertService transitAlertService;
   private final Graph graph;
-  private final RaptorConfig<TripSchedule> raptorConfig;
+  private final RaptorServiceFactory<TripSchedule> raptorServiceFactory;
   private final MeterRegistry meterRegistry;
   private final StreetLimitationParametersService streetLimitationParametersService;
   private final VehicleRentalService vehicleRentalService;
   private final StreetDetailsService streetDetailsService;
-  private final RegularTransferService transferService;
+  private final FlexTransferService transferService;
+  private final RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers;
   private final FlexParameters flexParameters;
   private final List<RideHailingService> rideHailingServices;
   private final ViaCoordinateTransferFactory viaTransferResolver;
@@ -93,13 +98,15 @@ public class DefaultRoutingService implements RoutingService {
 
   public DefaultRoutingService(
     TransitService transitService,
+    ShapeService shapeService,
     Graph graph,
-    RaptorConfig<TripSchedule> raptorConfig,
+    RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     MeterRegistry meterRegistry,
     StreetLimitationParametersService streetLimitationParametersService,
     VehicleRentalService vehicleRentalService,
     StreetDetailsService streetDetailsService,
-    RegularTransferService transferService,
+    FlexTransferService transferService,
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     TransitAlertService transitAlertService,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,
@@ -116,14 +123,16 @@ public class DefaultRoutingService implements RoutingService {
     @Nullable RealtimeResolver realtimeResolver
   ) {
     this.transitService = transitService;
+    this.shapeService = shapeService;
     this.transitAlertService = transitAlertService;
     this.graph = graph;
-    this.raptorConfig = raptorConfig;
+    this.raptorServiceFactory = raptorServiceFactory;
     this.meterRegistry = meterRegistry;
     this.streetLimitationParametersService = streetLimitationParametersService;
     this.vehicleRentalService = vehicleRentalService;
     this.streetDetailsService = streetDetailsService;
     this.transferService = transferService;
+    this.regularTransfers = regularTransfers;
     this.flexParameters = flexParameters;
     this.rideHailingServices = rideHailingServices;
     this.dataOverlayParameterBindings = dataOverlayParameterBindings;
@@ -172,14 +181,16 @@ public class DefaultRoutingService implements RoutingService {
   private RoutingWorker newRoutingWorker(RoutingWorkerRequest workerRequest) {
     return new RoutingWorker(
       transitService,
+      shapeService,
       transitAlertService,
       graph,
-      raptorConfig,
+      raptorServiceFactory,
       meterRegistry,
       streetLimitationParametersService,
       vehicleRentalService,
       streetDetailsService,
       transferService,
+      regularTransfers,
       flexParameters,
       rideHailingServices,
       dataOverlayParameterBindings,

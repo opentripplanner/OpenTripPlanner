@@ -41,7 +41,6 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.service.TransitRepository;
 
@@ -267,8 +266,7 @@ class ViaDirectStreetRouterTest {
   private static List<Itinerary> route(RouteRequest request, LinkingContext linkingContext) {
     var transitService = TestServerContext.createTransitService(
       new TransitRepository(),
-      new TimetableDataImport(),
-      TransferServiceTestFactory.defaultTransferRepository()
+      new TimetableDataImport()
     );
 
     return new ViaDirectStreetRouter().route(

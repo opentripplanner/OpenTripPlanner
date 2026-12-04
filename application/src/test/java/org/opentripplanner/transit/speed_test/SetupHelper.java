@@ -42,7 +42,9 @@ class SetupHelper {
       graph,
       transitRepository,
       serializedGraphObject.timetableDataImport,
+      serializedGraphObject.shapeDataImport,
       transferRepository,
+      serializedGraphObject.regularTransferBuildRepository,
       serializedGraphObject.buildConfig
     );
   }

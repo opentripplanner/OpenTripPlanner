@@ -7,6 +7,7 @@ import static org.opentripplanner.utils.time.DurationUtils.requireNonNegative;
 import static org.opentripplanner.utils.time.DurationUtils.requireNonNegativeMax2days;
 import static org.opentripplanner.utils.time.DurationUtils.requireNonNegativeMax2hours;
 import static org.opentripplanner.utils.time.DurationUtils.requireNonNegativeMax30minutes;
+import static org.opentripplanner.utils.time.DurationUtils.requirePositive;
 import static org.opentripplanner.utils.time.DurationUtils.toIntMilliseconds;
 
 import java.time.Duration;
@@ -30,7 +31,6 @@ public class DurationUtilsTest {
   private final Duration D5m = Duration.ofMinutes(5);
   private final Duration D9s = Duration.ofSeconds(9);
   private final Duration D3d5m9s = D3d.plus(D5m).plus(D9s);
-  private final Duration D2h123ms = D2h.plusMillis(123);
   private final int I9h31m = durationSec(9, 31, 0);
   private final int I9h36m55s = durationSec(9, 36, 55);
   private final int I13h33m57s = durationSec(13, 33, 57);
@@ -136,6 +136,16 @@ public class DurationUtilsTest {
   public void testRequireNonNegative() {
     assertThrows(NullPointerException.class, () -> requireNonNegative(null));
     assertThrows(IllegalArgumentException.class, () -> requireNonNegative(Duration.ofSeconds(-1)));
+  }
+
+  @Test
+  public void testRequirePositive() {
+    assertEquals(Duration.ofSeconds(1), requirePositive(Duration.ofSeconds(1), "test"));
+    assertThrows(NullPointerException.class, () -> requirePositive(null, "test"));
+    assertThrows(IllegalArgumentException.class, () -> requirePositive(Duration.ZERO, "test"));
+    assertThrows(IllegalArgumentException.class, () ->
+      requirePositive(Duration.ofSeconds(-1), "test")
+    );
   }
 
   @Test

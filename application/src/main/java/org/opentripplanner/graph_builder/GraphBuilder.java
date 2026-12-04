@@ -21,17 +21,20 @@ import org.opentripplanner.graph_builder.model.GraphBuilderModule;
 import org.opentripplanner.graph_builder.module.cache.GraphBuildCacheManager;
 import org.opentripplanner.graph_builder.module.configure.DaggerGraphBuilderFactory;
 import org.opentripplanner.graph_builder.module.configure.GraphBuilderFactory;
+import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.utils.lang.OtpNumberFormat;
 import org.opentripplanner.utils.time.DurationUtils;
 import org.slf4j.Logger;
@@ -89,7 +92,9 @@ public class GraphBuilder implements Runnable {
     StreetRepository streetRepository,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
+    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository,
     WorldEnvelopeRepository worldEnvelopeRepository,
     VehicleParkingRepository vehicleParkingService,
     @Nullable EmissionRepository emissionRepository,
@@ -111,7 +116,9 @@ public class GraphBuilder implements Runnable {
       .streetRepository(streetRepository)
       .transitRepository(transitRepository)
       .timetableDataImport(timetableDataImport)
+      .shapeDataImport(shapeDataImport)
       .transferRepository(transferRepository)
+      .regularTransferBuildRepository(regularTransferBuildRepository)
       .worldEnvelopeRepository(worldEnvelopeRepository)
       .vehicleParkingRepository(vehicleParkingService)
       .stopConsolidationRepository(stopConsolidationRepository)
@@ -180,8 +187,13 @@ public class GraphBuilder implements Runnable {
       // Add links to flex areas after the streets has been split, so that also the split edges are connected
       graphBuilder.addModuleOptional(factory.areaStopsToVerticesMapper(), OTPFeature.FlexRouting);
 
-      // This module will use streets or straight line distance depending on whether OSM data is found in the graph.
-      graphBuilder.addModule(factory.directTransferGenerator());
+      // Generates the transfers between the regular stops and the flex stops. Uses the streets if
+      // they are in the graph, and the straight-line distance otherwise.
+      graphBuilder.addModuleOptional(factory.flexTransferGenerator(), OTPFeature.FlexRouting);
+
+      // Generates the raptor-data regular-transfer pipeline (per-profile transfers), the primary
+      // source of regular transfers for Raptor routing whenever a Graph is available.
+      graphBuilder.addModule(factory.regularTransitTransferGenerator());
 
       // Analyze routing between stops to generate report
       graphBuilder.addModuleOptional(factory.directTransferAnalyzer(), OTPFeature.TransferAnalyzer);

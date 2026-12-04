@@ -6,6 +6,7 @@ import static org.opentripplanner.apis.gtfs.mapping.routerequest.ModePreferences
 import static org.opentripplanner.apis.gtfs.mapping.routerequest.ScooterPreferencesMapper.setScooterPreferences;
 import static org.opentripplanner.apis.gtfs.mapping.routerequest.TransitPreferencesMapper.setTransitPreferences;
 import static org.opentripplanner.apis.gtfs.mapping.routerequest.WalkPreferencesMapper.setWalkPreferences;
+import static org.opentripplanner.apis.gtfs.mapping.routerequest.WalkPreferencesMapper.setWheelchairWalkPreferences;
 
 import graphql.schema.DataFetchingEnvironment;
 import java.time.Instant;
@@ -14,6 +15,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.apis.gtfs.GtfsGraphQLRequestContext;
 import org.opentripplanner.apis.gtfs.generated.GraphQLTypes;
+import org.opentripplanner.core.model.basic.Ratio;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.framework.graphql.GraphQLUtils;
 import org.opentripplanner.model.GenericLocation;
@@ -118,10 +120,14 @@ public class RouteRequestMapper {
       );
     }
     if (filters.getGraphQLGroupSimilarityKeepOne() != null) {
-      filterPreferences.withGroupSimilarityKeepOne(filters.getGraphQLGroupSimilarityKeepOne());
+      filterPreferences.withGroupSimilarityKeepOne(
+        Ratio.of(filters.getGraphQLGroupSimilarityKeepOne())
+      );
     }
     if (filters.getGraphQLGroupSimilarityKeepThree() != null) {
-      filterPreferences.withGroupSimilarityKeepThree(filters.getGraphQLGroupSimilarityKeepThree());
+      filterPreferences.withGroupSimilarityKeepThree(
+        Ratio.of(filters.getGraphQLGroupSimilarityKeepThree())
+      );
     }
     if (filters.getGraphQLGroupedOtherThanSameLegsMaxCostMultiplier() != null) {
       filterPreferences.withGroupedOtherThanSameLegsMaxCostMultiplier(
@@ -148,6 +154,9 @@ public class RouteRequestMapper {
     preferences.withCar(car -> setCarPreferences(car, args.getGraphQLCar(), environment));
     preferences.withScooter(scooter -> setScooterPreferences(scooter, args.getGraphQLScooter()));
     preferences.withWalk(walk -> setWalkPreferences(walk, args.getGraphQLWalk()));
+    preferences.withWheelchair(wheelchair ->
+      setWheelchairWalkPreferences(wheelchair, args.getGraphQLWalk())
+    );
   }
 
   private static void setRentalAvailabilityPreferences(

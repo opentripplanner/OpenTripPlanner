@@ -2,6 +2,9 @@ package org.opentripplanner.updater.trip.siri;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
@@ -145,6 +148,8 @@ public class EntityResolver {
    *   <li>the service date given by the journey's FramedVehicleJourneyRef -> DataFrameRef,</li>
    *   <li>the service date of the DatedServiceJourney referenced by the journey's
    *       DatedVehicleJourneyRef or EstimatedVehicleJourneyCode,</li>
+   *   <li>for an extra journey, the service date of the first dated vehicle journey it replaces
+   *       that exists in the transit model,</li>
    *   <li>the date of the aimed departure time at the first call, shifted back by the number of days
    *       the scheduled trip's first departure lies after midnight (for trips running past
    *       midnight).</li>
@@ -168,6 +173,13 @@ public class EntityResolver {
       }
     }
 
+    if (journey.isExtraJourney()) {
+      var replacedTrips = resolveReplacedTripsOnServiceDate(journey);
+      if (!replacedTrips.isEmpty()) {
+        return replacedTrips.getFirst().getServiceDate();
+      }
+    }
+
     var calls = journey.calls();
     if (calls.isEmpty()) {
       return null;
@@ -181,6 +193,27 @@ public class EntityResolver {
     var daysOffset = calculateDayOffset(journey);
 
     return departureTime.toLocalDate().minusDays(daysOffset);
+  }
+
+  /**
+   * Return the journeys that {@code journey} replaces and that exist in the transit model: first
+   * the one given by VehicleJourneyRef, then the AdditionalVehicleJourneyRefs in message order.
+   */
+  List<TripOnServiceDate> resolveReplacedTripsOnServiceDate(
+    EstimatedVehicleJourneyWrapper journey
+  ) {
+    var replacedTrips = new ArrayList<TripOnServiceDate>();
+    journey
+      .replacedDatedVehicleJourneyRef()
+      .map(this::resolveTripOnServiceDate)
+      .ifPresent(replacedTrips::add);
+    journey
+      .additionalReplacedDatedVehicleJourneyRefs()
+      .stream()
+      .map(this::resolveTripOnServiceDate)
+      .filter(Objects::nonNull)
+      .forEach(replacedTrips::add);
+    return replacedTrips;
   }
 
   /**

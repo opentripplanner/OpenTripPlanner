@@ -2,7 +2,6 @@ package org.opentripplanner.standalone.server;
 
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Tag;
-import io.micrometer.core.instrument.binder.cache.GuavaCacheMetrics;
 import io.micrometer.core.instrument.binder.jvm.ClassLoaderMetrics;
 import io.micrometer.core.instrument.binder.jvm.ExecutorServiceMetrics;
 import io.micrometer.core.instrument.binder.jvm.JvmCompilationMetrics;
@@ -18,17 +17,17 @@ import io.micrometer.core.instrument.binder.system.UptimeMetrics;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ForkJoinPool;
 import org.opentripplanner.core.framework.transaction.configure.StreetDomain;
 import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
-import org.opentripplanner.raptor.configure.RaptorConfig;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 
 /**
  * This class is responsible for wiring up various metrics to micrometer, which we use for
@@ -41,10 +40,11 @@ public class MetricsLogging {
   public MetricsLogging(
     TransitRepository transitRepository,
     TransitAlertService transitAlertService,
-    RaptorConfig<TripSchedule> raptorConfig,
+    RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     DataImportIssueSummary issueSummary,
     @TransitDomain UpdateManager transitUpdateManager,
-    @StreetDomain UpdateManager streetUpdateManager
+    @StreetDomain UpdateManager streetUpdateManager,
+    RegularTransferCacheMetrics regularTransferCacheMetrics
   ) {
     new ClassLoaderMetrics().bindTo(Metrics.globalRegistry);
     new FileDescriptorMetrics().bindTo(Metrics.globalRegistry);
@@ -61,13 +61,11 @@ public class MetricsLogging {
       new AlertMetrics(() -> transitAlertService).bindTo(Metrics.globalRegistry);
     }
 
-    if (transitRepository.getRaptorTransitData() != null) {
-      new GuavaCacheMetrics(
-        transitRepository.getRaptorTransitData().getTransferCache().getTransferCache(),
-        "raptorTransfersCache",
-        List.of(Tag.of("cache", "raptorTransfers"))
-      ).bindTo(Metrics.globalRegistry);
-    }
+    new RegularTransferCacheMeterBinder(
+      regularTransferCacheMetrics,
+      "raptorTransfersCache",
+      List.of(Tag.of("cache", "raptorTransfers"))
+    ).bindTo(Metrics.globalRegistry);
     new ExecutorServiceMetrics(
       ForkJoinPool.commonPool(),
       "commonPool",
@@ -100,25 +98,14 @@ public class MetricsLogging {
       List.of(Tag.of("pool", "streetUpdateScheduler"))
     ).bindTo(Metrics.globalRegistry);
 
-    if (raptorConfig.isMultiThreaded()) {
+    if (raptorServiceFactory.isMultiThreaded()) {
       new ExecutorServiceMetrics(
-        raptorConfig.threadPool(),
+        raptorServiceFactory.threadPool(),
         "raptorHeuristics",
         List.of(Tag.of("pool", "raptorHeuristics"))
       ).bindTo(Metrics.globalRegistry);
     }
 
-    final Map<String, Long> issueCount = issueSummary.asMap();
-
-    var totalIssues = issueCount
-      .values()
-      .stream()
-      .mapToLong(i -> i)
-      .sum();
-    Metrics.globalRegistry.gauge("graph_build_issues_total", totalIssues);
-
-    issueCount.forEach((issueType, number) ->
-      Metrics.globalRegistry.gauge("graph_build_issues", List.of(Tag.of("type", issueType)), number)
-    );
+    new GraphBuildIssueMeterBinder(issueSummary).bindTo(Metrics.globalRegistry);
   }
 }

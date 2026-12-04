@@ -9,10 +9,11 @@ import com.beust.jcommander.ParameterException;
 import org.geotools.referencing.factory.DeferredAuthorityFactory;
 import org.geotools.util.WeakCollectionCleaner;
 import org.opentripplanner.framework.application.ApplicationShutdownSupport;
+import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.framework.application.OtpAppException;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
 import org.opentripplanner.raptor.RaptorService;
-import org.opentripplanner.raptor.configure.RaptorConfig;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.graph.SerializedGraphObject;
 import org.opentripplanner.routing.service.DefaultRoutingService;
 import org.opentripplanner.standalone.config.CommandLineParameters;
@@ -118,6 +119,7 @@ public class OTPMain {
     var config = loadApp.config();
 
     detectUnusedConfigParams(cli, config);
+    cli.validateActuatorPort(OTPFeature.ActuatorAPI.isOn());
 
     // Validate data sources, command line arguments and config before loading and
     // processing input data to fail early
@@ -127,7 +129,7 @@ public class OTPMain {
 
     /* Load graph from disk if one is not present from build. */
     if (cli.doLoadGraph() || cli.doLoadStreetGraph()) {
-      app = loadGraph(loadApp, config);
+      app = loadGraph(loadApp, config, cli.doUseLoadedGraphAsIs());
       graphAvailable = true;
     } else {
       app = loadApp.appConstruction();
@@ -153,7 +155,9 @@ public class OTPMain {
         app.streetRepository(),
         app.transitRepository(),
         app.timetableDataImport(),
+        app.shapeDataImport(),
         app.transferRepository(),
+        app.regularTransferBuildRepository(),
         app.worldEnvelopeRepository(),
         app.vehicleParkingRepository(),
         config.buildConfig(),
@@ -184,10 +188,14 @@ public class OTPMain {
    * SerializedGraphObject} is only referenced inside this method, so the parts of it that the
    * application does not keep can be garbage collected while the server runs.
    */
-  private static ConstructApplication loadGraph(LoadApplication loadApp, ConfigModel config) {
+  private static ConstructApplication loadGraph(
+    LoadApplication loadApp,
+    ConfigModel config,
+    boolean graphIsServedAsIs
+  ) {
     SerializedGraphObject obj = SerializedGraphObject.load(loadApp.getInputGraphDataStore());
     var app = loadApp.appConstruction(obj);
-    config.updateConfigFromSerializedGraph(obj.buildConfig, obj.routerConfig);
+    config.updateConfigFromSerializedGraph(obj.buildConfig, obj.routerConfig, graphIsServedAsIs);
     return app;
   }
 
@@ -216,7 +224,10 @@ public class OTPMain {
     if (params.doServe()) {
       GrizzlyServer grizzlyServer = app.createGrizzlyServer();
 
-      registerShutdownHookToGracefullyShutDownServer(app.transitRepository(), app.raptorConfig());
+      registerShutdownHookToGracefullyShutDownServer(
+        app.transitRepository(),
+        app.raptorServiceFactory()
+      );
 
       // Loop to restart server on uncaught fatal exceptions.
       while (true) {
@@ -244,12 +255,12 @@ public class OTPMain {
    */
   private static void registerShutdownHookToGracefullyShutDownServer(
     TransitRepository transitRepository,
-    RaptorConfig<?> raptorConfig
+    RaptorServiceFactory<?> raptorServiceFactory
   ) {
     ApplicationShutdownSupport.addShutdownHook("server-shutdown", () -> {
       LOG.info("OTP shutdown started...");
       UpdaterConfigurator.shutdownGraph(transitRepository);
-      raptorConfig.shutdown();
+      raptorServiceFactory.shutdown();
       WeakCollectionCleaner.DEFAULT.exit();
       DeferredAuthorityFactory.exit();
       LOG.info("OTP shutdown: resources released...");

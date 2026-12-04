@@ -1,6 +1,7 @@
 package org.opentripplanner.updater.trip.gtfs.moduletests.addition;
 
 import static com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship.ADDED;
+import static com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship.NEW;
 import static com.google.transit.realtime.GtfsRealtime.TripUpdate.StopTimeUpdate.StopTimeProperties.DropOffPickupType.COORDINATE_WITH_DRIVER;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.service.shape.ShapeAssertions.assertStraightLines;
+import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_ARRIVAL_TIME;
 import static org.opentripplanner.updater.spi.UpdateErrorType.INVALID_STOP_REFERENCE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TOO_FEW_STOPS;
 import static org.opentripplanner.updater.spi.UpdateErrorType.UNKNOWN_STOP;
@@ -201,6 +204,37 @@ class AddedTest implements RealtimeTestConstants {
   }
 
   @Test
+  void addedTripWithNoDataStop() {
+    var tripUpdate = gtfsRt
+      .tripUpdate(ADDED_TRIP_ID, NEW)
+      .addStopTime(STOP_A_ID, "00:30")
+      .addNoDataStopWithScheduled(STOP_B_ID, "00:40")
+      .addStopTime(STOP_C_ID, "00:55")
+      .build();
+
+    assertSuccess(gtfsRt.applyTripUpdate(tripUpdate));
+    assertAddedTrip(ADDED_TRIP_ID, env);
+
+    assertEquals(
+      "A U | A 0:30 0:30 | B [ND] 0:40 0:40 | C 0:55 0:55",
+      env.tripData(ADDED_TRIP_ID).showTimetable()
+    );
+  }
+
+  @Test
+  void addedTripWithNoDataStopWithoutTimesIsRejected() {
+    var tripUpdate = gtfsRt
+      .tripUpdate(ADDED_TRIP_ID, NEW)
+      .addStopTime(STOP_A_ID, "00:30")
+      .addNoDataStop(STOP_B_ID)
+      .addStopTime(STOP_C_ID, "00:55")
+      .build();
+
+    assertFailure(INVALID_ARRIVAL_TIME, gtfsRt.applyTripUpdate(tripUpdate));
+    assertTripNotAdded();
+  }
+
+  @Test
   public void addedTripWithDelay() {
     var builder = gtfsRt.tripUpdate(ADDED_TRIP_ID, ADDED);
 
@@ -306,6 +340,46 @@ class AddedTest implements RealtimeTestConstants {
     assertEquals(2, result.successful());
     assertAddedTrip(ADDED_TRIP_ID, env);
     assertAddedTrip("AddedTrip2", env);
+  }
+
+  @Test
+  void fullDatasetUpdateUsesStraightLinesForTheAddedPattern() {
+    var tripUpdate = gtfsRt
+      .tripUpdate(ADDED_TRIP_ID, ADDED)
+      .addStopTime(STOP_A_ID, "00:30")
+      .addStopTime(STOP_B_ID, "00:40")
+      .addStopTime(STOP_C_ID, "00:55")
+      .build();
+    assertSuccess(gtfsRt.applyTripUpdate(tripUpdate));
+    var pattern = assertAddedTrip(ADDED_TRIP_ID, env);
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
+
+    gtfsRt.applyTripUpdates(List.of());
+
+    var fallback = env.shapeService().getTripPatternShape(pattern);
+    assertStraightLines(pattern, fallback);
+
+    // The cached pattern is reused and its geometry is created again
+    assertSuccess(gtfsRt.applyTripUpdate(tripUpdate));
+    var readded = assertAddedTrip(ADDED_TRIP_ID, env);
+    assertSame(pattern, readded);
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
+  }
+
+  @Test
+  void differentialUpdateKeepsTheGeometryOfAddedPattern() {
+    var tripUpdate = gtfsRt
+      .tripUpdate(ADDED_TRIP_ID, ADDED)
+      .addStopTime(STOP_A_ID, "00:30")
+      .addStopTime(STOP_B_ID, "00:40")
+      .addStopTime(STOP_C_ID, "00:55")
+      .build();
+    assertSuccess(gtfsRt.applyTripUpdate(tripUpdate));
+    var pattern = assertAddedTrip(ADDED_TRIP_ID, env);
+
+    gtfsRt.applyTripUpdates(List.of(), DIFFERENTIAL);
+
+    assertNotNull(env.shapeService().getTripPatternShape(pattern));
   }
 
   private TripPattern assertAddedTrip(String tripId, TransitTestEnvironment env) {

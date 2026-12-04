@@ -152,6 +152,7 @@ import org.slf4j.LoggerFactory;
 public class TransmodelGraphQLSchemaFactory {
 
   private static final Logger LOG = LoggerFactory.getLogger(TransmodelGraphQLSchemaFactory.class);
+  private static final int NEAREST_DEFAULT_MAXIMUM_RESULTS = 20;
 
   private final DefaultRouteRequestType routing;
   private final TransitTuningParameters transitTuningParameters;
@@ -460,14 +461,6 @@ public class TransmodelGraphQLSchemaFactory {
       locationInputType
     );
 
-    GraphQLFieldDefinition refetchTripPatternQuery =
-      tripPatternByLegIdsQueryFactory.createRefetchTripPattern(
-        routing,
-        tripPatternType,
-        durationPerStreetModeInput,
-        locationInputType
-      );
-
     GraphQLOutputType viaTripType = ViaTripType.create(tripPatternType, routingErrorType);
     GraphQLInputObjectType viaLocationInputType = ViaLocationInputType.create();
     GraphQLInputObjectType viaSegmentInputType = ViaSegmentInputType.create();
@@ -524,7 +517,6 @@ public class TransmodelGraphQLSchemaFactory {
       .name("QueryType")
       .field(tripQuery)
       .field(tripPatternByLegIdsQuery)
-      .field(refetchTripPatternQuery)
       .field(viaTripQuery)
       .field(
         GraphQLFieldDefinition.newFieldDefinition()
@@ -902,7 +894,7 @@ public class TransmodelGraphQLSchemaFactory {
               .description(
                 "Maximum number of results. Search is stopped when this limit is reached. Default is 20."
               )
-              .defaultValue(20)
+              .defaultValue(NEAREST_DEFAULT_MAXIMUM_RESULTS)
               .type(Scalars.GraphQLInt)
               .build()
           )
@@ -977,7 +969,10 @@ public class TransmodelGraphQLSchemaFactory {
             List<PlaceType> filterByPlaceTypes = PlaceMapper.mapToDomain(placeTypes);
 
             // Need to fetch more than requested no of places if stopPlaces are allowed, as this requires fetching potentially multiple quays for the same stop place and mapping them to unique stop places.
-            int orgMaxResults = environment.getArgument("maximumResults");
+            int orgMaxResults = Objects.requireNonNullElse(
+              environment.<Integer>getArgument("maximumResults"),
+              NEAREST_DEFAULT_MAXIMUM_RESULTS
+            );
             int maxResults = orgMaxResults;
             if (placeTypes.contains(TransmodelPlaceType.STOP_PLACE)) {
               maxResults *= 5;
@@ -1562,6 +1557,7 @@ public class TransmodelGraphQLSchemaFactory {
             }
             return ref.getLeg(
               GqlUtil.getTransitService(environment),
+              GqlUtil.getShapeService(environment),
               GqlUtil.getTransitAlertService(environment)
             );
           })

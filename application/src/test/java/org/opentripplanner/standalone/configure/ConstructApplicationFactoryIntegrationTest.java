@@ -12,9 +12,10 @@ import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.UpdateManager;
+import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
 import org.opentripplanner.ext.carpooling.CarpoolingService;
-import org.opentripplanner.ext.carpooling.routing.CarpoolTripVertexResolver;
+import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTripResolver;
 import org.opentripplanner.ext.emission.EmissionRepository;
 import org.opentripplanner.ext.empiricaldelay.EmpiricalDelayRepository;
 import org.opentripplanner.ext.geocoder.LuceneIndex;
@@ -22,15 +23,18 @@ import org.opentripplanner.ext.sorlandsbanen.SorlandsbanenNorwayService;
 import org.opentripplanner.ext.stopconsolidation.StopConsolidationRepository;
 import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
-import org.opentripplanner.raptor.configure.RaptorConfig;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
+import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalRepository;
@@ -43,12 +47,16 @@ import org.opentripplanner.standalone.server.MetricsLogging;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transit.configure.StaticTransitService;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.warmup.WarmupLauncher;
 
 /**
@@ -70,13 +78,23 @@ class ConstructApplicationFactoryIntegrationTest {
     of(GraphQLSchema.class, GtfsSchema.class),
     of(GraphQLSchema.class, TransmodelSchema.class),
     of(MetricsLogging.class),
-    of(new GenericType<RaptorConfig<TripSchedule>>() {}),
+    of(new GenericType<RaptorServiceFactory<TripSchedule>>() {}),
     of(
       new GenericType<
         RepositoryHandle<RealtimeVehicleRepositorySnapshot, RealtimeVehicleRepository>
       >() {}
     ),
     of(new GenericType<RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository>>() {}),
+    of(new GenericType<RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository>>() {}),
+    of(new GenericType<RegularTransferBuildRepository<NearbyStop>>() {}),
+    of(
+      new GenericType<
+        RepositoryHandle<
+          RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+          RegularTransferRepository<NearbyStop>
+        >
+      >() {}
+    ),
     of(StreetDetailsRepository.class),
     of(StreetRepository.class),
     of(TransferRepository.class),
@@ -92,12 +110,13 @@ class ConstructApplicationFactoryIntegrationTest {
     of(WorldEnvelopeRepository.class),
     of(WorldEnvelopeService.class),
     // Sandbox
+    of(CarpoolingParameters.class),
     of(CarpoolingRepository.class),
     of(CarpoolingService.class),
-    of(CarpoolTripVertexResolver.class),
     of(EmissionRepository.class),
     of(EmpiricalDelayRepository.class),
     of(LuceneIndex.class),
+    of(RoutableCarpoolTripResolver.class),
     of(SorlandsbanenNorwayService.class),
     of(StopConsolidationRepository.class),
     of(TaxiRepository.class)

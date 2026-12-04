@@ -1,11 +1,11 @@
 package org.opentripplanner.graph_builder.module;
 
 import java.util.Collection;
-import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.model.FeedInfo;
 import org.opentripplanner.model.TransitDataImport;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.organization.Agency;
@@ -15,23 +15,29 @@ public class AddTransitEntitiesToTimetable {
 
   private final TransitDataImport dataImport;
   private final TimetableDataImport timetableDataImport;
+  private final ShapeDataImport shapeDataImport;
 
   private AddTransitEntitiesToTimetable(
     TransitDataImport dataImport,
-    TimetableDataImport timetableDataImport
+    TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport
   ) {
     this.dataImport = dataImport;
     this.timetableDataImport = timetableDataImport;
+    this.shapeDataImport = shapeDataImport;
   }
 
   public static void addToTimetable(
     TransitDataImport dataImport,
     TransitRepository transitRepository,
-    TimetableDataImport timetableDataImport
+    TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport
   ) {
-    new AddTransitEntitiesToTimetable(dataImport, timetableDataImport).applyToTransitRepository(
-      transitRepository
-    );
+    new AddTransitEntitiesToTimetable(
+      dataImport,
+      timetableDataImport,
+      shapeDataImport
+    ).applyToTransitRepository(transitRepository);
   }
 
   private void applyToTransitRepository(TransitRepository transitRepository) {
@@ -76,9 +82,7 @@ public class AddTransitEntitiesToTimetable {
 
   private void addServices() {
     /* Assign 0-based numeric codes to all GTFS service IDs. */
-    for (FeedScopedId serviceId : dataImport.getAllServiceIds()) {
-      timetableDataImport.putServiceCode(serviceId, timetableDataImport.getServiceCodes().size());
-    }
+    timetableDataImport.addNextServiceCodes(dataImport.getAllServiceIds());
   }
 
   private void addTripPatterns() {
@@ -91,6 +95,11 @@ public class AddTransitEntitiesToTimetable {
 
       // Store the tripPattern in the scheduled timetable data so it will be serialized and usable in routing.
       timetableDataImport.addTripPattern(tripPattern.getId(), tripPattern);
+
+      shapeDataImport.setTripPatternShape(
+        tripPattern,
+        dataImport.getShapesByTripPattern().get(tripPattern.getId())
+      );
     }
   }
 
