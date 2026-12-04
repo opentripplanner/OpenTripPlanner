@@ -30,6 +30,12 @@ public class CostCalculatorFactory {
       );
     }
 
+    // 酔いの表が読み込めていれば、酔いのコストを重ねる（-Dsickness.dir=... で指定）
+    SicknessData sicknessData = SicknessData.instance();
+    if (sicknessData != null) {
+      calculator = new SicknessCostCalculator<>(calculator, sicknessData);
+    }
+
     return calculator;
   }
 }
