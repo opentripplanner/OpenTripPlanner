@@ -3,11 +3,13 @@ package org.opentripplanner.osm.tagmapping;
 import static org.opentripplanner.osm.wayproperty.MixinPropertiesBuilder.ofBicycleSafety;
 import static org.opentripplanner.osm.wayproperty.WayPropertiesBuilder.withModes;
 import static org.opentripplanner.street.model.StreetTraversalPermission.ALL;
-import static org.opentripplanner.street.model.StreetTraversalPermission.BICYCLE_AND_CAR;
 import static org.opentripplanner.street.model.StreetTraversalPermission.PEDESTRIAN;
 import static org.opentripplanner.street.model.StreetTraversalPermission.PEDESTRIAN_AND_BICYCLE;
 
+import org.opentripplanner.osm.wayproperty.MixinPropertiesBuilder;
 import org.opentripplanner.osm.wayproperty.WayPropertySet;
+import org.opentripplanner.osm.wayproperty.specifier.Condition;
+import org.opentripplanner.osm.wayproperty.specifier.ExactMatchSpecifier;
 
 /**
  * OSM way properties for German roads. Speed limits where adjusted to German regulation and some
@@ -50,11 +52,29 @@ class GermanyMapper extends OsmTagMapper {
     props.setProperties("highway=track", withModes(PEDESTRIAN_AND_BICYCLE));
     props.setProperties("highway=track;surface=*", withModes(PEDESTRIAN_AND_BICYCLE));
 
-    props.setProperties(
-      "highway=residential;junction=roundabout",
-      withModes(ALL).bicycleSafety(0.98)
+    // No walking on roundabouts of major roads, unless a foot tag says otherwise. A mixin, so the
+    // road class's safety values are kept.
+    props.setMixinProperties(
+      new ExactMatchSpecifier(
+        new Condition.Equals("junction", "roundabout"),
+        new Condition.OneOf(
+          "highway",
+          // sorted so generated docs are stable
+          "primary",
+          "primary_link",
+          "secondary",
+          "secondary_link",
+          "service",
+          "tertiary",
+          "tertiary_link",
+          "trunk",
+          "trunk_link",
+          "unclassified"
+        ),
+        new Condition.Absent("foot")
+      ),
+      new MixinPropertiesBuilder().removePermission(PEDESTRIAN)
     );
-    props.setProperties("highway=*;junction=roundabout", withModes(BICYCLE_AND_CAR));
 
     // Pedestrian zones in Germany are forbidden for bicycles by default
     props.setProperties("highway=pedestrian", withModes(PEDESTRIAN));
