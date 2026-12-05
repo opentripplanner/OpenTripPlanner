@@ -98,6 +98,18 @@ public class ParameterBuilder {
     return this;
   }
 
+  /**
+   * Mark the parameter as sensitive: the value may hold a secret like a password, an access key, a
+   * token or a connection string. Sensitive values are masked when the configuration is reported
+   * (for example by the config report API). Use it on every parameter which may hold a credential.
+   * <p>
+   * Use it for the whole parameter, also if it is an object or a map: the entire value is masked.
+   */
+  public ParameterBuilder sensitive() {
+    this.info.withSensitive();
+    return this;
+  }
+
   public ParameterBuilder experimentalFeature() {
     this.info.withExperimentalFeature();
     return this;

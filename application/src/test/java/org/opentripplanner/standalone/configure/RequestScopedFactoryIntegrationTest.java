@@ -17,6 +17,7 @@ import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.configure.TransmodelSchema;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.transaction.TransactionScope;
+import org.opentripplanner.ext.configreport.ConfigReportService;
 import org.opentripplanner.ext.empiricaldelay.EmpiricalDelayService;
 import org.opentripplanner.ext.geocoder.LuceneIndex;
 import org.opentripplanner.ext.ojp.parameters.OjpApiParameters;
@@ -93,6 +94,7 @@ class RequestScopedFactoryIntegrationTest {
     of(VehicleRentalService.class),
     of(WorldEnvelopeService.class),
     // Sandbox
+    of(ConfigReportService.class),
     // Nullable and off by default in this test's config, so both requests observe null.
     of(EmpiricalDelayService.class),
     of(LuceneIndex.class),

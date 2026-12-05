@@ -13,6 +13,7 @@ public class HttpHeadersConfig {
       c
         .of(PARAM_NAME)
         .since(version)
+        .sensitive()
         .summary("HTTP headers to add to the request. Any header key, value can be inserted.")
         .asStringMap()
     );
