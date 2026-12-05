@@ -25,6 +25,7 @@ import org.opentripplanner.ojp.schema.ojp.UseRealtimeDataEnumeration;
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.RouteRequestBuilder;
+import org.opentripplanner.routing.api.request.preference.WalkPreferences;
 import org.opentripplanner.routing.api.request.request.filter.SelectRequest;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.transit.model.basic.MainAndSubMode;
@@ -38,6 +39,11 @@ public class RouteRequestMapper {
       TripParamStructure::isLevelEntrance,
       TripParamStructure::isLevelEntranceOrBoardingAid
     );
+  private static final double DEFAULT_WALK_SPEED = WalkPreferences.DEFAULT.speed();
+  /// The walk speed in OJP is a percentage of the default walk speed. Values outside of this
+  /// range are rejected.
+  private static final int MIN_WALK_SPEED_PERCENT = 10;
+  private static final int MAX_WALK_SPEED_PERCENT = 500;
 
   private final FeedScopedIdMapper idMapper;
   private final RouteRequest defaultRequest;
@@ -63,6 +69,7 @@ public class RouteRequestMapper {
         .withNumItineraries(numItineraries(tr))
         .withJourney(j -> j.withModes(extractAccessAndEgressModes(tr)))
         .withPreferences(p -> {
+          p.withWalk(w -> w.withSpeed(walkSpeed(tr)));
           p.withTransit(t -> t.withIgnoreRealtimeUpdates(ignoreRealtime(tr)));
           transferSlack(tr).ifPresent(slack ->
             p.withTransfer(transfer -> transfer.withSlack(slack))
@@ -263,6 +270,27 @@ public class RouteRequestMapper {
     return Optional.ofNullable(tr.getParams())
       .map(TripParamStructure::getNumberOfResults)
       .orElse(100);
+  }
+
+  private static double walkSpeed(OJPTripRequestStructure tr) {
+    return Optional.ofNullable(tr.getParams())
+      .map(TripParamStructure::getWalkSpeed)
+      .map(RouteRequestMapper::validateWalkSpeed)
+      .map(speed -> DEFAULT_WALK_SPEED * ((double) speed / 100))
+      .orElse(DEFAULT_WALK_SPEED);
+  }
+
+  private static int validateWalkSpeed(int speed) {
+    if (speed < MIN_WALK_SPEED_PERCENT || speed > MAX_WALK_SPEED_PERCENT) {
+      throw new IllegalArgumentException(
+        "WalkSpeed must be between %d and %d, but was %d.".formatted(
+          MIN_WALK_SPEED_PERCENT,
+          MAX_WALK_SPEED_PERCENT,
+          speed
+        )
+      );
+    }
+    return speed;
   }
 
   private static List<MainAndSubMode> filterModes(
