@@ -6,10 +6,13 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
+import org.opentripplanner.gtfs.mapping.DirectionMapper;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.StopCondition;
 import org.opentripplanner.transit.model.timetable.Direction;
@@ -18,7 +21,10 @@ import org.opentripplanner.transit.model.timetable.TripOnServiceDate;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.updater.trip.siri.EntityResolver;
+import org.opentripplanner.utils.logging.Throttle;
 import org.opentripplanner.utils.time.ServiceDateUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import uk.org.ifopt.siri21.StopPlaceRef;
 import uk.org.siri.siri21.AffectedLineStructure;
 import uk.org.siri.siri21.AffectedOperatorStructure;
@@ -46,6 +52,12 @@ import uk.org.siri.siri21.VehicleJourneyRef;
  * OTP internal model entities that should be associated with the message.
  */
 public class AffectsMapper {
+
+  private static final Logger LOG = LoggerFactory.getLogger(AffectsMapper.class);
+  private static final DirectionMapper GTFS_DIRECTION_MAPPER = new DirectionMapper(
+    DataImportIssueStore.NOOP
+  );
+  private static final Throttle UNKNOWN_DIRECTION_LOG_THROTTLE = Throttle.ofOneSecond();
 
   private final String feedId;
   private final TransitRepository transitRepository;
@@ -292,13 +304,25 @@ public class AffectsMapper {
     return res.isEmpty() ? null : res;
   }
 
+  /// SIRI-SX producers using GTFS may send the trip's numeric direction ID.
+  /// Use the same mapping as the static feed so the alert selector matches those trips.
   private Optional<Direction> mapDirection(String directionRef) {
-    return switch (directionRef.toUpperCase()) {
+    return switch (directionRef.toUpperCase(Locale.ROOT)) {
+      case "0", "1" -> Optional.of(GTFS_DIRECTION_MAPPER.map(Integer.parseInt(directionRef)));
       case "INBOUND" -> Optional.of(Direction.INBOUND);
       case "OUTBOUND" -> Optional.of(Direction.OUTBOUND);
       case "CLOCKWISE" -> Optional.of(Direction.CLOCKWISE);
       case "ANTICLOCKWISE" -> Optional.of(Direction.ANTICLOCKWISE);
-      default -> Optional.empty();
+      default -> {
+        UNKNOWN_DIRECTION_LOG_THROTTLE.throttle(() ->
+          LOG.warn(
+            "Ignoring unrecognized SIRI-SX DirectionRef '{}' for feed {}",
+            directionRef,
+            feedId
+          )
+        );
+        yield Optional.empty();
+      }
     };
   }
 
