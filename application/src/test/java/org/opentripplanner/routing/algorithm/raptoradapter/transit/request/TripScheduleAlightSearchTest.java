@@ -1,5 +1,9 @@
 package org.opentripplanner.routing.algorithm.raptoradapter.transit.request;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.opentripplanner.raptor.spi.RaptorTripScheduleSearch.UNBOUNDED_TRIP_INDEX;
 import static org.opentripplanner.raptorlegacy._data.transit.TestTripPattern.pattern;
 import static org.opentripplanner.raptorlegacy._data.transit.TestTripSchedule.schedule;
 
@@ -194,6 +198,117 @@ public class TripScheduleAlightSearchTest implements RaptorTestConstants {
 
     // Stop 2
     searchForTrip(TIME_A2, STOP_POS_1).assertTripFound().withIndex(indexA).withAlightTime(TIME_A2);
+  }
+
+  /**
+   * The trips arrive at the first stop in the order A, B, C and at the second in the order
+   * C, B, A. At the second stop the search steps forward from the first trip, and stops at the
+   * first trip that arrives too late.
+   */
+  @Test
+  public void tripsThatOvertakeEachOtherAreScannedFromTheFirstTrip() {
+    withTrips(
+      schedule().arrivals(1000, 2000).build(),
+      schedule().arrivals(1100, 1900).build(),
+      schedule().arrivals(1200, 1800).build()
+    );
+
+    // The first stop: the trips are in order
+    searchForTrip(1150, STOP_POS_0).assertTripFound().withIndex(TRIP_B).withAlightTime(1100);
+
+    // The second stop: trip A arrives after 1950, the search does not look at B and C
+    searchForTrip(1950, STOP_POS_1).assertNoTripFound();
+    searchForTrip(2000, STOP_POS_1).assertTripFound().withIndex(TRIP_C).withAlightTime(1800);
+  }
+
+  /**
+   * The margin of a result is how much later the latest alight time can be with the same result.
+   * Tested for the trips A, B and C, which arrive in trip order, and for trips that overtake
+   * each other, with and without a lower bound for the trip index.
+   */
+  @Test
+  public void earliestBoardTimeMargin() {
+    assertMarginOfEverySearch(UNBOUNDED_TRIP_INDEX, 3000);
+
+    withTrips(
+      schedule().arrivals(1000, 2000).build(),
+      schedule().arrivals(1100, 1900).build(),
+      schedule().arrivals(1200, 1800).build()
+    );
+    assertMarginOfEverySearch(UNBOUNDED_TRIP_INDEX, 3000);
+
+    // The last trip is found: no trip arrives after it
+    assertEquals(Integer.MAX_VALUE, subject.search(1200, STOP_POS_0).earliestBoardTimeMargin());
+    // The second trip is found: the third arrives 50 after the time
+    assertEquals(50, subject.search(1150, STOP_POS_0).earliestBoardTimeMargin());
+    // No trip is found: the first trip arrives 1 after the time
+    assertEquals(1, subject.search(999, STOP_POS_0).earliestBoardTimeMargin());
+  }
+
+  /**
+   * In a large set of trips that overtake each other, where the search starts depends on the
+   * latest alight time. The margin is then not known. With a lower bound for the trip index the
+   * search steps forward from the bound, as in a small set of trips.
+   */
+  @Test
+  public void earliestBoardTimeMarginOfALargeSetOfTripsThatOvertakeEachOther() {
+    final int N = 60;
+    List<TestTripSchedule> tripSchedules = new ArrayList<>();
+
+    // Trip 20 is overtaken by the trips after it before the second stop
+    for (int i = 0; i < N; ++i) {
+      int time = 1000 + 10 * i;
+      tripSchedules.add(
+        schedule()
+          .arrivals(time, time + (i == 20 ? 1500 : 1000))
+          .build()
+      );
+    }
+    withTrips(tripSchedules);
+
+    for (int time = 900; time <= 2800; time += 7) {
+      assertEquals(0, subject.search(time, STOP_POS_0).earliestBoardTimeMargin());
+      assertEquals(0, subject.search(time, STOP_POS_1).earliestBoardTimeMargin());
+    }
+    assertMarginOfEverySearch(0, 2800);
+  }
+
+  /**
+   * For every stop position, lower bound from the given one and time: a search that is less than
+   * the margin later finds the same trip, and the search that is the margin later finds another
+   * one.
+   */
+  private void assertMarginOfEverySearch(int firstLowerBound, int lastTime) {
+    final int nTrips = route.timetable().numberOfTripSchedules();
+
+    for (int stopPos : new int[] { STOP_POS_0, STOP_POS_1 }) {
+      for (int lowerBound = firstLowerBound; lowerBound < nTrips; ++lowerBound) {
+        for (int time = 900; time <= lastTime; time += 7) {
+          var result = subject.search(time, stopPos, lowerBound);
+          int tripIndex = result.tripScheduleIndex();
+          int margin = result.earliestBoardTimeMargin();
+          String msg = "stop pos " + stopPos + ", lower bound " + lowerBound + ", time " + time;
+
+          assertTrue(margin > 0, msg);
+
+          int latestTime = margin == Integer.MAX_VALUE ? TIME_LATE : time + margin - 1;
+          for (int t = time + 1; t <= latestTime; ++t) {
+            assertEquals(
+              tripIndex,
+              subject.search(t, stopPos, lowerBound).tripScheduleIndex(),
+              msg + ", later time " + t
+            );
+          }
+          if (margin != Integer.MAX_VALUE) {
+            assertNotEquals(
+              tripIndex,
+              subject.search(time + margin, stopPos, lowerBound).tripScheduleIndex(),
+              msg + ", margin " + margin
+            );
+          }
+        }
+      }
+    }
   }
 
   private void withTrips(TestTripSchedule... schedules) {

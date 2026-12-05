@@ -363,4 +363,45 @@ class N01_OnBoardAccessTest {
       pathsToString(raptorResponse)
     );
   }
+
+  /**
+   * In the first round of every Range Raptor iteration but the first, a route is not visited when
+   * none of its trips can be boarded. A route with a start-on-board access is visited without
+   * that test, and must not make the route visited before it skip its trips: the trip of R1 at
+   * 0:10 is boarded from the walk access in the iteration at 0:09, after R2 was visited with the
+   * on-board access in the iteration at 0:30.
+   */
+  @Test
+  @DisplayName("On-board access together with walk access in a search window of many iterations")
+  void onBoardAccessAndWalkAccessInManyIterations() {
+    data
+      .access(
+        TestAccessEgress.walk(STOP_A, 60),
+        new TestRaptorStartOnBoardAccess(R2_INDEX, TRIP_0, STOP_POS_0, STOP_B, 0)
+      )
+      .withRoutes()
+      .withTimetables(
+        """
+        R1
+        A     C
+        0:10  0:20
+        0:40  0:50
+        --
+        R2
+        B     D
+        0:30  0:35
+        """
+      )
+      .egress("C ~ Walk 1m", "D ~ Walk 1m");
+
+    var raptorResponse = raptorService.route(prepareRequest().build(), data);
+
+    assertEquals(
+      """
+      Walk 1m ~ A ~ BUS R1 0:10 0:20 ~ C ~ Walk 1m [0:09 0:21 12m Tₙ0 C₁1_440]
+      B ~ BUS R2 0:30 0:35 ~ D ~ Walk 1m [0:30 0:36 6m Tₙ0 C₁1_020]
+      Walk 1m ~ A ~ BUS R1 0:40 0:50 ~ C ~ Walk 1m [0:39 0:51 12m Tₙ0 C₁1_440]""",
+      pathsToString(raptorResponse)
+    );
+  }
 }

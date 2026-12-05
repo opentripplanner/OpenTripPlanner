@@ -13,6 +13,7 @@ import org.opentripplanner.raptor.rangeraptor.internalapi.SlackProvider;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrival;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.AbstractPatternRide;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideFactory;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideParetoSet;
 import org.opentripplanner.raptor.rangeraptor.support.TimeBasedBoardingSupport;
 import org.opentripplanner.raptor.spi.RaptorBoardOrAlightEvent;
 import org.opentripplanner.raptor.spi.RaptorConstants;
@@ -20,7 +21,7 @@ import org.opentripplanner.raptor.spi.RaptorConstrainedBoardingSearch;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
 import org.opentripplanner.raptor.spi.RaptorRoute;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
-import org.opentripplanner.raptor.util.paretoset.ParetoSet;
+import org.opentripplanner.raptor.spi.RaptorTripScheduleSearch;
 
 /**
  * The purpose of this class is to implement the multi-criteria specific functionality of the
@@ -36,7 +37,7 @@ public class MultiCriteriaRoutingStrategy<
   private final McRangeRaptorWorkerState<T> state;
   private final TimeBasedBoardingSupport<T> boardingSupport;
   private final PatternRideFactory<T, R> patternRideFactory;
-  private final ParetoSet<R> patternRides;
+  private final PatternRideParetoSet<R> patternRides;
   private final RaptorCostCalculator<T> c1Calculator;
   private final SlackProvider slackProvider;
 
@@ -46,7 +47,7 @@ public class MultiCriteriaRoutingStrategy<
     PatternRideFactory<T, R> patternRideFactory,
     RaptorCostCalculator<T> c1Calculator,
     SlackProvider slackProvider,
-    ParetoSet<R> patternRides
+    PatternRideParetoSet<R> patternRides
   ) {
     this.state = Objects.requireNonNull(state);
     this.boardingSupport = Objects.requireNonNull(boardingSupport);
@@ -58,7 +59,21 @@ public class MultiCriteriaRoutingStrategy<
 
   @Override
   public void addAccessStopArrival(RaptorAccessEgress accessPath, int departureTime) {
-    state.addAccessToStop(accessPath, departureTime);
+    if (state.addAccessToStop(accessPath, departureTime)) {
+      boardingSupport.noteAccessArrival(accessPath, departureTime);
+    }
+  }
+
+  /**
+   * The boarding support only knows which routes have no trip to board when the access arrivals
+   * it is told about are all that the first round boards from. That is no longer the case once a
+   * previous segment of a via search has added arrivals to the state.
+   */
+  @Override
+  public boolean isRouteWithoutBoarding(int routeIndex) {
+    return (
+      !state.hasArrivalsOfPreviousSegment() && boardingSupport.isRouteWithoutBoarding(routeIndex)
+    );
   }
 
   @Override
@@ -70,10 +85,7 @@ public class MultiCriteriaRoutingStrategy<
 
   @Override
   public void alightOnlyRegularTransferExist(int stopIndex, int stopPos, int alightSlack) {
-    for (int i = 0; i < patternRides.size(); ++i) {
-      R ride = patternRides.get(i);
-      state.transitToStop(ride, stopIndex, ride.trip().arrival(stopPos), alightSlack);
-    }
+    state.transitToStop(patternRides, stopIndex, stopPos, alightSlack);
   }
 
   @Override
@@ -141,11 +153,15 @@ public class MultiCriteriaRoutingStrategy<
     int stopPos,
     int boardSlack
   ) {
-    var result = boardingSupport.searchForRegularBoarding(
-      prevArrival.arrivalTime(),
-      stopPos,
-      boardSlack
-    );
+    // The trip search is called here, not through the boarding support, see
+    // TimeBasedBoardingSupport#tripSearch()
+    var result = boardingSupport
+      .tripSearch()
+      .search(
+        boardingSupport.earliestBoardTime(prevArrival.arrivalTime(), boardSlack),
+        stopPos,
+        RaptorTripScheduleSearch.UNBOUNDED_TRIP_INDEX
+      );
     if (!result.empty()) {
       board(prevArrival, stopIndex, result);
     }
@@ -179,7 +195,9 @@ public class MultiCriteriaRoutingStrategy<
     final T trip = boarding.trip();
     final int boardTime = boarding.time();
 
-    if (prevArrival.arrivedBy(ACCESS)) {
+    // Only an access arrival has no previous arrival. That test is cheap, while arrivedBy() is a
+    // call on arrivals of several classes, so it is only made for the arrivals that pass the test
+    if (prevArrival.previous() == null && prevArrival.arrivedBy(ACCESS)) {
       int latestArrivalTime = boardTime - slackProvider.boardSlack(trip.pattern().slackIndex());
       prevArrival = prevArrival.timeShiftNewArrivalTime(latestArrivalTime);
     }
@@ -187,6 +205,17 @@ public class MultiCriteriaRoutingStrategy<
     final int boardC1 = calculateCostAtBoardTime(prevArrival, boarding);
     final int relativeBoardC1 = boardC1 + calculateOnTripRelativeCost(boardTime, trip);
 
+    final int position = patternRides.positionOf(
+      trip.tripSortIndex(),
+      relativeBoardC1,
+      patternRideFactory.rideC2(prevArrival)
+    );
+
+    // Most rides are rejected, so a ride is only created when it is added, or when a listener
+    // must be told that it is rejected
+    if (position == PatternRideParetoSet.REJECTED && !patternRides.hasEventListener()) {
+      return;
+    }
     var ride = patternRideFactory.createPatternRide(
       prevArrival,
       boarding.stopPositionInPattern(),
@@ -195,7 +224,11 @@ public class MultiCriteriaRoutingStrategy<
       relativeBoardC1,
       trip
     );
-    patternRides.add(ride);
+    if (position == PatternRideParetoSet.REJECTED) {
+      patternRides.notifyRejected(ride);
+    } else {
+      patternRides.addAt(position, ride);
+    }
   }
 
   /**

@@ -77,11 +77,6 @@ public class ForwardRaptorTransitCalculatorTest {
   }
 
   @Test
-  public void patternStopIterator() {
-    assertIntIterator(create().patternStopIterator(2), 0, 1);
-  }
-
-  @Test
   public void getTransfers() {
     var subject = create();
     var transitData = new TestTransitData().withTransfer(

@@ -18,6 +18,12 @@ public interface PatternRideFactory<
   );
 
   /**
+   * The c2 of the ride {@link #createPatternRide} creates for the given previous arrival. With
+   * it, a ride can be compared with other rides before it is created.
+   */
+  int rideC2(McStopArrival<T> prevArrival);
+
+  /**
    * This method is called for each pattern before boarding. It allows the factory to compute and
    * cache values for each pattern, which can be used when creating rides. This optimization make
    * sure the pattern is accesses once - before potentially hundreds of boardings.

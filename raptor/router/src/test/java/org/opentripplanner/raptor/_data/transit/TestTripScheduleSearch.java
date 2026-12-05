@@ -98,6 +98,27 @@ class TestTripScheduleSearch
     return timeLimit;
   }
 
+  /**
+   * The trip found is the first that matches the time limit, of the trips in the order they are
+   * searched. Another time limit gives another trip when a trip that is searched before it
+   * matches.
+   */
+  @Override
+  public int earliestBoardTimeMargin() {
+    int margin = Integer.MAX_VALUE;
+
+    if (direction.isForward()) {
+      for (int i = 0; i < tripIndex; ++i) {
+        margin = Math.min(margin, timeLimit - trips.get(i).departure(stopPositionInPattern));
+      }
+    } else {
+      for (int i = trips.size() - 1; i > tripIndex; --i) {
+        margin = Math.min(margin, trips.get(i).arrival(stopPositionInPattern) - timeLimit);
+      }
+    }
+    return margin;
+  }
+
   @Override
   public RaptorTransferConstraint transferConstraint() {
     return RaptorTransferConstraint.REGULAR_TRANSFER;

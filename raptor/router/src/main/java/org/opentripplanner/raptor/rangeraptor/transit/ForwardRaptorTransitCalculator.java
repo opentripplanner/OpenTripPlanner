@@ -109,11 +109,6 @@ public final class ForwardRaptorTransitCalculator<T extends RaptorTripSchedule>
   }
 
   @Override
-  public IntIterator patternStopIterator(int nStopsInPattern) {
-    return IntIterators.intIncIterator(0, nStopsInPattern);
-  }
-
-  @Override
   public RaptorConstrainedBoardingSearch<T> transferConstraintsSearch(
     RaptorTransferDataProvider<T> transitData,
     int routeIndex
@@ -135,7 +130,15 @@ public final class ForwardRaptorTransitCalculator<T extends RaptorTripSchedule>
   }
 
   @Override
-  public RaptorTripScheduleSearch<T> createExactTripSearch(RaptorTimeTable<T> pattern) {
-    return new TripScheduleExactMatchSearch<>(createTripSearch(pattern), this, iterationStep);
+  public TripScheduleExactMatchSearch<T> createExactTripSearch(
+    RaptorTimeTable<T> pattern,
+    int iterationDepartureTime
+  ) {
+    return new TripScheduleExactMatchSearch<>(
+      createTripSearch(pattern),
+      this,
+      iterationStep,
+      iterationDepartureTime
+    );
   }
 }

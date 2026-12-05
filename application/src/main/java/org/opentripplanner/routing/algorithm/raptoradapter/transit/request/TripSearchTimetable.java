@@ -23,4 +23,17 @@ public interface TripSearchTimetable<T extends RaptorTripSchedule> extends Rapto
    * search date.
    */
   int departureTime(int stopPositionInPattern, int tripIndex);
+
+  /**
+   * Return {@code true} if the departure times at every stop are in trip index order: no trip
+   * departs from a stop before a trip with a lower index. Trips that overtake each other break
+   * the order.
+   */
+  boolean departuresInTripOrder();
+
+  /**
+   * Return {@code true} if the arrival times at every stop are in trip index order, see
+   * {@link #departuresInTripOrder()}.
+   */
+  boolean arrivalsInTripOrder();
 }
