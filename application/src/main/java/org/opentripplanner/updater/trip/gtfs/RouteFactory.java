@@ -48,8 +48,11 @@ class RouteFactory {
 
         var addedRouteExtension = AddedRoute.ofTripDescriptor(update);
 
-        var agency = transitRepository
-          .findAgencyById(new FeedScopedId(tripId.getFeedId(), addedRouteExtension.agencyId()))
+        // The agency id is optional: it is missing when the MFdz extension is not present
+        var agency = Optional.ofNullable(
+          FeedScopedId.ofNullable(tripId.getFeedId(), addedRouteExtension.agencyId())
+        )
+          .flatMap(transitRepository::findAgencyById)
           .orElseGet(() -> fallbackAgency(tripId.getFeedId()));
 
         builder.withAgency(agency);
