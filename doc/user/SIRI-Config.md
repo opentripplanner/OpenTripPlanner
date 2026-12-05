@@ -131,6 +131,12 @@ HTTP headers to add to the request. Any header key, value can be inserted.
 
 ## SIRI-SX Request/Response via HTTPS
 
+For GTFS-based feeds, an affected line can use the GTFS `direction_id` in its
+`DirectionRef`: `0` matches outbound trips and `1` matches inbound trips. Named
+directions (`outbound`, `inbound`, `clockwise`, `anticlockwise`) are also supported.
+Unrecognized values are ignored and logged as warnings. If no recognized
+direction remains, the alert is not restricted by direction. This also applies to SIRI-SX Lite.
+
 <!-- siri-sx-updater BEGIN -->
 <!-- NOTE! This section is auto-generated. Do not change, change doc in code instead. -->
 

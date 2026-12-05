@@ -21,6 +21,8 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.opentripplanner.GtfsTest;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.time.TimePeriod;
@@ -647,6 +649,34 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     assertEquals(endTime, effectiveEndDate);
   }
 
+  @ParameterizedTest
+  @CsvSource({ "0, OUTBOUND, INBOUND", "1, INBOUND, OUTBOUND" })
+  void testSiriSxUpdateForLineAndGtfsDirection(
+    String directionRef,
+    Direction affectedDirection,
+    Direction oppositeDirection
+  ) {
+    var lineRef = new FeedScopedId(FEED_ID, "route0");
+    var situation = createPtSituationElement(
+      "TST:SituationNumber:1",
+      ZonedDateTime.parse("2014-01-01T00:00:00+01:00"),
+      ZonedDateTime.parse("2014-01-01T23:59:59+01:00"),
+      createAffectsLineAndDirection(lineRef.getId(), List.of(directionRef))
+    );
+
+    alertsUpdateHandler.update(createServiceDelivery(situation), realTimeUpdateContext);
+
+    var alerts = transitAlertService.getDirectionAndRouteAlerts(affectedDirection, lineRef);
+    assertEquals(1, alerts.size());
+    assertThat(alerts.iterator().next().entities()).containsExactly(
+      new EntitySelector.DirectionAndRoute(lineRef, affectedDirection)
+    );
+    assertThat(
+      transitAlertService.getDirectionAndRouteAlerts(oppositeDirection, lineRef)
+    ).isEmpty();
+    assertThat(transitAlertService.getRouteAlerts(lineRef)).isEmpty();
+  }
+
   @Test
   public void testSiriSxUpdateForLineThenExpiry() {
     final FeedScopedId lineRef = new FeedScopedId(FEED_ID, "route0");
@@ -802,8 +832,9 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     assertSeparateLineAndStopAlerts(situationNumber, routeId, stopId0, stopId1);
   }
 
-  @Test
-  public void testSiriSxUpdateForLineAndStopAndDirection() {
+  @ParameterizedTest
+  @CsvSource({ "OUTBOUND, INBOUND", "0, 1" })
+  void testSiriSxUpdateForLineAndStopAndDirection(String outboundRef, String inboundRef) {
     var routeId = "route0";
     var stopId0 = "stop0";
     var stopId1 = "stop1";
@@ -815,7 +846,7 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
         situationNumber1,
         ZonedDateTime.parse("2014-01-01T00:00:00+01:00"),
         ZonedDateTime.parse("2014-01-01T23:59:59+01:00"),
-        createAffectsLineAndDirection(routeId, List.of("OUTBOUND"), stopId0, stopId1)
+        createAffectsLineAndDirection(routeId, List.of(outboundRef), stopId0, stopId1)
       )
     );
     var inbound = createServiceDelivery(
@@ -823,7 +854,7 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
         situationNumber2,
         ZonedDateTime.parse("2014-01-01T00:00:00+01:00"),
         ZonedDateTime.parse("2014-01-01T23:59:59+01:00"),
-        createAffectsLineAndDirection(routeId, List.of("INBOUND"), stopId0, stopId1)
+        createAffectsLineAndDirection(routeId, List.of(inboundRef), stopId0, stopId1)
       )
     );
 
