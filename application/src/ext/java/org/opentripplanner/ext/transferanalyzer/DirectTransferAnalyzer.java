@@ -19,8 +19,8 @@ import org.opentripplanner.place.nearbystopfinder.StraightLineNearbyStopFinder;
 import org.opentripplanner.place.nearbystopfinder.StreetNearbyStopFinder;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
+import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.NoopSiteResolver;
@@ -47,14 +47,14 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
   private static final Logger LOG = LoggerFactory.getLogger(DirectTransferAnalyzer.class);
 
   private final Graph graph;
-  private final VertexLinker linker;
+  private final GraphBuildLinker linker;
   private final TransitRepository transitRepository;
   private final DataImportIssueStore issueStore;
   private final double radiusMeters;
 
   public DirectTransferAnalyzer(
     Graph graph,
-    VertexLinker linker,
+    GraphBuildLinker linker,
     TransitRepository transitRepository,
     DataImportIssueStore issueStore,
     double radiusMeters
@@ -81,7 +81,7 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
     );
     var linkingContextFactory = new LinkingContextFactory(
       graph,
-      new VertexCreationService(linker),
+      new VertexCreationService(linker.vertexLinker()),
       new NoopSiteResolver()
     );
     var streetNearbyStopFinder = StreetNearbyStopFinder.of(linkingContextFactory).build();
