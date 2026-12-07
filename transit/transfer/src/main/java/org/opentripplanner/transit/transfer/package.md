@@ -81,8 +81,8 @@ The remaining work is tracked in
   changed, nothing is re-costed. The writer thread only **applies** the change with `apply`, with
   the closed facilities it must have after the change, and stores the result. If the repository
   changed since the snapshot, or the closed facilities differ from the prepared ones, the change is
-  prepared again on the writer thread. `closeFacilities` on the repository does the same work
-  directly on the writer thread.
+  prepared again on the writer thread. `apply` is the only way to change the closed facilities of
+  the repository.
 - The snapshot applies its closed set in one **view of the paths** (`OpenTemplatePaths`): a transfer
   uses the first of its paths that depends on no closed facility, and has no transfer if there is
   none. The Raptor transfers and the paths of the itineraries (`findPath`, `findPathsFrom`) both
@@ -101,10 +101,11 @@ The remaining work is tracked in
   as at most 5% of the stops changed. Above that, the value is created from scratch.
 
 **What is not implemented yet.** A new stop used by a realtime update gets no transfers at runtime.
-An implementation is expected to run the same profile search as the graph build for the affected
-stops, and to write the result with `replaceTransfersFrom` in a transaction. The alternatives only
-cover the subsets of the ids of the best path: a closed facility that is only on an alternative
-path, for example the twin of a closed elevator, has no further alternative.
+`RegularTransferRealtimeUpdater` defines this use case, and has no implementation. An implementation
+is expected to run the same profile search as the graph build for the affected stops, and to write
+the result with `replaceTransfersFrom` in a transaction. The alternatives only cover the subsets of
+the ids of the best path: a closed facility that is only on an alternative path, for example the
+twin of a closed elevator, has no further alternative.
 
 With `ConsiderPatternsForDirectTransfers` (on by default), the street search of a profile keeps only
 the closest stop of each pattern, and the transfers to the other stops of the pattern are dropped.

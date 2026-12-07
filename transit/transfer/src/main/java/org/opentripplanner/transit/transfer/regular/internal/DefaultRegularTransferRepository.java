@@ -21,8 +21,7 @@ import org.slf4j.LoggerFactory;
  * Besides the current paths, the repository tracks the stops whose transfers changed since the
  * base, by profile. The Raptor transfers derived from the paths of the base only need to be
  * updated for these stops. A change of the closed facilities also re-costs the Raptor transfers of
- * the profiles and the warmup entries, see {@link #closeFacilities} and {@link #apply}; they are
- * published with the paths.
+ * the profiles and the warmup entries, see {@link #apply}; they are published with the paths.
  * <p>
  * A repository is frozen once, and its paths are published in a snapshot without a copy. Hence,
  * a frozen repository cannot be written to again. A repository that is never frozen, because its
@@ -96,20 +95,6 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
       markChanged(profile, fromStop);
       stores = null;
     }
-  }
-
-  @Override
-  public void closeFacilities(Set<String> closedFacilityIds) {
-    assertNotFrozen();
-    install(
-      DefaultRegularTransferChange.prepare(
-        base,
-        paths,
-        this.closedFacilityIds,
-        Set.copyOf(closedFacilityIds),
-        changedFromStops
-      )
-    );
   }
 
   @Override

@@ -312,11 +312,6 @@ class DefaultElevatorStatusUpdateServiceTest {
     }
 
     @Override
-    public void closeFacilities(Set<String> closedFacilityIds) {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
     public void replaceTransfersFrom(
       AbstractUserPreferences<?> profile,
       int fromStop,

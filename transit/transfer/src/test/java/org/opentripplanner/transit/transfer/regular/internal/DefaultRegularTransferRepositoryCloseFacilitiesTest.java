@@ -10,11 +10,12 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.transit.transfer.regular.AlternativePath;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.preferences.WalkPreferences;
 
 /**
- * Closing facilities in the write side of the runtime repository: the complete set of closed
- * facilities is given every time, and the stops that have a path that depends on a facility that
+ * Closing facilities in the write side of the runtime repository with a change prepared against
+ * the snapshot it continues from: the complete set of closed facilities is given every time, and the stops that have a path that depends on a facility that
  * was closed or opened are tracked as changed.
  */
 class DefaultRegularTransferRepositoryCloseFacilitiesTest {
@@ -31,6 +32,7 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
   private static final String UNKNOWN = "unknown";
 
   private DefaultRegularTransferBuildRepository<String> buildRepository;
+  private RegularTransferRepositorySnapshot<String, WalkPreferences> snapshot;
   private DefaultRegularTransferRepository<String> repository;
   private RegularTransferRepositoryLifecycle<String, WalkPreferences> lifecycle;
 
@@ -65,9 +67,9 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
         List.of(new AlternativePath<>("B-C", Set.of(E2)), new AlternativePath<>("B-C'", Set.of()))
       )
     );
-    repository =
-      (DefaultRegularTransferRepository<String>) buildRepository.createRuntimeRepository();
     lifecycle = TestLifecycles.pathsOnly(WALK);
+    snapshot = lifecycle.freeze(buildRepository.createRuntimeRepository());
+    repository = (DefaultRegularTransferRepository<String>) lifecycle.copyOnWrite(snapshot);
   }
 
   @Test
@@ -77,7 +79,7 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
 
   @Test
   void theStopsWithAPathThatDependsOnAClosedFacilityAreChanged() {
-    repository.closeFacilities(Set.of(E1));
+    closeFacilities(Set.of(E1));
 
     var frozen = repository.freeze();
     assertThat(frozen.closedFacilityIds()).containsExactly(E1);
@@ -86,17 +88,17 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
 
   @Test
   void aFacilityThatSeveralStopsDependOnChangesAllOfThem() {
-    repository.closeFacilities(Set.of(E2));
+    closeFacilities(Set.of(E2));
 
     assertThat(repository.freeze().changedFromStops()).containsExactly(WALK, Set.of(A, B));
   }
 
   @Test
   void theSameSetTwiceChangesNothing() {
-    repository.closeFacilities(Set.of(E1));
+    closeFacilities(Set.of(E1));
     publishAndContinue();
 
-    repository.closeFacilities(Set.of(E1));
+    closeFacilities(Set.of(E1));
 
     var frozen = repository.freeze();
     assertThat(frozen.closedFacilityIds()).containsExactly(E1);
@@ -105,21 +107,21 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
 
   @Test
   void onlyTheFacilitiesThatChangedChangeStops() {
-    repository.closeFacilities(Set.of(E1));
+    closeFacilities(Set.of(E1));
     publishAndContinue();
 
     // e1 stays closed, e2 is closed
-    repository.closeFacilities(Set.of(E1, E2));
+    closeFacilities(Set.of(E1, E2));
 
     assertThat(repository.freeze().changedFromStops()).containsExactly(WALK, Set.of(A, B));
   }
 
   @Test
   void anEmptySetOpensAllFacilities() {
-    repository.closeFacilities(Set.of(E1, E2));
+    closeFacilities(Set.of(E1, E2));
     publishAndContinue();
 
-    repository.closeFacilities(Set.of());
+    closeFacilities(Set.of());
 
     var frozen = repository.freeze();
     assertThat(frozen.closedFacilityIds()).isEmpty();
@@ -128,7 +130,7 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
 
   @Test
   void aFacilityNoPathDependsOnIsKeptAndChangesNothing() {
-    repository.closeFacilities(Set.of(UNKNOWN));
+    closeFacilities(Set.of(UNKNOWN));
 
     var frozen = repository.freeze();
     assertThat(frozen.closedFacilityIds()).containsExactly(UNKNOWN);
@@ -137,7 +139,7 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
 
   @Test
   void theClosedFacilitiesAreCarriedToTheNextTransaction() {
-    repository.closeFacilities(Set.of(E1));
+    closeFacilities(Set.of(E1));
     publishAndContinue();
 
     assertThat(repository.freeze().closedFacilityIds()).containsExactly(E1);
@@ -146,7 +148,7 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
   @Test
   void theGivenSetIsCopied() {
     var closed = new HashSet<>(Set.of(E1));
-    repository.closeFacilities(closed);
+    closeFacilities(closed);
     closed.add(E2);
 
     assertThat(repository.freeze().closedFacilityIds()).containsExactly(E1);
@@ -156,20 +158,28 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
   void aFrozenRepositoryCannotCloseFacilities() {
     lifecycle.freeze(repository);
 
-    assertThrows(IllegalStateException.class, () -> repository.closeFacilities(Set.of(E1)));
+    assertThrows(IllegalStateException.class, () -> closeFacilities(Set.of(E1)));
   }
 
   @Test
   void theBuildRepositoryIsNotChanged() {
-    repository.closeFacilities(Set.of(E1));
+    closeFacilities(Set.of(E1));
 
     var next = (DefaultRegularTransferRepository<String>) buildRepository.createRuntimeRepository();
     assertThat(next.freeze().closedFacilityIds()).isEmpty();
   }
 
+  /** Apply a change prepared against the snapshot the repository continues from. */
+  private void closeFacilities(Set<String> closedFacilityIds) {
+    repository.apply(
+      snapshot.changeTransfers().closeFacilities(closedFacilityIds).prepare(),
+      closedFacilityIds
+    );
+  }
+
   /** Publish the repository in a snapshot, and continue with a repository of a new transaction. */
   private void publishAndContinue() {
-    var snapshot = lifecycle.freeze(repository);
+    snapshot = lifecycle.freeze(repository);
     repository = (DefaultRegularTransferRepository<String>) lifecycle.copyOnWrite(snapshot);
   }
 }

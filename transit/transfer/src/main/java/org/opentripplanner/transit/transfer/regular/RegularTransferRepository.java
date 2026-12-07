@@ -45,42 +45,31 @@ public interface RegularTransferRepository<P> {
   void resetTransfersFrom(AbstractUserPreferences<?> profile, int fromStop);
 
   /**
-   * Close the given facilities, and open all others. A path is not used as a transfer if one of
-   * its {@code TransferPath#closableFacilityIds()} is in the set; the first stored path of the
-   * transfer without a closed facility is used instead, and the pair has no transfer if there is
-   * none. The stored paths are in the cost order of the profile, and only avoid subsets of the
-   * facilities of the best path. The request preferences only re-cost that path, they do not
-   * choose another one. See {@code RegularTransferBuildRepository#setAlternativePaths}.
+   * Close the given facilities, and open all others, with a change prepared against a snapshot. A
+   * path is not used as a transfer if one of its {@code TransferPath#closableFacilityIds()} is in
+   * the set; the first stored path of the transfer without a closed facility is used instead, and
+   * the pair has no transfer if there is none. The stored paths are in the cost order of the
+   * profile, and only avoid subsets of the facilities of the best path. The request preferences
+   * only re-cost that path, they do not choose another one. See
+   * {@code RegularTransferBuildRepository#setAlternativePaths}.
    * <p>
-   * The set is the complete state: every facility that is not in the set is open. Calling the
-   * method twice with the same set changes nothing (idempotent). The repository compares the set
-   * with the previous one, and only the stops that have a path that depends on a facility that was
-   * opened or closed are updated. An empty set opens everything. An id that no path depends on is
-   * kept and ignored. A facility can be an elevator or any other part of the street network that
-   * can be closed, the transfer module only sees opaque ids.
+   * The set is the complete state: every facility that is not in the set is open. Applying the
+   * same set twice changes nothing (idempotent). Only the stops that have a path that depends on a
+   * facility that was opened or closed are updated. An empty set opens everything. An id that no
+   * path depends on is kept and ignored. A facility can be an elevator or any other part of the
+   * street network that can be closed, the transfer module only sees opaque ids.
    * <p>
    * The closed facilities are independent of the transfers replaced with
    * {@link #replaceTransfersFrom}: the paths given there have no alternatives, so they are used
    * whatever is closed.
-   *
    * <p>
-   * The Raptor transfers of the profiles and the warmup entries are re-costed here, on the calling
-   * thread. To do this off the writer thread, prepare a {@link RegularTransferChange}, and
-   * {@link #apply} it.
+   * If the repository continues from the snapshot of the change, was not written to in this
+   * transaction, and the change was prepared for the same closed facilities, the prepared result is
+   * stored as it is. Otherwise the change is prepared again here, from the state of the repository,
+   * on the calling thread.
    *
-   * @param closedFacilityIds the ids of all closed facilities. The set is copied, not retained.
-   */
-  void closeFacilities(Set<String> closedFacilityIds);
-
-  /**
-   * Close the given facilities with a change prepared against a snapshot. If the repository
-   * continues from that snapshot, was not written to in this transaction, and the change was
-   * prepared for the same closed facilities, the prepared result is stored as it is. Otherwise the
-   * change is prepared again here, from the state of the repository, with
-   * {@link #closeFacilities}.
-   *
-   * @param closedFacilityIds the ids of all closed facilities after the change, see
-   *                          {@link #closeFacilities}. The set is copied, not retained.
+   * @param closedFacilityIds the ids of all closed facilities after the change. The set is copied,
+   *                          not retained.
    */
   void apply(RegularTransferChange change, Set<String> closedFacilityIds);
 }

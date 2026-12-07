@@ -57,6 +57,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
   private final CountingPathProvider provider = new CountingPathProvider();
   private DefaultRegularTransferRepository<FakePath> repository;
+  private RegularTransferRepositorySnapshot<FakePath, WalkPreferences> latest;
   private RegularTransferRepositoryLifecycle<FakePath, WalkPreferences> lifecycle;
   private RegularTransferRepositorySnapshot<FakePath, WalkPreferences> initial;
 
@@ -113,7 +114,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
       tx(C, 400)
     );
 
-    repository.closeFacilities(Set.of("e1"));
+    closeFacilities(Set.of("e1"));
     var closed = freeze();
 
     // Re-costed under the request reluctance, 2.0. The transfers depend on the closed facility, so
@@ -132,7 +133,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     assertSameAsCreatedFromScratch(closed, closed.forRequest(REQUEST).raptorTransfers());
 
-    repository.closeFacilities(Set.of());
+    closeFacilities(Set.of());
     var reopened = freeze();
     assertThat(from(reopened.forRequest(REQUEST).raptorTransfers(), A)).containsExactly(
       tx(B, 200),
@@ -159,12 +160,12 @@ class DefaultRegularTransferRepositorySnapshotTest {
       (DefaultRegularTransferRepository<FakePath>) buildRepository.createRuntimeRepository();
     freeze();
 
-    repository.closeFacilities(Set.of("e1"));
+    closeFacilities(Set.of("e1"));
     var closed = freeze().forRequest(REQUEST);
     assertThat(closed.findPath(A, B)).isSameInstanceAs(detour);
     assertThat(closed.findPathsFrom(A)).containsExactly(detour, path(A, C, 200));
 
-    repository.closeFacilities(Set.of());
+    closeFacilities(Set.of());
     var reopened = freeze().forRequest(REQUEST);
     assertThat(reopened.findPath(A, B)).isSameInstanceAs(best);
     assertThat(reopened.findPathsFrom(A)).containsExactly(best, path(A, C, 200));
@@ -183,7 +184,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
       (DefaultRegularTransferRepository<FakePath>) buildRepository.createRuntimeRepository();
     freeze();
 
-    repository.closeFacilities(Set.of("e1"));
+    closeFacilities(Set.of("e1"));
     var closed = freeze();
     var service = closed.forRequest(REQUEST);
 
@@ -562,7 +563,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     open.forRequest(PROFILE).raptorTransfers();
     var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
 
-    repository.closeFacilities(Set.of("unknown"));
+    closeFacilities(Set.of("unknown"));
     int searches = provider.searches;
     repository.apply(change, Set.of("e1"));
     // Prepared again on apply
@@ -617,7 +618,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   @Test
   void aChangeWithoutClosedFacilitiesKeepsTheFacilitiesOfTheSnapshot() {
     withAlternativeFromAToB();
-    repository.closeFacilities(Set.of("e1"));
+    closeFacilities(Set.of("e1"));
     var closed = freeze();
 
     repository.apply(closed.changeTransfers().prepare(), Set.of("e1"));
@@ -629,7 +630,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   @Test
   void aChangeThatClosesTheFacilitiesOfTheSnapshotReCostsNothing() {
     withAlternativeFromAToB();
-    repository.closeFacilities(Set.of("e1"));
+    closeFacilities(Set.of("e1"));
     var closed = freeze();
     closed.forRequest(PROFILE).raptorTransfers();
 
@@ -684,7 +685,16 @@ class DefaultRegularTransferRepositorySnapshotTest {
   private RegularTransferRepositorySnapshot<FakePath, WalkPreferences> freeze() {
     var snapshot = lifecycle.freeze(repository);
     repository = continueFrom(snapshot);
+    latest = snapshot;
     return snapshot;
+  }
+
+  /** Apply a change prepared against the latest snapshot, the one the repository continues from. */
+  private void closeFacilities(Set<String> closedFacilityIds) {
+    repository.apply(
+      latest.changeTransfers().closeFacilities(closedFacilityIds).prepare(),
+      closedFacilityIds
+    );
   }
 
   private DefaultRegularTransferRepository<FakePath> continueFrom(
