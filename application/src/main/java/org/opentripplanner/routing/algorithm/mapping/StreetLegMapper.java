@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.ext.flex.FlexibleTransitLeg;
 import org.opentripplanner.ext.flex.edgetype.FlexTripEdge;
 import org.opentripplanner.framework.time.ZoneIdFallback;
@@ -102,11 +103,15 @@ public class StreetLegMapper {
     @Nullable ZonedDateTime startTime
   ) {
     var legs = map(path, request, startTime);
-    return LegsToItineraryMapper.map(
-      legs,
-      path.arrivesWithRentedVehicleFromStation(),
-      path.elevationChange()
-    );
+    if (legs.isEmpty()) {
+      return Optional.empty();
+    }
+    var cost = Cost.costOfSeconds(legs.stream().mapToDouble(Leg::generalizedCost).sum());
+    var builder = Itinerary.ofDirect(legs)
+      .withGeneralizedCost(cost)
+      .withArrivedAtDestinationWithRentedVehicle(path.arrivesWithRentedVehicleFromStation());
+    builder.addElevationChange(path.elevationChange());
+    return Optional.of(builder.build());
   }
 
   private List<Leg> mapLegs(

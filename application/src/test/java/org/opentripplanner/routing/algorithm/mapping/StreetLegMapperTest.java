@@ -92,6 +92,34 @@ class StreetLegMapperTest {
   }
 
   @Test
+  void itineraryForPathWithoutEdges() {
+    var path = (StreetPath) new DefaultStreetPath(TestStateBuilder.ofWalking().build());
+    assertThat(mapper.mapToItinerary(path, RouteRequest.defaultValue(), null)).isEmpty();
+  }
+
+  private static Stream<Arguments> itineraryCases() {
+    return Stream.of(
+      TestStateBuilder.ofWalking(),
+      TestStateBuilder.ofCycling(),
+      TestStateBuilder.ofDriving(),
+      TestStateBuilder.ofScooterRental().pickUpFreeFloatingScooter(),
+      TestStateBuilder.ofBikeAndRide(),
+      TestStateBuilder.parkAndRide()
+    ).map(b -> {
+      var state = b.streetEdge().streetEdge().build();
+      return argumentSet(state.currentMode().toString(), state);
+    });
+  }
+
+  @ParameterizedTest
+  @MethodSource("itineraryCases")
+  void itineraryIsNotSearchWindowAware(State state) {
+    var path = (StreetPath) new DefaultStreetPath(state);
+    var itinerary = mapper.mapToItinerary(path, RouteRequest.defaultValue(), null).orElseThrow();
+    assertFalse(itinerary.isSearchWindowAware());
+  }
+
+  @Test
   void walk() {
     var path = path(TestStateBuilder.ofWalking().streetEdge().streetEdge());
 
