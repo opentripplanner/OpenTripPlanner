@@ -69,6 +69,11 @@ class ClosestTripTest {
       public boolean isDateActive(FlexServiceDate date, FlexTrip<?, ?> trip) {
         return true;
       }
+
+      @Override
+      public double walkSpeed() {
+        return 1.33;
+      }
     };
 
   @Test
