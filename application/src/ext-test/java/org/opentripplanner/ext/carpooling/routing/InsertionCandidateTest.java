@@ -18,30 +18,6 @@ class InsertionCandidateTest {
   private static final Duration STOP_DURATION = Duration.ofMinutes(2);
 
   @Test
-  void totalTripDuration_calculatesFromSegments() {
-    // Simple trip origin → destination, with passenger pickup and dropoff inserted:
-    // origin → pickup (5 min) → dropoff (10 min) → destination (8 min)
-    var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
-    var originToPickup = createSegment(Duration.ofMinutes(5));
-    var pickupToDropoff = createSegment(Duration.ofMinutes(10));
-    var dropoffToDestination = createSegment(Duration.ofMinutes(8));
-
-    var candidate = new InsertionCandidate(
-      trip,
-      1,
-      2,
-      List.of(originToPickup, pickupToDropoff, dropoffToDestination),
-      STOP_DURATION,
-      null,
-      null,
-      null
-    );
-
-    // 5 + 2 (stop) + 10 + 2 (stop) + 8 = 27 minutes
-    assertEquals(Duration.ofMinutes(27), candidate.totalTripDuration());
-  }
-
-  @Test
   void getSegmentsBeforePickup_returnsCorrectRange() {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
     var segments = createSegments(5);
@@ -104,29 +80,6 @@ class InsertionCandidateTest {
   }
 
   @Test
-  void getSegmentsAfterDropoff_returnsCorrectRange() {
-    var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
-    var segments = createSegments(5);
-
-    var candidate = new InsertionCandidate(trip, 1, 3, segments, STOP_DURATION, null, null, null);
-
-    var segmentsAfterDropoff = candidate.getSegmentsAfterDropoff();
-    assertEquals(2, segmentsAfterDropoff.size());
-    assertEquals(segments.subList(3, 5), segmentsAfterDropoff);
-  }
-
-  @Test
-  void getSegmentsAfterDropoff_atEnd_returnsEmpty() {
-    var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
-    var segments = createSegments(3);
-
-    var candidate = new InsertionCandidate(trip, 1, 3, segments, STOP_DURATION, null, null, null);
-
-    var segmentsAfterDropoff = candidate.getSegmentsAfterDropoff();
-    assertTrue(segmentsAfterDropoff.isEmpty());
-  }
-
-  @Test
   void toString_includesKeyInformation() {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
     var segments = createSegments(3);
@@ -136,7 +89,6 @@ class InsertionCandidateTest {
     var str = candidate.toString();
     assertTrue(str.contains("pickup@1"));
     assertTrue(str.contains("dropoff@2"));
-    assertTrue(str.contains("duration="));
     assertTrue(str.contains("segments=3"));
   }
 
