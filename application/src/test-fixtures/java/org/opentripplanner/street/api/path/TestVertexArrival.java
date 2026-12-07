@@ -1,6 +1,7 @@
 package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
+import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
 
 /// A [VertexArrival] for tests with the given values, instead of one from a street search.
@@ -51,6 +52,21 @@ public final class TestVertexArrival implements VertexArrival {
   @Override
   public Duration duration() {
     return duration;
+  }
+
+  @Override
+  public Instant startTime() {
+    return Instant.EPOCH;
+  }
+
+  @Override
+  public Instant endTime() {
+    return Instant.EPOCH.plus(duration);
+  }
+
+  @Override
+  public double traversalDistance() {
+    return 0;
   }
 
   @Override

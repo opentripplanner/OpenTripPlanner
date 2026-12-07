@@ -18,6 +18,7 @@ import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
+import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
@@ -100,9 +101,53 @@ public final class DefaultStreetPath implements StreetPath {
     return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
   }
 
-  /// The end of the path in seconds
-  Instant endTime() {
+  /// The start of the path in whole seconds, see [State#getTime()].
+  @Override
+  public Instant startTime() {
+    return states.getFirst().getTime();
+  }
+
+  /// The end of the path in whole seconds, see [State#getTime()].
+  @Override
+  public Instant endTime() {
     return states.getLast().getTime();
+  }
+
+  @Override
+  public double traversalDistance() {
+    return (
+      states.getLast().getTraversalDistanceMeters() - states.getFirst().getTraversalDistanceMeters()
+    );
+  }
+
+  @Override
+  public boolean containsModeCar() {
+    return lastState().containsModeCar();
+  }
+
+  @Override
+  public boolean containsOnlyWalkMode() {
+    return lastState().containsOnlyWalkMode();
+  }
+
+  @Override
+  public Vertex fromVertex() {
+    return states.getFirst().getVertex();
+  }
+
+  @Override
+  public Vertex toVertex() {
+    return states.getLast().getVertex();
+  }
+
+  @Override
+  public boolean isEmpty() {
+    return edges.isEmpty();
+  }
+
+  /// The edges in chronological order.
+  List<Edge> edges() {
+    return edges;
   }
 
   double weight() {
@@ -113,7 +158,8 @@ public final class DefaultStreetPath implements StreetPath {
     return edges.stream().mapToDouble(Edge::getDistanceMeters).sum();
   }
 
-  LineString geometry() {
+  @Override
+  public LineString geometry() {
     var geometries = edges
       .stream()
       .filter(Edge::includeGeometryInPath)

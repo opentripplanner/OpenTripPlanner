@@ -2,16 +2,18 @@ package org.opentripplanner.ext.flex.template;
 
 import java.util.Collection;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.FlexParameters;
 import org.opentripplanner.ext.flex.FlexPathDurations;
-import org.opentripplanner.ext.flex.edgetype.FlexTripEdge;
 import org.opentripplanner.ext.flex.flexpathcalculator.FlexPathCalculator;
+import org.opentripplanner.ext.flex.path.FlexStreetPath;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.transfer.regular.model.PathTransfer;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.model.site.StopLocation;
@@ -40,10 +42,6 @@ class FlexAccessTemplate extends AbstractFlexTemplate {
     );
   }
 
-  protected List<Edge> getTransferEdges(PathTransfer transfer) {
-    return transfer.getEdges();
-  }
-
   protected RegularStop getFinalStop(PathTransfer transfer) {
     return transfer.to instanceof RegularStop ? (RegularStop) transfer.to : null;
   }
@@ -54,23 +52,23 @@ class FlexAccessTemplate extends AbstractFlexTemplate {
     return callback.getTransfersFromStop(transferStop);
   }
 
-  protected Vertex getFlexVertex(Edge edge) {
-    return edge.getFromVertex();
+  protected Vertex getFlexVertex(List<Edge> transferEdges) {
+    return transferEdges.getFirst().getFromVertex();
   }
 
-  protected FlexPathDurations calculateFlexPathDurations(FlexTripEdge flexEdge, State state) {
-    int preFlexTime = (int) accessEgress.state().getElapsedTimeSeconds();
-    int edgeTimeInSeconds = flexEdge.getTimeInSeconds();
-    int postFlexTime = (int) state.getElapsedTimeSeconds() - preFlexTime - edgeTimeInSeconds;
+  protected FlexPathDurations calculateFlexPathDurations(FlexStreetPath flexPath, StreetPath path) {
+    int preFlexTime = (int) accessEgress.duration().toSeconds();
+    int flexTimeInSeconds = flexPath.durationSeconds();
+    int postFlexTime = (int) path.duration().toSeconds() - preFlexTime - flexTimeInSeconds;
     return new FlexPathDurations(
       preFlexTime,
-      edgeTimeInSeconds,
+      flexTimeInSeconds,
       postFlexTime,
       secondsFromStartOfTime
     );
   }
 
-  protected FlexTripEdge getFlexEdge(Vertex flexToVertex, FeedScopedId transferStopId) {
+  protected FlexStreetPath getFlexPath(Vertex flexToVertex, FeedScopedId transferStopId) {
     var flexPath = calculator.calculateFlexPath(
       accessEgress.state().getVertex(),
       flexToVertex,
@@ -82,7 +80,7 @@ class FlexAccessTemplate extends AbstractFlexTemplate {
       return null;
     }
 
-    return new FlexTripEdge(
+    return new FlexStreetPath(
       accessEgress.state().getVertex(),
       flexToVertex,
       accessEgress.stopId(),
@@ -92,7 +90,15 @@ class FlexAccessTemplate extends AbstractFlexTemplate {
       alightStopPosition,
       serviceDate,
       flexPath,
-      flexParameters
+      flexParameters,
+      vertexArrival(accessEgress).endTime(),
+      false
     );
+  }
+
+  protected StreetPath combinePaths(FlexStreetPath flexPath, @Nullable VertexArrival transferPath) {
+    return transferPath == null
+      ? StreetPath.concat(vertexArrival(accessEgress), VertexArrival.of(flexPath))
+      : StreetPath.concat(vertexArrival(accessEgress), VertexArrival.of(flexPath), transferPath);
   }
 }

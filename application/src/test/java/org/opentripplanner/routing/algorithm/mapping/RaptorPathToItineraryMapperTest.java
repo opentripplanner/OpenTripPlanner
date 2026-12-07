@@ -219,7 +219,7 @@ public class RaptorPathToItineraryMapperTest {
       0,
       1,
       flexTrip,
-      state,
+      DefaultVertexArrival.of(state).toPath(),
       true,
       RoutingBookingInfo.NOT_SET
     );
