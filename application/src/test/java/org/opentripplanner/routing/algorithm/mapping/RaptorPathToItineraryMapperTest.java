@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.raptorlegacy._data.RaptorTestConstants.BOARD_SLACK;
 
 import java.time.Instant;
@@ -37,12 +38,10 @@ import org.opentripplanner.raptor.api.path.TransferPathLeg;
 import org.opentripplanner.raptor.path.Path;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
 import org.opentripplanner.raptor.spi.RaptorCostConverter;
-import org.opentripplanner.raptor.spi.RaptorTransfer;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 import org.opentripplanner.raptorlegacy._data.api.TestPathBuilder;
 import org.opentripplanner.raptorlegacy._data.transit.TestAccessEgress;
 import org.opentripplanner.raptorlegacy._data.transit.TestRoute;
-import org.opentripplanner.raptorlegacy._data.transit.TestTransfer;
 import org.opentripplanner.raptorlegacy._data.transit.TestTransitData;
 import org.opentripplanner.raptorlegacy._data.transit.TestTripPattern;
 import org.opentripplanner.raptorlegacy._data.transit.TestTripSchedule;
@@ -51,11 +50,13 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.FlexAccessEgr
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.cost.DefaultCostCalculator;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.service.streetdetails.internal.DefaultStreetDetailsRepository;
-import org.opentripplanner.service.streetdetails.internal.DefaultStreetDetailsService;
+import org.opentripplanner.service.shape.ShapeTestFactory;
+import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.state.TestStateBuilder;
+import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
+import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.framework.Deduplicator;
@@ -99,6 +100,19 @@ public class RaptorPathToItineraryMapperTest {
   private static final RegularStop S1 = TEST_MODEL.stop("STOP1").build();
   private static final RegularStop S2 = TEST_MODEL.stop("STOP2").build();
   private static final RegularStop S3 = TEST_MODEL.stop("STOP3").build();
+  private static final TestTripPattern TWO_STOP_PATTERN = TestTripPattern.pattern(
+    "TestPattern",
+    1,
+    2
+  ).withRoute(ROUTE);
+  private static final TestTripPattern FIVE_STOP_PATTERN = TestTripPattern.pattern(
+    "TestPattern",
+    1,
+    2,
+    3,
+    2,
+    1
+  ).withRoute(ROUTE);
 
   @ParameterizedTest
   @ValueSource(ints = { 0, 3000, -3000 })
@@ -209,7 +223,6 @@ public class RaptorPathToItineraryMapperTest {
       RoutingBookingInfo.NOT_SET
     );
     RaptorAccessEgress access = new FlexAccessEgressAdapter(flexAccessEgress);
-    RaptorTransfer raptorTransfer = new TestTransfer(S2.getIndex(), 0, 0);
     RaptorAccessEgress egress = new DefaultAccessEgress(S2.getIndex(), state);
     PathLeg<RaptorTripSchedule> egressLeg = new EgressPathLeg<>(egress, 0, 0, 0);
     PathLeg<RaptorTripSchedule> transferLeg = new TransferPathLeg<>(
@@ -218,7 +231,8 @@ public class RaptorPathToItineraryMapperTest {
       S2.getIndex(),
       0,
       0,
-      raptorTransfer,
+      0,
+      null,
       egressLeg
     );
     AccessPathLeg<TestTripSchedule> accessLeg = new AccessPathLeg(access, 0, 0, 0, transferLeg);
@@ -242,7 +256,7 @@ public class RaptorPathToItineraryMapperTest {
 
   private TestTripSchedule transferAtSameStopSchedule() {
     TestTransitData data = new TestTransitData();
-    var pattern = TestTripPattern.pattern("TestPattern", 1, 2, 3, 2, 1).withRoute(ROUTE);
+    var pattern = FIVE_STOP_PATTERN;
     var originalPattern = getOriginalPattern(pattern);
 
     var timetable = new TestTripSchedule.Builder()
@@ -305,7 +319,7 @@ public class RaptorPathToItineraryMapperTest {
       stopTimes.add(stopTime);
     }
 
-    var builder = TripPattern.of(new FeedScopedId(pattern.route().getId().getFeedId(), "TestId"))
+    var builder = TripPattern.of(id("TestId" + pattern.numberOfStopsInPattern()))
       .withRoute(pattern.route())
       .withStopPattern(new StopPattern(stopTimes));
     return builder.build();
@@ -336,6 +350,11 @@ public class RaptorPathToItineraryMapperTest {
         transitRepository,
         DefaultTimetableRepository.scheduledOnly(timetableDataImport.toScheduledTimetableData())
       ),
+      TestServerContext.createShapeService(
+        ShapeTestFactory.shapeDataImport(
+          List.of(getOriginalPattern(TWO_STOP_PATTERN), getOriginalPattern(FIVE_STOP_PATTERN))
+        )
+      ),
       new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()),
       getRaptorTransitData(),
       regularTransfers,
@@ -362,7 +381,7 @@ public class RaptorPathToItineraryMapperTest {
 
   private TestTripSchedule getTestTripSchedule2() {
     TestTransitData data = new TestTransitData();
-    var pattern = TestTripPattern.pattern("TestPattern", 1, 2, 3, 2, 1).withRoute(ROUTE);
+    var pattern = FIVE_STOP_PATTERN;
     var originalPattern = getOriginalPattern(pattern);
 
     var timetable = new TestTripSchedule.Builder()
@@ -385,7 +404,7 @@ public class RaptorPathToItineraryMapperTest {
 
   private TestTripSchedule getTestTripSchedule() {
     TestTransitData data = new TestTransitData();
-    var pattern = TestTripPattern.pattern("TestPattern", 1, 2).withRoute(ROUTE);
+    var pattern = TWO_STOP_PATTERN;
     var originalPattern = getOriginalPattern(pattern);
 
     var timetable = new TestTripSchedule.Builder()

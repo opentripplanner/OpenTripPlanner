@@ -67,6 +67,7 @@ import org.opentripplanner.routing.fares.FareService;
 import org.opentripplanner.routing.refetch.ItineraryReferenceMapper;
 import org.opentripplanner.routing.refetch.RefetchItineraryException;
 import org.opentripplanner.routing.services.TransitAlertService;
+import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
@@ -269,18 +270,6 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
   }
 
   @Override
-  @Deprecated
-  public DataFetcher<Object> cluster() {
-    return environment -> null;
-  }
-
-  @Override
-  @Deprecated
-  public DataFetcher<Iterable<Object>> clusters() {
-    return environment -> Collections.EMPTY_LIST;
-  }
-
-  @Override
   public DataFetcher<PatternAtStop> departureRow() {
     return environment ->
       PatternAtStop.fromId(
@@ -440,7 +429,11 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
       if (ref == null) {
         return null;
       }
-      return ref.getLeg(transitService, getTransitAlertService(environment));
+      return ref.getLeg(
+        transitService,
+        getShapeService(environment),
+        getTransitAlertService(environment)
+      );
     };
   }
 
@@ -492,9 +485,6 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
                 .filter(carPark -> carPark.getId().equals(carParkId))
                 .findAny()
                 .orElse(null);
-        case "Cluster":
-          // TODO
-          return null;
         case "DepartureRow":
           return PatternAtStop.fromId(transitService, id);
         case "Pattern":
@@ -1068,6 +1058,10 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
 
   private TransitAlertService getTransitAlertService(DataFetchingEnvironment environment) {
     return environment.<GtfsGraphQLRequestContext>getContext().transitAlertService();
+  }
+
+  private ShapeService getShapeService(DataFetchingEnvironment environment) {
+    return environment.<GtfsGraphQLRequestContext>getContext().shapeService();
   }
 
   private FareService getFareService(DataFetchingEnvironment environment) {

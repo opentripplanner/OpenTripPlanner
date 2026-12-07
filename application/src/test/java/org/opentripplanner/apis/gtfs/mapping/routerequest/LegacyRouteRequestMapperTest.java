@@ -46,6 +46,9 @@ import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleService;
 import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepositoryLifecycle;
+import org.opentripplanner.service.shape.ScheduledShapeData;
+import org.opentripplanner.service.shape.internal.DefaultShapeRepository;
+import org.opentripplanner.service.shape.internal.DefaultShapeService;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingService;
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalRepository;
@@ -91,6 +94,7 @@ class LegacyRouteRequestMapperTest implements PlanTestConstants {
     CONTEXT = new TestGtfsGraphQLRequestContext(
       new TestRoutingService(List.of()),
       transitService,
+      new DefaultShapeService(DefaultShapeRepository.scheduledOnly(ScheduledShapeData.empty())),
       new TransitAlertServiceImpl(),
       TransferServiceTestFactory.defaultTransferService(),
       NoRegularTransfers.snapshot(),
@@ -316,6 +320,7 @@ class LegacyRouteRequestMapperTest implements PlanTestConstants {
       CONTEXT
     );
     assertEquals(reluctance, routeRequest.preferences().walk().reluctance());
+    assertEquals(reluctance, routeRequest.preferences().wheelchair().reluctance());
 
     var noParamsRequest = LegacyRouteRequestMapper.toRouteRequest(
       executionContext(decorateWithRequiredParams(Map.of())),

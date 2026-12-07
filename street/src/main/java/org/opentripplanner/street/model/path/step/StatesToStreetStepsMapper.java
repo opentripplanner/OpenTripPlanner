@@ -30,13 +30,14 @@ import org.opentripplanner.street.model.vertex.StationEntranceVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 /**
  * Process a list of states into a list of walking/driving instructions for a street leg.
  * <p>
- * Information which is not part of the street model, like transit entrances or the levels of
- * elevators and stairs, is only referenced by the produced steps and must be resolved by the
- * caller.
+ * Information which is not part of the street model, like transit entrances, is only referenced by
+ * the produced steps and must be resolved by the caller. The levels of elevators, escalators and
+ * stairs are looked up in the {@link StreetDetailsService}.
  */
 public class StatesToStreetStepsMapper {
 
@@ -50,6 +51,8 @@ public class StatesToStreetStepsMapper {
   );
 
   private final double ellipsoidToGeoidDifference;
+
+  private final VerticalTransportationResolver verticalTransportationResolver;
 
   private final List<State> states;
 
@@ -75,17 +78,20 @@ public class StatesToStreetStepsMapper {
   /**
    * Converts a list of street edges to a list of turn-by-turn directions.
    *
-   * @param previousStep the last walking step of a non-transit leg that immediately precedes this
-   *                     one or null, if first leg
+   * @param previousStep         the last walking step of a non-transit leg that immediately
+   *                             precedes this one or null, if first leg
+   * @param streetDetailsService used to look up the levels of elevators, escalators and stairs
    */
   public StatesToStreetStepsMapper(
     List<State> states,
     @Nullable StreetStep previousStep,
-    double ellipsoidToGeoidDifference
+    double ellipsoidToGeoidDifference,
+    StreetDetailsService streetDetailsService
   ) {
     this.states = states;
     this.previous = previousStep;
     this.ellipsoidToGeoidDifference = ellipsoidToGeoidDifference;
+    this.verticalTransportationResolver = new VerticalTransportationResolver(streetDetailsService);
   }
 
   public List<StreetStep> generateSteps() {
@@ -324,8 +330,6 @@ public class StatesToStreetStepsMapper {
     // increment the total length for this step
     current.addDistance(edge.getDistanceMeters());
     lastAngle = DirectionUtils.getLastAngle(geom);
-
-    current.addEdge(edge);
   }
 
   private static boolean isShortContinueOnDerivedName(
@@ -582,7 +586,10 @@ public class StatesToStreetStepsMapper {
       createWalkStep(forwardState, backState)
         .withRelativeDirection(RelativeDirection.ELEVATOR)
         .withVerticalTransportation(
-          new VerticalTransportation.Elevator(findElevatorBoardEdge(backState), elevatorAlightEdge)
+          verticalTransportationResolver.elevator(
+            findElevatorBoardEdge(backState),
+            elevatorAlightEdge
+          )
         )
     );
   }
@@ -598,12 +605,11 @@ public class StatesToStreetStepsMapper {
         .withRelativeDirection(RelativeDirection.CONTINUE)
         .withAbsoluteDirection(DirectionUtils.getFirstAngle(geom))
         .addDistance(edge.getDistanceMeters())
-        .withVerticalTransportation(new VerticalTransportation.Stairs(edge))
+        .withVerticalTransportation(verticalTransportationResolver.stairs(edge))
     );
 
     lastAngle = DirectionUtils.getLastAngle(geom);
     distance = edge.getDistanceMeters();
-    current.addEdge(edge);
   }
 
   private void createAndSaveEscalatorWalkStep(
@@ -617,12 +623,11 @@ public class StatesToStreetStepsMapper {
         .withRelativeDirection(RelativeDirection.CONTINUE)
         .withAbsoluteDirection(DirectionUtils.getFirstAngle(geom))
         .addDistance(edge.getDistanceMeters())
-        .withVerticalTransportation(new VerticalTransportation.Escalator(edge))
+        .withVerticalTransportation(verticalTransportationResolver.escalator(edge))
     );
 
     lastAngle = DirectionUtils.getLastAngle(geom);
     distance = edge.getDistanceMeters();
-    current.addEdge(edge);
   }
 
   private void createAndSaveStationEntranceWalkStep(
@@ -679,7 +684,6 @@ public class StatesToStreetStepsMapper {
 
     lastAngle = DirectionUtils.getLastAngle(edge.getGeometry());
     distance = edge.getDistanceMeters();
-    current.addEdge(edge);
   }
 
   private StreetStepBuilder createWalkStep(State forwardState, State backState) {

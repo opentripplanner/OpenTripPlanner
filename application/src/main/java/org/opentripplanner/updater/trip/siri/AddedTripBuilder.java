@@ -10,7 +10,6 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 import org.entur.netex2.model.BusSubmodeEnumeration;
 import org.entur.netex2.model.RailSubmodeEnumeration;
@@ -122,7 +121,7 @@ class AddedTripBuilder {
     this.getTripPatternId = getTripPatternId;
     timeZone = transitRepository.getTimeZone();
 
-    replacedTrips = getReplacedVehicleJourneys(journey);
+    replacedTrips = entityResolver.resolveReplacedTripsOnServiceDate(journey);
     stopTimesMapper = new StopTimesMapper(entityResolver);
   }
 
@@ -370,26 +369,5 @@ class AddedTripBuilder {
       case BUS -> BusSubmodeEnumeration.RAIL_REPLACEMENT_BUS.value();
       default -> null;
     };
-  }
-
-  private List<TripOnServiceDate> getReplacedVehicleJourneys(
-    EstimatedVehicleJourneyWrapper journey
-  ) {
-    List<TripOnServiceDate> listOfReplacedVehicleJourneys = new ArrayList<>();
-
-    journey
-      .replacedDatedVehicleJourneyRef()
-      .map(entityResolver::resolveTripOnServiceDate)
-      .ifPresent(listOfReplacedVehicleJourneys::add);
-
-    // Add additional replaced service journeys if present.
-    journey
-      .additionalReplacedDatedVehicleJourneyRefs()
-      .stream()
-      .map(entityResolver::resolveTripOnServiceDate)
-      .filter(Objects::nonNull)
-      .forEach(listOfReplacedVehicleJourneys::add);
-
-    return listOfReplacedVehicleJourneys;
   }
 }
