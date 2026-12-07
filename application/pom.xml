@@ -453,7 +453,7 @@
                 -->
                 <groupId>org.opentripplanner</groupId>
                 <artifactId>graphql-codegen</artifactId>
-                <version>0.0.2</version>
+                <version>0.0.3</version>
                 <executions>
                     <execution>
                         <id>gtfs-graphql-codegen</id>
