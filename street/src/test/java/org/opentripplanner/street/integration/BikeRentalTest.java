@@ -17,7 +17,6 @@ import org.opentripplanner.service.vehiclerental.model.VehicleRentalPlace;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalStation;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
-import org.opentripplanner.street.api.path.TestStreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.api.request.StreetSearchRequestBuilder;
 import org.opentripplanner.street.model.StreetMode;
@@ -28,6 +27,7 @@ import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -690,7 +690,8 @@ public class BikeRentalTest extends GraphRoutingTest {
       return null;
     }
 
-    return TestStreetPath.states(state)
+    return new DefaultStreetPath(state)
+      .states()
       .stream()
       .filter(s -> s.getBackEdge() instanceof StreetEdge || s.getVertex() == toVertex)
       .map(s ->

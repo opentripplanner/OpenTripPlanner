@@ -9,7 +9,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.opentripplanner.core.model.basic.Cost;
-import org.opentripplanner.street.api.path.TestStreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.api.request.filter.ParkingFilter;
 import org.opentripplanner.street.api.request.filter.ParkingSelect;
@@ -17,6 +16,7 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -177,7 +177,8 @@ public abstract class ParkAndRideTest extends GraphRoutingTest {
       return List.of();
     }
 
-    return TestStreetPath.states(state)
+    return new DefaultStreetPath(state)
+      .states()
       .stream()
       .map(s ->
         String.format(
