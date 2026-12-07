@@ -19,8 +19,8 @@ import org.opentripplanner.ext.taxi.configure.TaxiRepositoryModule;
 import org.opentripplanner.graph_builder.GraphBuilderDataSources;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.osminfo.configure.OsmInfoGraphBuildRepositoryModule;
+import org.opentripplanner.service.shape.configure.ShapeDataImportModule;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.configure.VehicleParkingRepositoryModule;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
@@ -32,6 +32,8 @@ import org.opentripplanner.standalone.config.configure.LoadConfigModule;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.configure.StreetRepositoryModule;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.configure.OsmInfoGraphBuildRepositoryModule;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.configure.StreetDetailsRepositoryModule;
 import org.opentripplanner.transfer.configure.RegularTransferBuildRepositoryModule;
@@ -62,6 +64,7 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferBuildReposito
     StreetRepositoryModule.class,
     TransferRepositoryModule.class,
     TimetableDataImportModule.class,
+    ShapeDataImportModule.class,
     RegularTransferBuildRepositoryModule.class,
     VehicleParkingRepositoryModule.class,
     FareModule.class,
@@ -87,6 +90,9 @@ public interface LoadApplicationFactory {
 
   @Singleton
   TimetableDataImport emptyTimetableDataImport();
+
+  @Singleton
+  ShapeDataImport emptyShapeDataImport();
 
   @Singleton
   TransferRepository emptyTransferRepository();

@@ -298,7 +298,9 @@ public class QuayType {
           )
           .dataFetcher(environment -> {
             ArrivalDeparture arrivalDeparture = environment.getArgument("arrivalDeparture");
-            boolean includeCancelledTrips = environment.getArgument("includeCancelledTrips");
+            boolean includeCancelledTrips = Boolean.TRUE.equals(
+              environment.getArgument("includeCancelledTrips")
+            );
             int numberOfDepartures = getPositiveNonNullIntegerArgument(
               environment,
               "numberOfDepartures"

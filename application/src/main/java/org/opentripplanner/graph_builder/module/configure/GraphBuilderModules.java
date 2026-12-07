@@ -50,13 +50,14 @@ import org.opentripplanner.osm.OsmProvider;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.preference.WalkPreferences;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildService;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transfer.configure.StreetTransferFactory;
 import org.opentripplanner.transfer.dataimport.FlexTransferGenerator;
@@ -167,6 +168,7 @@ public class GraphBuilderModules {
     DeduplicatorService deduplicator,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport,
     StreetDetailsRepository streetDetailsRepository,
     DataImportIssueStore issueStore,
     FareServiceFactory fareServiceFactory
@@ -179,6 +181,7 @@ public class GraphBuilderModules {
       gtfsBundles,
       transitRepository,
       timetableDataImport,
+      shapeDataImport,
       streetDetailsRepository,
       graph,
       deduplicator,
@@ -200,6 +203,7 @@ public class GraphBuilderModules {
     DeduplicatorService deduplicator,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
+    ShapeDataImport shapeDataImport,
     StreetDetailsRepository streetDetailsRepository,
     VehicleParkingRepository parkingRepository,
     DataImportIssueStore issueStore
@@ -208,6 +212,7 @@ public class GraphBuilderModules {
       dataSources.getNetexConfiguredDataSource(),
       transitRepository,
       timetableDataImport,
+      shapeDataImport,
       parkingRepository,
       streetDetailsRepository,
       graph,

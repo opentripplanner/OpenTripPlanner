@@ -87,6 +87,7 @@ import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehi
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleService;
 import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepositoryLifecycle;
 import org.opentripplanner.service.realtimevehicles.model.RealtimeVehicle;
+import org.opentripplanner.service.shape.ShapeTestFactory;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingService;
@@ -97,10 +98,11 @@ import org.opentripplanner.service.vehiclerental.model.TestFreeFloatingRentalVeh
 import org.opentripplanner.service.vehiclerental.model.TestVehicleRentalStationBuilder;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalStation;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
+import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.standalone.config.framework.json.JsonSupport;
+import org.opentripplanner.street.api.path.step.RelativeDirection;
+import org.opentripplanner.street.api.path.step.VerticalDirection;
 import org.opentripplanner.street.geometry.WgsCoordinate;
-import org.opentripplanner.street.model.path.step.RelativeDirection;
-import org.opentripplanner.street.model.path.step.VerticalDirection;
 import org.opentripplanner.street.service.streetdetails.model.Level;
 import org.opentripplanner.test.support.FilePatternSource;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
@@ -367,22 +369,21 @@ class GraphQLIntegrationTest {
       .withRoute(busRoute)
       .build();
 
+    var tripPatterns = new ArrayList<>(scheduledTimetableData.getAllTripPatterns());
     for (var t : List.of(addedTrip, tripToBeReplaced)) {
       var realTimeTripTimes = TripTimesFactory.tripTimes(
         t,
         TEST_MODEL.stopTimesEvery5Minutes(4, t, "00:00"),
         new Deduplicator()
       ).withServiceCode(SERVICE_CODE);
+      var realTimePattern = TripPattern.of(new FeedScopedId(FEED_ID, "ADDED_TRIP_PATTERN"))
+        .withRoute(t.getRoute())
+        .withStopPattern(TransitRepositoryForTest.stopPattern(A.stop, B.stop, C.stop, D.stop))
+        .withRealTimeStopPatternModified()
+        .build();
+      tripPatterns.add(realTimePattern);
       timetableSnapshot.update(
-        RealTimeTripUpdate.of(
-          TripPattern.of(new FeedScopedId(FEED_ID, "ADDED_TRIP_PATTERN"))
-            .withRoute(t.getRoute())
-            .withStopPattern(TransitRepositoryForTest.stopPattern(A.stop, B.stop, C.stop, D.stop))
-            .withRealTimeStopPatternModified()
-            .build(),
-          realTimeTripTimes,
-          SERVICE_DATE
-        )
+        RealTimeTripUpdate.of(realTimePattern, realTimeTripTimes, SERVICE_DATE)
           .withTripCreation(t == addedTrip)
           .build()
       );
@@ -549,6 +550,7 @@ class GraphQLIntegrationTest {
     context = new TestGtfsGraphQLRequestContext(
       new TestRoutingService(List.of(i1)),
       transitService,
+      TestServerContext.createShapeService(ShapeTestFactory.shapeDataImport(tripPatterns)),
       transitAlertService,
       TransferServiceTestFactory.defaultTransferService(),
       NoRegularTransfers.snapshot(),

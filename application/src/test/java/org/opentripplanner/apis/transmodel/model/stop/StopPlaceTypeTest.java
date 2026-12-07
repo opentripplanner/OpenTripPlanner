@@ -33,17 +33,42 @@ class StopPlaceTypeTest {
    */
   @Test
   void estimatedCallsAcceptsExplicitNullStartTime() {
+    var result = execute(
+      "{ stopPlace(id: \"F:S\") { estimatedCalls(startTime: null) { realtime } } }"
+    );
+
+    assertThat(result.getErrors()).isEmpty();
+  }
+
+  /**
+   * An explicit {@code includeCancelledTrips: null} must be treated as {@code false}, like an
+   * omitted argument.
+   */
+  @Test
+  void estimatedCallsAcceptsExplicitNullIncludeCancelledTrips() {
+    var result = execute(
+      "{ stopPlace(id: \"F:S\") { estimatedCalls(includeCancelledTrips: null) { realtime } } }"
+    );
+
+    assertThat(result.getErrors()).isEmpty();
+  }
+
+  @Test
+  void quayEstimatedCallsAcceptsExplicitNullIncludeCancelledTrips() {
+    var result = execute(
+      "{ stopPlace(id: \"F:S\") { quays { estimatedCalls(includeCancelledTrips: null) { realtime } } } }"
+    );
+
+    assertThat(result.getErrors()).isEmpty();
+  }
+
+  private static ExecutionResult execute(String query) {
     var builder = TransitTestEnvironment.of(LocalDate.of(2024, 5, 7), ZoneIds.OSLO);
     builder.stopAtStation("A", "S");
     var context = TransmodelAPITestContextBuilder.of(builder.build()).build();
 
-    ExecutionResult result = GRAPHQL.execute(
-      ExecutionInput.newExecutionInput()
-        .query("{ stopPlace(id: \"F:S\") { estimatedCalls(startTime: null) { realtime } } }")
-        .context(context)
-        .build()
+    return GRAPHQL.execute(
+      ExecutionInput.newExecutionInput().query(query).context(context).build()
     );
-
-    assertThat(result.getErrors()).isEmpty();
   }
 }
