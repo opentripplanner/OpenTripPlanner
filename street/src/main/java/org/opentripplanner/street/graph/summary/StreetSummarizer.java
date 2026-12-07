@@ -2,8 +2,10 @@ package org.opentripplanner.street.graph.summary;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.NotImplementedException;
 import org.opentripplanner.core.model.id.FeedScopedId;
@@ -11,6 +13,9 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
+import org.opentripplanner.street.model.edge.EscalatorEdge;
+import org.opentripplanner.street.model.edge.PathwayEdge;
+import org.opentripplanner.street.model.edge.PathwayEscalatorEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetTransitEntityLink;
 import org.opentripplanner.street.model.edge.TemporaryFreeEdge;
@@ -24,6 +29,12 @@ class StreetSummarizer {
 
   private static final DecimalFormat DECIMAL_FORMAT = new DecimalFormat(
     "0.######",
+    new DecimalFormatSymbols(Locale.ROOT)
+  );
+
+  /// Distances are rounded to centimetres so that computed lengths are stable in assertions.
+  private static final DecimalFormat DISTANCE_FORMAT = new DecimalFormat(
+    "0.##",
     new DecimalFormatSymbols(Locale.ROOT)
   );
 
@@ -70,6 +81,32 @@ class StreetSummarizer {
         hop.getToVertex().getLabelString(),
         DECIMAL_FORMAT.format(hop.getLevels()),
         summarizeBoolean(hop.isWheelchairAccessible())
+      );
+      case EscalatorEdge esc -> String.format(
+        "%s → %s ESCALATOR %sm%s",
+        summarizeVertex(esc.getFromVertex()),
+        summarizeVertex(esc.getToVertex()),
+        DISTANCE_FORMAT.format(esc.getDistanceMeters()),
+        summarizeDuration(esc.getDuration())
+      );
+      case PathwayEscalatorEdge esc -> String.format(
+        "%s → %s PATHWAY ESCALATOR '%s' %sm%s stairs=%s slope=%s",
+        summarizeVertex(esc.getFromVertex()),
+        summarizeVertex(esc.getToVertex()),
+        esc.getName().toString(Locale.ROOT),
+        DISTANCE_FORMAT.format(esc.getDistanceMeters()),
+        summarizeDuration(esc.getDuration()),
+        esc.stairCount(),
+        format(esc.slope())
+      );
+      case PathwayEdge pathway -> String.format(
+        "%s → %s PATHWAY '%s' %sm%s ♿%s",
+        summarizeVertex(pathway.getFromVertex()),
+        summarizeVertex(pathway.getToVertex()),
+        pathway.getName().toString(Locale.ROOT),
+        DISTANCE_FORMAT.format(pathway.getDistanceMeters()),
+        summarizeDuration(pathway.traversalTime()),
+        summarizeBoolean(pathway.isWheelchairAccessible())
       );
       default -> throw new NotImplementedException(
         "No summary for edge " + e.getClass().getSimpleName()
@@ -121,6 +158,11 @@ class StreetSummarizer {
       modes.add("CAR");
     }
     return modes.isEmpty() ? "" : " noThru=" + String.join(",", modes);
+  }
+
+  /// The duration in seconds, e.g. `" 30s"`, or an empty string if it is unknown.
+  private static String summarizeDuration(Optional<Duration> duration) {
+    return duration.map(d -> " " + d.toSeconds() + "s").orElse("");
   }
 
   private static String summarizeBoolean(boolean b) {
