@@ -10,8 +10,8 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
-import org.opentripplanner.ext.carpooling.internal.CarpoolItineraryMapper;
-import org.opentripplanner.ext.carpooling.routing.CarpoolAccessEgress;
+import org.opentripplanner.ext.carpooling.mapping.CarpoolAccessEgress;
+import org.opentripplanner.ext.carpooling.mapping.CarpoolItineraryMapper;
 import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.framework.model.TimeAndCost;
@@ -40,13 +40,13 @@ import org.opentripplanner.routing.algorithm.transferoptimization.api.OptimizedP
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.via.model.ViaCoordinateTransfer;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.path.StreetPath;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.state.StateEditor;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -362,12 +362,10 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     var transferFromStop = raptorTransitData.getStopByIndex(pathLeg.fromStop());
     var transferToStop = raptorTransitData.getStopByIndex(pathLeg.toStop());
 
-    var raptorTransfer = pathLeg.transfer();
-
     Place from = Place.forStop(transferFromStop);
     Place to = Place.forStop(transferToStop);
 
-    if (raptorTransfer instanceof ViaCoordinateTransfer viaTx) {
+    if (pathLeg.viaTransfer() instanceof ViaCoordinateTransfer viaTx) {
       return mapViaCoordinateTransferLeg(pathLeg, viaTx);
     }
     // A regular transfer. Recover its street path for the leg's geometry and walk steps.
@@ -375,7 +373,9 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     if (regularTransferPath != null) {
       return mapTransferLeg(pathLeg, regularTransferPath, transferMode, from, to);
     }
-    throw new IllegalArgumentException("Unknown transfer type: " + raptorTransfer.getClass());
+    throw new IllegalArgumentException(
+      "No transfer path found from stop " + pathLeg.fromStop() + " to " + pathLeg.toStop()
+    );
   }
 
   /**

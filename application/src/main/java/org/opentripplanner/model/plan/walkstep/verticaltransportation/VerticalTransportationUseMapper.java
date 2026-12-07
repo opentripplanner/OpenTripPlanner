@@ -1,7 +1,7 @@
 package org.opentripplanner.model.plan.walkstep.verticaltransportation;
 
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.street.model.path.step.VerticalTransportation;
+import org.opentripplanner.street.api.path.step.VerticalTransportation;
 
 /**
  * Maps the {@link VerticalTransportation} of a street step to the {@link VerticalTransportationUse}

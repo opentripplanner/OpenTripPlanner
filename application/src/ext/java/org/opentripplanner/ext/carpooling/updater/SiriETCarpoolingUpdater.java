@@ -9,9 +9,9 @@ import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTripResolver;
 import org.opentripplanner.ext.carpooling.model.CarpoolTrip;
-import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTrip;
-import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTripResolver;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
 import org.opentripplanner.updater.spi.PollingGraphUpdater;
 import org.opentripplanner.updater.spi.WriteDomain;
@@ -274,7 +274,7 @@ public class SiriETCarpoolingUpdater extends PollingGraphUpdater<TransitRealTime
     RoutableCarpoolTrip resolved;
     try {
       resolved = sameRoutePoints
-        ? tripResolver.resolve(trip, existing.vertices())
+        ? tripResolver.resolve(trip, existing.waypoints())
         : tripResolver.resolve(trip);
     } catch (RuntimeException e) {
       LOG.warn(
@@ -312,7 +312,7 @@ public class SiriETCarpoolingUpdater extends PollingGraphUpdater<TransitRealTime
   }
 
   private static boolean sameDeviationBudgets(CarpoolTrip a, CarpoolTrip b) {
-    for (int leg = 0; leg < a.stops().size() - 1; leg++) {
+    for (int leg = 0; leg < a.legCount(); leg++) {
       if (!a.legDeviationBudget(leg).equals(b.legDeviationBudget(leg))) {
         return false;
       }

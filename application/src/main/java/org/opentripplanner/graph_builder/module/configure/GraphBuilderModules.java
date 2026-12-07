@@ -54,8 +54,8 @@ import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
-import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
@@ -145,7 +145,7 @@ public class GraphBuilderModules {
     Graph graph,
     BuildConfig config,
     TransitRepository transitRepository,
-    GraphBuildLinker linker,
+    VertexLinker linker,
     OsmInfoGraphBuildService osmInfoGraphBuildService,
     DataImportIssueStore issueStore
   ) {
@@ -229,7 +229,7 @@ public class GraphBuilderModules {
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
     DataImportIssueStore issueStore,
-    GraphBuildLinker linker
+    VertexLinker linker
   ) {
     return new StreetLinkerModule(
       graph,
@@ -264,7 +264,7 @@ public class GraphBuilderModules {
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
     DataImportIssueStore issueStore,
-    GraphBuildLinker linker
+    VertexLinker linker
   ) {
     var parameters = IslandPruningParameters.of()
       .withPruningThresholdIslandWithoutStops(
@@ -416,13 +416,11 @@ public class GraphBuilderModules {
   @Singleton
   static DirectTransferAnalyzer provideDirectTransferAnalyzer(
     Graph graph,
-    GraphBuildLinker linker,
     TransitRepository transitRepository,
     DataImportIssueStore issueStore
   ) {
     return new DirectTransferAnalyzer(
       graph,
-      linker,
       transitRepository,
       issueStore,
       ANALYZER_MAX_DURATION.toSeconds() * WalkPreferences.DEFAULT.speed()
