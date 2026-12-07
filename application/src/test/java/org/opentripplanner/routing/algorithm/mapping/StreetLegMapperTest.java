@@ -87,13 +87,13 @@ class StreetLegMapperTest {
 
   @Test
   void pathWithoutEdges() {
-    var path = (StreetPath) new DefaultStreetPath(TestStateBuilder.ofWalking().build());
+    var path = new DefaultStreetPath(TestStateBuilder.ofWalking().build());
     assertThat(mapper.map(path, RouteRequest.defaultValue())).isEmpty();
   }
 
   @Test
   void itineraryForPathWithoutEdges() {
-    var path = (StreetPath) new DefaultStreetPath(TestStateBuilder.ofWalking().build());
+    var path = new DefaultStreetPath(TestStateBuilder.ofWalking().build());
     assertThat(mapper.mapToItinerary(path, RouteRequest.defaultValue(), null)).isEmpty();
   }
 
@@ -114,7 +114,7 @@ class StreetLegMapperTest {
   @ParameterizedTest
   @MethodSource("itineraryCases")
   void itineraryIsNotSearchWindowAware(State state) {
-    var path = (StreetPath) new DefaultStreetPath(state);
+    var path = new DefaultStreetPath(state);
     var itinerary = mapper.mapToItinerary(path, RouteRequest.defaultValue(), null).orElseThrow();
     assertFalse(itinerary.isSearchWindowAware());
   }
@@ -268,7 +268,7 @@ class StreetLegMapperTest {
       I18NString.of("destination")
     );
     var edge = TemporaryFreeEdge.createTemporaryFreeEdge(state.getVertex(), location);
-    var path = (StreetPath) new DefaultStreetPath(edge.traverse(state)[0]);
+    var path = new DefaultStreetPath(edge.traverse(state)[0]);
 
     var leg = mapper.map(path, viaLocations, null).getFirst();
 
@@ -314,7 +314,7 @@ class StreetLegMapperTest {
       (StreetVertex) state.getVertex(),
       entranceVertex
     );
-    var path = (StreetPath) new DefaultStreetPath(link.traverse(state)[0]);
+    var path = new DefaultStreetPath(link.traverse(state)[0]);
 
     var steps = mapper.map(path, RouteRequest.defaultValue()).getFirst().listWalkSteps();
 
@@ -356,9 +356,7 @@ class StreetLegMapperTest {
       new FlexPath(1000, 600, () -> GeometryUtils.makeLineString(1, 1, 2, 2)),
       FlexParameters.defaultValues()
     );
-    var path = (StreetPath) new DefaultStreetPath(
-      edge.traverse(flexState(edge.getFromVertex()))[0]
-    );
+    var path = new DefaultStreetPath(edge.traverse(flexState(edge.getFromVertex()))[0]);
     var delay = Duration.ofMinutes(5);
 
     var legs = mapper.map(path, RouteRequest.defaultValue(), PATH_START.plus(delay));
