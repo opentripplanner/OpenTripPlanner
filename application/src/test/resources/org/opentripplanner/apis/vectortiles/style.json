@@ -269,6 +269,264 @@
       }
     },
     {
+      "id" : "street",
+      "type" : "line",
+      "source" : "vectorSource",
+      "source-layer" : "edges",
+      "minzoom" : 6,
+      "maxzoom" : 23,
+      "paint" : {
+        "line-color" : "#598734",
+        "line-width" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.01,
+          23,
+          3.0
+        ],
+        "line-offset" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.4,
+          23,
+          7.0
+        ]
+      },
+      "filter" : [
+        "in",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "literal",
+          [
+            "StreetEdge"
+          ]
+        ]
+      ],
+      "layout" : {
+        "line-cap" : "round",
+        "visibility" : "none"
+      },
+      "metadata" : {
+        "group" : "Pathways"
+      }
+    },
+    {
+      "id" : "pathway-stairs",
+      "type" : "line",
+      "source" : "vectorSource",
+      "source-layer" : "edges",
+      "minzoom" : 6,
+      "maxzoom" : 23,
+      "paint" : {
+        "line-color" : "#277eb5",
+        "line-dasharray" : [
+          2.0,
+          2.0
+        ],
+        "line-width" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.01,
+          23,
+          3.0
+        ],
+        "line-offset" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.4,
+          23,
+          7.0
+        ]
+      },
+      "filter" : [
+        "all",
+        [
+          "in",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "literal",
+            [
+              "PathwayEdge"
+            ]
+          ]
+        ],
+        [
+          "==",
+          [
+            "get",
+            "stairs"
+          ],
+          true
+        ]
+      ],
+      "layout" : {
+        "line-cap" : "butt",
+        "visibility" : "none"
+      },
+      "metadata" : {
+        "group" : "Pathways"
+      }
+    },
+    {
+      "id" : "pathway-escalator",
+      "type" : "line",
+      "source" : "vectorSource",
+      "source-layer" : "edges",
+      "minzoom" : 6,
+      "maxzoom" : 23,
+      "paint" : {
+        "line-color" : "#277eb5",
+        "line-dasharray" : [
+          4.0,
+          4.0
+        ],
+        "line-width" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.01,
+          23,
+          3.0
+        ],
+        "line-offset" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.4,
+          23,
+          7.0
+        ]
+      },
+      "filter" : [
+        "in",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "literal",
+          [
+            "PathwayEscalatorEdge"
+          ]
+        ]
+      ],
+      "layout" : {
+        "line-cap" : "butt",
+        "visibility" : "none"
+      },
+      "metadata" : {
+        "group" : "Pathways"
+      }
+    },
+    {
+      "id" : "pathway",
+      "type" : "line",
+      "source" : "vectorSource",
+      "source-layer" : "edges",
+      "minzoom" : 6,
+      "maxzoom" : 23,
+      "paint" : {
+        "line-color" : "#277eb5",
+        "line-width" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.01,
+          23,
+          3.0
+        ],
+        "line-offset" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.4,
+          23,
+          7.0
+        ]
+      },
+      "filter" : [
+        "all",
+        [
+          "in",
+          [
+            "get",
+            "class"
+          ],
+          [
+            "literal",
+            [
+              "PathwayEdge"
+            ]
+          ]
+        ],
+        [
+          "==",
+          [
+            "get",
+            "stairs"
+          ],
+          false
+        ]
+      ],
+      "layout" : {
+        "line-cap" : "round",
+        "visibility" : "none"
+      },
+      "metadata" : {
+        "group" : "Pathways"
+      }
+    },
+    {
       "id" : "wheelchair-accessible",
       "source" : "vectorSource",
       "source-layer" : "edges",
@@ -1401,146 +1659,6 @@
       }
     },
     {
-      "id" : "pathway",
-      "type" : "line",
-      "source" : "vectorSource",
-      "source-layer" : "edges",
-      "minzoom" : 6,
-      "maxzoom" : 23,
-      "paint" : {
-        "line-color" : "#277eb5",
-        "line-width" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.01,
-          23,
-          3.0
-        ],
-        "line-offset" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.4,
-          23,
-          7.0
-        ]
-      },
-      "filter" : [
-        "all",
-        [
-          "in",
-          [
-            "get",
-            "class"
-          ],
-          [
-            "literal",
-            [
-              "PathwayEdge"
-            ]
-          ]
-        ],
-        [
-          "==",
-          [
-            "get",
-            "stairs"
-          ],
-          false
-        ]
-      ],
-      "layout" : {
-        "line-cap" : "round",
-        "visibility" : "none"
-      },
-      "metadata" : {
-        "group" : "Edges"
-      }
-    },
-    {
-      "id" : "pathway-stairs",
-      "type" : "line",
-      "source" : "vectorSource",
-      "source-layer" : "edges",
-      "minzoom" : 6,
-      "maxzoom" : 23,
-      "paint" : {
-        "line-color" : "#277eb5",
-        "line-dasharray" : [
-          2.0,
-          2.0
-        ],
-        "line-width" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.01,
-          23,
-          3.0
-        ],
-        "line-offset" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.4,
-          23,
-          7.0
-        ]
-      },
-      "filter" : [
-        "all",
-        [
-          "in",
-          [
-            "get",
-            "class"
-          ],
-          [
-            "literal",
-            [
-              "PathwayEdge"
-            ]
-          ]
-        ],
-        [
-          "==",
-          [
-            "get",
-            "stairs"
-          ],
-          true
-        ]
-      ],
-      "layout" : {
-        "line-cap" : "butt",
-        "visibility" : "none"
-      },
-      "metadata" : {
-        "group" : "Edges"
-      }
-    },
-    {
       "id" : "area-edge",
       "type" : "line",
       "source" : "vectorSource",
@@ -1587,63 +1705,6 @@
           "literal",
           [
             "AreaEdge"
-          ]
-        ]
-      ],
-      "layout" : {
-        "line-cap" : "round",
-        "visibility" : "none"
-      },
-      "metadata" : {
-        "group" : "Edges"
-      }
-    },
-    {
-      "id" : "street",
-      "type" : "line",
-      "source" : "vectorSource",
-      "source-layer" : "edges",
-      "minzoom" : 6,
-      "maxzoom" : 23,
-      "paint" : {
-        "line-color" : "#598734",
-        "line-width" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.01,
-          23,
-          3.0
-        ],
-        "line-offset" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.4,
-          23,
-          7.0
-        ]
-      },
-      "filter" : [
-        "in",
-        [
-          "get",
-          "class"
-        ],
-        [
-          "literal",
-          [
-            "StreetEdge"
           ]
         ]
       ],
@@ -2313,8 +2374,7 @@
         [
           "literal",
           [
-            "EscalatorEdge",
-            "PathwayEscalatorEdge"
+            "EscalatorEdge"
           ]
         ]
       ],
