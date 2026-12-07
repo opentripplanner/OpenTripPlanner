@@ -1,9 +1,10 @@
 package org.opentripplanner.street.elevator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.street.model.StreetModelFactory.intersectionVertex;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -46,25 +47,30 @@ class ElevatorEdgeIndexTest {
 
   @Test
   void setOutOfService() {
-    var unknown = subject.setOutOfService(List.of(ELEVATOR_A, "unknown"));
+    assertTrue(subject.setOutOfService(ELEVATOR_A, true));
 
-    assertEquals(Set.of("unknown"), unknown);
     assertEquals(4, countOutOfService(ELEVATOR_A));
     assertEquals(0, countOutOfService(ELEVATOR_B));
     assertEquals(0, countOutOfService(null));
   }
 
   @Test
-  void setOutOfServiceReplacesTheSetOfThePreviousCall() {
-    subject.setOutOfService(List.of(ELEVATOR_A));
-    subject.setOutOfService(List.of(ELEVATOR_B));
+  void anElevatorThatIsNotInTheIndexIsIgnored() {
+    assertFalse(subject.setOutOfService("unknown", true));
+  }
+
+  @Test
+  void theOtherElevatorsAreNotChanged() {
+    subject.setOutOfService(ELEVATOR_A, true);
+    subject.setOutOfService(ELEVATOR_B, true);
+
+    assertEquals(4, countOutOfService(ELEVATOR_A));
+    assertEquals(2, countOutOfService(ELEVATOR_B));
+
+    subject.setOutOfService(ELEVATOR_A, false);
 
     assertEquals(0, countOutOfService(ELEVATOR_A));
     assertEquals(2, countOutOfService(ELEVATOR_B));
-
-    subject.setOutOfService(List.of());
-
-    assertEquals(0, countOutOfService(ELEVATOR_B));
   }
 
   private long countOutOfService(String id) {

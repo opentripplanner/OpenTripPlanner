@@ -1,5 +1,6 @@
 package org.opentripplanner.updater.elevator;
 
+import java.util.HashSet;
 import java.util.List;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
@@ -76,7 +77,17 @@ public class ElevatorStatusUpdater extends PollingGraphUpdater<TransitRealTimeUp
       return;
     }
     var outOfServiceIds = repository.outOfServiceIds();
-    var unknownIds = elevatorEdgeIndex.setOutOfService(outOfServiceIds);
+    var unknownIds = new HashSet<String>();
+    for (var id : outOfServiceIds) {
+      if (!elevatorEdgeIndex.setOutOfService(id, true)) {
+        unknownIds.add(id);
+      }
+    }
+    for (var id : elevatorEdgeIndex.elevatorIds()) {
+      if (!outOfServiceIds.contains(id)) {
+        elevatorEdgeIndex.setOutOfService(id, false);
+      }
+    }
     LOG.info("{} elevators are out of service", outOfServiceIds.size());
     if (!unknownIds.isEmpty()) {
       LOG.warn("Elevators out of service that are not in the street graph: {}", unknownIds);

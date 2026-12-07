@@ -1,8 +1,6 @@
 package org.opentripplanner.street.elevator;
 
-import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -52,24 +50,17 @@ public final class ElevatorEdgeIndex {
   }
 
   /**
-   * Set the elevators with the given ids out of service, and all the other elevators in service.
-   * Calling it again with the same ids changes nothing.
+   * Set the elevator with the given id out of service, or back in service. The other elevators are
+   * not changed. Setting the same status again changes nothing.
    *
-   * @return the given ids that are not in the index, these are ignored
+   * @return {@code false} if the id is not in the index, the call is then ignored
    */
-  public Set<String> setOutOfService(Collection<String> outOfServiceIds) {
-    var outOfService = Set.copyOf(outOfServiceIds);
-    edgesById.forEach((id, edges) -> {
-      boolean value = outOfService.contains(id);
-      edges.forEach(edge -> edge.setOutOfService(value));
-    });
-
-    var unknown = new HashSet<String>();
-    for (var id : outOfService) {
-      if (!edgesById.containsKey(id)) {
-        unknown.add(id);
-      }
+  public boolean setOutOfService(String elevatorId, boolean outOfService) {
+    var edges = edgesById.get(elevatorId);
+    if (edges == null) {
+      return false;
     }
-    return Set.copyOf(unknown);
+    edges.forEach(edge -> edge.setOutOfService(outOfService));
+    return true;
   }
 }
