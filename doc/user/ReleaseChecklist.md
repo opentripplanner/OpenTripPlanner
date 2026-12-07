@@ -99,8 +99,10 @@ manually is more tedious, but keeps eyes on each step and is less prone to failu
   - Rename the old milestone from `x.y (Next Release)` to `x.y`. All issues and PRs assigned to this
     milestone are automatically updated.
   - Create a new milestone: `x.y+1 (Next Release)`
-  - PRs do not need to be moved. A GitHub workflow assigns the `x.y (Next Release)` milestone
-    when a PR is merged, and `Rejected` when a PR is closed without merge.
+  - All closed PullRequests SHOULD have a milestone (except some very old ones)
+    - Check that all PRs merged in the release have the released milestone `x.y`. Make sure NOT to
+      include very old PRs or PRs merged after the release (if any).
+    - Check that all PRs closed without merge have the milestone `Rejected`.
   - Some issues have a milestone, but not all.
     - Move all open issues with the released milestone `x.y` to the next release
       `x.y+1 (Next Release)`.
