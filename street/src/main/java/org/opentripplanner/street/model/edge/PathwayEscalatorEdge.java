@@ -18,8 +18,8 @@ public class PathwayEscalatorEdge extends Edge {
 
   private final double length;
 
-  @Nullable
-  private final Duration duration_s;
+  /// Traversal time in seconds, or [EscalatorTraversal#UNKNOWN_DURATION].
+  private final int duration_s;
 
   @Nullable
   private final I18NString signpostedAs;
@@ -31,14 +31,14 @@ public class PathwayEscalatorEdge extends Edge {
     Vertex from,
     Vertex to,
     double length,
-    @Nullable Duration duration_s,
+    @Nullable Duration duration,
     @Nullable I18NString signpostedAs,
     int stairCount,
     double slope
   ) {
     super(from, to);
     this.length = length;
-    this.duration_s = duration_s;
+    this.duration_s = EscalatorTraversal.toSeconds(duration);
     this.signpostedAs = signpostedAs;
     this.stairCount = stairCount;
     this.slope = slope;
@@ -79,7 +79,7 @@ public class PathwayEscalatorEdge extends Edge {
 
   /// The GTFS `traversal_time`, if any. Not a calculated value.
   public Optional<Duration> getDuration() {
-    return Optional.ofNullable(duration_s);
+    return EscalatorTraversal.toDuration(duration_s);
   }
 
   /// The text on signage that directs passengers onto this escalator, if any.

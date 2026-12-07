@@ -14,18 +14,18 @@ public class EscalatorEdge extends Edge {
 
   private final double length;
 
-  @Nullable
-  private final Duration duration;
+  /// Traversal time in seconds, or [EscalatorTraversal#UNKNOWN_DURATION].
+  private final int duration_s;
 
   private EscalatorEdge(Vertex v1, Vertex v2, double length, @Nullable Duration duration) {
     super(v1, v2);
     this.length = length;
-    this.duration = duration;
+    this.duration_s = EscalatorTraversal.toSeconds(duration);
   }
 
   @Override
   public State[] traverse(State s0) {
-    return EscalatorTraversal.traverse(this, s0, length, duration);
+    return EscalatorTraversal.traverse(this, s0, length, duration_s);
   }
 
   @Override
@@ -49,7 +49,7 @@ public class EscalatorEdge extends Edge {
    * @return Duration, or empty
    */
   public Optional<Duration> getDuration() {
-    return Optional.ofNullable(duration);
+    return EscalatorTraversal.toDuration(duration_s);
   }
 
   @Override
