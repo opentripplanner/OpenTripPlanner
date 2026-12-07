@@ -68,27 +68,17 @@ public class StreetLegMapper {
    * Generates {@link Leg}s from a {@link StreetPath}. The legs are returned in the order they are
    * traversed in the path.
    *
-   * @param startTime The legs are time shifted to so that the first leg starts at this time and the
-   *                  next legs have the same delay as the first leg. If this is null, no time
-   *                  shifting happens.
+   * @param delay The legs are time shifted with this delay, if it's not {@code null}.
    */
-  public List<Leg> map(StreetPath path, RouteRequest request, @Nullable ZonedDateTime startTime) {
-    return map(path, request.listViaLocations(), startTime);
+  public List<Leg> map(StreetPath path, RouteRequest request, @Nullable Duration delay) {
+    return map(path, request.listViaLocations(), delay);
   }
 
-  public List<Leg> map(
-    StreetPath path,
-    List<ViaLocation> viaLocations,
-    @Nullable ZonedDateTime startTime
-  ) {
+  public List<Leg> map(StreetPath path, List<ViaLocation> viaLocations, @Nullable Duration delay) {
     var pathLegs = path.computeLegs(ellipsoidToGeoidDifference, streetDetailsService);
     if (pathLegs.isEmpty()) {
       return List.of();
     }
-    var delay =
-      startTime != null
-        ? Duration.between(pathLegs.getFirst().startTime(), startTime.toInstant())
-        : null;
 
     List<Leg> legs = new ArrayList<>();
     for (var pathLeg : pathLegs) {

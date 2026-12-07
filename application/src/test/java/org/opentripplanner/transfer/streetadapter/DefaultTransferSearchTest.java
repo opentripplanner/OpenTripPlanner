@@ -183,7 +183,7 @@ class DefaultTransferSearchTest {
         intersectionVertex(Coordinates.BERLIN),
         intersectionVertex(Coordinates.BOSTON)
       );
-      var path = new NearbyStop(PLAIN, edge.getDistanceMeters(), List.of(edge), null);
+      var path = new NearbyStop(PLAIN, edge.getDistanceMeters(), List.of(edge), List.of());
 
       assertThat(criteria(path).c1()).isEqualTo(MAX_RAPTOR_C1);
     }
@@ -194,7 +194,7 @@ class DefaultTransferSearchTest {
         intersectionVertex(Coordinates.BERLIN),
         intersectionVertex(Coordinates.BERLIN_BRANDENBURG_GATE)
       );
-      var path = new NearbyStop(PLAIN, edge.getDistanceMeters(), List.of(edge), null);
+      var path = new NearbyStop(PLAIN, edge.getDistanceMeters(), List.of(edge), List.of());
 
       assertThat(criteria(path).c1()).isLessThan(MAX_RAPTOR_C1);
     }
@@ -224,7 +224,7 @@ class DefaultTransferSearchTest {
     }
 
     private static NearbyStop withoutEdges(double distanceMeters) {
-      return new NearbyStop(PLAIN, distanceMeters, List.of(), null);
+      return new NearbyStop(PLAIN, distanceMeters, List.of(), List.of());
     }
   }
 
@@ -236,7 +236,7 @@ class DefaultTransferSearchTest {
       PLAIN,
       500.0,
       List.of(),
-      null
+      List.of()
     );
 
     @Test
@@ -326,7 +326,7 @@ class DefaultTransferSearchTest {
     private Duration durationLimit;
 
     FakeNearbyStopFinder add(FeedScopedId stopId, int durationSeconds) {
-      stops.add(new NearbyStop(stopId, durationSeconds, List.of(), null));
+      stops.add(new NearbyStop(stopId, durationSeconds, List.of(), List.of()));
       return this;
     }
 

@@ -143,7 +143,7 @@ class StopImplTest {
   }
 
   private static NearbyStop path(RegularStop to, double distance) {
-    return new NearbyStop(to.getId(), distance, List.of(), null);
+    return new NearbyStop(to.getId(), distance, List.of(), List.of());
   }
 
   private static List<FeedScopedId> toStopIds(Iterable<NearbyStop> transfers) {
