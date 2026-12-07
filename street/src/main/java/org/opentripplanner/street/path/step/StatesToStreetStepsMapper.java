@@ -1,4 +1,4 @@
-package org.opentripplanner.street.api.path.step;
+package org.opentripplanner.street.path.step;
 
 import static org.opentripplanner.street.api.path.step.RelativeDirection.CONTINUE;
 import static org.opentripplanner.street.api.path.step.RelativeDirection.ENTER_STATION;

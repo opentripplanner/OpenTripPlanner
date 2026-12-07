@@ -1,4 +1,4 @@
-package org.opentripplanner.street.api.path.step;
+package org.opentripplanner.street.path.step;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;

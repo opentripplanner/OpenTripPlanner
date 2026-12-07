@@ -1,4 +1,4 @@
-package org.opentripplanner.street.api.path;
+package org.opentripplanner.street.path;
 
 import static com.google.common.truth.Truth.assertThat;
 

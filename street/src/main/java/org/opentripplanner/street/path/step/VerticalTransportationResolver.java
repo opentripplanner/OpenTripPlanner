@@ -1,4 +1,4 @@
-package org.opentripplanner.street.api.path.step;
+package org.opentripplanner.street.path.step;
 
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
