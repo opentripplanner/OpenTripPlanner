@@ -14,18 +14,18 @@ public final class StopDistance {
   ///
   /// @param from           the id of the origin stop
   /// @param to             the id of the destination stop
-  /// @param directDistanc_m the straight-line distance in meters
+  /// @param directDistance_m the straight-line distance in meters
   /// @param streetDistance_m the walking distance along the street network in meters, or a negative
   /// value if no street route was found
   public StopDistance(
     FeedScopedId from,
     FeedScopedId to,
-    double directDistanc_m,
+    double directDistance_m,
     double streetDistance_m
   ) {
     this.from = from;
     this.to = to;
-    this.directDistance = directDistanc_m;
+    this.directDistance = directDistance_m;
     this.streetDistance = streetDistance_m;
   }
 
