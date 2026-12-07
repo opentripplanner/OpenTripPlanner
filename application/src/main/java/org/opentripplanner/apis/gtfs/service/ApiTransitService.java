@@ -16,6 +16,7 @@ import org.opentripplanner.core.model.time.TimePeriod;
 import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.transit.api.request.CancellationPolicy;
+import org.opentripplanner.transit.api.request.StopCallsRequest;
 import org.opentripplanner.transit.api.request.TripTimeOnDateRequest;
 import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.site.StopLocation;
@@ -120,8 +121,17 @@ public class ApiTransitService {
     return transitService
       .findTripTimesOnDate(request)
       .stream()
-      .map(call -> new StopCallOnTripOnServiceDate(resolveTripOnServiceDate(call), call))
+      .map(this::withTripOnServiceDate)
       .toList();
+  }
+
+  /**
+   * Find the stop calls at the requested stops within a time window, for example for a departure
+   * board. Each call is paired with the {@link TripOnServiceDate} it belongs to, which is
+   * synthesized when no real one exists.
+   */
+  public List<StopCallOnTripOnServiceDate> findStopCalls(StopCallsRequest request) {
+    return transitService.findStopCalls(request).stream().map(this::withTripOnServiceDate).toList();
   }
 
   /**
@@ -155,6 +165,10 @@ public class ApiTransitService {
     return Optional.of(
       TripOnServiceDate.of(tripId).withTrip(trip).withServiceDate(serviceDate).build()
     );
+  }
+
+  private StopCallOnTripOnServiceDate withTripOnServiceDate(TripTimeOnDate call) {
+    return new StopCallOnTripOnServiceDate(resolveTripOnServiceDate(call), call);
   }
 
   /**
