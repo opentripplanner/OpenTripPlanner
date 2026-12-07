@@ -4,8 +4,8 @@ import java.time.Duration;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
+import org.opentripplanner.street.api.path.DefaultStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.api.path.StreetPathStates;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.StreetMode;
@@ -36,7 +36,7 @@ public final class StreetPathUtils {
    * since it comes from the search that produced the path.
    */
   public static double weightOrZero(@Nullable StreetPath path) {
-    return path == null ? 0 : StreetPathStates.states(path).getLast().getWeight();
+    return path == null ? 0 : path.generalizedCost().toSeconds();
   }
 
   /**
@@ -69,18 +69,25 @@ public final class StreetPathUtils {
   }
 
   public static Vertex firstVertex(StreetPath path) {
-    return StreetPathStates.states(path).getFirst().getVertex();
+    return states(path).getFirst().getVertex();
   }
 
   public static Vertex lastVertex(StreetPath path) {
-    return StreetPathStates.states(path).getLast().getVertex();
+    return states(path).getLast().getVertex();
   }
 
   private static List<Edge> edges(List<StreetPath> paths) {
     return paths
       .stream()
-      .flatMap(path -> StreetPathStates.states(path).stream().skip(1))
+      .flatMap(path -> states(path).stream().skip(1))
       .map(State::getBackEdge)
       .toList();
+  }
+
+  /**
+   * The states of the path in chronological order.
+   */
+  private static List<State> states(StreetPath path) {
+    return ((DefaultStreetPath) path).states();
   }
 }

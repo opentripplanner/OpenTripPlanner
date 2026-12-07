@@ -126,7 +126,8 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   /// Get all the states of this path
-  List<State> states() {
+  @Deprecated
+  public List<State> states() {
     return states;
   }
 
