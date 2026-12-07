@@ -9,7 +9,7 @@ import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
-import org.opentripplanner.street.search.state.TestStateBuilder;
+import org.opentripplanner.street.api.path.TestVertexArrivalBuilder;
 
 class AccessEgressesTest {
 
@@ -17,24 +17,24 @@ class AccessEgressesTest {
   public static final Duration D7_m = Duration.ofMinutes(7);
   private static final RoutingAccessEgress ACCESS_A = new DefaultAccessEgress(
     1,
-    TestStateBuilder.ofWalking().build()
+    TestVertexArrivalBuilder.ofWalking().build()
   ).withPenalty(new TimeAndCost(D3_m, Cost.ZERO));
   private static final RoutingAccessEgress ACCESS_B = new DefaultAccessEgress(
     1,
-    TestStateBuilder.ofWalking().build()
+    TestVertexArrivalBuilder.ofWalking().build()
   ).withPenalty(new TimeAndCost(D7_m, Cost.ZERO));
   private static final RoutingAccessEgress ACCESS_C = new DefaultAccessEgress(
     1,
-    TestStateBuilder.ofWalking().build()
+    TestVertexArrivalBuilder.ofWalking().build()
   );
   private static final List<RoutingAccessEgress> ACCESSES = List.of(ACCESS_A, ACCESS_B, ACCESS_C);
   private static final RoutingAccessEgress EGRESS_A = new DefaultAccessEgress(
     1,
-    TestStateBuilder.ofWalking().build()
+    TestVertexArrivalBuilder.ofWalking().build()
   );
   private static final RoutingAccessEgress EGRESS_B = new DefaultAccessEgress(
     1,
-    TestStateBuilder.ofWalking().build()
+    TestVertexArrivalBuilder.ofWalking().build()
   );
   private static final List<RoutingAccessEgress> EGRESSES = List.of(EGRESS_A, EGRESS_B);
 

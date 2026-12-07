@@ -23,6 +23,7 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccess
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.street.model.StreetMode;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.state.TestStateBuilder;
 
@@ -89,7 +90,7 @@ class RideHailingAccessShifterTest {
   @MethodSource("accessShiftCases")
   void shiftAccesses(Instant startTime, Instant expectedStartTime) {
     var drivingState = TestStateBuilder.ofDriving().streetEdge().streetEdge().build();
-    var access = new DefaultAccessEgress(0, drivingState);
+    var access = new DefaultAccessEgress(0, DefaultVertexArrival.of(drivingState));
 
     RouteRequest req = routeRequest(startTime);
 
@@ -114,7 +115,7 @@ class RideHailingAccessShifterTest {
 
   @Test
   void failingService() {
-    var access = new DefaultAccessEgress(0, DRIVING_STATE);
+    var access = new DefaultAccessEgress(0, DefaultVertexArrival.of(DRIVING_STATE));
     RouteRequest req = routeRequest(TIME);
 
     var shifted = RideHailingAccessShifter.shiftAccesses(

@@ -9,6 +9,7 @@ import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.FlexAccessEgressAdapter;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.TransitServiceResolver;
 
@@ -43,6 +44,6 @@ public class AccessEgressMapper {
       return null;
     }
 
-    return new DefaultAccessEgress(stop.getIndex(), nearbyStop.state());
+    return new DefaultAccessEgress(stop.getIndex(), DefaultVertexArrival.of(nearbyStop.state()));
   }
 }

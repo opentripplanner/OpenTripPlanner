@@ -9,6 +9,7 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccess
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.vertex.StreetLocation;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.utils.lang.IntUtils;
 
@@ -117,7 +118,7 @@ public class TestAccessEgress {
         durationInSeconds,
         generalizedCost,
         TimeAndCost.ZERO,
-        lastState
+        DefaultVertexArrival.of(lastState)
       ) {
         // TODO - Use the domain type FlexAccessEgressAdapter here instead [if numberOfRides > 0]
         @Override

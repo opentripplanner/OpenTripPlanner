@@ -6,14 +6,12 @@ import org.opentripplanner.raptor.spi.RaptorConstants;
 import org.opentripplanner.routing.cost.CostLimit;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
-import org.opentripplanner.street.path.DefaultVertexArrival;
-import org.opentripplanner.street.search.state.State;
 
 /**
  * Default implementation of the RaptorAccessEgress interface.
  * <p>
- * Implementation note: The street path is lazy. The duration and the modes used are read from the
- * {@link VertexArrival} without building the path. For egress searches
+ * Implementation note: The street path is lazy. Duration, cost and the modes used are read from
+ * the {@link VertexArrival} without building the path. For egress searches
  * ({@code request.arriveBy() == true}) building the path means reversing the whole state chain,
  * which is deferred until the path is used, like when mapping a winning itinerary.
  */
@@ -29,31 +27,21 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
 
   private final VertexArrival arrival;
 
-  /**
-   * This is public to allow unit-tests full control over the field values.
-   */
-  public DefaultAccessEgress(
-    int stop,
-    int durationInSeconds,
-    int generalizedCost,
-    TimeAndCost penalty,
-    State finalState
-  ) {
-    this(stop, durationInSeconds, generalizedCost, penalty, DefaultVertexArrival.of(finalState));
-  }
-
-  public DefaultAccessEgress(int stop, State finalState) {
+  public DefaultAccessEgress(int stop, VertexArrival arrival) {
     this(
       stop,
-      (int) finalState.getElapsedTimeSeconds(),
-      // The raw weight is used, since a cost which exceeds the limit may not fit into a Cost
-      CostLimit.toRaptorCost(finalState.getWeight()),
+      (int) arrival.duration().toSeconds(),
+      CostLimit.toRaptorCost(arrival.generalizedCost().toCentiSeconds() / 100.0),
       TimeAndCost.ZERO,
-      finalState
+      arrival
     );
   }
 
-  private DefaultAccessEgress(
+  /**
+   * Create an access/egress with the given duration and cost instead of the ones of the street
+   * search. This is meant for subclasses which compute them differently, like in tests.
+   */
+  protected DefaultAccessEgress(
     int stop,
     int durationInSeconds,
     int generalizedCost,
@@ -69,17 +57,11 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
   }
 
   /**
-   * Create a new access/egress for the same stop and street search as {@code other}, without the
-   * penalty of {@code other}.
+   * Create a new access/egress for the same stop and street search as {@code other}. Duration and
+   * cost are derived from the street search again, so any penalty of {@code other} is dropped.
    */
   protected DefaultAccessEgress(DefaultAccessEgress other) {
-    this(
-      other.stop,
-      (int) other.arrival.duration().toSeconds(),
-      other.generalizedCost - other.penalty.cost().toCentiSeconds(),
-      TimeAndCost.ZERO,
-      other.arrival
-    );
+    this(other.stop, other.arrival);
   }
 
   protected DefaultAccessEgress(DefaultAccessEgress other, TimeAndCost penalty) {

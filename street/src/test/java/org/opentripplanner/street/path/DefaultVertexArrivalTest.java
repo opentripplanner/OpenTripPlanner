@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelFactory;
@@ -31,6 +32,7 @@ class DefaultVertexArrivalTest {
     var subject = DefaultVertexArrival.of(state);
 
     assertEquals(arriveBy, subject.isArriveBy());
+    assertEquals(Cost.costOfSeconds(25), subject.generalizedCost());
     assertEquals(Duration.ofSeconds(25), subject.duration());
   }
 
@@ -49,6 +51,33 @@ class DefaultVertexArrivalTest {
     assertEquals(chronologicalEdges, edges);
     assertEquals(subject.duration(), path.duration());
     assertEquals(subject.generalizedCost(), path.generalizedCost());
+  }
+
+  @Test
+  void generalizedCostOfAHugeWeightIsCapped() {
+    var start = new State(StreetModelFactory.intersectionVertex(0, 0), request(false));
+    var edge = TestEdge.of(start.getVertex(), StreetModelFactory.intersectionVertex(1, 1))
+      .withWeight(1e12)
+      .build();
+
+    var subject = DefaultVertexArrival.of(edge.traverse(start)[0]);
+
+    assertEquals(Integer.MAX_VALUE, subject.generalizedCost().toCentiSeconds());
+  }
+
+  /// The values read from the state are the same for a reversed and an unreversed state chain.
+  /// This allows keeping the state of an arriveBy search in search order, and reversing it only
+  /// when the path is built for an arrival which is actually used.
+  @Test
+  void valuesAreIdenticalForReversedAndUnreversedState() {
+    var state = TestStateBuilder.ofWalking().streetEdge().streetEdge().streetEdge().build();
+
+    var unreversed = DefaultVertexArrival.of(state);
+    var reversed = DefaultVertexArrival.of(state.reverse());
+
+    assertEquals(unreversed.duration(), reversed.duration());
+    assertEquals(unreversed.generalizedCost(), reversed.generalizedCost());
+    assertEquals(unreversed.containsOnlyWalkMode(), reversed.containsOnlyWalkMode());
   }
 
   @Test
