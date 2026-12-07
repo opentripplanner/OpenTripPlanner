@@ -8,8 +8,8 @@ public final class StopDistance {
 
   private final FeedScopedId from;
   private final FeedScopedId to;
-  private final double directDistance;
-  private final double streetDistance;
+  private final double directDistance_m;
+  private final double streetDistance_m;
 
   ///
   /// @param from           the id of the origin stop
@@ -25,19 +25,19 @@ public final class StopDistance {
   ) {
     this.from = from;
     this.to = to;
-    this.directDistance = directDistance_m;
-    this.streetDistance = streetDistance_m;
+    this.directDistance_m = directDistance_m;
+    this.streetDistance_m = streetDistance_m;
   }
 
   /// Whether a street route between the two stops was found.
   public boolean isRouted() {
-    return streetDistance >= 0;
+    return streetDistance_m >= 0;
   }
 
   /// The street distance divided by the straight-line distance, or `0` if the stops are at the same
   /// location. A high ratio indicates a detour, often caused by missing or incorrect OSM data.
   public double ratio() {
-    return directDistance != 0 ? streetDistance / directDistance : 0;
+    return directDistance_m != 0 ? streetDistance_m / directDistance_m : 0;
   }
 
   public FeedScopedId fromStop() {
@@ -49,10 +49,10 @@ public final class StopDistance {
   }
 
   public double directDistanceMeters() {
-    return directDistance;
+    return directDistance_m;
   }
 
   public double streetDistanceMeters() {
-    return streetDistance;
+    return streetDistance_m;
   }
 }

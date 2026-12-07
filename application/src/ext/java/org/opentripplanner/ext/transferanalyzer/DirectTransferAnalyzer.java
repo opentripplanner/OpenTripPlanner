@@ -29,6 +29,8 @@ import org.slf4j.LoggerFactory;
  */
 public class DirectTransferAnalyzer implements GraphBuilderModule {
 
+  private static final Logger LOG = LoggerFactory.getLogger(DirectTransferAnalyzer.class);
+
   private static final int RADIUS_MULTIPLIER = 5;
 
   private static final int MIN_RATIO_TO_LOG = 2;
@@ -36,8 +38,6 @@ public class DirectTransferAnalyzer implements GraphBuilderModule {
   private static final int MIN_STREET_DISTANCE_TO_LOG = 100;
 
   private static final long SHUFFLE_SEED = 42;
-
-  private static final Logger LOG = LoggerFactory.getLogger(DirectTransferAnalyzer.class);
 
   private final Graph graph;
   private final TransitRepository transitRepository;
