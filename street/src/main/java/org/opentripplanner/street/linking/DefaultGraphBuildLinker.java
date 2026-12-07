@@ -37,8 +37,8 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
 
   private final VertexLinker linker;
 
-  /// Geofencing zones are only known at runtime, so linking during the graph build doesn't take
-  /// them into account.
+  /// Geofencing zones are registered at runtime by the vehicle-rental updater, so this build-phase
+  /// linker uses an empty zone lookup.
   ///
   /// @param visibilityMode whether visibility edges are computed when adding vertices to areas
   /// @param maxAreaNodes   areas with more nodes than this don't get visibility edges
