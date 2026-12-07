@@ -59,7 +59,7 @@ class FlexAccessEgressBookingTest {
       boardPos,
       alightPos,
       trip,
-      DefaultVertexArrival.of(state).toPath(),
+      DefaultVertexArrival.of(state),
       true,
       requestedBookingTime
     );

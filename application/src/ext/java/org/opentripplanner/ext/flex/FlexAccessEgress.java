@@ -4,7 +4,7 @@ import static org.opentripplanner.model.StopTime.MISSING_VALUE;
 
 import java.util.Objects;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
-import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.model.timetable.booking.RoutingBookingInfo;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
@@ -16,7 +16,7 @@ public final class FlexAccessEgress {
   private final int boardStopPosition;
   private final int alightStopPosition;
   private final FlexTrip<?, ?> trip;
-  private final StreetPath path;
+  private final VertexArrival arrival;
   private final boolean stopReachedOnBoard;
   private final RoutingBookingInfo routingBookingInfo;
 
@@ -26,7 +26,7 @@ public final class FlexAccessEgress {
     int boardStopPosition,
     int alightStopPosition,
     FlexTrip<?, ?> trip,
-    StreetPath path,
+    VertexArrival arrival,
     boolean stopReachedOnBoard,
     int requestedBookingTime
   ) {
@@ -35,7 +35,7 @@ public final class FlexAccessEgress {
     this.boardStopPosition = boardStopPosition;
     this.alightStopPosition = alightStopPosition;
     this.trip = Objects.requireNonNull(trip);
-    this.path = Objects.requireNonNull(path);
+    this.arrival = Objects.requireNonNull(arrival);
     this.stopReachedOnBoard = stopReachedOnBoard;
     this.routingBookingInfo = RoutingBookingInfo.of(
       requestedBookingTime,
@@ -48,10 +48,11 @@ public final class FlexAccessEgress {
   }
 
   /**
-   * The street path of the whole access/egress, including the flex trip.
+   * The arrival at the stop, at the end of the whole access/egress including the flex trip. Its
+   * path is only built when the access/egress is used in an itinerary.
    */
-  public StreetPath path() {
-    return path;
+  public VertexArrival arrival() {
+    return arrival;
   }
 
   public boolean stopReachedOnBoard() {
@@ -101,7 +102,7 @@ public final class FlexAccessEgress {
       .addObj("durations", pathDurations)
       .addObj("stop", stop)
       .addObj("trip", trip.getId())
-      .addObj("path", path)
+      .addObj("arrival", arrival)
       .addBoolIfTrue("stopReachedOnBoard", stopReachedOnBoard)
       .toString();
   }
