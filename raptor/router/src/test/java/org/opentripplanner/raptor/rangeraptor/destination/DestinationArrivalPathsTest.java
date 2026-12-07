@@ -3,6 +3,7 @@ package org.opentripplanner.raptor.rangeraptor.destination;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.opentripplanner.raptor.rangeraptor.destination.DestinationArrivalParetoSetComparators.arrivalTimeIsCriterion;
 import static org.opentripplanner.raptor.rangeraptor.destination.DestinationArrivalParetoSetComparators.paretoComparator;
 import static org.opentripplanner.raptor.rangeraptor.internalapi.ParetoSetCost.NONE;
 import static org.opentripplanner.raptor.rangeraptor.internalapi.ParetoSetCost.USE_C1;
@@ -12,13 +13,19 @@ import static org.opentripplanner.raptor.rangeraptor.internalapi.ParetoSetTime.U
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.opentripplanner.raptor._data.RaptorTestConstants;
 import org.opentripplanner.raptor._data.api.TestRaptorPath;
 import org.opentripplanner.raptor._data.transit.TestAccessEgress;
 import org.opentripplanner.raptor._data.transit.TestTripSchedule;
 import org.opentripplanner.raptor.api.debug.DebugLogger;
+import org.opentripplanner.raptor.api.model.DominanceFunction;
+import org.opentripplanner.raptor.api.model.GeneralizedCostRelaxFunction;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.model.RelaxFunction;
 import org.opentripplanner.raptor.api.path.RaptorPath;
@@ -32,7 +39,9 @@ import org.opentripplanner.raptor.rangeraptor.lifecycle.LifeCycleEventPublisher;
 import org.opentripplanner.raptor.rangeraptor.lifecycle.LifeCycleSubscriptions;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrival;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.StopArrivalFactoryC1;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.StopArrivalFactoryC2;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideC1;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideC2;
 import org.opentripplanner.raptor.rangeraptor.transit.AccessWithPenalty;
 import org.opentripplanner.raptor.rangeraptor.transit.EgressWithPenalty;
 import org.opentripplanner.raptor.rangeraptor.transit.ForwardRaptorTransitCalculator;
@@ -52,6 +61,11 @@ class DestinationArrivalPathsTest {
   private static final int TIME_PENALTY = 300;
   private static final int ACCESS_DURATION = 300;
   private static final int NO_TIME_LIMIT = RaptorConstants.TIME_NOT_SET;
+
+  private static final StopArrivalFactoryC2<RaptorTripSchedule> FACTORY_C2 =
+    new StopArrivalFactoryC2<>();
+  private static final RelaxFunction RELAX_C1 = GeneralizedCostRelaxFunction.of(1.25, 100);
+  private static final DominanceFunction C2_DOMINANCE = (left, right) -> left < right;
 
   private static final StopArrivalFactoryC1<RaptorTripSchedule> FACTORY =
     new StopArrivalFactoryC1<>();
@@ -146,6 +160,27 @@ class DestinationArrivalPathsTest {
   }
 
   @Test
+  void numberOfArrivalsAddedCountsTheArrivalsThatAreAccepted() {
+    var subject = create(USE_ARRIVAL_TIME, NO_TIME_LIMIT);
+    assertEquals(0, subject.numberOfArrivalsAdded());
+
+    subject.add(stopArrival(ALIGHT_TIME), egress());
+    assertEquals(1, subject.numberOfArrivalsAdded());
+
+    // A rejected arrival does not count
+    subject.add(stopArrival(ALIGHT_TIME + 100), egress());
+    assertEquals(1, subject.numberOfArrivalsAdded());
+
+    // An arrival that takes the place of another does
+    subject.add(stopArrival(ALIGHT_TIME - 100), egress());
+    assertEquals(2, subject.numberOfArrivalsAdded());
+
+    // To ask if an arrival qualifies adds nothing
+    subject.qualify(ANY, 0, ANY, ANY);
+    assertEquals(2, subject.numberOfArrivalsAdded());
+  }
+
+  @Test
   void qualifyOnEmptySetIsTrueAndDoesNotAddToTheSet() {
     var subject = create(USE_ARRIVAL_TIME, NO_TIME_LIMIT);
 
@@ -169,6 +204,152 @@ class DestinationArrivalPathsTest {
 
     // The set is not modified by qualify
     assertEquals(1, subject.listPaths().size());
+  }
+
+  /**
+   * An arrival with fewer transfers than every arrival accepted so far is dominated by none of
+   * them: the number of transfers is a criterion of every comparator.
+   */
+  @Test
+  void anArrivalWithFewerTransfersThanEveryArrivalQualifies() {
+    var subject = create(USE_ARRIVAL_TIME, NO_TIME_LIMIT);
+    int arrivalTime = ALIGHT_TIME + EGRESS_DURATION;
+
+    // An arrival with one transfer
+    subject.add(stopArrival(ALIGHT_TIME, 2, 1000, 0), egress());
+
+    // Later with as many transfers is dominated, later with fewer transfers is not
+    assertFalse(subject.qualify(arrivalTime + 600, 1, 0, 0));
+    assertTrue(subject.qualify(arrivalTime + 600, 0, 0, 0));
+
+    // An arrival without transfers that is later: both are in the set
+    subject.add(stopArrival(ALIGHT_TIME + 300, 1, 1000, 0), egress());
+    assertEquals(2, subject.listPaths().size());
+
+    // Without transfers, later than that arrival and earlier than it
+    assertFalse(subject.qualify(arrivalTime + 600, 0, 0, 0));
+    assertTrue(subject.qualify(arrivalTime + 200, 0, 0, 0));
+  }
+
+  /**
+   * An arrival with a lower cost than every arrival accepted so far is dominated by none of them,
+   * if the comparator compares the cost.
+   */
+  @Test
+  void anArrivalWithALowerCostThanEveryArrivalQualifiesIfTheCostIsCompared() {
+    int arrivalTime = ALIGHT_TIME + EGRESS_DURATION;
+    var arrival = stopArrival(ALIGHT_TIME);
+    int c1 = arrival.c1();
+
+    var subject = create(USE_ARRIVAL_TIME, USE_C1, calculator(NO_TIME_LIMIT));
+    subject.add(arrival, egress());
+
+    // Later at the same cost is dominated, later at a lower cost is not
+    assertFalse(subject.qualify(arrivalTime + 600, 0, c1, 0));
+    assertTrue(subject.qualify(arrivalTime + 600, 0, c1 - 1, 0));
+  }
+
+  @Test
+  void aLowerCostDoesNotCountIfTheCostIsNotCompared() {
+    int arrivalTime = ALIGHT_TIME + EGRESS_DURATION;
+    var arrival = stopArrival(ALIGHT_TIME);
+
+    var subject = create(USE_ARRIVAL_TIME, NONE, calculator(NO_TIME_LIMIT));
+    subject.add(arrival, egress());
+
+    assertFalse(subject.qualify(arrivalTime + 600, 0, arrival.c1() - 1, 0));
+  }
+
+  static List<Arguments> timeAndCostConfigs() {
+    var list = new ArrayList<Arguments>();
+    for (var time : ParetoSetTime.values()) {
+      for (var cost : ParetoSetCost.values()) {
+        list.add(Arguments.of(time, cost));
+      }
+    }
+    return list;
+  }
+
+  /**
+   * {@code qualify} answers without the set for an arrival that is better than every arrival
+   * accepted so far in one criterion. Its answer must be the one the comparator gives: an arrival
+   * qualifies if it is better than each arrival in the set in at least one criterion. Random
+   * arrivals with few distinct values are added in random iterations, and a random arrival is
+   * tested after each. The values of the arrivals tested go below those of the arrivals added.
+   */
+  @ParameterizedTest(name = "{0}, {1}")
+  @MethodSource("timeAndCostConfigs")
+  void qualifyAnswersAsTheComparatorDoesForEachArrivalInTheSet(
+    ParetoSetTime time,
+    ParetoSetCost cost
+  ) {
+    var comparator = DestinationArrivalParetoSetComparators.<RaptorTripSchedule>paretoComparator(
+      time,
+      SearchDirection.FORWARD,
+      cost,
+      RELAX_C1,
+      C2_DOMINANCE
+    );
+    var subject = init(
+      new DestinationArrivalPaths<>(
+        comparator,
+        arrivalTimeIsCriterion(time, SearchDirection.FORWARD),
+        cost.useC1(),
+        calculator(NO_TIME_LIMIT),
+        null,
+        null,
+        NO_SLACK,
+        this::mapToPath,
+        debugHandlerFactory(),
+        RaptorTestConstants::stopIndexToName,
+        subscriptions
+      )
+    );
+    var random = new Random(time.ordinal() * 31 + cost.ordinal());
+    var probe = DestinationArrival.<RaptorTripSchedule>createProbe();
+    int nTrue = 0;
+    int nFalse = 0;
+
+    for (int i = 0; i < 2000; ++i) {
+      int departureTime = ITERATION_DEPARTURE_TIME - 60 * random.nextInt(4);
+      lifeCycle.setupIteration(departureTime);
+
+      subject.add(
+        stopArrival(
+          ALIGHT_TIME + 60 * (2 + random.nextInt(5)),
+          2 + random.nextInt(2),
+          1200 + 100 * random.nextInt(5),
+          random.nextInt(3)
+        ),
+        egress()
+      );
+      mappedArrivals.clear();
+      subject.listPaths();
+
+      int arrivalTime = ALIGHT_TIME + EGRESS_DURATION + 60 * random.nextInt(7) - 30;
+      int transfers = random.nextInt(3);
+      int c1 = 950 + 100 * random.nextInt(7);
+      int c2 = random.nextInt(3);
+
+      probe.setProbeValues(departureTime, arrivalTime, transfers, c1, c2);
+      boolean expected = mappedArrivals
+        .stream()
+        .allMatch(it -> comparator.leftDominanceExist(probe, it));
+
+      assertEquals(
+        expected,
+        subject.qualify(arrivalTime, transfers, c1, c2),
+        "step " + i + ", arrival " + probe + ", set " + mappedArrivals
+      );
+      if (expected) {
+        ++nTrue;
+      } else {
+        ++nFalse;
+      }
+    }
+    // Both answers are given
+    assertTrue(nTrue > 100, "true: " + nTrue);
+    assertTrue(nFalse > 100, "false: " + nFalse);
   }
 
   @Test
@@ -406,15 +587,12 @@ class DestinationArrivalPathsTest {
     RaptorTransitCalculator<RaptorTripSchedule> calculator,
     TimeShiftedDepartureTime<RaptorTripSchedule> departureTimeCalculator
   ) {
+    var direction = calculator.searchForward() ? SearchDirection.FORWARD : SearchDirection.REVERSE;
     return init(
       new DestinationArrivalPaths<>(
-        paretoComparator(
-          time,
-          calculator.searchForward() ? SearchDirection.FORWARD : SearchDirection.REVERSE,
-          cost,
-          RelaxFunction.NORMAL,
-          null
-        ),
+        paretoComparator(time, direction, cost, RelaxFunction.NORMAL, null),
+        arrivalTimeIsCriterion(time, direction),
+        cost.useC1(),
         calculator,
         null,
         departureTimeCalculator,
@@ -466,6 +644,31 @@ class DestinationArrivalPathsTest {
 
   private static TestAccessEgress egress() {
     return TestAccessEgress.walk(STOP, EGRESS_DURATION);
+  }
+
+  /**
+   * Create a transit stop arrival in the given round, with the given c1 and c2. It has one
+   * transfer less than its round, when combined with an egress.
+   */
+  private static McStopArrival<RaptorTripSchedule> stopArrival(
+    int alightTime,
+    int round,
+    int c1,
+    int c2
+  ) {
+    McStopArrival<RaptorTripSchedule> arrival = FACTORY_C2.createAccessStopArrival(
+      ITERATION_DEPARTURE_TIME,
+      TestAccessEgress.walk(STOP, 72)
+    );
+    for (int r = 1; r <= round; ++r) {
+      arrival = FACTORY_C2.createTransitStopArrival(
+        new PatternRideC2<>(arrival, ANY, ANY, ANY, ANY, c2, ANY, null),
+        STOP,
+        alightTime,
+        c1
+      );
+    }
+    return arrival;
   }
 
   /** Create a transit stop arrival (round 1) - no transfers, when combined with an egress. */

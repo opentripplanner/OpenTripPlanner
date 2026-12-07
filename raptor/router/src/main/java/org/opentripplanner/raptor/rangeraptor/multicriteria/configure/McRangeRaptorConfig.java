@@ -30,11 +30,12 @@ import org.opentripplanner.raptor.rangeraptor.multicriteria.heuristic.Heuristics
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.AbstractPatternRide;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideC1;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideC2;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideCriteriaComparator;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideFactory;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideParetoSet;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.TransitGroupPriorityRideFactory;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 import org.opentripplanner.raptor.util.paretoset.ParetoComparator;
-import org.opentripplanner.raptor.util.paretoset.ParetoSet;
 import org.opentripplanner.raptor.util.paretoset.ParetoSetEventListener;
 
 /**
@@ -135,12 +136,12 @@ public class McRangeRaptorConfig<T extends RaptorTripSchedule> {
       case USE_C1 -> createTransitWorkerStrategy(
         state,
         PatternRideC1.factory(),
-        PatternRideC1.paretoComparatorRelativeCost()
+        PatternRideC1.compareRelativeCost()
       );
       case USE_C1_RELAXED_IF_C2_IS_OPTIMAL -> createTransitWorkerStrategy(
         state,
         createPatternRideC2Factory(),
-        PatternRideC2.comparatorRelaxedC1IfC2IsOptimal(mcRequest().relaxC1(), dominanceFunctionC2())
+        PatternRideC2.compareRelaxedC1IfC2IsOptimal(mcRequest().relaxC1(), dominanceFunctionC2())
       );
       default -> throw new IllegalArgumentException("Not supported here: " + resolveCostConfig());
     };
@@ -149,7 +150,7 @@ public class McRangeRaptorConfig<T extends RaptorTripSchedule> {
   private <R extends AbstractPatternRide<T>> RoutingStrategy<T> createTransitWorkerStrategy(
     McRangeRaptorWorkerState<T> state,
     PatternRideFactory<T, R> factory,
-    ParetoComparator<R> patternRideComparator
+    PatternRideCriteriaComparator patternRideComparator
   ) {
     return new MultiCriteriaRoutingStrategy<>(
       state,
@@ -203,10 +204,13 @@ public class McRangeRaptorConfig<T extends RaptorTripSchedule> {
     }
   }
 
-  private <R extends AbstractPatternRide<T>> ParetoSet<R> createPatternRideParetoSet(
-    ParetoComparator<R> comparator
+  private <R extends AbstractPatternRide<T>> PatternRideParetoSet<R> createPatternRideParetoSet(
+    PatternRideCriteriaComparator comparator
   ) {
-    return ParetoSet.of(comparator, context().debugFactory().paretoSetPatternRideListener());
+    return new PatternRideParetoSet<>(
+      comparator,
+      context().debugFactory().paretoSetPatternRideListener()
+    );
   }
 
   private DestinationArrivalPaths<T> createDestinationArrivalPaths() {

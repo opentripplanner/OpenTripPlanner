@@ -32,6 +32,14 @@ public class TripPatternForDates
 
   private static final int FIRST_STOP_POS_IN_PATTERN = 0;
 
+  /** A flag in {@link #stops}: boarding is possible at the stop position. */
+  private static final int BOARDING_POSSIBLE = 1 << 30;
+
+  /** A flag in {@link #stops}: alighting is possible at the stop position. */
+  private static final int ALIGHTING_POSSIBLE = 1 << 29;
+
+  private static final int STOP_INDEX_MASK = ALIGHTING_POSSIBLE - 1;
+
   private final RoutingTripPattern tripPattern;
 
   private final TripPatternForDate[] tripPatternForDates;
@@ -40,12 +48,31 @@ public class TripPatternForDates
 
   private final int numberOfTripSchedules;
 
+  private final int numberOfStops;
+
+  /**
+   * The stop index of each stop position, with the {@link #BOARDING_POSSIBLE} and
+   * {@link #ALIGHTING_POSSIBLE} flags in its highest bits. The flags are those of the trip
+   * pattern, possibly filtered by wheelchair accessibility. All three are read for every stop
+   * position of every route visit, so they are packed into one int: one memory read, not three.
+   */
+  private final int[] stops;
+
+  /**
+   * The slack index and the transit reluctance factor index of the trip pattern. They are read for
+   * every route visit, so they are copied here to save the memory read of the pattern object.
+   */
+  private final int slackIndex;
+
+  private final int transitReluctanceFactorIndex;
+
   private final boolean isFrequencyBased;
 
   /**
-   * The arrival times in a nStops * numberOfTripSchedules sized array. The trips are stored first
-   * by the stop position and then by trip index, so with stops 1 and 2, and trips A and B, the
-   * order is [1A, 1B, 2A, 2B]
+   * The arrival times in a numberOfTripSchedules * nStops sized array. The times are stored first
+   * by trip index and then by the stop position, so with stops 1 and 2, and trips A and B, the
+   * order is [A1, A2, B1, B2]. A boarded trip is followed from stop to stop, so its times are kept
+   * next to each other in memory.
    */
   private final int[] arrivalTimes;
 
@@ -55,12 +82,10 @@ public class TripPatternForDates
    */
   private final int[] departureTimes;
 
-  private final Accessibility[] wheelchairBoardings;
+  private final boolean arrivalsInTripOrder;
+  private final boolean departuresInTripOrder;
 
-  // bit arrays with boarding/alighting information for all stops on trip pattern,
-  // potentially filtered by wheelchair accessibility
-  private final BitSet boardingPossible;
-  private final BitSet alightingPossible;
+  private final Accessibility[] wheelchairBoardings;
 
   private final int priorityGroupId;
 
@@ -75,8 +100,6 @@ public class TripPatternForDates
     this.tripPattern = tripPattern;
     this.tripPatternForDates = tripPatternForDates;
     this.offsets = offsets;
-    this.boardingPossible = boardingPossible;
-    this.alightingPossible = alightningPossible;
     this.priorityGroupId = priorityGroupId;
 
     int numberOfTripSchedules = 0;
@@ -93,10 +116,26 @@ public class TripPatternForDates
     this.wheelchairBoardings = new Accessibility[numberOfTripSchedules];
 
     final int nStops = tripPattern.numberOfStopsInPattern();
+    this.numberOfStops = nStops;
+    this.stops = new int[nStops];
+    for (int s = 0; s < nStops; s++) {
+      int stopIndex = tripPattern.stopIndex(s);
+      if ((stopIndex & ~STOP_INDEX_MASK) != 0) {
+        throw new IllegalArgumentException("The stop index is out of range: " + stopIndex);
+      }
+      this.stops[s] =
+        stopIndex |
+        (boardingPossible.get(s) ? BOARDING_POSSIBLE : 0) |
+        (alightningPossible.get(s) ? ALIGHTING_POSSIBLE : 0);
+    }
+    this.slackIndex = tripPattern.slackIndex();
+    this.transitReluctanceFactorIndex = tripPattern.transitReluctanceFactorIndex();
     this.arrivalTimes = new int[nStops * numberOfTripSchedules];
     this.departureTimes = new int[nStops * numberOfTripSchedules];
 
     var tripIndex = createTripTimesForDaysIndex(tripPatternForDates, offsets);
+    boolean arrivalsInTripOrder = true;
+    boolean departuresInTripOrder = true;
 
     for (int i = 0; i < tripIndex.size(); ++i) {
       int day = tripIndex.day(i);
@@ -105,10 +144,21 @@ public class TripPatternForDates
 
       wheelchairBoardings[i] = tt.getWheelchairAccessibility();
       for (int s = 0; s < nStops; s++) {
-        this.arrivalTimes[s * numberOfTripSchedules + i] = tt.getArrivalTime(s) + offset;
-        this.departureTimes[s * numberOfTripSchedules + i] = tt.getDepartureTime(s) + offset;
+        int index = i * nStops + s;
+        int arrivalTime = tt.getArrivalTime(s) + offset;
+        int departureTime = tt.getDepartureTime(s) + offset;
+        this.arrivalTimes[index] = arrivalTime;
+        this.departureTimes[index] = departureTime;
+
+        // The same stop of the trip before this one is nStops elements back in the arrays
+        if (i > 0) {
+          arrivalsInTripOrder &= this.arrivalTimes[index - nStops] <= arrivalTime;
+          departuresInTripOrder &= this.departureTimes[index - nStops] <= departureTime;
+        }
       }
     }
+    this.arrivalsInTripOrder = arrivalsInTripOrder;
+    this.departuresInTripOrder = departuresInTripOrder;
   }
 
   public RoutingTripPattern getTripPattern() {
@@ -156,27 +206,27 @@ public class TripPatternForDates
 
   @Override
   public int numberOfStopsInPattern() {
-    return tripPattern.numberOfStopsInPattern();
+    return numberOfStops;
   }
 
   @Override
   public int stopIndex(int stopPositionInPattern) {
-    return tripPattern.stopIndex(stopPositionInPattern);
+    return stops[stopPositionInPattern] & STOP_INDEX_MASK;
   }
 
   @Override
   public boolean boardingPossibleAt(int stopPositionInPattern) {
-    return boardingPossible.get(stopPositionInPattern);
+    return (stops[stopPositionInPattern] & BOARDING_POSSIBLE) != 0;
   }
 
   @Override
   public boolean alightingPossibleAt(int stopPositionInPattern) {
-    return alightingPossible.get(stopPositionInPattern);
+    return (stops[stopPositionInPattern] & ALIGHTING_POSSIBLE) != 0;
   }
 
   @Override
   public int slackIndex() {
-    return tripPattern.slackIndex();
+    return slackIndex;
   }
 
   @Override
@@ -206,12 +256,22 @@ public class TripPatternForDates
 
   @Override
   public int arrivalTime(int stopPositionInPattern, int tripIndex) {
-    return arrivalTimes[stopPositionInPattern * numberOfTripSchedules + tripIndex];
+    return arrivalTimes[tripIndex * numberOfStops + stopPositionInPattern];
   }
 
   @Override
   public int departureTime(int stopPositionInPattern, int tripIndex) {
-    return departureTimes[stopPositionInPattern * numberOfTripSchedules + tripIndex];
+    return departureTimes[tripIndex * numberOfStops + stopPositionInPattern];
+  }
+
+  @Override
+  public boolean departuresInTripOrder() {
+    return departuresInTripOrder;
+  }
+
+  @Override
+  public boolean arrivalsInTripOrder() {
+    return arrivalsInTripOrder;
   }
 
   @Override
@@ -220,7 +280,7 @@ public class TripPatternForDates
   }
 
   public int transitReluctanceFactorIndex() {
-    return tripPattern.transitReluctanceFactorIndex();
+    return transitReluctanceFactorIndex;
   }
 
   public Route route() {

@@ -3,9 +3,8 @@ package org.opentripplanner.raptor.rangeraptor.multicriteria;
 import static org.opentripplanner.raptor.api.view.PathLegType.ACCESS;
 import static org.opentripplanner.raptor.api.view.PathLegType.TRANSIT;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.model.RaptorStartOnBoardAccess;
@@ -21,6 +20,7 @@ import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStop
 import org.opentripplanner.raptor.rangeraptor.multicriteria.arrivals.stop.McStopArrivalFactory;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.heuristic.HeuristicsProvider;
 import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.AbstractPatternRide;
+import org.opentripplanner.raptor.rangeraptor.multicriteria.ride.PatternRideParetoSet;
 import org.opentripplanner.raptor.rangeraptor.transit.RaptorTransitCalculator;
 import org.opentripplanner.raptor.spi.IntIterator;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
@@ -67,10 +67,20 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
   private final DestinationArrivalPaths<T> paths;
   private final HeuristicsProvider<T> heuristics;
   private final McStopArrivalFactory<T> stopArrivalFactory;
-  private final List<McStopArrival<T>> transitArrivalsCache = new ArrayList<>();
-  private final List<McStopArrival<T>> transferArrivalsCache = new ArrayList<>();
+  private final StopArrivalCandidates<T> transitCandidates;
+  private final StopArrivalCandidates<T> transferCandidates;
   private final RaptorCostCalculator<T> calculatorGeneralizedCost;
   private final RaptorTransitCalculator<T> transitCalculator;
+
+  /**
+   * A reused buffer with the arrivals at the stop that {@link #transferToStops} transfers from,
+   * read once for all transfers of the stop. Only the first elements are in use.
+   */
+  @SuppressWarnings("unchecked")
+  private McStopArrival<T>[] fromArrivals = (McStopArrival<T>[]) new McStopArrival[8];
+
+  /** {@code true} once a previous segment of a via search has added an arrival to this state. */
+  private boolean arrivalsOfPreviousSegment = false;
 
   /**
    * create a RaptorState for a network with a particular number of stops, and a given maximum
@@ -89,6 +99,16 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     this.paths = paths;
     this.heuristics = heuristics;
     this.stopArrivalFactory = stopArrivalFactory;
+    this.transitCandidates = StopArrivalCandidates.ofTransitArrivals(
+      stopArrivalFactory,
+      heuristics,
+      arrivals
+    );
+    this.transferCandidates = StopArrivalCandidates.ofTransferArrivals(
+      stopArrivalFactory,
+      heuristics,
+      arrivals
+    );
     this.calculatorGeneralizedCost = calculatorGeneralizedCost;
     this.transitCalculator = transitCalculator;
 
@@ -125,8 +145,20 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     return arrivals.hasArrivalsAfterMarker(stopIndex);
   }
 
-  public void addAccessToStop(RaptorAccessEgress accessPath, int departureTime) {
-    addStopArrival(stopArrivalFactory.createAccessStopArrival(departureTime, accessPath));
+  /**
+   * @return {@code true} if the access arrival is accepted at its stop.
+   */
+  public boolean addAccessToStop(RaptorAccessEgress accessPath, int departureTime) {
+    return add(stopArrivalFactory.createAccessStopArrival(departureTime, accessPath));
+  }
+
+  /**
+   * Return {@code true} if a previous segment of a via search has added an arrival to this state.
+   * From then on, the arrivals of a round do not come only from the access paths and the earlier
+   * rounds of this segment.
+   */
+  boolean hasArrivalsOfPreviousSegment() {
+    return arrivalsOfPreviousSegment;
   }
 
   /**
@@ -134,10 +166,17 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
    */
   @Override
   public void transferToStops(int fromStop, Iterator<? extends RaptorTransfer> transfers) {
-    var fromArrivals = arrivals.listArrivalsAfterMarker(fromStop);
+    int nFromArrivals = 0;
+
+    for (McStopArrival<T> it : arrivals.listArrivalsAfterMarker(fromStop)) {
+      if (nFromArrivals == fromArrivals.length) {
+        fromArrivals = Arrays.copyOf(fromArrivals, nFromArrivals * 2);
+      }
+      fromArrivals[nFromArrivals++] = it;
+    }
 
     while (transfers.hasNext()) {
-      transferToStop(fromArrivals, transfers.next());
+      transferToStop(nFromArrivals, transfers.next());
     }
   }
 
@@ -168,30 +207,35 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
   }
 
   /**
-   * Set the time at a transit stop iff it is optimal.
+   * Add the arrival of each ride at the given stop as a candidate, see
+   * {@link StopArrivalCandidates}.
+   * <p>
+   * The loop over the rides is here, together with the cheap first test that most candidates end
+   * at: the JIT compiler then compiles that test into the loop, even when it does not inline
+   * {@link StopArrivalCandidates#addTransitArrival} for the candidates that pass it.
    */
   void transitToStop(
-    final AbstractPatternRide<T> ride,
+    final PatternRideParetoSet<? extends AbstractPatternRide<T>> rides,
     final int alightStop,
-    final int alightTime,
+    final int stopPos,
     final int alightSlack
   ) {
-    final int stopArrivalTime = alightTime + alightSlack;
+    for (int i = 0; i < rides.size(); ++i) {
+      final AbstractPatternRide<T> ride = rides.get(i);
+      final int alightTime = ride.trip().arrival(stopPos);
+      final int stopArrivalTime = alightTime + alightSlack;
 
-    if (exceedsTimeLimit(stopArrivalTime)) {
-      return;
+      if (exceedsTimeLimit(stopArrivalTime)) {
+        continue;
+      }
+      final int c1 = calculateC1(ride, alightStop, alightTime, alightSlack);
+
+      if (
+        !transitCandidates.isTransitArrivalRejectedByExpected(ride, alightStop, stopArrivalTime, c1)
+      ) {
+        transitCandidates.addTransitArrival(ride, alightStop, stopArrivalTime, c1);
+      }
     }
-
-    final int c1 = calculateC1(ride, alightStop, alightTime, alightSlack);
-
-    var transitState = stopArrivalFactory.createTransitStopArrival(
-      ride,
-      alightStop,
-      stopArrivalTime,
-      c1
-    );
-
-    transitArrivalsCache.add(transitState);
   }
 
   /* private methods */
@@ -204,8 +248,8 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
    * boarding.
    */
   private void setupIteration() {
-    transitArrivalsCache.clear();
-    transferArrivalsCache.clear();
+    transitCandidates.clear();
+    transferCandidates.clear();
     arrivals.clearTouchedStopsAndSetStopMarkers();
   }
 
@@ -219,34 +263,30 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     commitTransferArrivals();
   }
 
-  private void transferToStop(
-    Iterable<? extends McStopArrival<T>> fromArrivals,
-    RaptorTransfer transfer
-  ) {
+  /** Transfer from the first {@code nFromArrivals} arrivals in {@link #fromArrivals}. */
+  private void transferToStop(int nFromArrivals, RaptorTransfer transfer) {
     final int transferTimeInSeconds = transfer.durationInSeconds();
 
-    for (McStopArrival<T> it : fromArrivals) {
+    for (int i = 0; i < nFromArrivals; ++i) {
+      McStopArrival<T> it = fromArrivals[i];
       int arrivalTime = it.arrivalTime() + transferTimeInSeconds;
 
-      if (!exceedsTimeLimit(arrivalTime)) {
-        var arrival = stopArrivalFactory.createTransferStopArrival(it, transfer, arrivalTime);
-        transferArrivalsCache.add(arrival);
+      // The second test is the cheap first test of addTransferArrival, see transitToStop()
+      if (
+        !exceedsTimeLimit(arrivalTime) &&
+        !transferCandidates.isTransferArrivalRejectedByExpected(it, transfer, arrivalTime)
+      ) {
+        transferCandidates.addTransferArrival(it, transfer, arrivalTime);
       }
     }
   }
 
   private void commitTransitArrivals() {
-    for (McStopArrival<T> arrival : transitArrivalsCache) {
-      addStopArrival(arrival);
-    }
-    transitArrivalsCache.clear();
+    transitCandidates.commit();
   }
 
   private void commitTransferArrivals() {
-    for (McStopArrival<T> arrival : transferArrivalsCache) {
-      addStopArrival(arrival);
-    }
-    transferArrivalsCache.clear();
+    transferCandidates.commit();
   }
 
   /**
@@ -259,6 +299,7 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
     int startRoutingAtStopPosition,
     RaptorTripScheduleStopPosition boardingConstraint
   ) {
+    arrivalsOfPreviousSegment = true;
     arrivals.addOnBoardTripArrival(
       boardingArrival,
       startRoutingAtStopIndex,
@@ -270,7 +311,7 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
   /**
    * Enqueue a stop arrival forwarded from the previous via segment.
    * <p>
-   * Transit arrivals go into {@code transitArrivalsCache}, committed at
+   * Transit arrivals go into {@code transitCandidates}, committed at
    * {@code transitsForRoundComplete} (after
    * {@link McStopArrivals#clearTouchedStopsAndSetStopMarkers()}). This makes them invisible to this
    * segment's transit routing in the same round but picked up by transfers and the next transit
@@ -280,28 +321,41 @@ public final class McRangeRaptorWorkerState<T extends RaptorTripSchedule> implem
    * first segment seeds its own access stops. This allows the via stop to be used as a boarding
    * point in the current round.
    * <p>
-   * Walk-transfer arrivals go into {@code transferArrivalsCache}, committed at
+   * Walk-transfer arrivals go into {@code transferCandidates}, committed at
    * {@code transfersForRoundComplete} — after {@code applyTransfers} has already run. This prevents
    * the stop from being treated as transit-touched, which would otherwise trigger walk transfers
    * and produce consecutive transfer legs.
    */
   void addViaArrival(McStopArrival<T> arrival) {
+    arrivalsOfPreviousSegment = true;
+
     if (arrival.arrivedBy(TRANSIT)) {
-      transitArrivalsCache.add(arrival);
+      transitCandidates.addArrival(arrival);
     } else if (arrival.arrivedBy(ACCESS)) {
-      addStopArrival(arrival);
+      add(arrival);
     } else {
-      transferArrivalsCache.add(arrival);
+      transferCandidates.addArrival(arrival);
     }
   }
 
+  /**
+   * Add a stop arrival forwarded from the previous via segment.
+   */
   void addStopArrival(McStopArrival<T> arrival) {
+    arrivalsOfPreviousSegment = true;
+    add(arrival);
+  }
+
+  /**
+   * @return {@code true} if the arrival is accepted at its stop.
+   */
+  private boolean add(McStopArrival<T> arrival) {
     // TODO: 2023-05-17 via pass through: this is a problem for passThrough searches
     //  we need to figure out how to perform heuristic optimization for those searches
     if (heuristics.rejectDestinationArrivalBasedOnHeuristic(arrival)) {
-      return;
+      return false;
     }
-    arrivals.addStopArrival(arrival);
+    return arrivals.addStopArrival(arrival);
   }
 
   private int calculateC1(
