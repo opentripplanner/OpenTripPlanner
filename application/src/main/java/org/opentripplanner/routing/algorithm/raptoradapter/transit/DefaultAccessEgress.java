@@ -5,21 +5,17 @@ import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.raptor.spi.RaptorConstants;
 import org.opentripplanner.routing.cost.CostLimit;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.api.path.VertexArrival;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.search.state.State;
 
 /**
  * Default implementation of the RaptorAccessEgress interface.
  * <p>
- * Implementation note: This class keeps the final A* state in search order, not in chronological
- * order. For egress searches this State is unreversed ({@code request.arriveBy() == true}) —
- * reversal is deferred to {@link #streetPath()}, which is only called for winning paths during
- * itinerary mapping. This avoids the cost of cloning and reversing the entire State chain for
- * every egress candidate.
- * <p>
- * The scalar values extracted below ({@code getElapsedTimeSeconds}, {@code getWeight},
- * {@code containsOnlyWalkMode}) are direction-independent and produce identical results on both
- * reversed and unreversed State chains.
+ * Implementation note: The street path is lazy. The duration and the modes used are read from the
+ * {@link VertexArrival} without building the path. For egress searches
+ * ({@code request.arriveBy() == true}) building the path means reversing the whole state chain,
+ * which is deferred until the path is used, like when mapping a winning itinerary.
  */
 public class DefaultAccessEgress implements RoutingAccessEgress {
 
@@ -31,7 +27,7 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
   /** Keep this to be able to map back to itinerary */
   private final TimeAndCost penalty;
 
-  private final State finalState;
+  private final VertexArrival arrival;
 
   /**
    * This is public to allow unit-tests full control over the field values.
@@ -43,30 +39,47 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
     TimeAndCost penalty,
     State finalState
   ) {
-    this.stop = stop;
-    this.durationInSeconds = durationInSeconds;
-    this.generalizedCost = generalizedCost;
-    this.timePenalty = penalty.isZero() ? RaptorConstants.TIME_NOT_SET : penalty.timeInSeconds();
-    this.penalty = penalty;
-    this.finalState = Objects.requireNonNull(finalState);
+    this(stop, durationInSeconds, generalizedCost, penalty, DefaultVertexArrival.of(finalState));
   }
 
   public DefaultAccessEgress(int stop, State finalState) {
     this(
       stop,
       (int) finalState.getElapsedTimeSeconds(),
+      // The raw weight is used, since a cost which exceeds the limit may not fit into a Cost
       CostLimit.toRaptorCost(finalState.getWeight()),
       TimeAndCost.ZERO,
       finalState
     );
   }
 
+  private DefaultAccessEgress(
+    int stop,
+    int durationInSeconds,
+    int generalizedCost,
+    TimeAndCost penalty,
+    VertexArrival arrival
+  ) {
+    this.stop = stop;
+    this.durationInSeconds = durationInSeconds;
+    this.generalizedCost = generalizedCost;
+    this.timePenalty = penalty.isZero() ? RaptorConstants.TIME_NOT_SET : penalty.timeInSeconds();
+    this.penalty = penalty;
+    this.arrival = Objects.requireNonNull(arrival);
+  }
+
   /**
-   * Create a new access/egress for the same stop and street search as {@code other}. Duration and
-   * cost are derived from the street search again, so any penalty of {@code other} is dropped.
+   * Create a new access/egress for the same stop and street search as {@code other}, without the
+   * penalty of {@code other}.
    */
   protected DefaultAccessEgress(DefaultAccessEgress other) {
-    this(other.stop, other.finalState);
+    this(
+      other.stop,
+      (int) other.arrival.duration().toSeconds(),
+      other.generalizedCost - other.penalty.cost().toCentiSeconds(),
+      TimeAndCost.ZERO,
+      other.arrival
+    );
   }
 
   protected DefaultAccessEgress(DefaultAccessEgress other, TimeAndCost penalty) {
@@ -78,7 +91,7 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
       other.durationInSeconds(),
       other.c1() + penalty.cost().toCentiSeconds(),
       penalty,
-      other.finalState
+      other.arrival
     );
     if (other.penalty() != TimeAndCost.ZERO) {
       throw new IllegalStateException("Can not add penalty twice...");
@@ -115,24 +128,24 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
    * call, so only call this for paths which are actually used, like when mapping an itinerary.
    */
   public StreetPath streetPath() {
-    return new DefaultStreetPath(finalState);
+    return arrival.toPath();
   }
 
   @Override
   public boolean isRentingVehicleFromStation() {
-    return finalState.isRentingVehicleFromStation();
+    return arrival.isRentingVehicleFromStation();
   }
 
   /**
    * Return true if any part of the access/egress is traversed by car.
    */
   public boolean containsModeCar() {
-    return finalState.containsModeCar();
+    return arrival.containsModeCar();
   }
 
   @Override
   public boolean isWalkOnly() {
-    return finalState.containsOnlyWalkMode();
+    return arrival.containsOnlyWalkMode();
   }
 
   @Override
