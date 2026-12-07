@@ -11,6 +11,7 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 import org.opentripplanner.astar.spi.TraverseVisitor;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.api.stopdistance.StopDistance;
 import org.opentripplanner.street.api.stopdistance.StopDistanceCalculator;
 import org.opentripplanner.street.geometry.HashGridSpatialIndex;
@@ -19,7 +20,6 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.search.StreetSearchBuilder;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.strategy.DominanceFunctions;
 
