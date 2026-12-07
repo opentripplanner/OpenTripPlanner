@@ -9,7 +9,8 @@
   },
   "prConcurrentLimit": 3,
   "labels": [
-    "+Skip Changelog"
+    "+Skip Changelog",
+    "!Technical Library Update"
   ],
   "rebaseWhen": "conflicted",
   "enabledManagers": [
