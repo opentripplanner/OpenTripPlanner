@@ -1,8 +1,6 @@
 package org.opentripplanner.service.elevatorstatus;
 
-import java.util.Collection;
 import java.util.Set;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
 
 /**
  * The mutable repository of the status of the elevators: the transactional record of which
@@ -19,13 +17,12 @@ import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
  */
 public interface ElevatorStatusRepository {
   /**
-   * Set the status of the given elevators. The elevators not in {@code statuses} keep their status.
-   * If {@code statuses} has more than one status for an elevator, it is out of service if one of
-   * them is.
-   *
-   * @return whether the elevators out of service changed
+   * Set the statuses of the change. The elevators not in the change keep their status. The change
+   * may have been prepared against an older snapshot: the statuses are applied to the current
+   * state, so {@link #outOfServiceIds()} can differ from
+   * {@link ElevatorStatusChange#outOfServiceIds()}.
    */
-  boolean update(Collection<ElevatorStatus> statuses);
+  void apply(ElevatorStatusChange change);
 
   /** The ids of the elevators that are out of service. */
   Set<String> outOfServiceIds();

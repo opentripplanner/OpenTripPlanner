@@ -51,6 +51,8 @@ import org.opentripplanner.routing.via.configure.ViaModule;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.service.elevatorstatus.configure.ElevatorStatusRepositoryModule;
+import org.opentripplanner.service.elevatorstatusupdate.ElevatorStatusUpdateService;
+import org.opentripplanner.service.elevatorstatusupdate.configure.ElevatorStatusUpdateServiceModule;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
 import org.opentripplanner.service.realtimevehicles.configure.RealtimeVehicleRepositoryModule;
@@ -71,7 +73,6 @@ import org.opentripplanner.standalone.config.configure.ConfigModule;
 import org.opentripplanner.standalone.config.configure.DeduplicatorServiceModule;
 import org.opentripplanner.standalone.server.MetricsLogging;
 import org.opentripplanner.street.StreetRepository;
-import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.StreetLimitationParametersServiceModule;
@@ -105,6 +106,7 @@ import org.opentripplanner.warmup.configure.WarmupModule;
     DataOverlayParameterBindingsModule.class,
     ElevatorEdgeIndexModule.class,
     ElevatorStatusRepositoryModule.class,
+    ElevatorStatusUpdateServiceModule.class,
     EmissionServiceModule.class,
     TaxiServiceModule.class,
     EmpiricalDelayServiceModule.class,
@@ -159,7 +161,7 @@ public interface ConstructApplicationFactory {
     ElevatorStatusRepositorySnapshot,
     ElevatorStatusRepository
   > elevatorStatusRepositoryHandle();
-  ElevatorEdgeIndex elevatorEdgeIndex();
+  ElevatorStatusUpdateService elevatorStatusUpdateService();
   VehicleRentalRepository vehicleRentalRepository();
   VehicleRentalService vehicleRentalService();
   VehicleParkingRepository vehicleParkingRepository();

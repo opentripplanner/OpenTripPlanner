@@ -1,10 +1,10 @@
 package org.opentripplanner.updater;
 
-import org.opentripplanner.core.model.event.DomainEvent;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.updater.trip.gtfs.GtfsRealtimeFuzzyTripMatcher;
 import org.opentripplanner.updater.trip.siri.EntityResolver;
 
@@ -59,8 +59,9 @@ public interface TransitRealTimeUpdateContext {
   ElevatorStatusRepository elevatorStatusRepository();
 
   /**
-   * Publish a domain event in this update task. The handlers registered for the event run
-   * synchronously, in the same transaction.
+   * Return the mutable regular transfer repository for this update task. It must only be used on
+   * the single writer thread. Accessing it causes the current transaction to publish a new snapshot
+   * of the regular transfers at commit, even if nothing was written.
    */
-  void publish(DomainEvent event);
+  RegularTransferRepository<?> regularTransferRepository();
 }

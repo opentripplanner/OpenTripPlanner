@@ -35,10 +35,10 @@ public class ElevatorHopEdge extends Edge implements ElevatorEdge, WheelchairTra
    * transient so it is not part of the serialized graph: every elevator is in service when the
    * graph is loaded.
    * <p>
-   * The flag is owned by the transit write domain, not the street domain: it is changed on the
-   * transit writer thread, in the task that also writes the transit data that depends on it. The
-   * flag changes at once, the transit data when the transaction commits. The outlook is to replace
-   * the flag with the closed elevators of the request, read from the transaction of the request.
+   * The flag is owned by the elevator status, not the street domain. It may be changed from any
+   * thread, and is not part of a transaction: it changes at once, while the transit data that
+   * depends on it changes when its transaction commits. The outlook is to replace the flag with the
+   * closed elevators of the request, read from the transaction of the request.
    */
   private transient volatile boolean outOfService = false;
 
@@ -140,8 +140,7 @@ public class ElevatorHopEdge extends Edge implements ElevatorEdge, WheelchairTra
 
   /**
    * Set the elevator out of service ({@code true}) or in service ({@code false}). The change is
-   * visible to the searches started afterward, on any thread. Only the transit writer thread, which
-   * owns the flag, may call this.
+   * visible to the searches started afterward, on any thread.
    */
   public void setOutOfService(boolean outOfService) {
     this.outOfService = outOfService;

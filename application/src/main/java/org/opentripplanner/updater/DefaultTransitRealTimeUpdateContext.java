@@ -1,12 +1,11 @@
 package org.opentripplanner.updater;
 
 import java.util.function.Supplier;
-import org.opentripplanner.core.model.event.DomainEvent;
-import org.opentripplanner.core.model.transaction.WriteContext;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.updater.trip.gtfs.GtfsRealtimeFuzzyTripMatcher;
 import org.opentripplanner.updater.trip.siri.EntityResolver;
 
@@ -24,20 +23,21 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
   /** Resolved lazily, like the realtime vehicles. */
   private final Supplier<ElevatorStatusRepository> elevatorStatusRepository;
 
-  private final WriteContext writeContext;
+  /** Resolved lazily, like the realtime vehicles. */
+  private final Supplier<RegularTransferRepository<?>> regularTransferRepository;
 
   public DefaultTransitRealTimeUpdateContext(
     TransitRepository transitRepository,
     TimetableRepository timetableRepository,
     Supplier<RealtimeVehicleRepository> realtimeVehicleRepository,
     Supplier<ElevatorStatusRepository> elevatorStatusRepository,
-    WriteContext writeContext
+    Supplier<RegularTransferRepository<?>> regularTransferRepository
   ) {
     this.transitRepository = transitRepository;
     this.timetableRepository = timetableRepository;
     this.realtimeVehicleRepository = realtimeVehicleRepository;
     this.elevatorStatusRepository = elevatorStatusRepository;
-    this.writeContext = writeContext;
+    this.regularTransferRepository = regularTransferRepository;
   }
 
   @Override
@@ -71,7 +71,7 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
   }
 
   @Override
-  public void publish(DomainEvent event) {
-    writeContext.publish(event);
+  public RegularTransferRepository<?> regularTransferRepository() {
+    return regularTransferRepository.get();
   }
 }

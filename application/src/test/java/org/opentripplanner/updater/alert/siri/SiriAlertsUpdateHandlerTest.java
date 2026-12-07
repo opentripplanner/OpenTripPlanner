@@ -104,7 +104,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
           "The elevator status repository is not available in this test context"
         );
       },
-      null
+      () -> {
+        throw new UnsupportedOperationException(
+          "The regular transfer repository is not available in this test context"
+        );
+      }
     );
     if (transitService == null) {
       transitService = new DefaultTransitService(

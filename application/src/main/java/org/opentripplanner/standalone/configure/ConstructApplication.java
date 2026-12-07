@@ -258,7 +258,8 @@ public class ConstructApplication {
       factory.streetUpdateManager(),
       factory.timetableRepositoryHandle(),
       factory.elevatorStatusRepositoryHandle(),
-      factory::elevatorEdgeIndex,
+      factory::elevatorStatusUpdateService,
+      factory.regularTransferRepositoryHandle(),
       factory.transitAlertService(),
       routerConfig().updaterConfig(),
       otpConfig().gbfsNetworks

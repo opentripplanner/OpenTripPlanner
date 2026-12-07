@@ -7,13 +7,11 @@ import java.util.Optional;
 import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
-import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.transfer.regular.ElevatorStatusChangedHandler;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
@@ -38,9 +36,8 @@ public class RegularTransferRepositoryModule {
    * transfers are only updated through the handle. See
    * {@link StreetTransferFactory#registerRepository}.
    * <p>
-   * The {@link ElevatorStatusChangedHandler} is registered on the transit update manager, so the
-   * transfers follow the elevator status in the transaction that changes it. A warning is logged if
-   * an elevator status updater is configured, but the graph has no alternative transfer paths.
+   * A warning is logged if an elevator status updater is configured, but the graph has no
+   * alternative transfer paths.
    * <p>
    * Registration is not thread-safe, so the handle must be created at startup, before the updaters
    * start - not lazily by the first request. The transit repository must be indexed.
@@ -59,8 +56,7 @@ public class RegularTransferRepositoryModule {
     TransferParameters<RouteRequest> transferParameters,
     RouterConfig routerConfig,
     Graph graph,
-    TransitRepository transitRepository,
-    @TransitDomain UpdateManager transitUpdateManager
+    TransitRepository transitRepository
   ) {
     for (var warning : TransferRequestDifferences.warnings(
       transferParameters,
@@ -72,7 +68,7 @@ public class RegularTransferRepositoryModule {
       buildRepository.hasPathAlternatives(),
       routerConfig.updaterConfig().getSiriFmElevatorUpdaterParameters().size()
     ).ifPresent(LOG::warn);
-    var handle = StreetTransferFactory.registerRepository(
+    return StreetTransferFactory.registerRepository(
       repositoryRegistry,
       buildRepository,
       transferParameters,
@@ -81,8 +77,6 @@ public class RegularTransferRepositoryModule {
       routerConfig.transitTuningConfig().transferCacheMaxSize(),
       OTPFeature.ReportApi.isOn()
     );
-    transitUpdateManager.register(new ElevatorStatusChangedHandler(), handle);
-    return handle;
   }
 
   /**

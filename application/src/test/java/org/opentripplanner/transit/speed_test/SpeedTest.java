@@ -32,6 +32,7 @@ import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.service.DefaultRoutingService;
 import org.opentripplanner.service.elevatorstatus.configure.ElevatorStatusRepositoryModule;
+import org.opentripplanner.service.elevatorstatusupdate.internal.DefaultElevatorStatusUpdateService;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepositoryLifecycle;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
@@ -197,7 +198,14 @@ public class SpeedTest {
       streetUpdateManager,
       timetableHandle,
       elevatorStatusHandle,
-      () -> ElevatorEdgeIndex.of(graph),
+      () ->
+        new DefaultElevatorStatusUpdateService(
+          ElevatorEdgeIndex.of(graph),
+          registry,
+          elevatorStatusHandle,
+          regularTransferHandle
+        ),
+      regularTransferHandle,
       new DelegatingTransitAlertServiceImpl(),
       routerConfig.updaterConfig(),
       // The speed test does not use GBFS vehicle rental.

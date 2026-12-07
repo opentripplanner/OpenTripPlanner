@@ -15,8 +15,7 @@ import org.opentripplanner.street.model.edge.ElevatorHopEdge;
  * <p>
  * The index is built once from the graph, and assumes that no elevator edges are added or removed
  * afterward. The status is changed in place on the edges, see
- * {@link ElevatorHopEdge#setOutOfService(boolean)}, so it may only be changed from the transit
- * writer thread, which owns the status.
+ * {@link ElevatorHopEdge#setOutOfService(boolean)}, and may be changed from any thread.
  */
 public final class ElevatorEdgeIndex {
 

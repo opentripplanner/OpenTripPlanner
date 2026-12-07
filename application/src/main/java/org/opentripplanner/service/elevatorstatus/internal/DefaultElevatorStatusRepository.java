@@ -3,6 +3,7 @@ package org.opentripplanner.service.elevatorstatus.internal;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import org.opentripplanner.service.elevatorstatus.ElevatorStatusChange;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
@@ -26,22 +27,27 @@ public class DefaultElevatorStatusRepository implements ElevatorStatusRepository
   }
 
   @Override
-  public boolean update(Collection<ElevatorStatus> statuses) {
-    var previous = outOfServiceIds;
-    outOfServiceIds = outOfServiceIdsAfter(statuses);
-    return !outOfServiceIds.equals(previous);
+  public void apply(ElevatorStatusChange change) {
+    // the cast is safe: all changes are created by DefaultElevatorStatusChangeBuilder
+    outOfServiceIds = outOfServiceIdsAfter(
+      outOfServiceIds,
+      ((DefaultElevatorStatusChange) change).statuses()
+    );
   }
 
-  private Set<String> outOfServiceIdsAfter(Collection<ElevatorStatus> statuses) {
+  /**
+   * The elevators out of service after {@code statuses} are set on {@code outOfServiceIds}. The
+   * statuses have one status per elevator.
+   */
+  static Set<String> outOfServiceIdsAfter(
+    Set<String> outOfServiceIds,
+    Collection<ElevatorStatus> statuses
+  ) {
     var result = new HashSet<>(outOfServiceIds);
     for (var status : statuses) {
       if (status.inService()) {
         result.remove(status.elevatorId());
-      }
-    }
-    // After the elevators in service, so an elevator is out of service if one of its statuses is
-    for (var status : statuses) {
-      if (!status.inService()) {
+      } else {
         result.add(status.elevatorId());
       }
     }
