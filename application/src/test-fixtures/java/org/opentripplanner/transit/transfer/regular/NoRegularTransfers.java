@@ -119,5 +119,10 @@ public final class NoRegularTransfers {
           }
         };
       }
+
+      @Override
+      public RegularTransferChangeBuilder changeTransfers() {
+        throw new UnsupportedOperationException("There are no transfers to change");
+      }
     };
 }

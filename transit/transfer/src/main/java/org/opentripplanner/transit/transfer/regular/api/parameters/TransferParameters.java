@@ -62,8 +62,9 @@ public final class TransferParameters<R> {
    *                           starts, see {@link WarmupParameters}. The ids must be unique among
    *                           the profiles and the warmup entries, and there must be a profile of
    *                           the type of each entry.
-   * @param pathAlternatives whether to generate alternative paths that avoid the closable facility
-   *                           ids of the paths, see {@link TransferPath#closableFacilityIds()}
+   * @param pathAlternatives   whether to generate alternative paths that avoid the closable
+   *                           facility ids of the paths, see
+   *                           {@link TransferPath#closableFacilityIds()}
    */
   public TransferParameters(
     List<TransferProfile<R>> profiles,

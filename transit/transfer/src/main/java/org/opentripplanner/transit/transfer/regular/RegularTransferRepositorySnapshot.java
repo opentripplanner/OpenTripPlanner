@@ -45,4 +45,7 @@ public interface RegularTransferRepositorySnapshot<P, R> {
    * the snapshots, so they keep counting when a new snapshot is published.
    */
   RegularTransferCacheMetrics cacheMetrics();
+
+  /** Start a change of the transfers, prepared against this snapshot. */
+  RegularTransferChangeBuilder changeTransfers();
 }

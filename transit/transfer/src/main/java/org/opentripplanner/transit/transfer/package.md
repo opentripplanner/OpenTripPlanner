@@ -74,9 +74,15 @@ The remaining work is tracked in
   graph build stores the **alternative paths** of each transfer whose best path depends on such ids:
   for every non-empty subset of the ids, the best path of the profile that avoids it. They are
   stored in the cost order of the profile, the best path first.
-- `closeFacilities` sets the complete set of closed facilities. It only records the set and marks
-  the stops with a transfer whose paths depend on a changed id; the next request patches the cached
-  Raptor transfers of those stops.
+- A change of the closed facilities is **prepared** against a snapshot, off the writer thread:
+  `snapshot.changeTransfers().closeFacilities(ids).prepare()`. The complete set of closed facilities
+  is given. Preparing marks the stops with a transfer whose paths depend on a changed id, and
+  re-costs the Raptor transfers of the profiles and the warmup entries for those stops; if no id
+  changed, nothing is re-costed. The writer thread only **applies** the change with `apply`, with
+  the closed facilities it must have after the change, and stores the result. If the repository
+  changed since the snapshot, or the closed facilities differ from the prepared ones, the change is
+  prepared again on the writer thread. `closeFacilities` on the repository does the same work
+  directly on the writer thread.
 - The snapshot applies its closed set in one **view of the paths** (`OpenTemplatePaths`): a transfer
   uses the first of its paths that depends on no closed facility, and has no transfer if there is
   none. The Raptor transfers and the paths of the itineraries (`findPath`, `findPathsFrom`) both
@@ -88,9 +94,11 @@ The remaining work is tracked in
   for routing and the paths used for the itineraries always come from the same snapshot, even if an
   update is committed while the request runs.
 - The **Routing Transfer Cache** is carried forward from one snapshot to the next. A cached value is
-  reused if the paths it is derived from did not change. If some did, only the transfers from the
-  changed stops are re-costed, as long as at most 5% of the stops changed. Above that, the value is
-  created from scratch.
+  reused if the paths it is derived from did not change. After a change of the closed facilities,
+  the profiles and the warmup entries get the values prepared with the change, and the other changed
+  values are dropped and created again on the next request. After other changes, the value is stale,
+  and the next request re-costs only the transfers from the changed stops. A patch is used as long
+  as at most 5% of the stops changed. Above that, the value is created from scratch.
 
 **What is not implemented yet.** A new stop used by a realtime update gets no transfers at runtime.
 An implementation is expected to run the same profile search as the graph build for the affected

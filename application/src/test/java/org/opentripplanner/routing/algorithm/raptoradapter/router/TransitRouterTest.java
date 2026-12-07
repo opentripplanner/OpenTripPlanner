@@ -11,6 +11,7 @@ import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.street.model.StreetMode;
+import org.opentripplanner.transit.transfer.regular.RegularTransferChangeBuilder;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
@@ -82,6 +83,11 @@ class TransitRouterTest {
     @Override
     public RegularTransferCacheMetrics cacheMetrics() {
       return fail("Unexpected cache metrics");
+    }
+
+    @Override
+    public RegularTransferChangeBuilder changeTransfers() {
+      return fail("Unexpected change of the transfers");
     }
   }
 }

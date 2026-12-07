@@ -77,6 +77,11 @@ public final class FixedRegularTransfers {
       public RegularTransferCacheMetrics cacheMetrics() {
         return noTransfers.cacheMetrics();
       }
+
+      @Override
+      public RegularTransferChangeBuilder changeTransfers() {
+        throw new UnsupportedOperationException("The fixed transfers can not be changed");
+      }
     };
   }
 

@@ -116,7 +116,8 @@ class DefaultRegularTransferRepositorySnapshotTest {
     repository.closeFacilities(Set.of("e1"));
     var closed = freeze();
 
-    // Re-costed under the request reluctance, 2.0. Only the stop A is patched: 1 search, 2 paths
+    // Re-costed under the request reluctance, 2.0. The transfers depend on the closed facility, so
+    // they are created again from scratch: 1 search
     var searches = provider.searches;
     assertThat(from(closed.forRequest(REQUEST).raptorTransfers(), A)).containsExactly(
       tx(B, 1000),
@@ -499,6 +500,183 @@ class DefaultRegularTransferRepositorySnapshotTest {
     assertThat(snapshot.forRequest(REQUEST).findPathsFrom(A)).isEmpty();
   }
 
+  @Test
+  void aPreparedChangeReCostsTheTransfersOfTheProfileWhenItIsPrepared() {
+    var open = withAlternativeFromAToB();
+    open.forRequest(PROFILE).raptorTransfers();
+
+    int searches = provider.searches;
+    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    // Only the stop A is patched: 1 search, 2 paths
+    assertThat(provider.searches).isEqualTo(searches + 1);
+
+    repository.apply(change, Set.of("e1"));
+    var closed = freeze();
+
+    searches = provider.searches;
+    var transfers = closed.forRequest(PROFILE).raptorTransfers();
+    assertThat(provider.searches).isEqualTo(searches);
+    assertThat(from(transfers, A)).containsExactly(tx(B, 500), tx(C, 200));
+    assertSameAsCreatedFromScratch(closed, transfers, PROFILE);
+    // The snapshot before still has the facility open
+    assertThat(from(open.forRequest(PROFILE).raptorTransfers(), A)).containsExactly(
+      tx(B, 100),
+      tx(C, 200)
+    );
+  }
+
+  @Test
+  void otherTransfersThatDependOnTheChangeAreCreatedAgainFromScratch() {
+    var open = withAlternativeFromAToB();
+    open.forRequest(REQUEST).raptorTransfers();
+
+    repository.apply(open.changeTransfers().closeFacilities(Set.of("e1")).prepare(), Set.of("e1"));
+    var closed = freeze();
+
+    int searches = provider.searches;
+    int recosted = provider.recosted;
+    var transfers = closed.forRequest(REQUEST).raptorTransfers();
+    assertThat(provider.searches).isEqualTo(searches + 1);
+    // All 3 paths, not only the 2 from A
+    assertThat(provider.recosted).isEqualTo(recosted + 3);
+    assertSameAsCreatedFromScratch(closed, transfers);
+  }
+
+  @Test
+  void otherTransfersThatDoNotDependOnTheChangeAreKept() {
+    var open = withAlternativeFromAToB();
+    open.forRequest(REQUEST).raptorTransfers();
+
+    var unknown = Set.of("unknown");
+    repository.apply(open.changeTransfers().closeFacilities(unknown).prepare(), unknown);
+    var next = freeze();
+
+    int searches = provider.searches;
+    next.forRequest(REQUEST).raptorTransfers();
+    assertThat(provider.searches).isEqualTo(searches);
+  }
+
+  @Test
+  void aChangeIsPreparedAgainIfTheRepositoryWasWrittenToSinceTheSnapshot() {
+    var open = withAlternativeFromAToB();
+    open.forRequest(PROFILE).raptorTransfers();
+    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+
+    repository.closeFacilities(Set.of("unknown"));
+    int searches = provider.searches;
+    repository.apply(change, Set.of("e1"));
+    // Prepared again on apply
+    assertThat(provider.searches).isEqualTo(searches + 1);
+    var closed = freeze();
+
+    var transfers = closed.forRequest(PROFILE).raptorTransfers();
+    assertThat(from(transfers, A)).containsExactly(tx(B, 500), tx(C, 200));
+    assertSameAsCreatedFromScratch(closed, transfers, PROFILE);
+    // The change has the complete set of closed facilities
+    assertThat(closedFacilityIds(closed)).containsExactly("e1");
+  }
+
+  @Test
+  void aChangeIsPreparedAgainIfItIsAppliedAfterAnotherSnapshot() {
+    var open = withAlternativeFromAToB();
+    open.forRequest(PROFILE).raptorTransfers();
+    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    freeze();
+
+    int searches = provider.searches;
+    repository.apply(change, Set.of("e1"));
+    assertThat(provider.searches).isEqualTo(searches + 1);
+    var closed = freeze();
+
+    assertSameAsCreatedFromScratch(closed, closed.forRequest(PROFILE).raptorTransfers(), PROFILE);
+  }
+
+  @Test
+  void aChangeCanOnlyBePreparedOnce() {
+    var builder = initial.changeTransfers();
+    builder.prepare();
+
+    assertThrows(IllegalStateException.class, builder::prepare);
+  }
+
+  @Test
+  void aChangeIsPreparedAgainForOtherClosedFacilities() {
+    var open = withAlternativeFromAToB();
+    open.forRequest(PROFILE).raptorTransfers();
+    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+
+    int searches = provider.searches;
+    repository.apply(change, Set.of("e1", "unknown"));
+    assertThat(provider.searches).isEqualTo(searches + 1);
+    var closed = freeze();
+
+    assertThat(closedFacilityIds(closed)).containsExactly("e1", "unknown");
+    assertSameAsCreatedFromScratch(closed, closed.forRequest(PROFILE).raptorTransfers(), PROFILE);
+  }
+
+  @Test
+  void aChangeWithoutClosedFacilitiesKeepsTheFacilitiesOfTheSnapshot() {
+    withAlternativeFromAToB();
+    repository.closeFacilities(Set.of("e1"));
+    var closed = freeze();
+
+    repository.apply(closed.changeTransfers().prepare(), Set.of("e1"));
+    var next = freeze();
+
+    assertThat(closedFacilityIds(next)).containsExactly("e1");
+  }
+
+  @Test
+  void aChangeThatClosesTheFacilitiesOfTheSnapshotReCostsNothing() {
+    withAlternativeFromAToB();
+    repository.closeFacilities(Set.of("e1"));
+    var closed = freeze();
+    closed.forRequest(PROFILE).raptorTransfers();
+
+    int searches = provider.searches;
+    int recosted = provider.recosted;
+    var change = closed.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    repository.apply(change, Set.of("e1"));
+    var next = freeze();
+    next.forRequest(PROFILE).raptorTransfers();
+
+    assertThat(provider.searches).isEqualTo(searches);
+    assertThat(provider.recosted).isEqualTo(recosted);
+    assertThat(closedFacilityIds(next)).containsExactly("e1");
+  }
+
+  private static Set<String> closedFacilityIds(
+    RegularTransferRepositorySnapshot<FakePath, WalkPreferences> snapshot
+  ) {
+    return ((DefaultRegularTransferRepositorySnapshot<FakePath, WalkPreferences>) snapshot)
+      .openPaths()
+      .closedFacilityIds();
+  }
+
+  /**
+   * Graph build: A -> B (cost 100, depends on e1, alternative 500), A -> C (200), B -> C (300).
+   * Returns the first snapshot.
+   */
+  private RegularTransferRepositorySnapshot<FakePath, WalkPreferences> withAlternativeFromAToB() {
+    var buildRepository = new DefaultRegularTransferBuildRepository<FakePath>();
+    buildRepository.setPaths(PROFILE, A, Map.of(B, path(A, B, 100), C, path(A, C, 200)));
+    buildRepository.setPaths(PROFILE, B, Map.of(C, path(B, C, 300)));
+    buildRepository.setAlternativePaths(
+      PROFILE,
+      A,
+      Map.of(
+        B,
+        List.of(
+          new AlternativePath<>(path(A, B, 100), Set.of("e1")),
+          new AlternativePath<>(path(A, B, 500), Set.of())
+        )
+      )
+    );
+    repository =
+      (DefaultRegularTransferRepository<FakePath>) buildRepository.createRuntimeRepository();
+    return freeze();
+  }
+
   /**
    * Publish the paths of the repository, and continue with the repository of the next
    * transaction, as the framework does.
@@ -520,6 +698,14 @@ class DefaultRegularTransferRepositorySnapshotTest {
     RegularTransferRepositorySnapshot<FakePath, WalkPreferences> snapshot,
     RaptorRegularTransferService transfers
   ) {
+    assertSameAsCreatedFromScratch(snapshot, transfers, REQUEST);
+  }
+
+  private void assertSameAsCreatedFromScratch(
+    RegularTransferRepositorySnapshot<FakePath, WalkPreferences> snapshot,
+    RaptorRegularTransferService transfers,
+    WalkPreferences userPreferences
+  ) {
     var paths = (
       (DefaultRegularTransferRepositorySnapshot<FakePath, WalkPreferences>) snapshot
     ).openPaths();
@@ -528,7 +714,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
       provider,
       FakeRequestMapper.INSTANCE,
       Map.<AbstractUserPreferences<?>, WalkPreferences>of(PROFILE, PROFILE)
-    ).create(paths, REQUEST, PROFILE);
+    ).create(paths, userPreferences, PROFILE);
     for (int stop = 0; stop < N_STOPS; ++stop) {
       assertThat(from(transfers, stop)).containsExactlyElementsIn(from(expected, stop));
       assertThat(to(transfers, stop)).containsExactlyElementsIn(to(expected, stop));

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 import org.opentripplanner.updater.elevator.ElevatorStatusChanged;
@@ -52,6 +53,11 @@ class ElevatorStatusChangedHandlerTest {
     @Override
     public void closeFacilities(Set<String> closedFacilityIds) {
       closed.add(closedFacilityIds);
+    }
+
+    @Override
+    public void apply(RegularTransferChange change, Set<String> closedFacilityIds) {
+      throw new UnsupportedOperationException();
     }
   }
 }

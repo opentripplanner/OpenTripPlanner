@@ -2,8 +2,12 @@ package org.opentripplanner.transit.transfer.regular.internal;
 
 import static org.opentripplanner.utils.time.StopWatchMs.startStopWatch;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorTransferStore;
+import org.opentripplanner.transit.transfer.regular.RegularTransferChangeBuilder;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
@@ -36,6 +40,7 @@ class DefaultRegularTransferRepositorySnapshot<
   private final OpenTemplatePaths<P> openPaths;
   private final RegularTransferServiceCache<RaptorTransferStore> cache;
   private final CacheFactory cacheFactory;
+  private final RaptorTransfersFactory<P, R> raptorTransfersFactory;
   private final TransferRequestMapper<R> mapper;
   private final ProfileMatcher matcher;
   private final RegularTransferCacheReporter reporter;
@@ -53,6 +58,7 @@ class DefaultRegularTransferRepositorySnapshot<
     this.mapper = mapper;
     this.matcher = matcher;
     this.reporter = reporter;
+    this.raptorTransfersFactory = raptorTransfersFactory;
     this.cacheFactory = new CacheFactory(raptorTransfersFactory);
   }
 
@@ -91,6 +97,52 @@ class DefaultRegularTransferRepositorySnapshot<
   @Override
   public RegularTransferCacheMetrics cacheMetrics() {
     return cache.metrics();
+  }
+
+  @Override
+  public RegularTransferChangeBuilder changeTransfers() {
+    return new DefaultRegularTransferChangeBuilder<>(this);
+  }
+
+  /**
+   * Re-cost the Raptor transfers of the retained keys - the profiles and the warmup entries - for
+   * {@code paths}, from their values in the cache of this snapshot. Only the transfers from the
+   * changed stops are re-costed. A key whose value is not created yet is left out. The keys are
+   * re-costed one after the other on the calling thread, so the re-costing takes at most one core
+   * from the routing threads.
+   *
+   * @param paths            the paths of the next snapshot
+   * @param changedFromStops the stops whose transfers changed since this snapshot, by profile
+   */
+  Map<AbstractUserPreferences<?>, RaptorTransferStore> recostRetainedKeys(
+    OpenTemplatePaths<P> paths,
+    Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops
+  ) {
+    var result = new HashMap<AbstractUserPreferences<?>, RaptorTransferStore>();
+    for (var userPreferences : cache.retainedKeys()) {
+      var valueToPatch = cache.valueToPatch(userPreferences);
+      if (valueToPatch == null) {
+        continue;
+      }
+      var profile = matcher.closestProfile(userPreferences);
+      var stops = new HashSet<>(valueToPatch.changedFromStops());
+      if (profile != null) {
+        stops.addAll(changedFromStops.getOrDefault(profile, Set.of()));
+      }
+      result.put(
+        userPreferences,
+        stops.isEmpty()
+          ? valueToPatch.value()
+          : raptorTransfersFactory.patch(
+              paths,
+              userPreferences,
+              profile,
+              valueToPatch.value(),
+              stops
+            )
+      );
+    }
+    return Map.copyOf(result);
   }
 
   /** The paths of this snapshot and its closed facilities. */

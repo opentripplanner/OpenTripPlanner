@@ -63,7 +63,24 @@ public interface RegularTransferRepository<P> {
    * {@link #replaceTransfersFrom}: the paths given there have no alternatives, so they are used
    * whatever is closed.
    *
+   * <p>
+   * The Raptor transfers of the profiles and the warmup entries are re-costed here, on the calling
+   * thread. To do this off the writer thread, prepare a {@link RegularTransferChange}, and
+   * {@link #apply} it.
+   *
    * @param closedFacilityIds the ids of all closed facilities. The set is copied, not retained.
    */
   void closeFacilities(Set<String> closedFacilityIds);
+
+  /**
+   * Close the given facilities with a change prepared against a snapshot. If the repository
+   * continues from that snapshot, was not written to in this transaction, and the change was
+   * prepared for the same closed facilities, the prepared result is stored as it is. Otherwise the
+   * change is prepared again here, from the state of the repository, with
+   * {@link #closeFacilities}.
+   *
+   * @param closedFacilityIds the ids of all closed facilities after the change, see
+   *                          {@link #closeFacilities}. The set is copied, not retained.
+   */
+  void apply(RegularTransferChange change, Set<String> closedFacilityIds);
 }
