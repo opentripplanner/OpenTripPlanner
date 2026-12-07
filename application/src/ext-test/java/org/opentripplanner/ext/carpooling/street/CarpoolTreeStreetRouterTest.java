@@ -21,7 +21,7 @@ import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
-import org.opentripplanner.street.api.path.StreetPathForTest;
+import org.opentripplanner.street.api.path.TestStreetPathHelper;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
@@ -273,8 +273,8 @@ class CarpoolTreeStreetRouterTest extends GraphRoutingTest {
 
     assertNotNull(segment);
     var path = segment.path();
-    assertFalse(StreetPathForTest.states(path).isEmpty(), "Path states should not be empty");
-    assertTrue(StreetPathForTest.states(path).size() > 1, "Path should have at least one edge");
+    assertFalse(TestStreetPathHelper.states(path).isEmpty(), "Path states should not be empty");
+    assertTrue(TestStreetPathHelper.states(path).size() > 1, "Path should have at least one edge");
   }
 
   @Test

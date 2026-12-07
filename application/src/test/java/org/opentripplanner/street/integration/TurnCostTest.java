@@ -12,7 +12,7 @@ import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.astar.model.ShortestPathTree;
 import org.opentripplanner.graph_builder.module.TurnRestrictionModule;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.api.path.StreetPathForTest;
+import org.opentripplanner.street.api.path.TestStreetPathHelper;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
@@ -120,7 +120,7 @@ public class TurnCostTest {
 
     // The intersection traversal cost should be applied to the state *after*
     // the intersection itself.
-    List<State> states = StreetPathForTest.states(path);
+    List<State> states = TestStreetPathHelper.states(path);
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -145,7 +145,7 @@ public class TurnCostTest {
     // Without turn costs, this path costs 3x100 + 1x50 = 300.
     StreetPath path = checkForwardRouteDuration(StreetMode.CAR, topRight, bottomLeft, 350);
 
-    List<State> states = StreetPathForTest.states(path);
+    List<State> states = TestStreetPathHelper.states(path);
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));
@@ -163,7 +163,7 @@ public class TurnCostTest {
     // Since there are 3 turns, the total cost should be 380.
     StreetPath path = checkForwardRouteDuration(StreetMode.CAR, topRight, bottomLeft, 380);
 
-    List<State> states = StreetPathForTest.states(path);
+    List<State> states = TestStreetPathHelper.states(path);
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));
@@ -208,7 +208,7 @@ public class TurnCostTest {
     State state = tree.getState(bottomLeft);
     assertNotNull(state);
     StreetPath path = new DefaultStreetPath(state);
-    List<State> states = StreetPathForTest.states(path);
+    List<State> states = TestStreetPathHelper.states(path);
 
     // Without turn costs, this path costs 2x100 + 2x50 = 300.
     assertEquals(expectedDuration, states.getLast().getElapsedTimeSeconds());

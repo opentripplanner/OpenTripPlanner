@@ -8,13 +8,15 @@ import org.opentripplanner.street.search.state.State;
  * Gives tests access to the states of a {@link StreetPath}, which are deliberately not part of its
  * public API.
  */
-public class StreetPathForTest {
+@Deprecated
+public class TestStreetPathHelper {
 
-  private StreetPathForTest() {}
+  private TestStreetPathHelper() {}
 
   /**
    * The states of the path in chronological order.
    */
+  @Deprecated
   public static List<State> states(StreetPath path) {
     return ((DefaultStreetPath) path).states();
   }
@@ -23,6 +25,7 @@ public class StreetPathForTest {
    * The states in chronological order of the path ending (for arriveBy searches: starting) in the
    * given state.
    */
+  @Deprecated
   public static List<State> states(State finalState) {
     return states(new DefaultStreetPath(finalState));
   }
