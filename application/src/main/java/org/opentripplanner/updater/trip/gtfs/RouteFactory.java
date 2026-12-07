@@ -53,18 +53,14 @@ class RouteFactory {
       I18NString longName = NonLocalizedString.ofNullable(tripId.getId());
       return Route.of(tripId)
         .withAgency(fallbackAgency(tripId.getFeedId()))
-        // Guess the route type as it doesn't exist yet in the specifications
-        // Bus. Used for short- and long-distance bus routes.
+        // The route type is not in the update, so assume bus
         .withGtfsType(3)
         .withMode(TransitMode.BUS)
-        // Create route name
         .withLongName(longName)
         .build();
     }
 
-    // The route in this update doesn't already exist, so it is created from the information in
-    // the MFdz extension. Without an agency id from the extension there is no way to know which
-    // agency operates the route, so the update is rejected.
+    // Without an agency id from the MFdz extension the operator of an unknown route is not known
     var addedRouteExtension = AddedRoute.ofTripDescriptor(update);
     var agencyId = FeedScopedId.ofNullable(tripId.getFeedId(), addedRouteExtension.agencyId());
     if (agencyId == null) {
