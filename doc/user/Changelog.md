@@ -102,6 +102,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Add `ShapeService` and move `TripPattern` geometries out of the transit model [#8149](https://github.com/opentripplanner/OpenTripPlanner/pull/8149)
 - Fix exception on null-valued includeCancelledTrips in Transmodel [#8308](https://github.com/opentripplanner/OpenTripPlanner/pull/8308)
 - Remove the RaptorTransfer reference from Raptor state and paths [#8241](https://github.com/opentripplanner/OpenTripPlanner/pull/8241)
+- Document GTFS-Flex safe-duration fields [#8306](https://github.com/opentripplanner/OpenTripPlanner/pull/8306)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
