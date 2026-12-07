@@ -14,10 +14,10 @@ env:
   PR: ${{ github.event.pull_request.number }}
 
 jobs:
-  # Opened: assign the 'x.y (Next Release)' milestone, unless a milestone is set already.
+  # Merged: assign the 'x.y (Next Release)' milestone, the release the PR is part of.
   assign-milestone:
     name: Assign milestone
-    if: github.event.action == 'opened' && github.event.pull_request.milestone == null
+    if: github.event.action == 'closed' && github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
       - run: |
