@@ -1,6 +1,6 @@
 package org.opentripplanner.street.path;
 
-import static org.opentripplanner.street.api.path.ElevationProfileEncoder.encodeElevationProfileWithNaN;
+import static org.opentripplanner.street.path.ElevationProfileEncoder.encodeElevationProfileWithNaN;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -11,6 +11,9 @@ import java.util.Objects;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.impl.PackedCoordinateSequence;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.api.path.ElevationChange;
+import org.opentripplanner.street.api.path.StreetLeg;
+import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;

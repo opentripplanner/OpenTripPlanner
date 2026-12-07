@@ -1,6 +1,7 @@
 package org.opentripplanner.street.api.path;
 
 import java.util.List;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.state.State;
 
 /**

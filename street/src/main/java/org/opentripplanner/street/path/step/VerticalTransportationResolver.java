@@ -2,6 +2,8 @@ package org.opentripplanner.street.path.step;
 
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.street.api.path.step.VerticalDirection;
+import org.opentripplanner.street.api.path.step.VerticalTransportation;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;

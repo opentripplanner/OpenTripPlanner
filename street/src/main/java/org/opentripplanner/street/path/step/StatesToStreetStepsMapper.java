@@ -13,6 +13,12 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.i18n.LocalizedString;
+import org.opentripplanner.street.api.path.step.RelativeDirection;
+import org.opentripplanner.street.api.path.step.StepEntrance;
+import org.opentripplanner.street.api.path.step.StepEntrance.StationEntrance;
+import org.opentripplanner.street.api.path.step.StepEntrance.TransitEntrance;
+import org.opentripplanner.street.api.path.step.StreetStep;
+import org.opentripplanner.street.api.path.step.StreetStepBuilder;
 import org.opentripplanner.street.geometry.DirectionUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.edge.AreaEdge;
@@ -177,7 +183,7 @@ public class StatesToStreetStepsMapper {
       return;
     } else if (edge instanceof StreetTransitEntranceLink link) {
       var direction = relativeDirectionForTransitLink(link);
-      var entrance = new StepEntrance.TransitEntrance(link.entrance());
+      var entrance = new TransitEntrance(link.entrance());
       createAndSaveStep(backState, forwardState, link.getName(), direction, edge, entrance);
       return;
     }
@@ -641,7 +647,7 @@ public class StatesToStreetStepsMapper {
         // There is not a way to definitively determine if a user is entering or exiting the
         // station, since the doors might be between or inside stations.
         .withRelativeDirection(RelativeDirection.ENTER_OR_EXIT_STATION)
-        .withEntrance(new StepEntrance.StationEntrance(vertex))
+        .withEntrance(new StationEntrance(vertex))
         .withDirectionText(STATION_ENTRANCE_NAME)
         .withNameIsDerived(true)
     );
