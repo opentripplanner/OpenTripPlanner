@@ -11,14 +11,7 @@ import org.opentripplanner.street.search.state.TestStateBuilder;
 
 class DefaultStreetPathTest {
 
-  private static final Instant START_TIME = Instant.parse("2007-12-03T10:15:30.00Z");
-
-  @Test
-  void startTime() {
-    var state = startState().streetEdge().build();
-    var path = new DefaultStreetPath(state);
-    assertEquals(START_TIME, path.startTime());
-  }
+  private static final Instant START_TIME = Instant.parse("2026-12-03T10:15:30.00Z");
 
   @Test
   void endTime() {
@@ -87,7 +80,6 @@ class DefaultStreetPathTest {
 
     var path = new DefaultStreetPath(state);
     var subPath = path.subPath(1, 3);
-    assertEquals(START_TIME.plus(Duration.ofSeconds(10)), subPath.startTime());
     assertEquals(START_TIME.plus(Duration.ofSeconds(15)), subPath.endTime());
     assertEquals(5.0, subPath.weight());
     assertEquals(5.0, subPath.distanceMeters());

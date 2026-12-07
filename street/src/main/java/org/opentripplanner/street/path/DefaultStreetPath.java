@@ -100,11 +100,6 @@ public final class DefaultStreetPath implements StreetPath {
     return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
   }
 
-  /// The start of the path in seconds
-  Instant startTime() {
-    return states.getFirst().getTime();
-  }
-
   /// The end of the path in seconds
   Instant endTime() {
     return states.getLast().getTime();
