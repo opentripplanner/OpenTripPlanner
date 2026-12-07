@@ -6,7 +6,6 @@ import java.util.stream.IntStream;
 import org.opentripplanner.ext.carpooling.street.RoutedSegment;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.path.DefaultStreetPath;
-import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.state.TestStateBuilder;
 
 /**
