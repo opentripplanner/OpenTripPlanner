@@ -71,6 +71,15 @@ public class DefaultOsmInfoGraphBuildRepository
   }
 
   @Override
+  public void splitEdge(Edge original, Iterable<? extends Edge> halves) {
+    double level = findLevel(original);
+    levels.remove(original);
+    if (level != 0) {
+      halves.forEach(half -> levels.put(half, level));
+    }
+  }
+
+  @Override
   public void addTurnRestriction(TurnRestriction turnRestriction) {
     Objects.requireNonNull(turnRestriction);
     this.turnRestrictions.add(turnRestriction);

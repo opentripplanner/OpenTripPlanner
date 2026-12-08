@@ -31,7 +31,6 @@ import org.opentripplanner.street.model.vertex.OsmBoardingLocationVertex;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
-import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.network.CarAccess;
@@ -236,7 +235,7 @@ class StreetLinkerModuleTest {
         graph,
         new DefaultGraphBuildLinker(
           graph,
-          new DefaultOsmInfoGraphBuildService(new DefaultOsmInfoGraphBuildRepository()),
+          new DefaultOsmInfoGraphBuildRepository(),
           TRAVERSE_AREA_EDGES,
           0,
           false

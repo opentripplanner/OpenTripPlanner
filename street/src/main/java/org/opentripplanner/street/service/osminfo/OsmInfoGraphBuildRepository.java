@@ -36,7 +36,7 @@ public interface OsmInfoGraphBuildRepository extends Serializable {
   /**
    * Record the vertical position of all the edges of an area group, like
    * {@link #addLevel(Edge, double)}. This takes far less memory than storing the level of each
-   * area edge, and the edges a split of an area edge produces belong to the same area group.
+   * area edge.
    */
   void addLevel(AreaGroup areaGroup, double level);
 
@@ -45,6 +45,13 @@ public interface OsmInfoGraphBuildRepository extends Serializable {
    * recorded.
    */
   double findLevel(Edge edge);
+
+  /**
+   * Carry the level of an edge that linking split over to its halves, and forget the original
+   * edge, which is no longer part of the graph. The halves of an area edge are plain street edges,
+   * so they get the level of the area group as their own.
+   */
+  void splitEdge(Edge original, Iterable<? extends Edge> halves);
 
   /**
    * Add a known turn restriction

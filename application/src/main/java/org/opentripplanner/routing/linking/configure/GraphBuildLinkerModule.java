@@ -9,7 +9,7 @@ import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.DefaultGraphBuildLinker;
 import org.opentripplanner.street.linking.VisibilityMode;
-import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 
 /**
  * Provides the linker for the graph build.
@@ -22,12 +22,12 @@ public class GraphBuildLinkerModule {
   @Singleton
   static GraphBuildLinker graphBuildLinker(
     Graph graph,
-    OsmInfoGraphBuildService osmInfoGraphBuildService,
+    OsmInfoGraphBuildRepository osmInfoGraphBuildRepository,
     BuildConfig config
   ) {
     return new DefaultGraphBuildLinker(
       graph,
-      osmInfoGraphBuildService,
+      osmInfoGraphBuildRepository,
       VisibilityMode.ofBoolean(config.areaVisibility),
       config.maxAreaNodes,
       OTPFeature.FlexRouting.isOn()

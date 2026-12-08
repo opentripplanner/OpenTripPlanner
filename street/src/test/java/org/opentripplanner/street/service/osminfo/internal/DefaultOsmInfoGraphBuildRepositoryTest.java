@@ -10,6 +10,7 @@ import org.locationtech.jts.geom.Coordinate;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.StreetTraversalPermission;
+import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.edge.AreaEdgeBuilder;
 import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.StreetEdge;
@@ -41,9 +42,59 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
   }
 
   @Test
+  void halvesOfSplitEdgeKeepItsLevel() {
+    var head = streetEdge(intersectionVertex(0, 0), intersectionVertex(0, 0.5));
+    var tail = streetEdge(intersectionVertex(0, 0.5), intersectionVertex(0, 1));
+    subject.addLevel(edge, -1);
+
+    subject.splitEdge(edge, List.of(head, tail));
+
+    assertThat(subject.findLevel(head)).isEqualTo(-1);
+    assertThat(subject.findLevel(tail)).isEqualTo(-1);
+    // The original edge is no longer part of the graph and is not kept
+    assertThat(subject.toString()).contains("Edges with a level: 2");
+  }
+
+  @Test
+  void splittingEdgeAtGroundLevelStoresNothing() {
+    var head = streetEdge(intersectionVertex(0, 0), intersectionVertex(0, 0.5));
+
+    subject.splitEdge(edge, List.of(head));
+
+    assertThat(subject.findLevel(head)).isEqualTo(0);
+    assertThat(subject.toString()).contains("Edges with a level: 0");
+  }
+
+  @Test
   void areaEdgeHasTheLevelOfItsAreaGroup() {
     var areaGroup = AreaGroup.of(null).build();
-    var areaEdge = new AreaEdgeBuilder()
+    var areaEdge = areaEdge(areaGroup);
+
+    subject.addLevel(areaGroup, -1);
+
+    assertThat(subject.findLevel(areaEdge)).isEqualTo(-1);
+  }
+
+  @Test
+  void halvesOfSplitAreaEdgeKeepTheLevelOfItsAreaGroup() {
+    var areaGroup = AreaGroup.of(null).build();
+    var areaEdge = areaEdge(areaGroup);
+    subject.addLevel(areaGroup, -1);
+
+    subject.splitEdge(areaEdge, List.of(edge));
+
+    assertThat(subject.findLevel(edge)).isEqualTo(-1);
+  }
+
+  @Test
+  void groundLevelOfAreaGroupIsNotStored() {
+    subject.addLevel(AreaGroup.of(null).build(), 0);
+
+    assertThat(subject.toString()).contains("Area groups with a level: 0");
+  }
+
+  private static AreaEdge areaEdge(AreaGroup areaGroup) {
+    return new AreaEdgeBuilder()
       .withFromVertex(intersectionVertex(0, 0))
       .withToVertex(intersectionVertex(0, 1))
       .withGeometry(
@@ -53,16 +104,5 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
       .withPermission(StreetTraversalPermission.PEDESTRIAN)
       .withArea(areaGroup)
       .buildAndConnect();
-
-    subject.addLevel(areaGroup, -1);
-
-    assertThat(subject.findLevel(areaEdge)).isEqualTo(-1);
-  }
-
-  @Test
-  void groundLevelOfAreaGroupIsNotStored() {
-    subject.addLevel(AreaGroup.of(null).build(), 0);
-
-    assertThat(subject.toString()).contains("Area groups with a level: 0");
   }
 }

@@ -30,7 +30,6 @@ import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
-import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
 
 /// The street network is a footway at ground level, an underground footway at level -1 about 33
 /// meters south of it, and a car-only road about 55 meters north of it. Unless stated otherwise,
@@ -74,7 +73,7 @@ class DefaultGraphBuildLinkerTest {
     graph.index();
     subject = new DefaultGraphBuildLinker(
       graph,
-      new DefaultOsmInfoGraphBuildService(osmInfo),
+      osmInfo,
       VisibilityMode.COMPUTE_AREA_VISIBILITY_LINES,
       StreetConstants.DEFAULT_MAX_AREA_NODES,
       false
@@ -164,7 +163,7 @@ class DefaultGraphBuildLinkerTest {
     osmInfo.addLevel(areaGroup, TUNNEL_LEVEL);
     var linker = new DefaultGraphBuildLinker(
       graph,
-      new DefaultOsmInfoGraphBuildService(osmInfo),
+      osmInfo,
       VisibilityMode.TRAVERSE_AREA_EDGES,
       StreetConstants.DEFAULT_MAX_AREA_NODES,
       false

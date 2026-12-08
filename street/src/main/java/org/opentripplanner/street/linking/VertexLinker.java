@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -80,8 +79,6 @@ public class VertexLinker {
   private static final double DUPLICATE_NODE_EPSILON_DEGREES_SQUARED =
     SphericalDistanceLibrary.metersToDegrees(1) * SphericalDistanceLibrary.metersToDegrees(1);
 
-  private static final Predicate<StreetEdge> ALL_EDGES = edge -> true;
-
   private static final GeometryFactory GEOMETRY_FACTORY = GeometryUtils.getGeometryFactory();
 
   private static final Set<TraverseMode> NO_THRU_MODES = Set.of(
@@ -145,29 +142,7 @@ public class VertexLinker {
     LinkingDirection direction,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    link(vertex, traverseModes, direction, Scope.PERMANENT, ALL_EDGES, edgeFunction);
-  }
-
-  /**
-   * Link the vertex permanently, preferring some street edges over others. If any of the nearby
-   * edges matches {@code preferredEdges}, only those are considered; otherwise all nearby edges
-   * are, as in {@link #linkVertexPermanently(Vertex, TraverseModeSet, LinkingDirection,
-   * BiFunction)}.
-   */
-  void linkVertexPermanently(
-    Vertex vertex,
-    TraverseModeSet traverseModes,
-    Predicate<StreetEdge> preferredEdges,
-    BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
-  ) {
-    link(
-      vertex,
-      traverseModes,
-      LinkingDirection.BIDIRECTIONAL,
-      Scope.PERMANENT,
-      preferredEdges,
-      edgeFunction
-    );
+    link(vertex, traverseModes, direction, Scope.PERMANENT, edgeFunction);
   }
 
   public DisposableEdgeCollection linkVertexForRealTime(
@@ -176,7 +151,7 @@ public class VertexLinker {
     LinkingDirection direction,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    return link(vertex, traverseModes, direction, Scope.REALTIME, ALL_EDGES, edgeFunction);
+    return link(vertex, traverseModes, direction, Scope.REALTIME, edgeFunction);
   }
 
   public DisposableEdgeCollection linkVertexForRequest(
@@ -185,7 +160,7 @@ public class VertexLinker {
     LinkingDirection direction,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
-    return link(vertex, traverseModes, direction, Scope.REQUEST, ALL_EDGES, edgeFunction);
+    return link(vertex, traverseModes, direction, Scope.REQUEST, edgeFunction);
   }
 
   private void removeEdgeFromIndex(Edge edge, Scope scope) {
@@ -233,7 +208,6 @@ public class VertexLinker {
    * @param traverseModes Only street edges allowing one of these modes will be linked
    * @param direction     The direction of the new edges to be created
    * @param scope         The scope of the split
-   * @param preferredEdges If any nearby edge matches, only matching edges are linked to
    * @param edgeFunction  How the provided vertex should be linked into the street graph
    * @return A DisposableEdgeCollection with edges created by this method. It is the caller's
    *         responsibility to call the dispose method on this object when the edges are no longer
@@ -244,7 +218,6 @@ public class VertexLinker {
     TraverseModeSet traverseModes,
     LinkingDirection direction,
     Scope scope,
-    Predicate<StreetEdge> preferredEdges,
     BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
   ) {
     DisposableEdgeCollection tempEdges =
@@ -262,7 +235,6 @@ public class VertexLinker {
           direction,
           scope,
           radius,
-          preferredEdges,
           tempEdges
         );
         if (!streetVertices.isEmpty()) {
@@ -321,13 +293,43 @@ public class VertexLinker {
     LinkingDirection direction,
     Scope scope,
     double radiusDeg,
-    Predicate<StreetEdge> preferredEdges,
     @Nullable DisposableEdgeCollection tempEdges
   ) {
-    Envelope env = new Envelope(vertex.getCoordinate());
-
     // Perform a simple local equirectangular projection, so distances are expressed in degrees latitude.
     final double xscale = getXscale(vertex);
+
+    return linkToCandidateEdges(
+      vertex,
+      traverseModes,
+      direction,
+      scope,
+      tempEdges,
+      nearbyEdges(vertex, traverseModes, scope, radiusDeg, xscale),
+      xscale
+    );
+  }
+
+  /**
+   * The street edges that permanent linking of the vertex chooses from: those within the search
+   * radius that allow one of the modes. Pass them, or some of them, to
+   * {@link #linkToSpecificStreetEdgesPermanently} to link the vertex.
+   */
+  List<StreetEdge> findNearbyEdgesPermanently(Vertex vertex, TraverseModeSet traverseModes) {
+    double radiusDeg = SearchPlan.PERMANENT.radiusStepsDegrees()[0];
+    return nearbyEdges(vertex, traverseModes, Scope.PERMANENT, radiusDeg, getXscale(vertex))
+      .stream()
+      .map(CandidateEdge::edge)
+      .toList();
+  }
+
+  private List<CandidateEdge> nearbyEdges(
+    Vertex vertex,
+    TraverseModeSet traverseModes,
+    Scope scope,
+    double radiusDeg,
+    double xscale
+  ) {
+    Envelope env = new Envelope(vertex.getCoordinate());
 
     // Expand more in the longitude direction than the latitude direction to account for converging meridians.
     env.expandBy(radiusDeg / xscale, radiusDeg);
@@ -338,31 +340,7 @@ public class VertexLinker {
     // the survivors are deduplicated, reachability-checked and materialised as CandidateEdge.
     var collector = new NearbyStreetEdgeCollector(vertex, traverseModes, radiusDeg, xscale);
     graph.forEachEdgeCandidate(env, scope, collector);
-
-    return linkToCandidateEdges(
-      vertex,
-      traverseModes,
-      direction,
-      scope,
-      tempEdges,
-      preferIfAny(collector.nearbyEdges(), preferredEdges),
-      xscale
-    );
-  }
-
-  /** The preferred candidates if there are any, otherwise all of them. */
-  private static List<CandidateEdge> preferIfAny(
-    List<CandidateEdge> candidates,
-    Predicate<StreetEdge> preferredEdges
-  ) {
-    if (preferredEdges == ALL_EDGES) {
-      return candidates;
-    }
-    var preferred = candidates
-      .stream()
-      .filter(ce -> preferredEdges.test(ce.edge()))
-      .toList();
-    return preferred.isEmpty() ? candidates : preferred;
+    return collector.nearbyEdges();
   }
 
   private static double getXscale(Vertex vertex) {
