@@ -17,8 +17,11 @@ import org.opentripplanner.transit.model.timetable.Trip;
 import org.opentripplanner.transit.model.timetable.TripOnServiceDate;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.updater.alert.siri.SiriSXMetrics;
 import org.opentripplanner.updater.trip.siri.EntityResolver;
 import org.opentripplanner.utils.time.ServiceDateUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import uk.org.ifopt.siri21.StopPlaceRef;
 import uk.org.siri.siri21.AffectedLineStructure;
 import uk.org.siri.siri21.AffectedOperatorStructure;
@@ -46,6 +49,8 @@ import uk.org.siri.siri21.VehicleJourneyRef;
  * OTP internal model entities that should be associated with the message.
  */
 public class AffectsMapper {
+
+  private static final Logger LOG = LoggerFactory.getLogger(AffectsMapper.class);
 
   private final String feedId;
   private final TransitRepository transitRepository;
@@ -292,14 +297,28 @@ public class AffectsMapper {
     return res.isEmpty() ? null : res;
   }
 
+  /**
+   * Map a SIRI DirectionRef to a {@link Direction}. Besides the SIRI direction names, the GTFS
+   * {@code direction_id} values are accepted, since producers that combine SIRI with GTFS static
+   * data often use them. Unknown values are ignored. If none of the DirectionRefs of an affected
+   * line can be mapped, the alert applies to all directions of the line.
+   */
   private Optional<Direction> mapDirection(String directionRef) {
     return switch (directionRef.toUpperCase()) {
-      case "INBOUND" -> Optional.of(Direction.INBOUND);
-      case "OUTBOUND" -> Optional.of(Direction.OUTBOUND);
+      case "INBOUND", "1" -> Optional.of(Direction.INBOUND);
+      case "OUTBOUND", "0" -> Optional.of(Direction.OUTBOUND);
       case "CLOCKWISE" -> Optional.of(Direction.CLOCKWISE);
       case "ANTICLOCKWISE" -> Optional.of(Direction.ANTICLOCKWISE);
-      default -> Optional.empty();
+      default -> {
+        reportUnmappedDirection(directionRef);
+        yield Optional.empty();
+      }
     };
+  }
+
+  private void reportUnmappedDirection(String directionRef) {
+    LOG.warn("Ignoring unknown SIRI-SX DirectionRef '{}' in feed {}", directionRef, feedId);
+    SiriSXMetrics.countUnmappedDirectionRef(feedId);
   }
 
   private List<EntitySelector> mapStopPoints(AffectsScopeStructure.StopPoints stopPoints) {

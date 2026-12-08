@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigInteger;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -21,9 +23,12 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.opentripplanner.GtfsTest;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.time.TimePeriod;
+import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.routing.alertpatch.AlertSeverity;
 import org.opentripplanner.routing.alertpatch.AlertUrl;
 import org.opentripplanner.routing.alertpatch.EntityKey;
@@ -908,6 +913,69 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
         null
       )
     );
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "0, OUTBOUND",
+    "1, INBOUND",
+    "OUTBOUND, OUTBOUND",
+    "inbound, INBOUND",
+    "Clockwise, CLOCKWISE",
+    "ANTICLOCKWISE, ANTICLOCKWISE",
+  })
+  void testSiriSxUpdateForLineAndDirection(String directionRef, Direction expected) {
+    var routeId = new FeedScopedId(FEED_ID, "route0");
+    var situationNumber = "TST:SituationNumber:1";
+    var delivery = createServiceDelivery(
+      createPtSituationElement(
+        situationNumber,
+        ZonedDateTime.parse("2014-01-01T00:00:00+01:00"),
+        ZonedDateTime.parse("2014-01-01T23:59:59+01:00"),
+        createAffectsLineAndDirection(routeId.getId(), List.of(directionRef))
+      )
+    );
+
+    alertsUpdateHandler.update(delivery, realTimeUpdateContext);
+
+    var alert = transitAlertService.getAllAlerts().iterator().next();
+    assertEquals(situationNumber, alert.getId().getId());
+    assertThat(alert.entities()).containsExactly(
+      new EntitySelector.DirectionAndRoute(routeId, expected)
+    );
+  }
+
+  @Test
+  public void testSiriSxUpdateForLineAndUnknownDirection() {
+    var registry = new SimpleMeterRegistry();
+    Metrics.globalRegistry.add(registry);
+    try {
+      OTPFeature.ActuatorAPI.testOn(() ->
+        alertsUpdateHandler.update(
+          createServiceDelivery(
+            createPtSituationElement(
+              "TST:SituationNumber:1",
+              ZonedDateTime.parse("2014-01-01T00:00:00+01:00"),
+              ZonedDateTime.parse("2014-01-01T23:59:59+01:00"),
+              createAffectsLineAndDirection("route0", List.of("2"))
+            )
+          ),
+          realTimeUpdateContext
+        )
+      );
+
+      var alert = transitAlertService.getAllAlerts().iterator().next();
+      assertThat(alert.entities()).containsExactly(
+        new EntitySelector.Route(new FeedScopedId(FEED_ID, "route0"))
+      );
+      var counter = registry
+        .get(SiriSXMetrics.UNMAPPED_DIRECTION_REF)
+        .tag("feedId", FEED_ID)
+        .counter();
+      assertEquals(1.0, counter.count());
+    } finally {
+      Metrics.globalRegistry.remove(registry);
+    }
   }
 
   @Test
