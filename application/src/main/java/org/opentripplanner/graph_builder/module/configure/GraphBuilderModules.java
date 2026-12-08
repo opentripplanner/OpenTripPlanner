@@ -54,8 +54,8 @@ import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
@@ -145,7 +145,7 @@ public class GraphBuilderModules {
     Graph graph,
     BuildConfig config,
     TransitRepository transitRepository,
-    VertexLinker linker,
+    GraphBuildLinker linker,
     OsmInfoGraphBuildService osmInfoGraphBuildService,
     DataImportIssueStore issueStore
   ) {
@@ -229,7 +229,7 @@ public class GraphBuilderModules {
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
     DataImportIssueStore issueStore,
-    VertexLinker linker
+    GraphBuildLinker linker
   ) {
     return new StreetLinkerModule(
       graph,
@@ -264,7 +264,7 @@ public class GraphBuilderModules {
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
     DataImportIssueStore issueStore,
-    VertexLinker linker
+    GraphBuildLinker linker
   ) {
     var parameters = IslandPruningParameters.of()
       .withPruningThresholdIslandWithoutStops(

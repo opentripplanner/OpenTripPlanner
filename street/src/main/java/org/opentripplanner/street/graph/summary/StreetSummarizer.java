@@ -12,7 +12,9 @@ import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
+import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
 import org.opentripplanner.street.model.edge.StreetTransitEntityLink;
+import org.opentripplanner.street.model.edge.StreetVehicleParkingLink;
 import org.opentripplanner.street.model.edge.TemporaryFreeEdge;
 import org.opentripplanner.street.model.edge.VehicleParkingEdge;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
@@ -43,6 +45,16 @@ class StreetSummarizer {
         summarizeVertex(e.getToVertex())
       );
       case StreetTransitEntityLink link -> String.format(
+        "%s linked to %s",
+        summarizeVertex(link.getFromVertex()),
+        summarizeVertex(link.getToVertex())
+      );
+      case StreetStationCentroidLink link -> String.format(
+        "%s linked to %s",
+        summarizeVertex(link.getFromVertex()),
+        summarizeVertex(link.getToVertex())
+      );
+      case StreetVehicleParkingLink link -> String.format(
         "%s linked to %s",
         summarizeVertex(link.getFromVertex()),
         summarizeVertex(link.getToVertex())
