@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -310,16 +311,31 @@ public class VertexLinker {
   }
 
   /**
-   * The street edges that permanent linking of the vertex chooses from: those within the search
-   * radius that allow one of the modes. Pass them, or some of them, to
-   * {@link #linkToSpecificStreetEdgesPermanently} to link the vertex.
+   * Link the vertex permanently and bidirectionally to the nearby street edges that match
+   * {@code preferredEdges}, or to all nearby edges if none of them matches.
    */
-  List<StreetEdge> findNearbyEdgesPermanently(Vertex vertex, TraverseModeSet traverseModes) {
+  void linkVertexPermanentlyPreferring(
+    Vertex vertex,
+    TraverseModeSet traverseModes,
+    Predicate<StreetEdge> preferredEdges,
+    BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
+  ) {
+    double xscale = getXscale(vertex);
     double radiusDeg = SearchPlan.PERMANENT.radiusStepsDegrees()[0];
-    return nearbyEdges(vertex, traverseModes, Scope.PERMANENT, radiusDeg, getXscale(vertex))
+    var nearby = nearbyEdges(vertex, traverseModes, Scope.PERMANENT, radiusDeg, xscale);
+    var preferred = nearby
       .stream()
-      .map(CandidateEdge::edge)
+      .filter(ce -> preferredEdges.test(ce.edge()))
       .toList();
+    linkToCandidateEdges(
+      vertex,
+      traverseModes,
+      LinkingDirection.BIDIRECTIONAL,
+      Scope.PERMANENT,
+      null,
+      preferred.isEmpty() ? nearby : preferred,
+      xscale
+    ).forEach(streetVertex -> edgeFunction.apply(vertex, streetVertex));
   }
 
   private List<CandidateEdge> nearbyEdges(
