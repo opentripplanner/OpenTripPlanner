@@ -1,8 +1,8 @@
-package org.opentripplanner.service.elevatorstatus.internal;
+package org.opentripplanner.transit.elevatorstatus.internal;
 
 import java.util.Set;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusChangeBuilder;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChangeBuilder;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 
 /** The immutable state of the elevator status repository, published at commit. */
 class DefaultElevatorStatusRepositorySnapshot implements ElevatorStatusRepositorySnapshot {

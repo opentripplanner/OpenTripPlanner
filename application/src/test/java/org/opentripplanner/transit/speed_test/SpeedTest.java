@@ -31,7 +31,6 @@ import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.service.DefaultRoutingService;
-import org.opentripplanner.service.elevatorstatus.configure.ElevatorStatusRepositoryModule;
 import org.opentripplanner.service.elevatorstatusupdate.internal.DefaultElevatorStatusUpdateService;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepositoryLifecycle;
@@ -48,6 +47,7 @@ import org.opentripplanner.transfer.configure.StreetTransferFactory;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
+import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositoryLifecycle;
@@ -162,9 +162,7 @@ public class SpeedTest {
       tuningParameters.transferCacheMaxSize(),
       false
     );
-    var elevatorStatusHandle = ElevatorStatusRepositoryModule.elevatorStatusRepositoryHandle(
-      registry
-    );
+    var elevatorStatusHandle = ElevatorStatusFactory.registerRepository(registry);
     var threadFactory = Executors.defaultThreadFactory();
     var transitUpdateManager = TransactionFactory.createUpdateManagerWithPeriodicCommits(
       "speedtest",

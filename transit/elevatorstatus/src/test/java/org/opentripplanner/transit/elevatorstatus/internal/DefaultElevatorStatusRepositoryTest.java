@@ -1,17 +1,15 @@
-package org.opentripplanner.service.elevatorstatus.internal;
+package org.opentripplanner.transit.elevatorstatus.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.inService;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusChange;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 class DefaultElevatorStatusRepositoryTest {
 
@@ -113,6 +111,14 @@ class DefaultElevatorStatusRepositoryTest {
 
     assertEquals(Set.of(A), first.outOfServiceIds());
     assertEquals(Set.of(B), second.outOfServiceIds());
+  }
+
+  private static ElevatorStatus inService(String elevatorId) {
+    return new ElevatorStatus(elevatorId, true);
+  }
+
+  private static ElevatorStatus outOfService(String elevatorId) {
+    return new ElevatorStatus(elevatorId, false);
   }
 
   /** A change of the given statuses, prepared against a snapshot with {@code outOfServiceIds}. */

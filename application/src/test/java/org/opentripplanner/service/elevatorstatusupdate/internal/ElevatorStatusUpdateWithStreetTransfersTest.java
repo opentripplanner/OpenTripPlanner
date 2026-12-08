@@ -1,8 +1,8 @@
 package org.opentripplanner.service.elevatorstatusupdate.internal;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.inService;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.inService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,10 +21,6 @@ import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
-import org.opentripplanner.service.elevatorstatus.configure.ElevatorStatusRepositoryModule;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
@@ -40,6 +36,10 @@ import org.opentripplanner.transfer.dataimport.RegularTransitTransferGenerator;
 import org.opentripplanner.transfer.dataimport.StopsAllowedForModes;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
@@ -146,7 +146,7 @@ class ElevatorStatusUpdateWithStreetTransfersTest extends GraphRoutingTest {
       10,
       false
     );
-    elevators = ElevatorStatusRepositoryModule.elevatorStatusRepositoryHandle(registry);
+    elevators = ElevatorStatusFactory.registerRepository(registry);
     subject = new DefaultElevatorStatusUpdateService(
       ElevatorEdgeIndex.of(graph),
       registry,

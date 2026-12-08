@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatus.configure;
+package org.opentripplanner.elevatorstatus.configure;
 
 import dagger.Module;
 import dagger.Provides;
@@ -6,10 +6,9 @@ import jakarta.inject.Singleton;
 import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
-import org.opentripplanner.service.elevatorstatus.internal.DefaultElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.internal.ElevatorStatusRepositoryLifecycle;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
 
 /**
  * Registers the elevator status repository on the transit domain's transaction framework. It is
@@ -25,9 +24,6 @@ public abstract class ElevatorStatusRepositoryModule {
     ElevatorStatusRepositorySnapshot,
     ElevatorStatusRepository
   > elevatorStatusRepositoryHandle(@TransitDomain RepositoryRegistry repositoryRegistry) {
-    return repositoryRegistry.registerRepository(
-      new DefaultElevatorStatusRepository(),
-      new ElevatorStatusRepositoryLifecycle()
-    );
+    return ElevatorStatusFactory.registerRepository(repositoryRegistry);
   }
 }

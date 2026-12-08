@@ -1,8 +1,8 @@
-package org.opentripplanner.service.elevatorstatus;
+package org.opentripplanner.transit.elevatorstatus;
 
 import java.util.Collection;
 import java.util.Set;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /**
  * A change of the elevator status, prepared against a snapshot by an

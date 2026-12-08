@@ -1,8 +1,8 @@
 package org.opentripplanner.updater.elevator.siri;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.inService;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.inService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
 import java.util.Arrays;
 import java.util.List;
@@ -12,7 +12,7 @@ import org.entur.siri21.util.SiriXml;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import uk.org.siri.siri21.Siri;
 
 class SiriFmElevatorMapperTest {

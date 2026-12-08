@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatus;
+package org.opentripplanner.transit.elevatorstatus;
 
 import java.util.Set;
 

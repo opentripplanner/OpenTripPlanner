@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.inService;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.inService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,16 +24,16 @@ import org.opentripplanner.core.model.transaction.RepositoryLifecycle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
 import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.core.model.transaction.WriteContext;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
-import org.opentripplanner.service.elevatorstatus.configure.ElevatorStatusRepositoryModule;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferChangeBuilder;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
@@ -53,7 +53,7 @@ class DefaultElevatorStatusUpdateServiceTest {
   private final RepositoryHandle<
     ElevatorStatusRepositorySnapshot,
     ElevatorStatusRepository
-  > handle = ElevatorStatusRepositoryModule.elevatorStatusRepositoryHandle(registry);
+  > handle = ElevatorStatusFactory.registerRepository(registry);
   private final RepositoryHandle<RecordingTransfers, RecordingTransfers> transfersHandle =
     registry.registerRepository(
       new RecordingTransfers(List.of()),

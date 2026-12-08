@@ -5,7 +5,7 @@ import org.entur.siri21.util.SiriXml;
 import org.opentripplanner.framework.io.HttpHeaders;
 import org.opentripplanner.framework.io.OtpHttpClient;
 import org.opentripplanner.framework.io.OtpHttpClientFactory;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.updater.spi.DataSource;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 import org.slf4j.Logger;

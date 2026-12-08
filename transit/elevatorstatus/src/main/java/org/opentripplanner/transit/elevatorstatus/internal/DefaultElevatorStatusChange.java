@@ -1,9 +1,9 @@
-package org.opentripplanner.service.elevatorstatus.internal;
+package org.opentripplanner.transit.elevatorstatus.internal;
 
 import java.util.List;
 import java.util.Set;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusChange;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /**
  * @param statuses        the status of each elevator, one per elevator, applied to the state of

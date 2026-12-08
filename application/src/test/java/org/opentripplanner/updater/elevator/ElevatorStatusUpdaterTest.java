@@ -2,7 +2,7 @@ package org.opentripplanner.updater.elevator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -10,11 +10,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.internal.DefaultElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.service.elevatorstatusupdate.ElevatorStatusUpdateService;
 import org.opentripplanner.service.elevatorstatusupdate.PreparedElevatorStatusUpdate;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.internal.DefaultElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.updater.DefaultTransitRealTimeUpdateContext;
 import org.opentripplanner.updater.spi.DataSource;
 import org.opentripplanner.updater.spi.PollingGraphUpdaterParameters;

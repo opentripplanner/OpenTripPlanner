@@ -1,12 +1,12 @@
-package org.opentripplanner.service.elevatorstatus.internal;
+package org.opentripplanner.transit.elevatorstatus.internal;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusChange;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusChangeBuilder;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChangeBuilder;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /**
  * Builds a {@link DefaultElevatorStatusChange} against the elevators out of service of a

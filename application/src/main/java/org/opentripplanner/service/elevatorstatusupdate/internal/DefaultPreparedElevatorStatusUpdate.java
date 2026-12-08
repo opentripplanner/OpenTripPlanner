@@ -1,9 +1,9 @@
 package org.opentripplanner.service.elevatorstatusupdate.internal;
 
 import java.util.function.Supplier;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusChange;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.service.elevatorstatusupdate.PreparedElevatorStatusUpdate;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.slf4j.Logger;

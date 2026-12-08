@@ -1,8 +1,8 @@
-package org.opentripplanner.service.elevatorstatus.internal;
+package org.opentripplanner.transit.elevatorstatus.internal;
 
 import org.opentripplanner.core.model.transaction.RepositoryLifecycle;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 
 /**
  * Copy-on-write and freeze of the elevator status repository. Each transaction that writes the

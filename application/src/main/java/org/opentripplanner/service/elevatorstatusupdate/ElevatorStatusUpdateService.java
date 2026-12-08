@@ -1,7 +1,7 @@
 package org.opentripplanner.service.elevatorstatusupdate;
 
 import java.util.Collection;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /**
  * Updates the status of the elevators, and the data that depends on it: the status in the

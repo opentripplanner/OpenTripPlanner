@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatus.model;
+package org.opentripplanner.transit.elevatorstatus.model;
 
 /** Creates {@link ElevatorStatus}es that read well in tests. */
 public class ElevatorStatusTestFactory {

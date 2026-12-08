@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
-import org.opentripplanner.service.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import uk.org.siri.siri21.AccessFacilityEnumeration;
 import uk.org.siri.siri21.AllFacilitiesFeatureStructure;
 import uk.org.siri.siri21.FacilityConditionStructure;

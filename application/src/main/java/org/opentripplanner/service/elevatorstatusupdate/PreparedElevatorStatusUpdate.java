@@ -1,7 +1,7 @@
 package org.opentripplanner.service.elevatorstatusupdate;
 
 import java.util.function.Supplier;
-import org.opentripplanner.service.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 
 /**

@@ -2,8 +2,8 @@ package org.opentripplanner.updater.elevator.siri;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.inService;
-import static org.opentripplanner.service.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.inService;
+import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
 import java.time.Duration;
 import java.util.List;
