@@ -1,0 +1,9 @@
+{
+  "routingDefaults": {
+    "walkSpeed": 1.33,
+    "transferSlack": 120
+  },
+  "transit": {
+    "maxNumberOfTransfers": 4
+  }
+}

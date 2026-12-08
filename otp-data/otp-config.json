@@ -1,0 +1,6 @@
+{
+  "otpFeatures": {
+    "SandboxAPIGeocoder": true,
+    "ActuatorAPI": true
+  }
+}

@@ -60,6 +60,9 @@ application/v??.?.??
 # MoveMint local Docker & Cairo map datasets
 !/Dockerfile
 .env
-otp-data/
+otp-data/*.osm.pbf
+otp-data/*.obj
+otp-data/report/
+otp-data/logs/
 *.osm
 *.pbf

@@ -1,0 +1,23 @@
+{
+  "areaVisibility": true,
+  "dataImportReport": true,
+  "transitServiceStart": "2026-01-01",
+  "transitServiceEnd": "2027-12-31",
+  "osm": [
+    {
+      "source": "greater-cairo.osm.pbf"
+    }
+  ],
+  "transitFeeds": [
+    {
+      "type": "gtfs",
+      "feedId": "cairo_metro",
+      "source": "gtfs_gcr_metro_m1-m2-m3_movemint.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "cairo_bus",
+      "source": "gtfs_gcr_bus_movemint.zip"
+    }
+  ]
+}
