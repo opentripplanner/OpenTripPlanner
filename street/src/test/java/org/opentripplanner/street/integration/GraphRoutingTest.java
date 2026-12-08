@@ -34,6 +34,7 @@ import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.edge.StreetTransitStopLink;
 import org.opentripplanner.street.model.edge.StreetVehicleParkingLink;
 import org.opentripplanner.street.model.edge.TemporaryFreeEdge;
+import org.opentripplanner.street.model.vertex.BarrierVertex;
 import org.opentripplanner.street.model.vertex.ElevatorHopVertex;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.LabelledIntersectionVertex;
@@ -121,6 +122,29 @@ abstract class GraphRoutingTest {
           .withBack(true)
           .buildAndConnect()
       );
+    }
+
+    /// Creates a street with the given `name` that can only be used from `from` to `to`.
+    public StreetEdge street(
+      String name,
+      StreetVertex from,
+      StreetVertex to,
+      int length,
+      StreetTraversalPermission permissions
+    ) {
+      return streetBuilder(from, to, length, permissions).withName(name).buildAndConnect();
+    }
+
+    /// Creates a barrier, like a gate or a bollard, that only the modes in `permissions` may pass.
+    public BarrierVertex barrier(
+      long nodeId,
+      double latitude,
+      double longitude,
+      StreetTraversalPermission permissions
+    ) {
+      var barrier = new BarrierVertex(longitude, latitude, nodeId, Accessibility.NO_INFORMATION);
+      barrier.setBarrierPermissions(permissions);
+      return barrier;
     }
 
     public List<ElevatorEdge> elevator(StreetTraversalPermission permission, Vertex... vertices) {
