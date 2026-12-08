@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatusupdate.internal;
+package org.opentripplanner.updater.elevator.internal;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.Set;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
-import org.opentripplanner.service.elevatorstatusupdate.ElevatorStatusUpdateService;
-import org.opentripplanner.service.elevatorstatusupdate.PreparedElevatorStatusUpdate;
 import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
+import org.opentripplanner.updater.elevator.ElevatorStatusUpdateService;
+import org.opentripplanner.updater.elevator.PreparedElevatorStatusUpdate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

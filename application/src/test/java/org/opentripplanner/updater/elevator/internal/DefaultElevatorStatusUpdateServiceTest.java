@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatusupdate.internal;
+package org.opentripplanner.updater.elevator.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

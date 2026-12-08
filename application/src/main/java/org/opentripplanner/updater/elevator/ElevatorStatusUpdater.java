@@ -1,7 +1,6 @@
 package org.opentripplanner.updater.elevator;
 
 import java.util.List;
-import org.opentripplanner.service.elevatorstatusupdate.ElevatorStatusUpdateService;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
 import org.opentripplanner.updater.spi.DataSource;

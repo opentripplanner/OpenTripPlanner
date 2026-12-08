@@ -10,8 +10,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner.service.elevatorstatusupdate.ElevatorStatusUpdateService;
-import org.opentripplanner.service.elevatorstatusupdate.PreparedElevatorStatusUpdate;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.internal.DefaultElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;

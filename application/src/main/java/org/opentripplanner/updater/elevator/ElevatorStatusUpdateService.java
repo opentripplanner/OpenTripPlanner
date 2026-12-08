@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatusupdate;
+package org.opentripplanner.updater.elevator;
 
 import java.util.Collection;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;

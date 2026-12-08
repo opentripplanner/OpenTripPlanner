@@ -1,4 +1,4 @@
-package org.opentripplanner.service.elevatorstatusupdate.internal;
+package org.opentripplanner.updater.elevator.internal;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.inService;
