@@ -29,9 +29,6 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  */
 public final class FlexStreetPath implements StreetPath, Serializable {
 
-  private static final String NOT_SUPPORTED_MESSAGE =
-    "A flex path is not the result of a street search.";
-
   private final Vertex fromVertex;
   private final Vertex toVertex;
   private final FeedScopedId fromStopId;
