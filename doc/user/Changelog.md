@@ -104,6 +104,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Remove the RaptorTransfer reference from Raptor state and paths [#8241](https://github.com/opentripplanner/OpenTripPlanner/pull/8241)
 - Document GTFS-Flex safe-duration fields [#8306](https://github.com/opentripplanner/OpenTripPlanner/pull/8306)
 - Upgrade GraphiQL to 6.1.0 to bring back input default values [#8325](https://github.com/opentripplanner/OpenTripPlanner/pull/8325)
+- Reject GTFS-RT `NEW` trips with unknown route and no MFDZ agency id [#8302](https://github.com/opentripplanner/OpenTripPlanner/pull/8302)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
