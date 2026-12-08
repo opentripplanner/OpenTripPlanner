@@ -6,6 +6,14 @@ import org.opentripplanner.apis.support.InvalidInputException;
 import org.opentripplanner.routing.api.request.preference.ScooterPreferences;
 import org.opentripplanner.routing.api.request.preference.VehicleRentalPreferences;
 
+/**
+ * Maps the scooter preferences of a GTFS API plan request.
+ * <p>
+ * The id of an itinerary with scooter rental keeps the preferences set here, see
+ * {@link org.opentripplanner.model.plan.itineraryreference.ClientRentalPreferences}. A new
+ * preference that changes how a rented scooter is routed must be added there and to its
+ * serializer, or a refetch quietly uses the server's value instead.
+ */
 public class ScooterPreferencesMapper {
 
   static void setScooterPreferences(

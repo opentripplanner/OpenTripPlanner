@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.model.GenericLocation;
+import org.opentripplanner.model.plan.itineraryreference.ClientRentalPreferences.Bike;
+import org.opentripplanner.model.plan.itineraryreference.ClientRentalPreferences.Car;
+import org.opentripplanner.model.plan.itineraryreference.ClientRentalPreferences.Scooter;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
@@ -17,7 +20,10 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * Not every itinerary can be referenced.
  * <p>
  * A refetch updates the same itinerary with current realtime data; it does not plan it again. So
- * the stored values are the ones used when the itinerary was planned.
+ * the stored values are the ones used when the itinerary was planned. Only preferences that a
+ * client can set are stored; the server's own settings are read again on refetch. For a rental
+ * access or egress, the client's preferences of that rental mode are stored as well, see
+ * {@link ClientRentalPreferences}.
  * <p>
  * THIS CLASS IS IMMUTABLE AND THREAD-SAFE.
  */
@@ -47,6 +53,15 @@ public final class ItineraryReference {
   private final double walkSafetyFactor;
   private final boolean wheelchair;
 
+  @Nullable
+  private final Bike bikeRental;
+
+  @Nullable
+  private final Car carRental;
+
+  @Nullable
+  private final Scooter scooterRental;
+
   public ItineraryReference(
     List<LegReference> legReferences,
     @Nullable GenericLocation from,
@@ -59,7 +74,10 @@ public final class ItineraryReference {
     double walkSpeed,
     double walkReluctance,
     double walkSafetyFactor,
-    boolean wheelchair
+    boolean wheelchair,
+    @Nullable Bike bikeRental,
+    @Nullable Car carRental,
+    @Nullable Scooter scooterRental
   ) {
     // List.copyOf() also rejects null elements and guards against a caller mutating the list
     // after construction.
@@ -78,6 +96,9 @@ public final class ItineraryReference {
     this.walkReluctance = walkReluctance;
     this.walkSafetyFactor = walkSafetyFactor;
     this.wheelchair = wheelchair;
+    this.bikeRental = requireRentalPreferencesIfUsed(bikeRental, StreetMode.BIKE_RENTAL);
+    this.carRental = requireRentalPreferencesIfUsed(carRental, StreetMode.CAR_RENTAL);
+    this.scooterRental = requireRentalPreferencesIfUsed(scooterRental, StreetMode.SCOOTER_RENTAL);
   }
 
   /** The transit legs of the itinerary, in travel order. Never empty. */
@@ -142,6 +163,33 @@ public final class ItineraryReference {
     return wheelchair;
   }
 
+  /**
+   * The client's bike preferences, if the access or egress is bike rental. Otherwise
+   * {@code null}.
+   */
+  @Nullable
+  public Bike bikeRental() {
+    return bikeRental;
+  }
+
+  /**
+   * The client's car preferences, if the access or egress is car rental. Otherwise
+   * {@code null}.
+   */
+  @Nullable
+  public Car carRental() {
+    return carRental;
+  }
+
+  /**
+   * The client's scooter preferences, if the access or egress is scooter rental. Otherwise
+   * {@code null}.
+   */
+  @Nullable
+  public Scooter scooterRental() {
+    return scooterRental;
+  }
+
   /** Returns this reference as an opaque token. */
   public String encode() {
     return ItineraryReferenceSerializer.encode(this);
@@ -151,6 +199,27 @@ public final class ItineraryReference {
   @Nullable
   public static ItineraryReference decode(@Nullable String itineraryReference) {
     return ItineraryReferenceSerializer.decode(itineraryReference);
+  }
+
+  /**
+   * The preferences of a rental mode are stored exactly when the access or egress uses that mode.
+   * Without them, a refetch would quietly use the server's preferences instead.
+   */
+  @Nullable
+  private <P extends ClientRentalPreferences> P requireRentalPreferencesIfUsed(
+    @Nullable P preferences,
+    StreetMode rentalMode
+  ) {
+    boolean modeIsUsed = accessMode == rentalMode || egressMode == rentalMode;
+    if (modeIsUsed != (preferences != null)) {
+      throw new IllegalArgumentException(
+        "Preferences for " +
+          rentalMode +
+          " must be given exactly when the access or egress uses it: " +
+          preferences
+      );
+    }
+    return preferences;
   }
 
   @Override
@@ -174,7 +243,10 @@ public final class ItineraryReference {
       egressMode == that.egressMode &&
       transferMode == that.transferMode &&
       boardSlack.equals(that.boardSlack) &&
-      alightSlack.equals(that.alightSlack)
+      alightSlack.equals(that.alightSlack) &&
+      Objects.equals(bikeRental, that.bikeRental) &&
+      Objects.equals(carRental, that.carRental) &&
+      Objects.equals(scooterRental, that.scooterRental)
     );
   }
 
@@ -192,7 +264,10 @@ public final class ItineraryReference {
       walkSpeed,
       walkReluctance,
       walkSafetyFactor,
-      wheelchair
+      wheelchair,
+      bikeRental,
+      carRental,
+      scooterRental
     );
   }
 
@@ -211,6 +286,9 @@ public final class ItineraryReference {
       .addNum("walkReluctance", walkReluctance)
       .addNum("walkSafetyFactor", walkSafetyFactor)
       .addBool("wheelchair", wheelchair)
+      .addObj("bikeRental", bikeRental)
+      .addObj("carRental", carRental)
+      .addObj("scooterRental", scooterRental)
       .toString();
   }
 }
