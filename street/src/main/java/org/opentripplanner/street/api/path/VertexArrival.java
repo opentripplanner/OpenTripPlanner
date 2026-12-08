@@ -3,7 +3,6 @@ package org.opentripplanner.street.api.path;
 import java.time.Duration;
 import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
-import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.path.StreetPathVertexArrival;
 
 /// The arrival of a street search at a vertex, like at a stop found by an access or egress search.
