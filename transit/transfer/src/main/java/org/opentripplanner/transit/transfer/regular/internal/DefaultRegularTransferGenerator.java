@@ -1,9 +1,7 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -24,7 +22,6 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferGenerator;
 import org.opentripplanner.transit.transfer.regular.RegularTransferProfileStatistics;
 import org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
-import org.opentripplanner.transit.transfer.regular.spi.PathCriteria;
 import org.opentripplanner.transit.transfer.regular.spi.TransferPath;
 import org.opentripplanner.transit.transfer.regular.spi.TransferPathProvider;
 import org.opentripplanner.transit.transfer.regular.spi.TransferRequestMapper;
@@ -43,28 +40,13 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
 
   private static final Logger LOG = LoggerFactory.getLogger(DefaultRegularTransferGenerator.class);
 
-  /**
-   * The max number of closable facility ids on a best path to search an alternative for each
-   * non-empty subset of them: 255 searches. A path with more ids gets one search that avoids all of
-   * them. Real transfer paths have few, mostly one or two.
-   */
-  static final int MAX_IDS_FOR_ALL_SUBSETS = 8;
-
-  /** The max number of stops listed in the warning about transfers with many ids. */
-  private static final int MAX_STOPS_IN_WARNING = 10;
-
-  /**
-   * The order of the alternative paths of a transfer: by the cost of the search of the profile,
-   * then by duration.
-   */
-  private static final Comparator<PathCriteria> PROFILE_COST_ORDER = Comparator.comparingInt(
-    PathCriteria::c1
-  ).thenComparingInt(PathCriteria::durationInSeconds);
-
   private final RaptorStopIndex stopIndex;
   private final TransferProfiles<P, R> profiles;
   private final RegularTransferBuildRepository<P> buildRepository;
-  private final boolean pathAlternatives;
+
+  @Nullable
+  private final AlternativeTransferPathFinder<P, R> alternatives;
+
   private final Set<Integer> stopsUsedInTransfers = ConcurrentHashMap.newKeySet();
 
   /** The number of paths of a profile (by id) that are the paths of an earlier profile. */
@@ -72,24 +54,6 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
 
   /** The stops that are the start or the end of a path of a profile (by id). */
   private final Map<String, Set<Integer>> stopsUsedByProfile = new ConcurrentHashMap<>();
-
-  /**
-   * The number of searches that avoid closable facility ids, in addition to the discovery
-   * searches.
-   */
-  private final LongAdder alternativeSearches = new LongAdder();
-
-  /** The number of paths stored for the transfers that depend on ids. */
-  private final LongAdder alternativePaths = new LongAdder();
-
-  /**
-   * The number of transfers with more than {@link #MAX_IDS_FOR_ALL_SUBSETS} closable facility ids
-   * on the best path.
-   */
-  private final LongAdder transfersWithManyIds = new LongAdder();
-
-  /** The stops these transfers start at. */
-  private final Set<FeedScopedId> stopsWithManyIds = ConcurrentHashMap.newKeySet();
 
   public DefaultRegularTransferGenerator(
     RaptorStopIndex stopIndex,
@@ -115,14 +79,16 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
     this.stopIndex = stopIndex;
     this.profiles = profiles;
     this.buildRepository = buildRepository;
-    this.pathAlternatives = pathAlternatives;
+    this.alternatives = pathAlternatives
+      ? new AlternativeTransferPathFinder<>(stopIndex, buildRepository)
+      : null;
   }
 
   @Override
   public void generateTransfersForAllStops() {
     var generatedProfiles = new HashSet<AbstractUserPreferences<?>>();
     profiles.forEach(profile -> generatedProfiles.add(profile.userPreferences()));
-    buildRepository.setGeneratedProfiles(generatedProfiles, pathAlternatives);
+    buildRepository.setGeneratedProfiles(generatedProfiles, alternatives != null);
     var stops = listAllStops();
     var progress = ProgressTracker.track("Generate regular transfers", 1000, stops.size());
     stops.parallelStream().forEach(stop -> {
@@ -134,27 +100,8 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
       progress.step(m -> LOG.info(m));
     });
     LOG.info(progress.completeMessage());
-    if (pathAlternatives) {
-      LOG.info(
-        "Transfer alternatives: {} extra searches, {} paths stored for the transfers with closable facility ids.",
-        alternativeSearches.sum(),
-        alternativePaths.sum()
-      );
-      if (transfersWithManyIds.sum() > 0) {
-        LOG.warn(
-          "{} transfers have more than {} closable facility ids on the best path. Their only " +
-            "alternative is the path that avoids all of them. The transfers start at {} stops: {}",
-          transfersWithManyIds.sum(),
-          MAX_IDS_FOR_ALL_SUBSETS,
-          stopsWithManyIds.size(),
-          stopsWithManyIds
-            .stream()
-            .map(FeedScopedId::toString)
-            .sorted()
-            .limit(MAX_STOPS_IN_WARNING)
-            .toList()
-        );
-      }
+    if (alternatives != null) {
+      alternatives.logSummary();
     }
   }
 
@@ -221,7 +168,8 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
     List<Map<Integer, AlternativePath<P>>> pathsOfEarlierProfiles
   ) {
     int fromStop = requireStopIndex(fromStopId);
-    var bestCandidatePerTargetStop = findBestPerTargetStop(
+    var bestCandidatePerTargetStop = CheapestPathPerStop.find(
+      stopIndex,
       profile.search().findNearbyStops(fromStopId, profile.maxDurations())
     );
 
@@ -255,35 +203,13 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
     var templates = new HashMap<Integer, P>();
     pathsByToStop.forEach((toStop, alternative) -> templates.put(toStop, alternative.path()));
     // Stops are generated in parallel, the build repository is not thread-safe
-    synchronized (this) {
+    synchronized (buildRepository) {
       buildRepository.setPaths(profile.userPreferences(), fromStop, templates);
     }
-    if (pathAlternatives) {
-      generateAlternativePaths(profile, fromStopId, fromStop, pathsByToStop);
+    if (alternatives != null) {
+      alternatives.findAndStore(profile, fromStopId, fromStop, pathsByToStop);
     }
     return pathsByToStop;
-  }
-
-  /**
-   * The cheapest candidate per target stop. The target stops that are not in the stop index are
-   * dropped.
-   */
-  private Map<Integer, TransferPath<P>> findBestPerTargetStop(
-    Collection<TransferPath<P>> candidates
-  ) {
-    Map<Integer, TransferPath<P>> bestPerTargetStop = new HashMap<>();
-    for (var candidate : candidates) {
-      int toStop = stopIndex.toStopIndex(candidate.toStop());
-      if (toStop == RaptorConstants.NOT_FOUND) {
-        // The nearby stops may include flex stops, they can not be a target of a regular transfer
-        continue;
-      }
-      var existing = bestPerTargetStop.get(toStop);
-      if (existing == null || candidate.criteria().c1() < existing.criteria().c1()) {
-        bestPerTargetStop.put(toStop, candidate);
-      }
-    }
-    return bestPerTargetStop;
   }
 
   /**
@@ -291,133 +217,7 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
    * generated and reused as if they had no closable facility ids.
    */
   private Set<String> closableFacilityIdsOf(TransferPath<P> candidate) {
-    return pathAlternatives ? candidate.closableFacilityIds() : Set.of();
-  }
-
-  /**
-   * Find the alternatives of the transfers from the stop that depend on ids and store all paths of
-   * these transfers. For each non-empty subset {@code S} of the closable facility ids of a best
-   * path, the best path of the transfer that avoids {@code S} is an alternative. There is one
-   * search for each distinct subset, it is shared by all the transfers that need it. A transfer
-   * without a path that avoids {@code S} has no alternative for {@code S}. If several subsets give
-   * paths with the same closable facility ids and criteria, only the first is stored: the paths are
-   * chosen by these alone, so the others would never be used. The number of searches
-   * grows as 2^n for a path with n closable facility ids, so a path with more than
-   * {@link #MAX_IDS_FOR_ALL_SUBSETS} ids gets one search that avoids all of them: the transfer then
-   * uses that path as soon as one of the ids is closed.
-   * <p>
-   * The paths of a transfer are stored in the cost order of the profile: the best path first, so
-   * its closable facility ids are known, then the alternatives by the cost the search of this
-   * profile found them with, then by duration and by their closable facility ids. Choosing the
-   * first path without a closed facility thus gives the path the profile itself would find if the
-   * facilities were closed. The alternatives are not shared with other profiles, they are found
-   * with the search of this profile.
-   */
-  private void generateAlternativePaths(
-    TransferProfileState<P, R> profile,
-    FeedScopedId fromStopId,
-    int fromStop,
-    Map<Integer, AlternativePath<P>> bestPaths
-  ) {
-    var bestByToStop = new HashMap<Integer, AlternativePath<P>>();
-    var foundByToStop = new HashMap<Integer, Map<FoundPathKey, FoundPath<P>>>();
-    var toStopsByAvoidedIds = new HashMap<Set<String>, List<Integer>>();
-    bestPaths.forEach((toStop, best) -> {
-      var ids = best.closableFacilityIds();
-      if (ids.isEmpty()) {
-        return;
-      }
-      bestByToStop.put(toStop, best);
-      foundByToStop.put(toStop, new HashMap<>());
-      for (var subset : idsToAvoid(fromStopId, ids)) {
-        toStopsByAvoidedIds.computeIfAbsent(subset, k -> new ArrayList<>()).add(toStop);
-      }
-    });
-
-    toStopsByAvoidedIds.forEach((avoidedIds, toStops) -> {
-      alternativeSearches.increment();
-      var found = findBestPerTargetStop(
-        profile.search().findNearbyStops(fromStopId, profile.maxDurations(), avoidedIds)
-      );
-      for (int toStop : toStops) {
-        var alternative = found.get(toStop);
-        if (alternative != null) {
-          foundByToStop
-            .get(toStop)
-            .putIfAbsent(
-              new FoundPathKey(alternative.closableFacilityIds(), alternative.criteria()),
-              new FoundPath<>(
-                new AlternativePath<>(alternative.path(), alternative.closableFacilityIds()),
-                alternative.criteria()
-              )
-            );
-        }
-      }
-    });
-
-    var stored = new HashMap<Integer, List<AlternativePath<P>>>();
-    bestByToStop.forEach((toStop, best) -> {
-      var paths = new ArrayList<AlternativePath<P>>();
-      paths.add(best);
-      foundByToStop
-        .get(toStop)
-        .values()
-        .stream()
-        .sorted(
-          Comparator.comparing(FoundPath<P>::criteria, PROFILE_COST_ORDER).thenComparing(f ->
-            idsKey(f.path())
-          )
-        )
-        .forEach(f -> paths.add(f.path()));
-      stored.put(toStop, List.copyOf(paths));
-      alternativePaths.add(paths.size());
-    });
-    synchronized (this) {
-      buildRepository.setAlternativePaths(profile.userPreferences(), fromStop, stored);
-    }
-  }
-
-  /**
-   * What an alternative path is chosen and ordered by. The path itself is not part of it: the same
-   * street path found by two searches may not be equal.
-   */
-  private record FoundPathKey(Set<String> closableFacilityIds, PathCriteria criteria) {}
-
-  /** An alternative path and the criteria the search of the profile found it with. */
-  private record FoundPath<P>(AlternativePath<P> path, PathCriteria criteria) {}
-
-  /** The sorted closable facility ids, a stable key to order paths that cost the same. */
-  private static String idsKey(AlternativePath<?> path) {
-    return path.closableFacilityIds().stream().sorted().toList().toString();
-  }
-
-  /**
-   * The sets of ids to search an alternative for: each non-empty subset of the ids, or, if there
-   * are more than {@link #MAX_IDS_FOR_ALL_SUBSETS}, only all of them.
-   */
-  private List<Set<String>> idsToAvoid(FeedScopedId fromStopId, Set<String> ids) {
-    if (ids.size() > MAX_IDS_FOR_ALL_SUBSETS) {
-      transfersWithManyIds.increment();
-      stopsWithManyIds.add(fromStopId);
-      return List.of(ids);
-    }
-    return nonEmptySubsets(ids);
-  }
-
-  /** All non-empty subsets of the ids, there are 2^n - 1 of them. */
-  private static List<Set<String>> nonEmptySubsets(Set<String> ids) {
-    var list = List.copyOf(ids);
-    var subsets = new ArrayList<Set<String>>();
-    for (int mask = 1; mask < 1 << list.size(); ++mask) {
-      var subset = new HashSet<String>();
-      for (int i = 0; i < list.size(); ++i) {
-        if ((mask & (1 << i)) != 0) {
-          subset.add(list.get(i));
-        }
-      }
-      subsets.add(Set.copyOf(subset));
-    }
-    return subsets;
+    return alternatives != null ? candidate.closableFacilityIds() : Set.of();
   }
 
   /**

@@ -138,7 +138,7 @@ class DefaultRegularTransferGeneratorAlternativesTest {
 
   @Test
   void aPathWithTheMaxNumberOfClosableFacilityIdsNeedsOneSearchForEachSubset() {
-    provider.addNearby(A, B, 100, 60, ids(DefaultRegularTransferGenerator.MAX_IDS_FOR_ALL_SUBSETS));
+    provider.addNearby(A, B, 100, 60, ids(AlternativeTransferPathFinder.MAX_IDS_FOR_ALL_SUBSETS));
 
     var subject = generate(true);
 
@@ -147,7 +147,7 @@ class DefaultRegularTransferGeneratorAlternativesTest {
 
   @Test
   void aPathWithMoreThanTheMaxNumberOfClosableFacilityIdsNeedsOneSearchThatAvoidsAllOfThem() {
-    var ids = ids(DefaultRegularTransferGenerator.MAX_IDS_FOR_ALL_SUBSETS + 1);
+    var ids = ids(AlternativeTransferPathFinder.MAX_IDS_FOR_ALL_SUBSETS + 1);
     var best = provider.addNearby(A, B, 100, 60, ids);
     var avoidsAll = provider.addNearby(A, B, 400, 60);
 
