@@ -14,13 +14,6 @@ import org.opentripplanner.street.path.StreetPathVertexArrival;
 /// like when mapping the legs of an itinerary.
 ///
 /// An arriveBy search runs backward in time, so the vertex it arrives at is where the path starts.
-///
-/// There are two kinds of arrivals:
-///
-/// - [DefaultVertexArrival] wraps the state in which a street search arrived at the vertex.
-///   Building its path reverses the state chain for arriveBy searches, which is expensive.
-/// - [#of(StreetPath)] adapts a path which is already built, like a path combining a walk and a
-///   ride on a flexible trip. Its [#toPath()] returns the path itself.
 public interface VertexArrival {
   /// An arrival at the end of a path which is already built, see the class documentation.
   static VertexArrival of(StreetPath path) {
