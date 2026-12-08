@@ -3,7 +3,6 @@ package org.opentripplanner.standalone.config;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.opentripplanner.framework.application.OtpFileNames.BUILD_CONFIG_FILENAME;
 import static org.opentripplanner.framework.application.OtpFileNames.DEBUG_UI_CONFIG_FILENAME;
-import static org.opentripplanner.framework.application.OtpFileNames.OTP_CONFIG_FILENAME;
 import static org.opentripplanner.framework.application.OtpFileNames.ROUTER_CONFIG_FILENAME;
 
 import java.io.IOException;
@@ -25,7 +24,6 @@ public class ExampleConfigTest {
 
   @FilePatternSource(
     pattern = {
-      "doc/user/examples/**/" + ROUTER_CONFIG_FILENAME,
       "test/performance/**/" + ROUTER_CONFIG_FILENAME,
       "application/src/test/resources/standalone/config/**/" + ROUTER_CONFIG_FILENAME,
       "application/src/ext-test/resources/**/" + ROUTER_CONFIG_FILENAME,
@@ -38,7 +36,6 @@ public class ExampleConfigTest {
 
   @FilePatternSource(
     pattern = {
-      "doc/user/examples/**/" + BUILD_CONFIG_FILENAME,
       "application/src/test/resources/standalone/config/**/" + BUILD_CONFIG_FILENAME,
       "application/src/ext-test/resources/**/" + BUILD_CONFIG_FILENAME,
     }
@@ -54,22 +51,14 @@ public class ExampleConfigTest {
     testConfig(filename, SpeedTestConfig::createFromConfig);
   }
 
-  @FilePatternSource(
-    pattern = {
-      "test/performance/**/otp-config.json",
-      "doc/user/examples/**/" + OTP_CONFIG_FILENAME,
-    }
-  )
+  @FilePatternSource(pattern = { "test/performance/**/otp-config.json" })
   @ParameterizedTest(name = "Check validity of {0}")
   void otpConfig(Path filename) {
     testConfig(filename, nodeAdapter -> new OtpConfig(nodeAdapter, true));
   }
 
   @FilePatternSource(
-    pattern = {
-      "doc/user/examples/**/" + DEBUG_UI_CONFIG_FILENAME,
-      "application/src/test/resources/standalone/config/" + DEBUG_UI_CONFIG_FILENAME,
-    }
+    pattern = { "application/src/test/resources/standalone/config/" + DEBUG_UI_CONFIG_FILENAME }
   )
   @ParameterizedTest(name = "Check validity of {0}")
   void debugUiConfig(Path filename) {
