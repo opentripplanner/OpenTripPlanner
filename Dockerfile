@@ -10,7 +10,6 @@ RUN --mount=type=cache,target=/root/.m2 \
     -DskipTests \
     -Dplugin.spotless.skip=true \
     -Dplugin.checkstyle.skip=true \
-    -Dplugin.frontend.skip=true \
     -Dmaven.gitcommitid.skip=true \
     -Dmaven.source.skip=true
 
