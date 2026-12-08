@@ -1,7 +1,6 @@
 package org.opentripplanner.street.api.linking;
 
 import java.util.Set;
-import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
@@ -64,13 +63,4 @@ public interface GraphBuildLinker {
   /// Add a vertex to a platform mapped as an area, connecting it to the visible vertices of the area
   /// with area edges.
   void linkToPlatformArea(IntersectionVertex vertex, AreaGroup areaGroup);
-
-  /// The low-level linker this one is built on.
-  ///
-  /// @deprecated This is temporary. It exists only for the `DirectTransferAnalyzer`, which
-  ///            links temporary vertices the way a routing request does, a use case this API
-  ///            doesn't cover yet. Don't add new callers; it will be removed once that use case
-  ///            has a dedicated method.
-  @Deprecated
-  VertexLinker vertexLinker();
 }

@@ -142,12 +142,6 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
     linker.addPermanentAreaVertex(vertex, areaGroup);
   }
 
-  @Deprecated
-  @Override
-  public VertexLinker vertexLinker() {
-    return linker;
-  }
-
   private static List<Edge> transitStopLinks(TransitStopVertex stop, StreetVertex streetVertex) {
     return List.of(
       StreetTransitStopLink.createStreetTransitStopLink(stop, streetVertex),
