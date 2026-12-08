@@ -6,7 +6,7 @@ import java.util.function.Function;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.model.SystemNotice;
-import org.opentripplanner.street.model.path.ElevationChange;
+import org.opentripplanner.street.api.path.ElevationChange;
 
 public class ItineraryBuilder {
 
@@ -27,8 +27,6 @@ public class ItineraryBuilder {
   /* ELEVATION */
   Double elevationGained_m = 0.0;
   Double elevationLost_m = 0.0;
-  Double maxSlope = null;
-  boolean tooSloped = false;
 
   /* LEGS */
   List<Leg> legs;
@@ -63,8 +61,6 @@ public class ItineraryBuilder {
     // Elevation
     this.elevationGained_m = original.privateElevationGainedForBuilder();
     this.elevationLost_m = original.privateElevationLostForBuilder();
-    this.tooSloped = original.isTooSloped();
-    this.maxSlope = original.maxSlope();
 
     // Flags
     this.arrivedAtDestinationWithRentedVehicle = original.isArrivedAtDestinationWithRentedVehicle();
@@ -126,12 +122,6 @@ public class ItineraryBuilder {
   public void addElevationChange(ElevationChange elevationChange) {
     this.elevationGained_m += elevationChange.elevationGainedMeters();
     this.elevationLost_m += elevationChange.elevationLostMeters();
-  }
-
-  public ItineraryBuilder withMaxSlope(double wheelchairPreferencesMaxSlope, double maxSlope) {
-    this.maxSlope = maxSlope;
-    this.tooSloped = maxSlope > wheelchairPreferencesMaxSlope;
-    return this;
   }
 
   public ItineraryBuilder withArrivedAtDestinationWithRentedVehicle(

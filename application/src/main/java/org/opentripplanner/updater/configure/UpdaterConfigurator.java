@@ -10,7 +10,7 @@ import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
-import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTripResolver;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTripResolver;
 import org.opentripplanner.ext.carpooling.updater.SiriETCarpoolingUpdater;
 import org.opentripplanner.ext.siri.updater.azure.SiriAzureUpdater;
 import org.opentripplanner.ext.siri.updater.mqtt.SiriETMqttUpdater;
@@ -24,6 +24,8 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
+import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehiclerental.VehicleRentalRepository;
 import org.opentripplanner.street.graph.Graph;
@@ -115,6 +117,7 @@ public class UpdaterConfigurator {
     TimetableRepositorySnapshot,
     TimetableRepository
   > timetableRepositoryHandle;
+  private final RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle;
   private final DelegatingTransitAlertServiceImpl transitAlertService;
 
   @Nullable
@@ -138,6 +141,7 @@ public class UpdaterConfigurator {
     UpdateManager transitUpdateManager,
     UpdateManager streetUpdateManager,
     RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle,
+    RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
     RepositoryHandle<
       ElevatorStatusRepositorySnapshot,
       ElevatorStatusRepository
@@ -163,6 +167,7 @@ public class UpdaterConfigurator {
     this.transitUpdateManager = transitUpdateManager;
     this.streetUpdateManager = streetUpdateManager;
     this.timetableRepositoryHandle = timetableRepositoryHandle;
+    this.shapeRepositoryHandle = shapeRepositoryHandle;
     this.elevatorStatusRepositoryHandle = elevatorStatusRepositoryHandle;
     this.elevatorStatusUpdateService = elevatorStatusUpdateService;
     this.regularTransferRepositoryHandle = regularTransferRepositoryHandle;
@@ -191,6 +196,7 @@ public class UpdaterConfigurator {
     UpdateManager transitUpdateManager,
     UpdateManager streetUpdateManager,
     RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle,
+    RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
     RepositoryHandle<
       ElevatorStatusRepositorySnapshot,
       ElevatorStatusRepository
@@ -219,6 +225,7 @@ public class UpdaterConfigurator {
       transitUpdateManager,
       streetUpdateManager,
       timetableRepositoryHandle,
+      shapeRepositoryHandle,
       elevatorStatusRepositoryHandle,
       elevatorStatusUpdateService,
       regularTransferRepositoryHandle,
@@ -252,6 +259,7 @@ public class UpdaterConfigurator {
       transitUpdateManager,
       timetableRepositoryHandle,
       realtimeVehicleRepositoryHandle,
+      shapeRepositoryHandle,
       elevatorStatusRepositoryHandle,
       regularTransferRepositoryHandle,
       transitRepository
@@ -375,10 +383,10 @@ public class UpdaterConfigurator {
       );
     }
     for (var configItem : updatersParameters.getSiriSXUpdaterParameters()) {
-      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem, siriFuzzyTripMatcherCache()));
+      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem));
     }
     for (var configItem : updatersParameters.getSiriSXLiteUpdaterParameters()) {
-      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem, siriFuzzyTripMatcherCache()));
+      updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem));
     }
     for (var configItem : updatersParameters.getSiriFmElevatorUpdaterParameters()) {
       updaters.add(
@@ -418,7 +426,7 @@ public class UpdaterConfigurator {
       );
     }
     for (var configItem : updatersParameters.getSiriAzureSXUpdaterParameters()) {
-      updaters.add(SiriAzureUpdater.createSXUpdater(configItem, siriFuzzyTripMatcherCache()));
+      updaters.add(SiriAzureUpdater.createSXUpdater(configItem));
     }
     for (var configItem : updatersParameters.getMqttSiriETUpdaterParameters()) {
       updaters.add(

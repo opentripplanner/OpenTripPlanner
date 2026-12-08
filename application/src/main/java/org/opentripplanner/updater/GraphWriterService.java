@@ -7,6 +7,8 @@ import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.core.model.transaction.WriteContext;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
+import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
@@ -57,6 +59,7 @@ public class GraphWriterService<C> implements WriteToGraphCallback<C> {
       RealtimeVehicleRepositorySnapshot,
       RealtimeVehicleRepository
     > realtimeVehicleHandle,
+    RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeHandle,
     RepositoryHandle<
       ElevatorStatusRepositorySnapshot,
       ElevatorStatusRepository
@@ -69,6 +72,7 @@ public class GraphWriterService<C> implements WriteToGraphCallback<C> {
         transitRepository,
         ctx.repository(timetableHandle),
         () -> ctx.repository(realtimeVehicleHandle),
+        () -> ctx.repository(shapeHandle),
         () -> ctx.repository(elevatorStatusHandle),
         () -> ctx.repository(regularTransferHandle)
       )

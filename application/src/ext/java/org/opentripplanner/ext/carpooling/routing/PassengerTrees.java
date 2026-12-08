@@ -4,7 +4,11 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.opentripplanner.ext.carpooling.routing.CarpoolTreeStreetRouter.Direction;
+import org.opentripplanner.ext.carpooling.corridor.DetourBound;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
+import org.opentripplanner.ext.carpooling.street.CarpoolTreeStreetRouter;
+import org.opentripplanner.ext.carpooling.street.CarpoolTreeStreetRouter.Direction;
+import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
@@ -63,10 +67,11 @@ public final class PassengerTrees {
   public static CarpoolTreeStreetRouter accessEgressRouter(
     Vertex passenger,
     List<RoutableCarpoolTrip> trips,
-    boolean access,
+    AccessEgressType accessOrEgress,
     Duration maxTree,
     Duration maxRide
   ) {
+    boolean access = accessOrEgress.isAccess();
     var trees = new PassengerTrees(trips, maxTree);
     var router = new CarpoolTreeStreetRouter();
 
@@ -113,7 +118,7 @@ public final class PassengerTrees {
   Map<Vertex, Duration> waypointReach(Vertex point, Direction direction, boolean pickup) {
     var reach = new HashMap<Vertex, Duration>();
     for (var trip : trips) {
-      var stops = trip.vertices();
+      var stops = trip.waypoints();
       int stopNeverNeeded = pickup ? stops.size() - 1 : 0;
       for (int leg = 0; leg < trip.corridor().legCount(); leg++) {
         int farStop = direction == Direction.FROM ? leg + 1 : leg;

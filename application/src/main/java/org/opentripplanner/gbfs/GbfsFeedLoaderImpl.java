@@ -63,8 +63,20 @@ public abstract class GbfsFeedLoaderImpl<
     }
   }
 
+  static @Nullable Integer toEpochSeconds(@Nullable Object lastUpdatedValue) {
+    if (lastUpdatedValue == null) {
+      return null;
+    }
+
+    if (lastUpdatedValue instanceof Date date) {
+      return (int) date.toInstant().getEpochSecond();
+    }
+
+    return (Integer) lastUpdatedValue;
+  }
+
   /**
-   * Checks if any of the feeds should be updated base on the TTL and fetches. Returns true, if any
+   * Checks if any of the feeds should be updated based on the TTL and fetches. Returns true, if any
    * feeds were updated.
    */
   @Override
@@ -192,12 +204,8 @@ public abstract class GbfsFeedLoaderImpl<
         // Fetch lastUpdated and ttl from the resulting class. Due to type erasure we don't know the actual
         // class, and have to use introspection to get the method references, as they do not share a supertype.
         Object lastUpdatedValue = implementingClass.getMethod("getLastUpdated").invoke(feedData);
-        Integer lastUpdated =
-          lastUpdatedValue == null
-            ? null
-            : lastUpdatedValue instanceof Date
-              ? (int) ((Date) lastUpdatedValue).getTime()
-              : (Integer) lastUpdatedValue;
+        Integer lastUpdated = toEpochSeconds(lastUpdatedValue);
+
         Integer ttl = (Integer) implementingClass.getMethod("getTtl").invoke(feedData);
         if (lastUpdated == null || ttl == null) {
           nextUpdate = getCurrentTimeSeconds();

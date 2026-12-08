@@ -7,13 +7,13 @@ import static org.opentripplanner.street.model.StreetModelForTest.streetEdge;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.i18n.I18NString;
-import org.opentripplanner.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
-import org.opentripplanner.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
-import org.opentripplanner.service.osminfo.model.Platform;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildService;
+import org.opentripplanner.street.service.osminfo.model.Platform;
 
 class PlatformLookupTest {
 

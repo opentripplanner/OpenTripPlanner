@@ -2,6 +2,7 @@ package org.opentripplanner.updater;
 
 import java.util.function.Supplier;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
+import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
@@ -20,6 +21,11 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
    */
   private final Supplier<RealtimeVehicleRepository> realtimeVehicleRepository;
 
+  /**
+   * Resolved lazily for the same reason as the realtime vehicle repository.
+   */
+  private final Supplier<ShapeRepository> shapeRepository;
+
   /** Resolved lazily, like the realtime vehicles. */
   private final Supplier<ElevatorStatusRepository> elevatorStatusRepository;
 
@@ -30,12 +36,14 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
     TransitRepository transitRepository,
     TimetableRepository timetableRepository,
     Supplier<RealtimeVehicleRepository> realtimeVehicleRepository,
+    Supplier<ShapeRepository> shapeRepository,
     Supplier<ElevatorStatusRepository> elevatorStatusRepository,
     Supplier<RegularTransferRepository<?>> regularTransferRepository
   ) {
     this.transitRepository = transitRepository;
     this.timetableRepository = timetableRepository;
     this.realtimeVehicleRepository = realtimeVehicleRepository;
+    this.shapeRepository = shapeRepository;
     this.elevatorStatusRepository = elevatorStatusRepository;
     this.regularTransferRepository = regularTransferRepository;
   }
@@ -53,6 +61,11 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
   @Override
   public RealtimeVehicleRepository realtimeVehicleRepository() {
     return realtimeVehicleRepository.get();
+  }
+
+  @Override
+  public ShapeRepository shapeRepository() {
+    return shapeRepository.get();
   }
 
   @Override

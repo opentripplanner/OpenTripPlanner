@@ -36,6 +36,7 @@ class ElevatorStatusUpdaterTest {
           null,
           null,
           () -> null,
+          () -> null,
           () -> elevatorStatus,
           () -> {
             transferRepositoryLookups++;

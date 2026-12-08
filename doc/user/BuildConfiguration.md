@@ -756,7 +756,7 @@ Path to the directory where cache files are stored. Defaults to the OTP base dir
 
 **Since version:** `2.10` ∙ **Type:** `enum set` ∙ **Cardinality:** `Optional`   
 **Path:** /cache   
-**Enum values:** `elevation` | `visibility`
+**Enum values:** `elevation`
 
 Which graph-build computations to cache between builds.
 
@@ -766,12 +766,6 @@ Which graph-build computations to cache between builds.
    
    **Delete the elevation cache when the DEM source file is replaced**, because edge geometries
    are unchanged but the sampled height values would be stale.
- - `visibility` Caches pre-computed visibility graphs for walkable OSM areas (parks, plazas, etc.). The cache
-   key is a hash of the OSM entity IDs and all polygon coordinates, so any geometry change
-   causes a cache miss automatically. Only entries accessed during a build are written back, so
-   deleted areas are pruned from the saved file automatically.
-   
-   **The visibility cache never needs to be deleted manually.**
 
 When not set, all tasks are enabled. Omit a task from the list to disable its cache.
 

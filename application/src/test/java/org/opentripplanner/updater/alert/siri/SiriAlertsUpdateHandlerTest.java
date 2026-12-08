@@ -101,6 +101,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       },
       () -> {
         throw new UnsupportedOperationException(
+          "The shape repository is not available in this test context"
+        );
+      },
+      () -> {
+        throw new UnsupportedOperationException(
           "The elevator status repository is not available in this test context"
         );
       },
@@ -123,8 +128,7 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       alertsUpdateHandler = new SiriAlertsUpdateHandler(
         FEED_ID,
         transitAlertService,
-        Duration.ZERO,
-        null
+        Duration.ZERO
       );
     }
   }

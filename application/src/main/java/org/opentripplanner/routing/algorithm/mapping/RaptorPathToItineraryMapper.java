@@ -10,8 +10,8 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
-import org.opentripplanner.ext.carpooling.internal.CarpoolItineraryMapper;
-import org.opentripplanner.ext.carpooling.routing.CarpoolAccessEgress;
+import org.opentripplanner.ext.carpooling.mapping.CarpoolAccessEgress;
+import org.opentripplanner.ext.carpooling.mapping.CarpoolItineraryMapper;
 import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.framework.model.TimeAndCost;
@@ -39,14 +39,15 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.algorithm.transferoptimization.api.OptimizedPath;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.via.model.ViaCoordinateTransfer;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.EdgeTraverser;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.streetadapter.StreetSearchRequestMapper;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;
 import org.opentripplanner.transit.model.timetable.TripIdAndServiceDate;
@@ -75,6 +76,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
 
   private final StreetLegMapper streetLegMapper;
   private final TransitService transitService;
+  private final ShapeService shapeService;
   private final TransitServiceResolver siteResolver;
   private final CarpoolItineraryMapper carpoolItineraryMapper;
 
@@ -86,14 +88,15 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
    *
    * @param raptorTransitData     the currently active transit layer (may have real-time data
    *                              applied)
-   * @param regularTransfers      the request's regular transfers, used to recover the street
-   *                              path of a regular transfer
+   * @param regularTransfers      the request's regular transfers, used to recover the street path
+   *                              of a regular transfer
    * @param transitSearchTimeZero the point in time all times in seconds are counted from
    * @param request               the current routing request
    */
   public RaptorPathToItineraryMapper(
     Graph graph,
     TransitService transitService,
+    ShapeService shapeService,
     StreetDetailsService streetDetailsService,
     RaptorTransitData raptorTransitData,
     RegularTransfersService<NearbyStop> regularTransfers,
@@ -115,6 +118,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
       graph.ellipsoidToGeoidDifference
     );
     this.transitService = transitService;
+    this.shapeService = shapeService;
     this.carpoolItineraryMapper = new CarpoolItineraryMapper();
     this.taxiService = taxiService;
   }
@@ -254,6 +258,9 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
       return new FrequencyTransitLegBuilder()
         .withTripTimes(tripSchedule.getOriginalTripTimes())
         .withTripPattern(tripSchedule.getOriginalTripPattern())
+        .withTripPatternShape(
+          shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern())
+        )
         .withBoardStopIndexInPattern(boardStopIndexInPattern)
         .withAlightStopIndexInPattern(alightStopIndexInPattern)
         .withStartTime(createZonedDateTime(pathLeg.fromTime() + frequencyHeadwayInSeconds))
@@ -286,6 +293,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     return new ScheduledTransitLegBuilder<>()
       .withTripTimes(tripSchedule.getOriginalTripTimes())
       .withTripPattern(tripSchedule.getOriginalTripPattern())
+      .withTripPatternShape(shapeService.getTripPatternShape(tripSchedule.getOriginalTripPattern()))
       .withBoardStopIndexInPattern(boardStopIndexInPattern)
       .withAlightStopIndexInPattern(alightStopIndexInPattern)
       .withStartTime(createZonedDateTime(pathLeg.fromTime()))
@@ -352,12 +360,10 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     var transferFromStop = raptorTransitData.getStopByIndex(pathLeg.fromStop());
     var transferToStop = raptorTransitData.getStopByIndex(pathLeg.toStop());
 
-    var raptorTransfer = pathLeg.transfer();
-
     Place from = Place.forStop(transferFromStop);
     Place to = Place.forStop(transferToStop);
 
-    if (raptorTransfer instanceof ViaCoordinateTransfer viaTx) {
+    if (pathLeg.viaTransfer() instanceof ViaCoordinateTransfer viaTx) {
       return mapViaCoordinateTransferLeg(pathLeg, viaTx, transferMode, from, to);
     }
     // A regular transfer. Recover its street path for the leg's geometry and walk steps.
@@ -365,7 +371,9 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     if (regularTransferPath != null) {
       return mapTransferLeg(pathLeg, regularTransferPath, transferMode, from, to);
     }
-    throw new IllegalArgumentException("Unknown transfer type: " + raptorTransfer.getClass());
+    throw new IllegalArgumentException(
+      "No transfer path found from stop " + pathLeg.fromStop() + " to " + pathLeg.toStop()
+    );
   }
 
   /**

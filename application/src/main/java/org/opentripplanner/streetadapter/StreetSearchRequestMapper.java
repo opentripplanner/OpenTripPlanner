@@ -19,26 +19,26 @@ import org.opentripplanner.routing.api.request.preference.WalkPreferences;
 import org.opentripplanner.routing.api.request.preference.WheelchairPreferences;
 import org.opentripplanner.routing.api.request.preference.filter.VehicleParkingFilter;
 import org.opentripplanner.routing.api.request.preference.filter.VehicleParkingSelect;
+import org.opentripplanner.street.api.request.AccessibilityRequest;
+import org.opentripplanner.street.api.request.BikeRequest;
+import org.opentripplanner.street.api.request.CarRequest;
+import org.opentripplanner.street.api.request.ElevatorRequest;
+import org.opentripplanner.street.api.request.EscalatorRequest;
+import org.opentripplanner.street.api.request.ParkingRequest;
+import org.opentripplanner.street.api.request.RentalPeriod;
+import org.opentripplanner.street.api.request.RentalRequest;
+import org.opentripplanner.street.api.request.ScooterRequest;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
+import org.opentripplanner.street.api.request.StreetSearchRequestBuilder;
+import org.opentripplanner.street.api.request.TimeSlopeSafetyTriangle;
+import org.opentripplanner.street.api.request.VehicleWalkingRequest;
+import org.opentripplanner.street.api.request.WalkRequest;
+import org.opentripplanner.street.api.request.WheelchairRequest;
+import org.opentripplanner.street.api.request.filter.ParkingFilter;
+import org.opentripplanner.street.api.request.filter.ParkingSelect;
+import org.opentripplanner.street.api.request.filter.ParkingSelect.TagsSelect;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.search.intersection_model.IntersectionTraversalCalculator;
-import org.opentripplanner.street.search.request.AccessibilityRequest;
-import org.opentripplanner.street.search.request.BikeRequest;
-import org.opentripplanner.street.search.request.CarRequest;
-import org.opentripplanner.street.search.request.ElevatorRequest;
-import org.opentripplanner.street.search.request.EscalatorRequest;
-import org.opentripplanner.street.search.request.ParkingRequest;
-import org.opentripplanner.street.search.request.RentalPeriod;
-import org.opentripplanner.street.search.request.RentalRequest;
-import org.opentripplanner.street.search.request.ScooterRequest;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
-import org.opentripplanner.street.search.request.StreetSearchRequestBuilder;
-import org.opentripplanner.street.search.request.TimeSlopeSafetyTriangle;
-import org.opentripplanner.street.search.request.VehicleWalkingRequest;
-import org.opentripplanner.street.search.request.WalkRequest;
-import org.opentripplanner.street.search.request.WheelchairRequest;
-import org.opentripplanner.street.search.request.filter.ParkingFilter;
-import org.opentripplanner.street.search.request.filter.ParkingSelect;
-import org.opentripplanner.street.search.request.filter.ParkingSelect.TagsSelect;
 
 public class StreetSearchRequestMapper {
 
@@ -60,7 +60,12 @@ public class StreetSearchRequestMapper {
       .withGeoidElevation(preferences.system().geoidElevation())
       .withTurnReluctance(street.turnReluctance())
       .withWheelchair(b -> mapWheelchair(b, preferences.wheelchair()))
-      .withWalk(b -> mapWalk(b, preferences.walk()))
+      .withWalk(b -> {
+        mapWalk(b, preferences.walk());
+        if (request.journey().wheelchair()) {
+          mapWheelchairWalk(b, preferences.wheelchair());
+        }
+      })
       .withBike(b -> mapBike(b, preferences.bike()))
       .withCar(b -> mapCar(b, preferences.car()))
       .withScooter(b -> mapScooter(b, preferences.scooter()))
@@ -109,6 +114,15 @@ public class StreetSearchRequestMapper {
       .withSlopeExceededReluctance(wheelchair.slopeExceededReluctance())
       .withStairsReluctance(wheelchair.stairsReluctance())
       .withInaccessibleStreetReluctance(wheelchair.inaccessibleStreetReluctance());
+  }
+
+  /// The edges read speed, reluctance, stairs time factor and safety factor from the walk request,
+  /// so the wheelchair values replace the walk values for wheelchair searches.
+  private static void mapWheelchairWalk(WalkRequest.Builder b, WheelchairPreferences wheelchair) {
+    b.withSpeed(wheelchair.speed())
+      .withReluctance(wheelchair.reluctance())
+      .withStairsTimeFactor(wheelchair.stairsTimeFactor())
+      .withSafetyFactor(wheelchair.safetyFactor());
   }
 
   private static AccessibilityRequest mapAccessibility(AccessibilityPreferences stop) {

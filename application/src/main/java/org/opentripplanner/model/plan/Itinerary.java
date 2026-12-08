@@ -70,8 +70,6 @@ public class Itinerary implements ItinerarySortKey {
   private final double totalElevationGained_m;
   private final double elevationLost_edges_m;
   private final double totalElevationLost_m;
-  private final Double maxSlope;
-  private final boolean tooSloped;
 
   /* LEGS */
   private final List<Leg> legs;
@@ -102,8 +100,6 @@ public class Itinerary implements ItinerarySortKey {
     this.waitTimeOptimizedCost = builder.waitTimeOptimizedCost;
     this.accessPenalty = builder.accessPenalty.normalize();
     this.egressPenalty = builder.egressPenalty.normalize();
-    this.tooSloped = builder.tooSloped;
-    this.maxSlope = builder.maxSlope;
     this.elevationGained_edges_m = builder.elevationGained_m;
     this.elevationLost_edges_m = builder.elevationLost_m;
     this.arrivedAtDestinationWithRentedVehicle = builder.arrivedAtDestinationWithRentedVehicle;
@@ -508,22 +504,6 @@ public class Itinerary implements ItinerarySortKey {
   }
 
   /**
-   * This itinerary has a greater slope than the user requested.
-   */
-  public boolean isTooSloped() {
-    return tooSloped;
-  }
-
-  /**
-   * The maximum slope for any part of the itinerary.
-   * <p>
-   * TODO Document unit
-   */
-  public Double maxSlope() {
-    return maxSlope;
-  }
-
-  /**
    * If {@link RouteRequest#allowArrivingInRentalVehicleAtDestination} is set than it is possible to
    * end a trip without dropping off the rented bicycle.
    */
@@ -598,7 +578,6 @@ public class Itinerary implements ItinerarySortKey {
       .addNum("waitTimeOptimizedCost", waitTimeOptimizedCost, UNKNOWN)
       .addNum("transferPriorityCost", transferPriorityCost, UNKNOWN)
       .addNum("nonTransitDistance", totalStreetDistanceMeters, "m")
-      .addBool("tooSloped", tooSloped)
       .addNum("elevationGained", totalElevationGained(), "m")
       .addNum("elevationLost", totalElevationLost(), "m")
       .addCol("legs", legs)

@@ -1,9 +1,12 @@
 package org.opentripplanner.apis.gtfs.datafetchers;
 
+import static com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship.ADDED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertSuccess;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,6 +29,7 @@ import org.opentripplanner.core.model.i18n.TranslatedString;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.model.PickDrop;
 import org.opentripplanner.model.TripTimeOnDate;
+import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
@@ -35,6 +39,7 @@ import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.site.AreaStop;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.updater.trip.gtfs.GtfsRtTestHelper;
 import org.opentripplanner.utils.time.ServiceDateUtils;
 
 class StopCallImplTest {
@@ -49,6 +54,7 @@ class StopCallImplTest {
   private static final String FLEX_TRIP_ID = "FlexTrip1";
   private static final String MODIFIED_TRIP_ID = "ModifiedTrip1";
   private static final String HEADSIGN_TRIP_ID = "HeadsignTrip1";
+  private static final String ADDED_TRIP_ID = "AddedTrip1";
   private static final double TOLERANCE = 1e-6;
 
   private static final OffsetDateTime NOON = OffsetDateTime.parse("2023-06-03T12:00+02:00");
@@ -59,6 +65,7 @@ class StopCallImplTest {
   private final RegularStop STOP_C = envBuilder.stop("C");
   private final AreaStop STOP_D = envBuilder.areaStop("D");
   private final AreaStop STOP_E = envBuilder.areaStop("E");
+  private final RegularStop STOP_B_OTHER_PLATFORM = envBuilder.stop("B2");
 
   private final TripInput TRIP_INPUT = TripInput.of(TRIP_ID)
     .addStop(STOP_A, "12:00:00", "12:00:00")
@@ -93,7 +100,8 @@ class StopCallImplTest {
     var env = DataFetchingSupport.dataFetchingEnvironment(
       call,
       Map.of(),
-      realtimeEnv.transitService()
+      realtimeEnv.transitService(),
+      realtimeEnv.shapeService()
     );
 
     var schedule = impl.schedule().get(env);
@@ -101,10 +109,83 @@ class StopCallImplTest {
       new CallSchedule(
         new ArrivalDepartureTime(NOON, NOON, false),
         PickDrop.SCHEDULED,
-        PickDrop.SCHEDULED
+        PickDrop.SCHEDULED,
+        STOP_A
       ),
       schedule
     );
+  }
+
+  /**
+   * A real-time update moves the second call to another platform. The call's stop location should
+   * be the new platform, while the scheduled stop location should still be the original one.
+   */
+  @Test
+  void platformChange() throws Exception {
+    var realtimeEnv = envBuilder.addTrip(TRIP_INPUT).build();
+    var rt = GtfsRtTestHelper.of(realtimeEnv);
+    var platformChange = rt
+      .tripUpdateScheduled(TRIP_ID)
+      .addStopTime(0, "12:00:00")
+      .addAssignedStopTime(1, "12:30:00", STOP_B_OTHER_PLATFORM.getId().getId())
+      .addStopTime(2, "13:00:00")
+      .build();
+    assertSuccess(rt.applyTripUpdate(platformChange));
+
+    var tripData = realtimeEnv.tripData(TRIP_ID);
+    var call = new TripTimeOnDate(
+      tripData.tripTimes(),
+      1,
+      tripData.tripPattern(),
+      SERVICE_DATE,
+      MIDNIGHT
+    );
+
+    var impl = new StopCallImpl();
+    var env = DataFetchingSupport.dataFetchingEnvironment(
+      call,
+      Map.of(),
+      realtimeEnv.transitService(),
+      realtimeEnv.shapeService()
+    );
+
+    assertEquals(STOP_B_OTHER_PLATFORM, impl.stopLocation().get(env));
+    assertEquals(STOP_B, impl.schedule().get(env).stopLocation());
+  }
+
+  /** A trip added by a real-time update has scheduled times, but no scheduled stop location. */
+  @Test
+  void addedTrip() throws Exception {
+    var realtimeEnv = envBuilder.addTrip(TRIP_INPUT).build();
+    var rt = GtfsRtTestHelper.of(realtimeEnv);
+    var addedTrip = rt
+      .tripUpdate(ADDED_TRIP_ID, ADDED)
+      .addStopTime(STOP_A.getId().getId(), "12:00")
+      .addStopTime(STOP_B.getId().getId(), "12:30")
+      .build();
+    assertSuccess(rt.applyTripUpdate(addedTrip));
+
+    var tripData = realtimeEnv.tripData(ADDED_TRIP_ID);
+    var call = new TripTimeOnDate(
+      tripData.tripTimes(),
+      0,
+      tripData.tripPattern(),
+      SERVICE_DATE,
+      MIDNIGHT
+    );
+
+    var impl = new StopCallImpl();
+    var env = DataFetchingSupport.dataFetchingEnvironment(
+      call,
+      Map.of(),
+      realtimeEnv.transitService(),
+      realtimeEnv.shapeService()
+    );
+
+    assertEquals(STOP_A, impl.stopLocation().get(env));
+    var schedule = impl.schedule().get(env);
+    assertNotNull(schedule.time());
+    assertNull(schedule.stopLocation());
   }
 
   @Test
@@ -121,7 +202,8 @@ class StopCallImplTest {
       var env = DataFetchingSupport.dataFetchingEnvironment(
         call,
         Map.of(),
-        realtimeEnv.transitService()
+        realtimeEnv.transitService(),
+        realtimeEnv.shapeService()
       );
       // Without a shape, the path is a straight line from this stop to the next one
       var coordinates = impl.geometryToNextCall().get(env).getCoordinates();
@@ -134,7 +216,8 @@ class StopCallImplTest {
     var env = DataFetchingSupport.dataFetchingEnvironment(
       lastCall,
       Map.of(),
-      realtimeEnv.transitService()
+      realtimeEnv.transitService(),
+      realtimeEnv.shapeService()
     );
     assertNull(impl.geometryToNextCall().get(env));
   }
@@ -158,7 +241,7 @@ class StopCallImplTest {
           .addStop(stopC1, "12:20:00", "12:20:00")
           .addStop(stopX, "12:30:00", "12:30:00")
           // Bent hops can be told apart from the straight lines of hops without a scheduled shape
-          .withHopGeometries(
+          .withHopShapes(
             bentLine(STOP_A, STOP_B),
             bentLine(STOP_B, stopC1),
             bentLine(stopC1, stopX)
@@ -169,16 +252,18 @@ class StopCallImplTest {
     var tripData = realtimeEnv.tripData(MODIFIED_TRIP_ID);
     var scheduledPattern = tripData.scheduledTripPattern();
     var transitService = realtimeEnv.transitService();
+    var shapeService = realtimeEnv.shapeService();
+    var scheduledShape = shapeService.getTripPatternShape(scheduledPattern);
 
     var calls = transitService.findTripTimesOnDate(tripData.trip(), SERVICE_DATE).orElseThrow();
-    var geometries = geometriesToNextCall(calls, transitService);
+    var geometries = geometriesToNextCall(calls, transitService, shapeService);
     assertEquals(4, geometries.size());
 
     // Unchanged hop: the scheduled shape is kept
-    assertTrue(geometries.get(0).equalsExact(scheduledPattern.getHopGeometry(0), TOLERANCE));
+    assertTrue(geometries.get(0).equalsExact(scheduledShape.get(0), TOLERANCE));
 
     // Hop to another stop of the same station: the scheduled shape is moved to the new stop
-    var scheduledHop = scheduledPattern.getHopGeometry(1).getCoordinates();
+    var scheduledHop = scheduledShape.get(1).getCoordinates();
     var stationHop = geometries.get(1).getCoordinates();
     assertEquals(scheduledHop.length, stationHop.length);
     assertCoordinate(scheduledHop[0], stationHop[0]);
@@ -220,7 +305,8 @@ class StopCallImplTest {
       var env = DataFetchingSupport.dataFetchingEnvironment(
         call,
         Map.of(),
-        realtimeEnv.transitService()
+        realtimeEnv.transitService(),
+        realtimeEnv.shapeService()
       );
       try {
         assertNull(new StopCallImpl().geometryToNextCall().get(env));
@@ -253,7 +339,8 @@ class StopCallImplTest {
     var env = DataFetchingSupport.dataFetchingEnvironment(
       call,
       Map.of(),
-      transitEnv.transitService()
+      transitEnv.transitService(),
+      transitEnv.shapeService()
     );
 
     assertNull(new StopCallImpl().destinationDisplay().get(env));
@@ -283,7 +370,7 @@ class StopCallImplTest {
     var expectedCanceled = List.of(false, false, true);
     for (int stopPos = 0; stopPos < expectedCanceled.size(); stopPos++) {
       var call = new TripTimeOnDate(tripTimes, stopPos, pattern, SERVICE_DATE, MIDNIGHT);
-      assertCanceledInRealTime(expectedCanceled.get(stopPos), call, realtimeEnv.transitService());
+      assertCanceledInRealTime(expectedCanceled.get(stopPos), call, realtimeEnv);
     }
   }
 
@@ -297,7 +384,7 @@ class StopCallImplTest {
 
     for (int stopPos = 0; stopPos < 3; stopPos++) {
       var call = new TripTimeOnDate(tripTimes, stopPos, pattern, SERVICE_DATE, MIDNIGHT);
-      assertCanceledInRealTime(false, call, realtimeEnv.transitService());
+      assertCanceledInRealTime(false, call, realtimeEnv);
     }
   }
 
@@ -329,7 +416,7 @@ class StopCallImplTest {
 
     for (int stopPos = 0; stopPos < stops.size(); stopPos++) {
       var call = new TripTimeOnDate(tripData.tripTimes(), stopPos, pattern, SERVICE_DATE, MIDNIGHT);
-      assertCanceledInRealTime(canceled.get(stopPos), call, realtimeEnv.transitService());
+      assertCanceledInRealTime(canceled.get(stopPos), call, realtimeEnv);
     }
   }
 
@@ -347,7 +434,8 @@ class StopCallImplTest {
       var env = DataFetchingSupport.dataFetchingEnvironment(
         call,
         Map.of(),
-        realtimeEnv.transitService()
+        realtimeEnv.transitService(),
+        realtimeEnv.shapeService()
       );
 
       // using try-catch is not very nice here - ideally we would just add it to the method signature.
@@ -358,7 +446,8 @@ class StopCallImplTest {
           new CallSchedule(
             new TimeWindow(TEN_AM, TEN_AM.plusMinutes(30)),
             PickDrop.SCHEDULED,
-            PickDrop.SCHEDULED
+            PickDrop.SCHEDULED,
+            STOP_D
           ),
           schedule
         );
@@ -370,12 +459,18 @@ class StopCallImplTest {
 
   private static List<Geometry> geometriesToNextCall(
     Iterable<TripTimeOnDate> calls,
-    TransitService transitService
+    TransitService transitService,
+    ShapeService shapeService
   ) throws Exception {
     var impl = new StopCallImpl();
     var geometries = new ArrayList<Geometry>();
     for (var call : calls) {
-      var env = DataFetchingSupport.dataFetchingEnvironment(call, Map.of(), transitService);
+      var env = DataFetchingSupport.dataFetchingEnvironment(
+        call,
+        Map.of(),
+        transitService,
+        shapeService
+      );
       geometries.add(impl.geometryToNextCall().get(env));
     }
     return geometries;
@@ -420,7 +515,8 @@ class StopCallImplTest {
     var callEnv = DataFetchingSupport.dataFetchingEnvironment(
       call,
       Map.of(),
-      transitEnv.transitService()
+      transitEnv.transitService(),
+      transitEnv.shapeService()
     );
     var destinationDisplay = new StopCallImpl().destinationDisplay().get(callEnv);
     var env = DataFetchingSupport.dataFetchingEnvironment(destinationDisplay, arguments);
@@ -434,9 +530,14 @@ class StopCallImplTest {
   private static void assertCanceledInRealTime(
     boolean expected,
     TripTimeOnDate call,
-    TransitService transitService
+    TransitTestEnvironment transitEnv
   ) throws Exception {
-    var env = DataFetchingSupport.dataFetchingEnvironment(call, Map.of(), transitService);
+    var env = DataFetchingSupport.dataFetchingEnvironment(
+      call,
+      Map.of(),
+      transitEnv.transitService(),
+      transitEnv.shapeService()
+    );
     var realTime = new StopCallImpl().realTime().get(env);
     assertEquals(expected, realTime != null && realTime.canceled());
   }

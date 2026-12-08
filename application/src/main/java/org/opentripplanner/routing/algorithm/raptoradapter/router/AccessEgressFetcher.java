@@ -31,9 +31,9 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.request.Rapto
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.request.StreetRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
@@ -226,7 +226,6 @@ class AccessEgressFetcher {
     if (OTPFeature.CarPooling.isOn() && mode == StreetMode.CARPOOL) {
       var carpoolAccessEgressList = carpoolingService.routeAccessEgress(
         accessRequest,
-        streetRequest,
         type,
         transitServiceResolver,
         transitSearchTimeZero

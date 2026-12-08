@@ -109,7 +109,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.directBike=[
         }
       ],
       "startTime" : "2009-10-21T22:58:03.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -359,7 +358,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.directBikeRe
         }
       ],
       "startTime" : "2009-10-21T23:10:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -573,7 +571,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.directWalk=[
         }
       ],
       "startTime" : "2009-10-21T23:10:00.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 0,
       "waitingTime" : 0,
@@ -911,7 +908,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.transit=[
         }
       ],
       "startTime" : "2009-10-21T23:12:39.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 522,
       "waitingTime" : 0,
@@ -1269,7 +1265,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.transit=[
         }
       ],
       "startTime" : "2009-10-21T23:14:19.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 603,
       "waitingTime" : 0,
@@ -1627,7 +1622,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.transit=[
         }
       ],
       "startTime" : "2009-10-21T23:18:18.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 477,
       "waitingTime" : 0,
@@ -1959,7 +1953,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.transit=[
         }
       ],
       "startTime" : "2009-10-21T23:27:39.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 522,
       "waitingTime" : 0,
@@ -2317,7 +2310,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.transit=[
         }
       ],
       "startTime" : "2009-10-21T23:29:19.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 663,
       "waitingTime" : 0,
@@ -2675,7 +2667,6 @@ org.opentripplanner.routing.algorithm.mapping.ElevationSnapshotTest.transit=[
         }
       ],
       "startTime" : "2009-10-21T23:37:18.000Z",
-      "tooSloped" : false,
       "transfers" : 0,
       "transitTime" : 477,
       "waitingTime" : 0,

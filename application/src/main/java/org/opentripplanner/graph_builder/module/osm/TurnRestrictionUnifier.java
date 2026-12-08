@@ -6,9 +6,9 @@ import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.issues.TurnRestrictionBad;
 import org.opentripplanner.graph_builder.module.osm.model.TurnRestrictionTag;
 import org.opentripplanner.graph_builder.module.osm.storage.OsmDatabase;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.StreetEdge;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 
 class TurnRestrictionUnifier {
 

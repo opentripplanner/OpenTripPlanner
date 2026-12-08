@@ -45,16 +45,16 @@ import org.opentripplanner.gtfs.graphbuilder.GtfsModule;
 import org.opentripplanner.netex.NetexModule;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.routing.linking.configure.VertexLinkerGraphBuildingModule;
-import org.opentripplanner.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.service.osminfo.configure.OsmInfoGraphBuildServiceModule;
-import org.opentripplanner.service.streetdetails.StreetDetailsRepository;
+import org.opentripplanner.routing.linking.configure.GraphBuildLinkerModule;
+import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.linking.VertexLinker;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.configure.OsmInfoGraphBuildServiceModule;
+import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transfer.dataimport.FlexTransferGenerator;
 import org.opentripplanner.transfer.dataimport.RegularTransitTransferGenerator;
 import org.opentripplanner.transfer.regular.TransferRepository;
@@ -74,7 +74,7 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferBuildReposito
     GraphBuilderModule.class,
     GraphBuilderModules.class,
     OsmInfoGraphBuildServiceModule.class,
-    VertexLinkerGraphBuildingModule.class,
+    GraphBuildLinkerModule.class,
   }
 )
 public interface GraphBuilderFactory {
@@ -123,8 +123,6 @@ public interface GraphBuilderFactory {
 
   FareServiceFactory fareServiceFactory();
 
-  VertexLinker vertexLinker();
-
   @Component.Builder
   interface Builder {
     @BindsInstance
@@ -141,6 +139,9 @@ public interface GraphBuilderFactory {
 
     @BindsInstance
     Builder timetableDataImport(TimetableDataImport timetableDataImport);
+
+    @BindsInstance
+    Builder shapeDataImport(ShapeDataImport shapeDataImport);
 
     @BindsInstance
     Builder transferRepository(TransferRepository transferRepository);

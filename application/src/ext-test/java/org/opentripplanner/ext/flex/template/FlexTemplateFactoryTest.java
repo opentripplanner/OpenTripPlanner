@@ -29,8 +29,8 @@ import org.opentripplanner.ext.flex.trip.UnscheduledTrip;
 import org.opentripplanner.model.PickDrop;
 import org.opentripplanner.model.StopTime;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.vertex.StreetLocation;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -80,7 +80,6 @@ class FlexTemplateFactoryTest {
   private static final int T_10_10 = time("10:10");
   private static final int T_10_20 = time("10:20");
   private static final int T_10_30 = time("10:30");
-  private static final int T_10_40 = time("10:40");
 
   @Test
   void testCreateAccessTemplateForUnscheduledTripWithTwoStopsAndNoBoardRestrictions() {
