@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.DESTINATION;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.NETWORK;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.ORIGIN;
+import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.SERVICE_DATE;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.STOP_A;
+import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.TRANSIT_ENV;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.createRefetchService;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.legRef;
 import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.request;
@@ -15,17 +17,24 @@ import static org.opentripplanner.routing.refetch.RentalRefetchTestModel.station
 import static org.opentripplanner.street.model.RentalFormFactor.BICYCLE;
 import static org.opentripplanner.street.model.RentalFormFactor.SCOOTER;
 
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.locationtech.jts.geom.Coordinate;
 import org.opentripplanner._support.geometry.Polygons;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
+import org.opentripplanner.model.plan.itineraryreference.ItineraryReference;
 import org.opentripplanner.model.plan.leg.StreetLeg;
+import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.refetch.ItineraryRefetchServiceTest.GraphBuilder;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
@@ -36,7 +45,8 @@ import org.opentripplanner.street.search.TraverseMode;
 
 /// Refetch of an itinerary with a rental access and egress, see {@link RentalRefetchTestModel}.
 /// The access is searched backwards from the boarding stop and the egress forwards from the
-/// alighting stop, so these tests check that both end in a state the router would also accept.
+/// alighting stop, so these tests check that both end in a state the router would also accept. A
+/// refetch by reference uses live rental availability as the API decides.
 class ItineraryRefetchServiceRentalTest {
 
   @Test
@@ -137,8 +147,75 @@ class ItineraryRefetchServiceRentalTest {
     assertEquals(expected, itinerary.toStr());
   }
 
+  /// The API decides from the departure of the first transit leg whether a rental access or egress
+  /// uses live rental availability. Its decision replaces the server's default.
+  @ParameterizedTest
+  @ValueSource(booleans = { true, false })
+  void refetchByReferenceUsesRentalAvailabilityAsTheApiDecides(boolean useAvailability) {
+    var service = createRefetchService();
+    var reference = referenceOf(service, legRef(), request(StreetMode.BIKE_RENTAL));
+    var departures = new ArrayList<Instant>();
+
+    var refetched = service.refetchByReference(
+      reference,
+      serverDefault(!useAvailability),
+      departure -> {
+        departures.add(departure);
+        return useAvailability;
+      }
+    );
+
+    var trip1Departure = ZonedDateTime.of(
+      SERVICE_DATE,
+      LocalTime.of(10, 0),
+      TRANSIT_ENV.timeZone()
+    );
+    assertEquals(List.of(trip1Departure.toInstant()), departures);
+    assertUsesRentalAvailability(useAvailability, refetched.routeRequest());
+  }
+
+  /// Rental availability does not matter without rental, so the server's default is kept.
+  @Test
+  void refetchByReferenceKeepsTheServersRentalAvailabilityWithoutRental() {
+    var service = createRefetchService();
+    var reference = referenceOf(service, legRef(), request(StreetMode.WALK));
+
+    var refetched = service.refetchByReference(reference, serverDefault(true), departure -> false);
+
+    assertUsesRentalAvailability(true, refetched.routeRequest());
+  }
+
   private static Itinerary refetch(RouteRequest request) {
     return createRefetchService().refetchItinerary(ORIGIN, DESTINATION, List.of(legRef()), request);
+  }
+
+  /// The reference of the itinerary that {@code planRequest} gives for {@code legRef}.
+  private static ItineraryReference referenceOf(
+    ItineraryRefetchService service,
+    ScheduledTransitLegReference legRef,
+    RouteRequest planRequest
+  ) {
+    var planned = service.refetchItinerary(
+      planRequest.from(),
+      planRequest.to(),
+      List.of(legRef),
+      planRequest
+    );
+    return ItineraryReferenceMapper.toItineraryReference(planned, planRequest);
+  }
+
+  private static RouteRequest serverDefault(boolean useRentalAvailability) {
+    return RouteRequest.defaultValue()
+      .copyOf()
+      .withPreferences(p -> p.withUseRentalAvailabilityInformation(useRentalAvailability))
+      .buildDefault();
+  }
+
+  private static void assertUsesRentalAvailability(boolean expected, RouteRequest request) {
+    var preferences = request.preferences();
+    assertEquals(expected, preferences.bike().rental().useAvailabilityInformation());
+    assertEquals(expected, preferences.car().rental().useAvailabilityInformation());
+    assertEquals(expected, preferences.scooter().rental().useAvailabilityInformation());
   }
 
   private static RouteRequest requestAllowingToKeepTheBicycle() {

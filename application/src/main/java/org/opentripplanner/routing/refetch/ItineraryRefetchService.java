@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.astar.strategy.DurationSkipEdgeStrategy;
 import org.opentripplanner.core.model.basic.Cost;
@@ -15,6 +16,7 @@ import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
+import org.opentripplanner.model.plan.itineraryreference.ItineraryReference;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
@@ -50,6 +52,19 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySna
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.utils.collection.CollectionUtils;
 
+/// Refetches an itinerary planned earlier: the same trips between the same places, with current
+/// data. A refetch does not plan the trip again. It looks up the transit legs again, with current
+/// realtime data, and computes the access, egress and transfers between them again, with current
+/// street and rental data. If a leg no longer exists or no access or egress is found, the refetch
+/// fails instead of returning another itinerary.
+///
+/// There are two ways in:
+///
+/// - {@link #refetchItinerary} takes the transit legs and the request directly, and uses the
+///   request as it is. The Transmodel API and the realtime resolver use it.
+/// - {@link #refetchByReference} takes an {@link ItineraryReference}, as kept in the id of an
+///   itinerary. The preferences a client set when planning come from the reference, and all others
+///   from the server's current default request.
 public class ItineraryRefetchService {
 
   private final TransitService transitService;
@@ -91,7 +106,9 @@ public class ItineraryRefetchService {
     this.geofencingZoneService = geofencingZoneService;
   }
 
-  /// Refetch an itinerary
+  /// Refetch the itinerary made of {@code legReferences}, with {@code routeRequest} used as it is.
+  /// Unlike {@link #refetchByReference}, it does not decide whether a rental access or egress uses
+  /// live rental availability: the request says so.
   ///
   /// @param from          An optional from location. If null the first legReference will be the
   ///                      start of the itinerary.
@@ -109,10 +126,62 @@ public class ItineraryRefetchService {
     if (legReferences.isEmpty()) {
       throw new IllegalArgumentException("legReferences must not be empty");
     }
+    return linkAndRefetch(from, to, getScheduledTransitLegs(legReferences), routeRequest);
+  }
 
+  /// Refetch the itinerary that {@code reference} points to, with current transit and rental data.
+  ///
+  /// The request is built from the values stored in the reference, on top of
+  /// {@code defaultRouteRequest}, see {@link ItineraryReferenceMapper#toRouteRequest}.
+  ///
+  /// @param useRentalAvailability Whether a rental access or egress uses live rental availability,
+  ///                              decided by the API from the departure of the first transit leg.
+  ///                              The reference holds no time, and the start of the itinerary is
+  ///                              only known once the access is found.
+  /// @throws ItineraryRefetchException If the reference cannot be refetched, for example because a
+  ///                                   leg no longer exists or no access is found.
+  public RefetchedItinerary refetchByReference(
+    ItineraryReference reference,
+    RouteRequest defaultRouteRequest,
+    Predicate<Instant> useRentalAvailability
+  ) throws ItineraryRefetchException {
+    var storedRequest = ItineraryReferenceMapper.toRouteRequest(reference, defaultRouteRequest);
+    var transitLegs = getScheduledTransitLegs(reference.legReferences());
+    var routeRequest = withRentalAvailability(
+      storedRequest,
+      useRentalAvailability,
+      transitLegs.getFirst()
+    );
+    var itinerary = linkAndRefetch(reference.from(), reference.to(), transitLegs, routeRequest);
+    return new RefetchedItinerary(itinerary, routeRequest);
+  }
+
+  /// Without a rental access or egress, the request is returned as it is.
+  private static RouteRequest withRentalAvailability(
+    RouteRequest routeRequest,
+    Predicate<Instant> useRentalAvailability,
+    ScheduledTransitLeg firstTransitLeg
+  ) {
+    var journey = routeRequest.journey();
+    if (!journey.access().mode().includesRenting() && !journey.egress().mode().includesRenting()) {
+      return routeRequest;
+    }
+    var use = useRentalAvailability.test(firstTransitLeg.startTime().toInstant());
+    return routeRequest
+      .copyOf()
+      .withPreferences(preferences -> preferences.withUseRentalAvailabilityInformation(use))
+      .buildRequest();
+  }
+
+  /// Links {@code from} and {@code to} to the street graph, unless they are the stops of the first
+  /// and last transit leg, and refetches the itinerary between them.
+  private Itinerary linkAndRefetch(
+    @Nullable GenericLocation from,
+    @Nullable GenericLocation to,
+    List<ScheduledTransitLeg> transitLegs,
+    RouteRequest routeRequest
+  ) {
     try (var temporaryVerticesContainer = new TemporaryVerticesContainer()) {
-      var transitLegs = getScheduledTransitLegs(legReferences);
-
       Set<Vertex> fromVertices = null;
       if (from != null) {
         var fromStop = Objects.requireNonNull(transitLegs.getFirst().from().stop);
