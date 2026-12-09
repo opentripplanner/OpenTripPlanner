@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,12 +120,12 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     // Re-costed under the request reluctance, 2.0. The transfers depend on the closed facility, so
     // they are created again from scratch: 1 search
-    var searches = provider.searches;
+    var searches = provider.searches.get();
     assertThat(from(closed.forRequest(REQUEST).raptorTransfers(), A)).containsExactly(
       tx(B, 1000),
       tx(C, 400)
     );
-    assertThat(provider.searches).isEqualTo(searches + 1);
+    assertThat(provider.searches.get()).isEqualTo(searches + 1);
     // The snapshot before still has the facility open
     assertThat(from(open.forRequest(REQUEST).raptorTransfers(), A)).containsExactly(
       tx(B, 200),
@@ -198,13 +199,13 @@ class DefaultRegularTransferRepositorySnapshotTest {
   void theSearchIsCreatedOncePerCreateAndPerPatch() {
     initial.forRequest(REQUEST).raptorTransfers();
 
-    assertThat(provider.searches).isEqualTo(1);
+    assertThat(provider.searches.get()).isEqualTo(1);
     assertThat(provider.recosted).isEqualTo(3);
 
     repository.replaceTransfersFrom(PROFILE, A, Map.of(C, path(A, C, 250), D, path(A, D, 50)));
     freeze().forRequest(REQUEST).raptorTransfers();
 
-    assertThat(provider.searches).isEqualTo(2);
+    assertThat(provider.searches.get()).isEqualTo(2);
     assertThat(provider.recosted).isEqualTo(5);
   }
 
@@ -277,16 +278,16 @@ class DefaultRegularTransferRepositorySnapshotTest {
   @Test
   void warmUpCreatesTheTransfersOfTheProfilesAndTheWarmupEntriesBeforeTheFirstRequest() {
     var snapshot = snapshotWithWarmup(true);
-    assertThat(provider.searches).isEqualTo(0);
+    assertThat(provider.searches.get()).isEqualTo(0);
 
     snapshot.warmUp();
 
     // The profiles 'near' and 'far', and the warmup entry
-    assertThat(provider.searches).isEqualTo(3);
+    assertThat(provider.searches.get()).isEqualTo(3);
     // The first request with the preferences of the entry does not create the transfers again
     var transfers = snapshot.forRequest(withReluctance(3.0)).raptorTransfers();
     assertThat(from(transfers, A)).containsExactly(tx(B, 300));
-    assertThat(provider.searches).isEqualTo(3);
+    assertThat(provider.searches.get()).isEqualTo(3);
   }
 
   @Test
@@ -295,11 +296,11 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     snapshot.warmUp();
 
-    assertThat(provider.searches).isEqualTo(2);
+    assertThat(provider.searches.get()).isEqualTo(2);
     // A request with the preferences of a profile does not create the transfers again
     var near = snapshot.forRequest(withReluctance(1.0)).raptorTransfers();
     var far = snapshot.forRequest(withReluctance(10.0)).raptorTransfers();
-    assertThat(provider.searches).isEqualTo(2);
+    assertThat(provider.searches.get()).isEqualTo(2);
     assertThat(from(near, A)).containsExactly(tx(B, 100));
     assertThat(from(far, A)).containsExactly(tx(C, 2000));
   }
@@ -310,7 +311,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     snapshot.forRequest(withReluctance(1.0)).raptorTransfers();
 
-    assertThat(provider.searches).isEqualTo(1);
+    assertThat(provider.searches.get()).isEqualTo(1);
   }
 
   @Test
@@ -506,17 +507,17 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var open = withAlternativeFromAToB();
     open.forRequest(PROFILE).raptorTransfers();
 
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
     // Only the stop A is patched: 1 search, 2 paths
-    assertThat(provider.searches).isEqualTo(searches + 1);
+    assertThat(provider.searches.get()).isEqualTo(searches + 1);
 
     repository.apply(change, Set.of("e1"));
     var closed = freeze();
 
-    searches = provider.searches;
+    searches = provider.searches.get();
     var transfers = closed.forRequest(PROFILE).raptorTransfers();
-    assertThat(provider.searches).isEqualTo(searches);
+    assertThat(provider.searches.get()).isEqualTo(searches);
     assertThat(from(transfers, A)).containsExactly(tx(B, 500), tx(C, 200));
     assertSameAsCreatedFromScratch(closed, transfers, PROFILE);
     // The snapshot before still has the facility open
@@ -534,10 +535,10 @@ class DefaultRegularTransferRepositorySnapshotTest {
     repository.apply(open.changeTransfers().closeFacilities(Set.of("e1")).prepare(), Set.of("e1"));
     var closed = freeze();
 
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     int recosted = provider.recosted;
     var transfers = closed.forRequest(REQUEST).raptorTransfers();
-    assertThat(provider.searches).isEqualTo(searches + 1);
+    assertThat(provider.searches.get()).isEqualTo(searches + 1);
     // All 3 paths, not only the 2 from A
     assertThat(provider.recosted).isEqualTo(recosted + 3);
     assertSameAsCreatedFromScratch(closed, transfers);
@@ -552,9 +553,9 @@ class DefaultRegularTransferRepositorySnapshotTest {
     repository.apply(open.changeTransfers().closeFacilities(unknown).prepare(), unknown);
     var next = freeze();
 
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     next.forRequest(REQUEST).raptorTransfers();
-    assertThat(provider.searches).isEqualTo(searches);
+    assertThat(provider.searches.get()).isEqualTo(searches);
   }
 
   @Test
@@ -564,10 +565,10 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
 
     closeFacilities(Set.of("unknown"));
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     repository.apply(change, Set.of("e1"));
     // Prepared again on apply
-    assertThat(provider.searches).isEqualTo(searches + 1);
+    assertThat(provider.searches.get()).isEqualTo(searches + 1);
     var closed = freeze();
 
     var transfers = closed.forRequest(PROFILE).raptorTransfers();
@@ -584,9 +585,9 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
     freeze();
 
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     repository.apply(change, Set.of("e1"));
-    assertThat(provider.searches).isEqualTo(searches + 1);
+    assertThat(provider.searches.get()).isEqualTo(searches + 1);
     var closed = freeze();
 
     assertSameAsCreatedFromScratch(closed, closed.forRequest(PROFILE).raptorTransfers(), PROFILE);
@@ -606,9 +607,9 @@ class DefaultRegularTransferRepositorySnapshotTest {
     open.forRequest(PROFILE).raptorTransfers();
     var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
 
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     repository.apply(change, Set.of("e1", "unknown"));
-    assertThat(provider.searches).isEqualTo(searches + 1);
+    assertThat(provider.searches.get()).isEqualTo(searches + 1);
     var closed = freeze();
 
     assertThat(closedFacilityIds(closed)).containsExactly("e1", "unknown");
@@ -634,14 +635,14 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var closed = freeze();
     closed.forRequest(PROFILE).raptorTransfers();
 
-    int searches = provider.searches;
+    int searches = provider.searches.get();
     int recosted = provider.recosted;
     var change = closed.changeTransfers().closeFacilities(Set.of("e1")).prepare();
     repository.apply(change, Set.of("e1"));
     var next = freeze();
     next.forRequest(PROFILE).raptorTransfers();
 
-    assertThat(provider.searches).isEqualTo(searches);
+    assertThat(provider.searches.get()).isEqualTo(searches);
     assertThat(provider.recosted).isEqualTo(recosted);
     assertThat(closedFacilityIds(next)).containsExactly("e1");
   }
@@ -806,12 +807,13 @@ class DefaultRegularTransferRepositorySnapshotTest {
   {
 
     private final FakeTransferPathProvider delegate = new FakeTransferPathProvider();
-    private int searches = 0;
+    // The warm-up searches in parallel
+    private final AtomicInteger searches = new AtomicInteger();
     private int recosted = 0;
 
     @Override
     public TransferSearch<FakePath> searchFor(WalkPreferences request) {
-      ++searches;
+      searches.incrementAndGet();
       var search = delegate.searchFor(request);
       return new TransferSearch<>() {
         @Override
