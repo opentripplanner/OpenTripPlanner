@@ -13,6 +13,7 @@ import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.vertex.StreetVertex;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -47,7 +48,7 @@ class MillisecondResolutionTest extends GraphRoutingTest {
 
     var forwardPaths = route(A, B, time, false);
     assertEquals(1, forwardPaths.size());
-    var forwardStates = forwardPaths.getFirst().states();
+    var forwardStates = ((DefaultStreetPath) forwardPaths.getFirst()).states();
     var forwardDiff = ChronoUnit.MILLIS.between(
       forwardStates.getFirst().getTimeAccurate(),
       forwardStates.getLast().getTimeAccurate()
@@ -55,7 +56,7 @@ class MillisecondResolutionTest extends GraphRoutingTest {
 
     var backwardPaths = route(A, B, time, true);
     assertEquals(1, backwardPaths.size());
-    var backwardStates = backwardPaths.getFirst().states();
+    var backwardStates = ((DefaultStreetPath) backwardPaths.getFirst()).states();
     var backwardDiff = ChronoUnit.MILLIS.between(
       backwardStates.getFirst().getTimeAccurate(),
       backwardStates.getLast().getTimeAccurate()

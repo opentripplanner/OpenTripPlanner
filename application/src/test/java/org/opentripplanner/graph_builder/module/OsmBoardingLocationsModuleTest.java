@@ -24,7 +24,7 @@ import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.module.osm.OsmModuleTestFactory;
 import org.opentripplanner.osm.DefaultOsmProvider;
-import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
+import org.opentripplanner.routing.linking.GraphBuildLinkerTestFactory;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.edge.AreaEdge;
@@ -383,7 +383,7 @@ class OsmBoardingLocationsModuleTest {
     new OsmBoardingLocationsModule(
       graph,
       transitRepository,
-      VertexLinkerTestFactory.of(graph),
+      GraphBuildLinkerTestFactory.of(graph),
       new DefaultOsmInfoGraphBuildService(osmInfoRepository),
       coordinateSource,
       DataImportIssueStore.NOOP

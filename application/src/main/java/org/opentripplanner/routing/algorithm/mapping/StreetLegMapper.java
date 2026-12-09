@@ -7,10 +7,13 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.ext.flex.FlexibleTransitLeg;
 import org.opentripplanner.ext.flex.edgetype.FlexTripEdge;
 import org.opentripplanner.framework.time.ZoneIdFallback;
+import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.walkstep.WalkStep;
@@ -81,7 +84,41 @@ public class StreetLegMapper {
     List<ViaLocation> viaLocations,
     @Nullable ZonedDateTime startTime
   ) {
-    var pathLegs = path.computeLegs(ellipsoidToGeoidDifference, streetDetailsService);
+    return mapLegs(
+      path.computeLegs(ellipsoidToGeoidDifference, streetDetailsService),
+      viaLocations,
+      startTime
+    );
+  }
+
+  /**
+   * Generates an {@link Itinerary} consisting only of the legs of a {@link StreetPath}.
+   *
+   * @param startTime See {@link #map(StreetPath, RouteRequest, ZonedDateTime)}
+   * @return Empty if the path has no legs
+   */
+  public Optional<Itinerary> mapToItinerary(
+    StreetPath path,
+    RouteRequest request,
+    @Nullable ZonedDateTime startTime
+  ) {
+    var legs = map(path, request, startTime);
+    if (legs.isEmpty()) {
+      return Optional.empty();
+    }
+    var cost = Cost.costOfSeconds(legs.stream().mapToDouble(Leg::generalizedCost).sum());
+    var builder = Itinerary.ofDirect(legs)
+      .withGeneralizedCost(cost)
+      .withArrivedAtDestinationWithRentedVehicle(path.arrivesWithRentedVehicleFromStation());
+    builder.addElevationChange(path.elevationChange());
+    return Optional.of(builder.build());
+  }
+
+  private List<Leg> mapLegs(
+    List<StreetLeg> pathLegs,
+    List<ViaLocation> viaLocations,
+    @Nullable ZonedDateTime startTime
+  ) {
     if (pathLegs.isEmpty()) {
       return List.of();
     }
@@ -119,7 +156,7 @@ public class StreetLegMapper {
       .withGeneralizedCost(leg.generalizedCost())
       .withGeometry(leg.geometry())
       .withElevationProfile(leg.elevationProfile())
-      .withWalkSteps(leg.steps().stream().map(this::mapStep).toList())
+      .withWalkSteps(leg.computeSteps().stream().map(this::mapStep).toList())
       .withRentedVehicle(leg.rentedVehicle())
       .withWheelchairAccessible(leg.isWheelchairAccessible());
 
