@@ -77,7 +77,7 @@
                         <Duration>PT17M</Duration>
                         <StartTime>2020-02-02T11:00:00Z</StartTime>
                         <EndTime>2020-02-02T11:17:00Z</EndTime>
-                        <Transfers>2</Transfers>
+                        <Transfers>0</Transfers>
                         <Leg>
                             <Id>0</Id>
                             <Duration>PT3M</Duration>
