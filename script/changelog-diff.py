@@ -76,15 +76,7 @@ def main():
     added = [pr for pr in added if pr.exists_upstream]
     removed = [pr for pr in removed if pr.exists_upstream]
 
-    print(f'\n## {title} _{ref_a}_ vs _{ref_b}_\n')
-    if not added and not removed:
-        print('No changes!')
-    if added:
-        print_pull_requests('Added PRs', added)
-    if removed:
-        print_pull_requests('Removed PRs', removed)
-    if any(pr.in_release for pr in added + removed):
-        print(f'{RELEASE_PR_MARKER} = PR merged directly into the release, not merged upstream.')
+    print_summary(title, ref_a, ref_b, added, removed)
 
 
 # Find the PRs merged in the given git revision range, the oldest first. Upstream PRs are merged
@@ -109,9 +101,9 @@ def read_pull_requests(rev_range):
         in_release = False
         if m := RELEASE_PR_PATTERN.match(subject):
             in_release = True
-            # The merge commit has no PR title. Use the subject of the last commit in the PR
-            # until the real title is read from GitHub.
-            pr_title = git_subject(f'{commit_hash}^2', default=subject)
+            # The merge commit has no PR title. Use the merge commit subject until the real title
+            # is read from GitHub.
+            pr_title = subject
         elif m := MERGE_PR_PATTERN.match(subject):
             # The PR title is the first line in the body of the merge commit
             pr_title = next((it.strip() for it in body.splitlines() if it.strip()), subject)
@@ -121,12 +113,6 @@ def read_pull_requests(rev_range):
         pr = pull_requests.setdefault(number, PullRequest(number, pr_title))
         pr.in_release = pr.in_release or in_release
     return list(pull_requests.values())
-
-
-def git_subject(rev, default):
-    p = subprocess.run(args=['git', 'log', '-1', '--format=%s', rev], capture_output=True,
-                       text=True, timeout=20)
-    return p.stdout.strip() if p.returncode == 0 and p.stdout.strip() else default
 
 
 # Read the labels and the title for the given PRs from GitHub. The title in GitHub is preferred, it
@@ -175,6 +161,19 @@ def query_github(token, pull_requests):
     return doc['data']['repository']
 
 
+# Print the summary: the added and removed PRs, and the legend for the release PR marker.
+def print_summary(title, ref_a, ref_b, added, removed):
+    print(f'\n## {title} _{ref_a}_ vs _{ref_b}_\n')
+    if not added and not removed:
+        print('No changes!')
+    if added:
+        print_pull_requests('Added PRs', added)
+    if removed:
+        print_pull_requests('Removed PRs', removed)
+    if any(pr.in_release for pr in added + removed):
+        print(f'{RELEASE_PR_MARKER} = PR merged directly into the release, not merged upstream.')
+
+
 # Print the PRs grouped by type label, the groups are sorted by name and the PRs without a type
 # label are listed last.
 def print_pull_requests(heading, pull_requests):
@@ -185,21 +184,21 @@ def print_pull_requests(heading, pull_requests):
 
     # Without labels (no token) all PRs are in the same group, skip the group heading.
     if list(groups) == [None] and not any(pr.labels for pr in pull_requests):
-        for pr in pull_requests:
-            print(f'- {pr.description()}')
-        print()
-        return
-
-    for label in sorted(it for it in groups if it is not None):
-        name = label[len(TYPE_LABEL_PREFIX):].strip()
-        print(f'\n#### {GROUP_HEADINGS.get(name, name)}')
-        for pr in groups[label]:
-            print(f'- {pr.description()}')
-    if None in groups:
-        print(f'\n#### {NO_TYPE_LABEL}')
-        for pr in groups[None]:
-            print(f'- {pr.description()}')
+        print_list(pull_requests)
+    else:
+        for label in sorted(it for it in groups if it is not None):
+            name = label[len(TYPE_LABEL_PREFIX):].strip()
+            print(f'\n#### {GROUP_HEADINGS.get(name, name)}')
+            print_list(groups[label])
+        if None in groups:
+            print(f'\n#### {NO_TYPE_LABEL}')
+            print_list(groups[None])
     print()
+
+
+def print_list(pull_requests):
+    for pr in pull_requests:
+        print(f'- {pr.description()}')
 
 
 if __name__ == '__main__':
