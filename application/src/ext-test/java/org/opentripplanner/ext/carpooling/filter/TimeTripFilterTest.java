@@ -27,6 +27,7 @@ import org.opentripplanner.ext.carpooling.RoutableCarpoolTripTestData;
 import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
 import org.opentripplanner.ext.carpooling.routing.CarpoolingRequest;
 import org.opentripplanner.ext.carpooling.street.CarReachableVertexSnapper.SnapResult;
+import org.opentripplanner.ext.carpooling.street.StreetPathUtils;
 
 /**
  * The trip starts at 10:00+01:00 and its one leg is routed to 50 minutes; with the destination's
@@ -240,6 +241,6 @@ class TimeTripFilterTest {
 
   private static SnapResult snap() {
     var walk = CarpoolStreetPathBuilder.createStreetPath(WALK);
-    return new SnapResult(walk.lastState().getVertex(), walk);
+    return new SnapResult(StreetPathUtils.lastVertex(walk), walk);
   }
 }
