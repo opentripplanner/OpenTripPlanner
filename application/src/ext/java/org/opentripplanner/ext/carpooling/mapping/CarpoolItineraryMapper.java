@@ -13,13 +13,13 @@ import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.ext.carpooling.model.BookingUrlTemplate;
 import org.opentripplanner.ext.carpooling.model.CarpoolLeg;
 import org.opentripplanner.ext.carpooling.routing.InsertionCandidate;
+import org.opentripplanner.ext.carpooling.street.StreetPathUtils;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
@@ -96,8 +96,8 @@ public class CarpoolItineraryMapper {
     var carpoolStart = candidate.pickupTime();
     var carpoolEnd = candidate.dropoffTime();
 
-    Vertex pickupVertex = pathsWithNewPassenger.getFirst().states().getFirst().getVertex();
-    Vertex dropoffVertex = pathsWithNewPassenger.getLast().lastState().getVertex();
+    Vertex pickupVertex = StreetPathUtils.firstVertex(pathsWithNewPassenger.getFirst());
+    Vertex dropoffVertex = StreetPathUtils.lastVertex(pathsWithNewPassenger.getLast());
     Place pickupPlace = makePlace(pickupVertex);
     Place dropoffPlace = makePlace(dropoffVertex);
 
@@ -153,12 +153,8 @@ public class CarpoolItineraryMapper {
       .withEndTime(endTime)
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(
-        GeometryUtils.concatenateLineStrings(pathsWithNewPassenger, StreetPath::geometry)
-      )
-      .withDistanceMeters(
-        pathsWithNewPassenger.stream().mapToDouble(StreetPath::distanceMeters).sum()
-      )
+      .withGeometry(StreetPathUtils.geometry(pathsWithNewPassenger))
+      .withDistanceMeters(StreetPathUtils.distanceMeters(pathsWithNewPassenger))
       .withGeneralizedCost((int) rideWeight)
       .withPickupBookingInfo(bookingInfo)
       .build();
@@ -177,9 +173,9 @@ public class CarpoolItineraryMapper {
       .withEndTime(endTime)
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(walkPath.geometry())
-      .withDistanceMeters(walkPath.distanceMeters())
-      .withGeneralizedCost((int) walkPath.weight())
+      .withGeometry(StreetPathUtils.geometry(List.of(walkPath)))
+      .withDistanceMeters(StreetPathUtils.distanceMeters(List.of(walkPath)))
+      .withGeneralizedCost((int) StreetPathUtils.weightOrZero(walkPath))
       .build();
   }
 

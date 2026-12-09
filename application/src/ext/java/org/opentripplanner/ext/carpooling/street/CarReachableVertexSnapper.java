@@ -17,6 +17,7 @@ import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.state.State;
@@ -181,7 +182,7 @@ public final class CarReachableVertexSnapper {
       return null;
     }
 
-    var path = new StreetPath(best);
+    var path = new DefaultStreetPath(best);
     // A zero-duration path means the snap landed on a zero-cost temporary hop — no real walk.
     if (path.duration().isZero()) {
       return new SnapResult(best.getVertex(), null);

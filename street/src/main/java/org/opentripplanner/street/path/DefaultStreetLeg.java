@@ -1,4 +1,4 @@
-package org.opentripplanner.street.api.path;
+package org.opentripplanner.street.path;
 
 import java.time.Instant;
 import java.util.List;
@@ -7,12 +7,15 @@ import java.util.OptionalDouble;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.api.path.step.StatesToStreetStepsMapper;
+import org.opentripplanner.street.api.path.StreetLeg;
+import org.opentripplanner.street.api.path.StreetLegPlace;
+import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.step.StreetStep;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.WheelchairTraversalInformation;
 import org.opentripplanner.street.model.elevation.ElevationProfile;
+import org.opentripplanner.street.path.step.StatesToStreetStepsMapper;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -25,7 +28,7 @@ import org.opentripplanner.utils.lang.IntUtils;
  */
 final class DefaultStreetLeg implements StreetLeg {
 
-  private final StreetPath path;
+  private final DefaultStreetPath path;
 
   /**
    * The time the leg starts. This is usually the time of the first state of the path, but if the
@@ -59,7 +62,7 @@ final class DefaultStreetLeg implements StreetLeg {
    *                             in the steps.
    */
   DefaultStreetLeg(
-    StreetPath path,
+    DefaultStreetPath path,
     Instant startTime,
     double extraWeight,
     @Nullable DefaultStreetLeg previous,
@@ -141,7 +144,7 @@ final class DefaultStreetLeg implements StreetLeg {
   }
 
   @Override
-  public List<StreetStep> steps() {
+  public List<StreetStep> computeSteps() {
     if (steps == null) {
       steps = new StatesToStreetStepsMapper(
         path.states(),
@@ -196,7 +199,7 @@ final class DefaultStreetLeg implements StreetLeg {
     if (previous == null) {
       return null;
     }
-    var previousSteps = previous.steps();
+    var previousSteps = previous.computeSteps();
     return previousSteps.isEmpty() ? null : previousSteps.getLast();
   }
 }

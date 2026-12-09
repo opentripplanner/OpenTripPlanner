@@ -25,7 +25,7 @@ public record StreetLegPlace(Vertex vertex, I18NString name, boolean realTimeVeh
   /**
    * Create the place for the vertex of the given state.
    */
-  static StreetLegPlace of(State state) {
+  public static StreetLegPlace of(State state) {
     Vertex vertex = state.getVertex();
     I18NString name = vertex.getName();
 

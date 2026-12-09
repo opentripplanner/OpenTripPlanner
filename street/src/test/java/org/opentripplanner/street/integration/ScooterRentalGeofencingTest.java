@@ -21,7 +21,6 @@ import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalEdge;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
 import org.opentripplanner.service.vehiclerental.street.geofencing.GeofencingBoundaryExtension;
-import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.Polygons;
 import org.opentripplanner.street.model.RentalFormFactor;
@@ -30,6 +29,7 @@ import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.state.State;
@@ -211,7 +211,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     var state = tree.getState(T_ORIGIN);
     assertNotNull(state, "arriveBy should find a path");
 
-    var descriptor = new StreetPath(state)
+    var descriptor = new DefaultStreetPath(state)
       .states()
       .stream()
       .filter(s -> s.getBackEdge() != null)
@@ -418,7 +418,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     var state = tree.getState(T_ORIGIN);
     assertNotNull(state, "arriveBy should find a path");
 
-    var descriptor = new StreetPath(state)
+    var descriptor = new DefaultStreetPath(state)
       .states()
       .stream()
       .filter(s -> s.getBackEdge() != null)
@@ -599,7 +599,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     var state = tree.getState(T_ORIGIN);
     assertNotNull(state, "arriveBy should find a path");
 
-    var arriveBy = new StreetPath(state)
+    var arriveBy = new DefaultStreetPath(state)
       .states()
       .stream()
       .filter(s -> s.getBackEdge() != null)
@@ -665,7 +665,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
       return null;
     }
 
-    return new StreetPath(state)
+    return new DefaultStreetPath(state)
       .states()
       .stream()
       .filter(s -> s.getBackEdge() != null)

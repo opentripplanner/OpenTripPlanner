@@ -8,6 +8,7 @@ import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.DefaultStreetPath;
 
 /**
  * This is a very reduced version of the A* algorithm: from an initial state a number of edges are
@@ -35,7 +36,7 @@ public class EdgeTraverser {
     } catch (CouldNotTraverseException _) {
       return Optional.empty();
     }
-    return Optional.of(new StreetPath(states, edges));
+    return Optional.of(new DefaultStreetPath(states, edges));
   }
 
   /// Traverse a set of edges given a start state. Return the final state, empty if the edges cannot
