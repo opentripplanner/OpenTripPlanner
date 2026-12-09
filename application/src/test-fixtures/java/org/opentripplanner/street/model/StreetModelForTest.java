@@ -2,8 +2,6 @@ package org.opentripplanner.street.model;
 
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 
-import java.util.HashSet;
-import java.util.Set;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.accessibility.Accessibility;
@@ -13,10 +11,8 @@ import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.geometry.SplitLineString;
 import org.opentripplanner.street.geometry.WgsCoordinate;
-import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.edge.AreaEdgeBuilder;
 import org.opentripplanner.street.model.edge.AreaGroup;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.EscalatorEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
@@ -24,7 +20,6 @@ import org.opentripplanner.street.model.edge.TemporaryPartialStreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.LabelledIntersectionVertex;
 import org.opentripplanner.street.model.vertex.OsmVertex;
-import org.opentripplanner.street.model.vertex.StationEntranceVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
@@ -57,10 +52,6 @@ public class StreetModelForTest {
       I18NString.of(id),
       Accessibility.NO_INFORMATION
     );
-  }
-
-  public static StationEntranceVertex stationEntranceVertex(String id, double lat, double lon) {
-    return new StationEntranceVertex(lat, lon, 1, id, Accessibility.NO_INFORMATION);
   }
 
   public static StreetEdge streetEdge(StreetVertex vA, StreetVertex vB) {
@@ -190,48 +181,6 @@ public class StreetModelForTest {
 
   public static OsmVertex osmVertex(Coordinate c, long nodeId) {
     return new OsmVertex(c.x, c.y, nodeId);
-  }
-
-  static class GraphBuilder {
-
-    Set<Vertex> knownVertices;
-    Set<Vertex> inProgressVertices;
-    Graph graph;
-
-    public GraphBuilder() {
-      knownVertices = new HashSet<>();
-      inProgressVertices = new HashSet<>();
-      graph = new Graph();
-    }
-
-    void process(Vertex vertex) {
-      graph.addVertex(vertex);
-      for (Edge edge : vertex.getOutgoing()) {
-        add(edge.getToVertex());
-      }
-      for (Edge edge : vertex.getIncoming()) {
-        add(edge.getFromVertex());
-      }
-    }
-
-    public void add(Vertex vertex) {
-      if (!knownVertices.contains(vertex)) {
-        if (!inProgressVertices.contains(vertex)) {
-          inProgressVertices.add(vertex);
-          process(vertex);
-        }
-      }
-    }
-
-    public Graph build() {
-      return graph;
-    }
-  }
-
-  public static Graph makeGraph(Vertex vertex) {
-    GraphBuilder builder = new GraphBuilder();
-    builder.add(vertex);
-    return builder.build();
   }
 
   /**
