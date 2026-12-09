@@ -49,9 +49,11 @@ public class ElevatorStatusUpdater extends PollingGraphUpdater<TransitRealTimeUp
       return;
     }
     var update = elevatorStatusUpdateService.prepare(List.copyOf(source.getUpdates()));
-    updateGraph(context ->
-      update.apply(context.elevatorStatusRepository(), context::regularTransferRepository)
-    );
+    updateGraph(context -> {
+      if (update.apply(context.elevatorStatusRepository(), context::regularTransferRepository)) {
+        ElevatorStatusMetrics.countTransfersPreparedAgain(getConfigRef());
+      }
+    });
   }
 
   @Override

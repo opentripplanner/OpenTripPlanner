@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
+import io.micrometer.core.instrument.Metrics;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.internal.DefaultElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
@@ -61,6 +64,30 @@ class ElevatorStatusUpdaterTest {
   }
 
   @Test
+  void theUpdatesWhoseTransfersArePreparedAgainAreCounted() throws Exception {
+    var registry = new SimpleMeterRegistry();
+    Metrics.globalRegistry.add(registry);
+    try {
+      source.statuses = List.of(outOfService("A"));
+      OTPFeature.ActuatorAPI.testOn(() -> {
+        service.transfersPreparedAgain = false;
+        subject.run();
+        service.transfersPreparedAgain = true;
+        subject.run();
+        subject.run();
+      });
+
+      var counter = registry
+        .get(ElevatorStatusMetrics.TRANSFERS_PREPARED_AGAIN)
+        .tag("configRef", "elevator-test")
+        .counter();
+      assertEquals(2.0, counter.count());
+    } finally {
+      Metrics.globalRegistry.remove(registry);
+    }
+  }
+
+  @Test
   void nothingIsPreparedWithoutAnUpdateOfTheSource() throws Exception {
     source.updated = false;
 
@@ -74,6 +101,7 @@ class ElevatorStatusUpdaterTest {
 
     private final List<List<ElevatorStatus>> prepared = new ArrayList<>();
     private final List<ElevatorStatusRepository> appliedTo = new ArrayList<>();
+    private boolean transfersPreparedAgain = false;
 
     @Override
     public PreparedElevatorStatusUpdate prepare(Collection<ElevatorStatus> statuses) {
@@ -81,6 +109,7 @@ class ElevatorStatusUpdaterTest {
       return (elevatorStatus, transfers) -> {
         appliedTo.add(elevatorStatus);
         transfers.get();
+        return transfersPreparedAgain;
       };
     }
   }

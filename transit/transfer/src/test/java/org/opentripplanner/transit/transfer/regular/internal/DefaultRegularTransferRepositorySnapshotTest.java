@@ -512,7 +512,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     // Only the stop A is patched: 1 search, 2 paths
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
 
-    repository.apply(change, Set.of("e1"));
+    assertThat(repository.apply(change, Set.of("e1"))).isFalse();
     var closed = freeze();
 
     searches = provider.searches.get();
@@ -566,8 +566,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     closeFacilities(Set.of("unknown"));
     int searches = provider.searches.get();
-    repository.apply(change, Set.of("e1"));
-    // Prepared again on apply
+    assertThat(repository.apply(change, Set.of("e1"))).isTrue();
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
     var closed = freeze();
 
@@ -586,7 +585,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     freeze();
 
     int searches = provider.searches.get();
-    repository.apply(change, Set.of("e1"));
+    assertThat(repository.apply(change, Set.of("e1"))).isTrue();
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
     var closed = freeze();
 
@@ -600,7 +599,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var change = open.prepareClosedFacilities(Set.of("e1"));
 
     int searches = provider.searches.get();
-    repository.apply(change, Set.of("e1", "unknown"));
+    assertThat(repository.apply(change, Set.of("e1", "unknown"))).isTrue();
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
     var closed = freeze();
 

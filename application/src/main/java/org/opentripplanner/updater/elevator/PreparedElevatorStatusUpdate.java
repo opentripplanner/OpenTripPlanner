@@ -19,8 +19,10 @@ public interface PreparedElevatorStatusUpdate {
    * <p>
    * The transfer repository is only taken from {@code transfers} if the elevators out of service
    * changed, since taking it publishes a new snapshot of the transfers at commit.
+   *
+   * @return whether the transfers were prepared again here
    */
-  void apply(
+  boolean apply(
     ElevatorStatusRepository elevatorStatus,
     Supplier<? extends RegularTransferRepository<?>> transfers
   );

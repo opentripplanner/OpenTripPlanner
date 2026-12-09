@@ -98,12 +98,13 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   }
 
   @Override
-  public void apply(RegularTransferChange change, Set<String> closedFacilityIds) {
+  public boolean apply(RegularTransferChange change, Set<String> closedFacilityIds) {
     assertNotFrozen();
     // the cast is safe: all changes are prepared by DefaultRegularTransferRepositorySnapshot
     DefaultRegularTransferChange<?> prepared = (DefaultRegularTransferChange<?>) change;
     var newClosed = Set.copyOf(closedFacilityIds);
-    if (!isCurrent(prepared, newClosed)) {
+    boolean preparedAgain = !isCurrent(prepared, newClosed);
+    if (preparedAgain) {
       LOG.debug(
         "The transfers or the closed facilities changed since the change was prepared, the " +
           "change is prepared again on the writer thread."
@@ -117,6 +118,7 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
       );
     }
     install(prepared);
+    return preparedAgain;
   }
 
   /**
