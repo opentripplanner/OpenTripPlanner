@@ -346,20 +346,23 @@ The report look like this:
 The script lists the PRs between two git revisions:
 
 ```
-# script/changelog-diff.py v2.7.0-entur-67 v2.7.0-entur-68 "Changes"
+# script/changelog-diff.py v2.7.0-entur-67 v2.7.0-entur-68 "Changes" --exclude entur/main_config
 ```
 
 - The PRs are found in the git log (`git log A..B`). The PR number and title are read from the
-  `Merge pull request #N` commits. PRs in `A..B` are listed as _Added PRs_, and PRs in `B..A` are
-  listed as _Removed PRs_.
+  `Merge pull request #N` and squash-merged (`<title> (#N)`) commits. PRs in `A..B` are listed as
+  _Added PRs_, and PRs in `B..A` are listed as _Removed PRs_.
+- Use `--exclude <git-ref>` to skip the commits in your config branches. The PRs in your fork have
+  numbers that do not belong to the upstream repo. The release script excludes the `ext_branches`.
+  Everything reachable from the ref is skipped, so the config branches must not contain upstream
+  commits that are newer than release `A`.
 - The PRs are grouped by the first label starting with `!`. PRs without such a label are listed last
   under _No type label_.
 - The labels and the current title are read from GitHub using the
   `CUSTOM_RELEASE_GIT_HUB_API_TOKEN` environment variable, see [Setup GitHub Access](#setup-github-access).
   If it is not set, the script prints a warning and lists the PRs without grouping.
-- Only upstream PRs are listed. Squash-merged commits (`<title> (#N)`) and PRs GitHub does not find
-  in the upstream repo, like PRs in your fork or config branch, are skipped. The lookup needs the
-  token, without it only the squash-merged commits are skipped.
+- Only upstream PRs are listed. PRs GitHub does not find in the upstream repo are skipped. The
+  lookup needs the token.
 - PRs merged directly into a release with the `include_prs_label` are found by their merge commit
   (`Merge branch 'pull-request-N'`) and listed together with the others. They are marked with 🧪,
   since they may not be merged upstream. The release script always creates a merge commit for these

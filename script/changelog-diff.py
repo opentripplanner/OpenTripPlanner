@@ -24,6 +24,8 @@ GRAPHQL_BATCH_SIZE = 50
 
 # Merge commit subject: "Merge pull request #8190 from ibi-group/pickup-dropoff-stop-call"
 MERGE_PR_PATTERN = re.compile(r'^Merge pull request #(\d+) ')
+# Squash-merged commit subject: "Add pick up and drop off types (#8190)"
+SQUASH_PR_PATTERN = re.compile(r'^(.*) \(#(\d+)\)$')
 # A PR merged directly into a release (custom-release.py): "Merge branch 'pull-request-8190'..."
 RELEASE_PR_PATTERN = re.compile(r"^Merge branch 'pull-request-(\d+)'")
 # Marker for PRs merged directly into the release
@@ -50,9 +52,11 @@ class PullRequest:
 
 
 def print_help():
-    print("Expected arguments: <git-ref-A> <git-ref-B> [title]", file=sys.stderr)
+    print("Expected arguments: <git-ref-A> <git-ref-B> [title] [--exclude <git-ref>]...", file=sys.stderr)
     print("  - git-ref-A/B : Git tag, branch or commit hash to identify the commit to use.", file=sys.stderr)
     print("  - title : An optional title to use, default is 'Changelog'.", file=sys.stderr)
+    print("  - --exclude : Skip the commits reachable from the given git ref, like a config branch", file=sys.stderr)
+    print("                in the fork. May be repeated.", file=sys.stderr)
     print("", file=sys.stderr)
     print("The PRs are found in the git log. A..B are listed as 'Added PRs', B..A as 'Removed", file=sys.stderr)
     print("PRs'. The PRs are grouped by the PR label starting with '!'. The labels are read from", file=sys.stderr)
@@ -61,8 +65,8 @@ def print_help():
 
 
 def main():
-    args = sys.argv[1:]
-    if len(args) < 2 or len(args) > 3 or '-h' in args or '--help' in args:
+    args, excludes = parse_options(sys.argv[1:])
+    if len(args) < 2 or len(args) > 3:
         print_help()
         exit(1)
 
@@ -70,8 +74,8 @@ def main():
     ref_b = args[1]
     title = args[2] if len(args) > 2 else 'Changelog'
 
-    added = read_pull_requests(f'{ref_a}..{ref_b}')
-    removed = read_pull_requests(f'{ref_b}..{ref_a}')
+    added = read_pull_requests(f'{ref_a}..{ref_b}', excludes)
+    removed = read_pull_requests(f'{ref_b}..{ref_a}', excludes)
     read_labels(added + removed)
     added = [pr for pr in added if pr.exists_upstream]
     removed = [pr for pr in removed if pr.exists_upstream]
@@ -79,11 +83,38 @@ def main():
     print_summary(title, ref_a, ref_b, added, removed)
 
 
+# Split the arguments into the positional arguments and the '--exclude' git refs.
+def parse_options(args):
+    positional = []
+    excludes = []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg in ('-h', '--help'):
+            print_help()
+            exit(1)
+        elif arg == '--exclude' and i + 1 < len(args):
+            excludes.append(args[i + 1])
+            i += 1
+        elif arg.startswith('--exclude='):
+            excludes.append(arg[len('--exclude='):])
+        elif arg.startswith('-'):
+            print(f'Unknown option: {arg}', file=sys.stderr)
+            print_help()
+            exit(1)
+        else:
+            positional.append(arg)
+        i += 1
+    return positional, excludes
+
+
 # Find the PRs merged in the given git revision range, the oldest first. Upstream PRs are merged
-# with a merge commit. Squash-merged commits, like '<title> (#62)', are PRs in a fork or a
-# configuration branch - the number does not belong to the upstream repo - and are skipped.
-def read_pull_requests(rev_range):
+# with a merge commit or squash-merged ('<title> (#8190)'). The commits reachable from the excluded
+# refs are skipped. These are the config branches in the fork, they contain PRs with numbers that do
+# not belong to the upstream repo.
+def read_pull_requests(rev_range, excludes):
     cmd_args = ['git', 'log', '--reverse', '--format=%H%x1f%s%x1f%b%x1e', rev_range]
+    cmd_args += [f'^{it}' for it in excludes]
     p = subprocess.run(args=cmd_args, capture_output=True, text=True, timeout=60)
 
     if p.returncode:
@@ -107,9 +138,11 @@ def read_pull_requests(rev_range):
         elif m := MERGE_PR_PATTERN.match(subject):
             # The PR title is the first line in the body of the merge commit
             pr_title = next((it.strip() for it in body.splitlines() if it.strip()), subject)
+        elif m := SQUASH_PR_PATTERN.match(subject):
+            pr_title = m.group(1)
         else:
             continue
-        number = int(m.group(1))
+        number = int(m.group(m.lastindex))
         pr = pull_requests.setdefault(number, PullRequest(number, pr_title))
         pr.in_release = pr.in_release or in_release
     return list(pull_requests.values())

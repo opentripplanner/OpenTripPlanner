@@ -362,6 +362,10 @@ def print_summary():
         diff_env = dict(os.environ)
         if git_hub_token:
             diff_env[GIT_HUB_TOKEN_ENV_NAME] = git_hub_token
+        # The config branches contain PRs in the fork, their numbers do not belong to the upstream
+        # repo. The release is based on upstream, so all upstream commits in the config branches
+        # also exist in the previous release.
+        excludes = [f'--exclude={config.release_path(b)}' for b in config.ext_branches]
 
         if state.production_version:
             p = execute(
@@ -369,6 +373,7 @@ def print_summary():
                 state.production_version_tag(),
                 state.next_version_tag(),
                 "Changes production 🦋",
+                *excludes,
                 env=diff_env, timeout=120
             )
             print(p.stdout, file=f)
@@ -378,6 +383,7 @@ def print_summary():
             state.latest_version_tag(),
             state.next_version_tag(),
             "Changes previous release 🐛",
+            *excludes,
             env=diff_env, timeout=120
         )
         print(p.stdout, file=f)
