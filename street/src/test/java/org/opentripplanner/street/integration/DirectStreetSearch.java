@@ -16,10 +16,10 @@ import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.TraverseModeSet;
 import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.state.StatePrinter;
+import org.opentripplanner.street.search.state.StateSummarizer;
 
 /// Runs a street search between two points and returns the path as a list of strings (see
-/// [StatePrinter]). An empty list means that no path was found.
+/// [StateSummarizer]). An empty list means that no path was found.
 ///
 /// The search either goes from one vertex to another or, like a direct street search in OTP,
 /// between two coordinates that are linked to the street graph with temporary vertices and edges.
@@ -37,7 +37,7 @@ class DirectStreetSearch {
       .getShortestPathTree();
 
     State state = tree.getState(request.arriveBy() ? from : to);
-    return state == null ? List.of() : StatePrinter.toStrings(state);
+    return state == null ? List.of() : StateSummarizer.summarize(state);
   }
 
   /// Links the coordinates `from` and `to` to the street network made up of `vertices` and their

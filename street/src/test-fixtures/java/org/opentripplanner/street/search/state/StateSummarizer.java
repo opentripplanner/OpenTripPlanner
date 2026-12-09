@@ -10,18 +10,18 @@ import org.opentripplanner.street.path.DefaultStreetPath;
 /// the mode is prefixed with a bicycle (`🚲WALK AB street`). Edges without a traverse mode, like
 /// the free edges that link a temporary vertex to the street graph, are shown without one. Edges
 /// without a name are shown with their class name.
-public class StatePrinter {
+public class StateSummarizer {
 
-  private StatePrinter() {}
+  private StateSummarizer() {}
 
   /// Returns one string for each edge on the path to `state`, in the order of travel. This is the
   /// case for both depart-at and arrive-by searches.
-  public static List<String> toStrings(State state) {
+  public static List<String> summarize(State state) {
     return new DefaultStreetPath(state)
       .states()
       .stream()
       .filter(s -> s.getBackEdge() != null)
-      .map(StatePrinter::toString)
+      .map(StateSummarizer::toString)
       .toList();
   }
 
