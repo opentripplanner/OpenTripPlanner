@@ -2,7 +2,7 @@ package org.opentripplanner.street.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.opentripplanner.street.integration.TurnRestrictionHelper.disallowCarTurn;
+import static org.opentripplanner.street.model.TurnRestrictionHelper.disallowCarTurn;
 
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;

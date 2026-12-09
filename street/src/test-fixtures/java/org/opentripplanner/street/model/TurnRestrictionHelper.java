@@ -1,6 +1,5 @@
-package org.opentripplanner.street.integration;
+package org.opentripplanner.street.model;
 
-import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.SubsidiaryVertex;
@@ -11,12 +10,12 @@ import org.opentripplanner.street.model.vertex.SubsidiaryVertex;
 /// It changes the graph the way the module does: the vertex between the two edges is split, and
 /// the restricted traffic arriving on the from-edge goes to a [SubsidiaryVertex], which doesn't
 /// connect to the to-edge. Unlike the module, it only handles one restriction per vertex.
-class TurnRestrictionHelper {
+public class TurnRestrictionHelper {
 
   private TurnRestrictionHelper() {}
 
   /// Forbid cars to turn from `from` onto `to`. Other modes may still make the turn.
-  static void disallowCarTurn(StreetEdge from, StreetEdge to) {
+  public static void disallowCarTurn(StreetEdge from, StreetEdge to) {
     disallowTurn(from, to, StreetTraversalPermission.CAR);
   }
 
