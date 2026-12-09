@@ -33,6 +33,7 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
@@ -75,6 +76,8 @@ public interface RequestScopedFactory {
   RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers();
 
   RegularTransferCacheReport regularTransferCacheReport();
+
+  ElevatorStatusService elevatorStatusService();
 
   VectorTileConfig vectorTileConfig();
 

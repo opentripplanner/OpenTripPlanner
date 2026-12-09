@@ -4,7 +4,9 @@ import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 import org.opentripplanner.transit.elevatorstatus.internal.DefaultElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.internal.DefaultElevatorStatusService;
 import org.opentripplanner.transit.elevatorstatus.internal.ElevatorStatusRepositoryLifecycle;
 
 /**
@@ -27,5 +29,10 @@ public final class ElevatorStatusFactory {
       new DefaultElevatorStatusRepository(),
       new ElevatorStatusRepositoryLifecycle()
     );
+  }
+
+  /** Create the service that reads the status of the elevators from the given snapshot. */
+  public static ElevatorStatusService createService(ElevatorStatusRepositorySnapshot snapshot) {
+    return new DefaultElevatorStatusService(snapshot);
   }
 }

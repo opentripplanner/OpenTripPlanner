@@ -54,6 +54,10 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
+import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.DefaultTransitService;
@@ -120,6 +124,24 @@ public class RequestScopedModule {
     TransactionScope transactionScope
   ) {
     return regularTransferRepositoryHandle.repositorySnapshot(transactionScope);
+  }
+
+  /**
+   * The elevator status of this request's {@link TransactionScope}. It is the committed status, so
+   * it may lag shortly behind the status set on the street edges, which changes at once.
+   */
+  @Provides
+  @HttpRequestScoped
+  static ElevatorStatusService elevatorStatusService(
+    RepositoryHandle<
+      ElevatorStatusRepositorySnapshot,
+      ElevatorStatusRepository
+    > elevatorStatusRepositoryHandle,
+    TransactionScope transactionScope
+  ) {
+    return ElevatorStatusFactory.createService(
+      elevatorStatusRepositoryHandle.repositorySnapshot(transactionScope)
+    );
   }
 
   /** The report of the cache of the Raptor transfers, for the report API. */

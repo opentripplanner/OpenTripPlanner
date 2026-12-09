@@ -25,14 +25,20 @@ import org.opentripplanner.street.model.vertex.OsmVertex;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.street.service.streetdetails.model.InclinedEdgeLevelInfo;
 import org.opentripplanner.street.service.streetdetails.model.Level;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 import org.opentripplanner.utils.collection.ListUtils;
 
 public class EdgePropertyMapper extends PropertyMapper<Edge> {
 
   private final StreetDetailsService streetDetailsService;
+  private final ElevatorStatusService elevatorStatusService;
 
-  public EdgePropertyMapper(StreetDetailsService streetDetailsService) {
+  public EdgePropertyMapper(
+    StreetDetailsService streetDetailsService,
+    ElevatorStatusService elevatorStatusService
+  ) {
     this.streetDetailsService = streetDetailsService;
+    this.elevatorStatusService = elevatorStatusService;
   }
 
   @Override
@@ -41,14 +47,7 @@ public class EdgePropertyMapper extends PropertyMapper<Edge> {
     List<KeyValue> properties = switch (input) {
       case StreetEdge e -> mapStreetEdge(e);
       case EscalatorEdge e -> mapEscalatorEdge(e);
-      case ElevatorHopEdge e -> List.of(
-        kv("permission", e.getPermission()),
-        kv("levels", e.getLevels()),
-        kv("wheelchairAccessible", e.isWheelchairAccessible()),
-        kv("travelTime", e.getTravelTime().map(Duration::toString).orElse(null)),
-        kv("fromVertexLabel", e.getFromVertex().getLabel().toString()),
-        kv("toVertexLabel", e.getToVertex().getLabel().toString())
-      );
+      case ElevatorHopEdge e -> mapElevatorHopEdge(e);
       case ElevatorBoardEdge e -> List.of(
         kv(
           "levelValue",
@@ -88,6 +87,29 @@ public class EdgePropertyMapper extends PropertyMapper<Edge> {
       default -> List.of();
     };
     return ListUtils.combine(baseProps, properties);
+  }
+
+  /**
+   * The status is only added for an elevator with an id: the status is reported by id, so an
+   * elevator without one is always in service. It is the committed status of the request's
+   * snapshot, which may lag shortly behind the status on the edge.
+   */
+  private List<KeyValue> mapElevatorHopEdge(ElevatorHopEdge e) {
+    var props = new ArrayList<>(
+      Arrays.asList(
+        kv("permission", e.getPermission()),
+        kv("levels", e.getLevels()),
+        kv("wheelchairAccessible", e.isWheelchairAccessible()),
+        kv("travelTime", e.getTravelTime().map(Duration::toString).orElse(null)),
+        kv("fromVertexLabel", e.getFromVertex().getLabel().toString()),
+        kv("toVertexLabel", e.getToVertex().getLabel().toString())
+      )
+    );
+    e.id().ifPresent(id -> {
+      props.add(kv("elevatorId", id));
+      props.add(kv("outOfService", elevatorStatusService.isOutOfService(id)));
+    });
+    return props;
   }
 
   private List<KeyValue> mapEscalatorEdge(EscalatorEdge ee) {

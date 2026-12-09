@@ -42,7 +42,8 @@ class DebugVectorTilesResourceTest {
       TestServerContext.createWorldEnvelopeService(),
       TestServerContext.createVehicleRentalService(),
       TestServerContext.createStreetDetailsService(),
-      TransferServiceTestFactory.transferService(transferRepository)
+      TransferServiceTestFactory.transferService(transferRepository),
+      elevatorId -> false
     );
   }
 

@@ -51,6 +51,7 @@ import org.opentripplanner.standalone.config.DebugUiConfig;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 import org.opentripplanner.transit.service.TransitService;
 
 /**
@@ -89,6 +90,7 @@ public class DebugVectorTilesResource {
   private final VehicleRentalService vehicleRentalService;
   private final StreetDetailsService streetDetailsService;
   private final FlexTransferService transferService;
+  private final ElevatorStatusService elevatorStatusService;
 
   public DebugVectorTilesResource(
     @Context TransitService transitService,
@@ -97,7 +99,8 @@ public class DebugVectorTilesResource {
     @Context WorldEnvelopeService worldEnvelopeService,
     @Context VehicleRentalService vehicleRentalService,
     @Context StreetDetailsService streetDetailsService,
-    @Context FlexTransferService transferService
+    @Context FlexTransferService transferService,
+    @Context ElevatorStatusService elevatorStatusService
   ) {
     this.transitService = transitService;
     this.graph = graph;
@@ -106,6 +109,7 @@ public class DebugVectorTilesResource {
     this.vehicleRentalService = vehicleRentalService;
     this.streetDetailsService = streetDetailsService;
     this.transferService = transferService;
+    this.elevatorStatusService = elevatorStatusService;
   }
 
   @GET
@@ -131,7 +135,8 @@ public class DebugVectorTilesResource {
         vehicleRentalService,
         graph,
         streetDetailsService,
-        transferService
+        transferService,
+        elevatorStatusService
       )
     );
   }
@@ -244,7 +249,8 @@ public class DebugVectorTilesResource {
       case Edge -> new EdgeLayerBuilder(
         context.graph(),
         layerParameters,
-        context.streetDetailsService()
+        context.streetDetailsService(),
+        context.elevatorStatusService()
       );
       case Vertex -> new VertexLayerBuilder(context.graph(), layerParameters);
       case Rental -> new RentalLayerBuilder(context.vehicleRentalService(), layerParameters);
@@ -265,6 +271,7 @@ public class DebugVectorTilesResource {
     VehicleRentalService vehicleRentalService,
     Graph graph,
     StreetDetailsService streetDetailsService,
-    FlexTransferService transferService
+    FlexTransferService transferService,
+    ElevatorStatusService elevatorStatusService
   ) {}
 }

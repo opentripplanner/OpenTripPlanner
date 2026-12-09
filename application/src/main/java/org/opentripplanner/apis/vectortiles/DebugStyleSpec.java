@@ -381,6 +381,20 @@ public class DebugStyleSpec {
         .minZoom(6)
         .maxZoom(MAX_ZOOM)
         .intiallyHidden(),
+      // An elevator hop is short, often only the shift EdgeGeometryMapper adds, so the round cap
+      // makes it visible as a dot.
+      StyleBuilder.ofId("elevator-out-of-service")
+        .group(VERTICAL_TRANSPORTATION)
+        .typeLine()
+        .vectorSourceLayer(edges)
+        .edgeFilter(ElevatorHopEdge.class)
+        .propertyFilter("outOfService", true)
+        .lineColor(RED)
+        .lineCap("round")
+        .lineWidth(LINE_WIDTH)
+        .minZoom(6)
+        .maxZoom(MAX_ZOOM)
+        .intiallyHidden(),
       StyleBuilder.ofId("elevator-board-edge")
         .group(VERTICAL_TRANSPORTATION)
         .typeLine()

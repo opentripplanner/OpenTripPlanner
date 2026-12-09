@@ -40,6 +40,7 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
@@ -105,6 +106,7 @@ class RequestScopedFactoryIntegrationTest {
    * instance across two independent request builds.
    */
   private static final List<DaggerBindingKey> REQUEST_SCOPED = List.of(
+    of(ElevatorStatusService.class),
     of(GtfsGraphQLRequestContext.class),
     of(RealtimeVehicleService.class),
     of(ItineraryRefetchService.class),
