@@ -77,17 +77,21 @@ mvn test -Dtest=ClassName#methodName
 
 Multi-module Maven project (root `pom.xml` `<modules>`):
 
-- **utils**: low-level utilities shared by all modules
-- **model-core**: core domain primitives (`org.opentripplanner.core`) — `FeedScopedId`, `Cost`,
-  `Distance`, `I18NString`, `Accessibility`, plus framework (deduplicator, DI, resources)
+- **core**: shared foundation modules
+  - **utils** (`org.opentripplanner.utils`): low-level utilities shared by all modules
+  - **model** (`org.opentripplanner.core.model`): domain primitives — `FeedScopedId`, `Cost`,
+    `Distance`, `I18NString`, `Accessibility`, deduplicator, DI, resources
+  - **framework** (`org.opentripplanner.core.framework`): application framework, e.g. transactions
+  - **geometry** (`org.opentripplanner.core.geometry`): geometry and geo utilities — coordinates
+    (`WgsCoordinate`), spherical distance, line-string encoding, spatial index
 - **raptor**: transit routing engine — `raptor/router/src`. Isolated: **zero dependencies on OTP
   code** (only utilities). Performance-critical; data is supplied via the SPI in `raptor/spi`.
 - **astar**: generic A\* shortest-path engine — `astar/src/main/java/org/opentripplanner/astar/`
   (`AStar`, `AStarBuilder`, `spi/`, `strategy/`, `model/`)
 - **street**: street graph model, linking and search —
   `street/src/main/java/org/opentripplanner/street/` (`model/edge/StreetEdge`,
-  `model/vertex/Vertex`, `linking/VertexLinker`, `search/`, `geometry/`) plus the
-  `service/vehicleparking` and `service/vehiclerental` domain services
+  `model/vertex/Vertex`, `linking/VertexLinker`, `search/`) plus the `service/vehicleparking` and
+  `service/vehiclerental` domain services
 - **gtfs-realtime-protobuf**: GTFS-RT protocol buffer definitions
 - **application**: main OTP application — `application/src/main/java/org/opentripplanner/`. Key
   packages: `routing`, `transit`, `gtfs`, `netex`, `osm`, `graph_builder`, `apis`, `updater`,
