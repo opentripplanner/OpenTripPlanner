@@ -1,7 +1,6 @@
 package org.opentripplanner.street.linking.moduletests;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.opentripplanner.street.linking.TestGraphBuildLinkerBuilder.linkedLatitudes;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.street.linking.DefaultGraphBuildLinker;
@@ -41,7 +40,15 @@ class LevelTest {
 
     subject.linkTransitStop(stop, TUNNEL_LEVEL);
 
-    assertThat(linkedLatitudes(stop)).containsExactly(TUNNEL_LAT);
+    // Linked to both directions of the tunnel, not to the closer ground footway
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(-0.0003,0.001) linked to (0.0001,0.001)[street:1]",
+        "(-0.0003,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0001,0.001)[street:1] linked to (-0.0003,0.001)",
+        "(0.0001,0.001)[street:1] linked to (-0.0003,0.001)"
+      );
   }
 
   @Test
@@ -51,7 +58,14 @@ class LevelTest {
 
     subject.linkTransitStop(stop, 0);
 
-    assertThat(linkedLatitudes(stop)).containsExactly(0.0);
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(0,0.001) linked to (-0.00025,0.001)[street:1]",
+        "(0,0.001) linked to (-0.00025,0.001)[street:1]",
+        "(-0.00025,0.001)[street:1] linked to (0,0.001)",
+        "(-0.00025,0.001)[street:1] linked to (0,0.001)"
+      );
   }
 
   @Test
@@ -60,7 +74,15 @@ class LevelTest {
 
     subject.linkTransitStop(stop, 3);
 
-    assertThat(linkedLatitudes(stop)).containsExactly(0.0);
+    // Linked to the ground footway, the closest edge
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(0,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0001,0.001)[street:1] linked to (0,0.001)",
+        "(0.0001,0.001)[street:1] linked to (0,0.001)"
+      );
   }
 
   @Test
@@ -71,8 +93,20 @@ class LevelTest {
     subject.linkTransitStop(first, TUNNEL_LEVEL);
     subject.linkTransitStop(second, TUNNEL_LEVEL);
 
-    // The second stop links to a half of the tunnel edge the first one split
-    assertThat(linkedLatitudes(second)).containsExactly(TUNNEL_LAT);
+    // The second stop links to the halves of the tunnel edges the first one split
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(-0.0003,0.0008) linked to (0.0001,0.0008)[street:1]",
+        "(-0.0003,0.0008) linked to (0.0001,0.0008)[street:1]",
+        "(0.0001,0.0008)[street:1] linked to (-0.0003,0.0008)",
+        "(0.0001,0.0008)[street:1] linked to (-0.0003,0.0008)",
+        "(-0.0003,0.0012) linked to (0.0001,0.0012)[street:2]",
+        "(-0.0003,0.0012) linked to (0.0001,0.0012)[street:2]",
+        "(0.0001,0.0012)[street:2] linked to (-0.0003,0.0012)",
+        "(0.0001,0.0012)[street:2] linked to (-0.0003,0.0012)",
+              ""
+      );
   }
 
   @Test
@@ -81,8 +115,24 @@ class LevelTest {
 
     subject.linkTransitStopForWalkAndCar(stop, TUNNEL_LEVEL);
 
-    // The car road has no level, so the stop falls back to the nearest drivable edge
-    assertThat(linkedLatitudes(stop)).containsExactly(TUNNEL_LAT, CAR_ROAD_LAT);
+    // The car road has no level, so the stop falls back to the nearest drivable edge. It is linked
+    // once for every split vertex of the tunnel, so each car link exists twice.
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(-0.0003,0.001) linked to (0.0001,0.001)[street:1]",
+        "(-0.0003,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0001,0.001)[street:1] linked to (-0.0003,0.001)",
+        "(0.0001,0.001)[street:1] linked to (-0.0003,0.001)",
+        "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0005,0.001) linked to (0.0001,0.001)[street:1]",
+        "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+        "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+        "(0.0001,0.001)[street:1] linked to (0.0005,0.001)",
+        "(0.0001,0.001)[street:1] linked to (0.0005,0.001)"
+      );
   }
 
   @Test
@@ -91,7 +141,14 @@ class LevelTest {
 
     subject.linkTransitEntrance(entrance, TUNNEL_LEVEL);
 
-    assertThat(linkedLatitudes(entrance)).containsExactly(TUNNEL_LAT);
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(-0.0003,0.001) linked to (0.0001,0.001)",
+        "(-0.0003,0.001) linked to (0.0001,0.001)",
+        "(0.0001,0.001) linked to (-0.0003,0.001)",
+        "(0.0001,0.001) linked to (-0.0003,0.001)"
+      );
   }
 
   @Test
@@ -113,7 +170,17 @@ class LevelTest {
     // The second stop links to a half of the area edge the first one split
     linker.linkTransitStop(second, TUNNEL_LEVEL);
 
-    assertThat(linkedLatitudes(first)).containsExactly(TUNNEL_LAT);
-    assertThat(linkedLatitudes(second)).containsExactly(TUNNEL_LAT);
+    assertWithMessage("Inspect graph at %s", areaEnv.geoJsonUrl())
+      .that(areaEnv.summarizeLinks())
+      .containsExactly(
+        "(-0.0003,0.0008) linked to (0.0001,0.0008)[street:1]",
+        "(-0.0003,0.0008) linked to (0.0001,0.0008)[street:1]",
+        "(0.0001,0.0008)[street:1] linked to (-0.0003,0.0008)",
+        "(0.0001,0.0008)[street:1] linked to (-0.0003,0.0008)",
+        "(-0.0003,0.0012) linked to (0.0001,0.0012)[street:2]",
+        "(-0.0003,0.0012) linked to (0.0001,0.0012)[street:2]",
+        "(0.0001,0.0012)[street:2] linked to (-0.0003,0.0012)",
+        "(0.0001,0.0012)[street:2] linked to (-0.0003,0.0012)"
+      );
   }
 }

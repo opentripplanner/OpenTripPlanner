@@ -29,7 +29,6 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
-import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 
 /// Building blocks for testing [DefaultGraphBuildLinker]: an empty graph, helpers to add streets
@@ -52,11 +51,6 @@ public class TestGraphBuildLinkerBuilder {
     osmInfo.addLevel(areaGroup, level);
   }
 
-  /// Index the graph and create a linker that computes area visibility.
-  public DefaultGraphBuildLinker build() {
-    return linker(VisibilityMode.COMPUTE_AREA_VISIBILITY_LINES);
-  }
-
   /// Index the graph and create a linker. Add all streets before calling this.
   public DefaultGraphBuildLinker linker(VisibilityMode visibilityMode) {
     graph.index();
@@ -72,6 +66,17 @@ public class TestGraphBuildLinkerBuilder {
   /// A summary of all the edges of the graph.
   public Collection<String> summarizeEdges() {
     return summarizer.summarizeEdges();
+  }
+
+  /// A summary of the links between the linked vertices and the street network, leaving out the
+  /// street edges.
+  public Collection<String> summarizeLinks() {
+    return summarizer.summarizeLinks();
+  }
+
+  /// A URL that shows the graph on a map, to include in assertion messages.
+  public String geoJsonUrl() {
+    return summarizer.geoJsonUrl();
   }
 
   public IntersectionVertex vertex(double lat, double lon) {
@@ -173,13 +178,8 @@ public class TestGraphBuildLinkerBuilder {
     return vertex;
   }
 
-  /// The latitudes of the street vertices the vertex is linked to.
-  public static List<Double> linkedLatitudes(Vertex vertex) {
-    return vertex
-      .getOutgoing()
-      .stream()
-      .map(e -> e.getToVertex().getLat())
-      .distinct()
-      .toList();
+  /// Index the graph and create a linker that computes area visibility.
+  public DefaultGraphBuildLinker build() {
+    return linker(VisibilityMode.COMPUTE_AREA_VISIBILITY_LINES);
   }
 }
