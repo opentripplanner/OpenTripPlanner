@@ -60,6 +60,11 @@
         </dependency>
         <dependency>
             <groupId>org.opentripplanner.core</groupId>
+            <artifactId>geometry</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.opentripplanner.core</groupId>
             <artifactId>utils</artifactId>
             <version>${project.version}</version>
         </dependency>
