@@ -1,14 +1,11 @@
 package org.opentripplanner.graph_builder.module;
 
-import static org.opentripplanner.street.geometry.SphericalDistanceLibrary.distance;
-
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.SetMultimap;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.accessibility.Accessibility;
@@ -35,7 +32,6 @@ import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.site.BoardingArea;
 import org.opentripplanner.transit.model.site.Entrance;
 import org.opentripplanner.transit.model.site.Pathway;
-import org.opentripplanner.transit.model.site.PathwayMode;
 import org.opentripplanner.transit.model.site.PathwayNode;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.model.site.Station;
@@ -181,44 +177,10 @@ public class AddTransitEntitiesToGraph {
       StationElementVertex toVertex = stationElementNodes.get(pathway.getToStop());
 
       if (fromVertex != null && toVertex != null) {
-        // Elevator
-        if (pathway.getPathwayMode() == PathwayMode.ELEVATOR) {
-          createElevatorEdgesAndAddThemToGraph(pathway, fromVertex, toVertex);
-        } else {
-          // the GTFS spec allows you to define a pathway which has neither traversal time, distance
-          // nor steps. This would lead to traversal costs of 0, so we compute the distance from the
-          // vertices as fallback.
-          double distance = Optional.of(pathway.getLength())
-            .filter(l -> l > 0)
-            .orElseGet(() -> distance(fromVertex.getCoordinate(), toVertex.getCoordinate()));
-
-          if (pathway.getPathwayMode() == PathwayMode.ESCALATOR) {
-            createEscalatorEdges(pathway, fromVertex, toVertex, distance);
-            continue;
-          }
-
-          PathwayEdge.createPathwayEdge(
-            fromVertex,
-            toVertex,
-            NonLocalizedString.ofNullable(pathway.getSignpostedAs()),
-            pathway.getTraversalTime(),
-            distance,
-            pathway.getStairCount(),
-            pathway.getSlope(),
-            pathway.isPathwayModeWheelchairAccessible()
-          );
-          if (pathway.isBidirectional()) {
-            PathwayEdge.createPathwayEdge(
-              toVertex,
-              fromVertex,
-              NonLocalizedString.ofNullable(pathway.getReverseSignpostedAs()),
-              pathway.getTraversalTime(),
-              distance,
-              -1 * pathway.getStairCount(),
-              -1 * pathway.getSlope(),
-              pathway.isPathwayModeWheelchairAccessible()
-            );
-          }
+        switch (pathway.getPathwayMode()) {
+          case ELEVATOR -> createElevatorEdgesAndAddThemToGraph(pathway, fromVertex, toVertex);
+          case ESCALATOR -> createEscalatorEdges(pathway, fromVertex, toVertex);
+          default -> createPathwayEdges(pathway, fromVertex, toVertex);
         }
       } else {
         if (fromVertex == null) {
@@ -232,6 +194,41 @@ public class AddTransitEntitiesToGraph {
   }
 
   /**
+   * Create the edges of a pathway which is neither an elevator nor an escalator, like a walkway or
+   * stairs. A bidirectional pathway gets a reverse edge with the reverse signpost and negated stair
+   * count and slope.
+   */
+  private static void createPathwayEdges(
+    Pathway pathway,
+    StationElementVertex fromVertex,
+    StationElementVertex toVertex
+  ) {
+    double distance = pathway.getLengthWithFallback();
+    PathwayEdge.createPathwayEdge(
+      fromVertex,
+      toVertex,
+      NonLocalizedString.ofNullable(pathway.getSignpostedAs()),
+      pathway.getTraversalTime(),
+      distance,
+      pathway.getStairCount(),
+      pathway.getSlope(),
+      pathway.isPathwayModeWheelchairAccessible()
+    );
+    if (pathway.isBidirectional()) {
+      PathwayEdge.createPathwayEdge(
+        toVertex,
+        fromVertex,
+        NonLocalizedString.ofNullable(pathway.getReverseSignpostedAs()),
+        pathway.getTraversalTime(),
+        distance,
+        -1 * pathway.getStairCount(),
+        -1 * pathway.getSlope(),
+        pathway.isPathwayModeWheelchairAccessible()
+      );
+    }
+  }
+
+  /**
    * Create escalator edges from a pathway. If the pathway has no traversal time, the time is
    * computed from the distance and the escalator speed of the request. A bidirectional pathway
    * gets a reverse edge with the reverse signpost and negated stair count and slope, matching
@@ -240,9 +237,9 @@ public class AddTransitEntitiesToGraph {
   private static void createEscalatorEdges(
     Pathway pathway,
     StationElementVertex fromVertex,
-    StationElementVertex toVertex,
-    double distance
+    StationElementVertex toVertex
   ) {
+    double distance = pathway.getLengthWithFallback();
     Duration duration =
       pathway.getTraversalTime() > 0 ? Duration.ofSeconds(pathway.getTraversalTime()) : null;
     PathwayEscalatorEdge.create(
