@@ -42,7 +42,7 @@ import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex
 import org.opentripplanner.street.api.path.ExternalEdgeLeg;
 import org.opentripplanner.street.api.path.StreetLegPlace;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.api.path.TestStreetLegBuilder;
+import org.opentripplanner.street.api.path.TestStreetLeg;
 import org.opentripplanner.street.api.path.TestStreetPath;
 import org.opentripplanner.street.api.path.step.RelativeDirection;
 import org.opentripplanner.street.api.path.step.StepEntrance;
@@ -101,14 +101,14 @@ class StreetLegMapperTest {
 
   @Test
   void itineraryIsNotSearchWindowAware() {
-    var path = TestStreetPath.of(TestStreetLegBuilder.of().build());
+    var path = TestStreetPath.of(TestStreetLeg.of().build());
     var itinerary = mapper.mapToItinerary(path, RouteRequest.defaultValue(), null).orElseThrow();
     assertFalse(itinerary.isSearchWindowAware());
   }
 
   @Test
   void walk() {
-    var pathLeg = TestStreetLegBuilder.of()
+    var pathLeg = TestStreetLeg.of()
       .withStartTime(PATH_START.toInstant())
       .withDuration(Duration.ofMinutes(10))
       .withDistanceMeters(800)
@@ -137,7 +137,7 @@ class StreetLegMapperTest {
 
   @Test
   void legsAreInConfiguredTimeZone() {
-    var path = TestStreetPath.of(TestStreetLegBuilder.of().build());
+    var path = TestStreetPath.of(TestStreetLeg.of().build());
     var tokyo = ZoneId.of("Asia/Tokyo");
     var tokyoMapper = new StreetLegMapper(
       new TestSiteResolver(),
@@ -149,13 +149,13 @@ class StreetLegMapperTest {
     var leg = tokyoMapper.map(path, RouteRequest.defaultValue()).getFirst();
 
     assertEquals(tokyo, leg.startTime().getZone());
-    assertEquals(TestStreetLegBuilder.DEFAULT_START_TIME, leg.startTime().toInstant());
+    assertEquals(TestStreetLeg.DEFAULT_START_TIME, leg.startTime().toInstant());
   }
 
   @Test
   void vehicleRental() {
-    var walk = TestStreetLegBuilder.of().build();
-    var scooter = TestStreetLegBuilder.of()
+    var walk = TestStreetLeg.of().build();
+    var scooter = TestStreetLeg.of()
       .withMode(TraverseMode.SCOOTER)
       .withStartTime(walk.endTime())
       .withRentedVehicle("network")
@@ -183,8 +183,8 @@ class StreetLegMapperTest {
 
   @Test
   void timeShift() {
-    var first = TestStreetLegBuilder.of().build();
-    var second = TestStreetLegBuilder.of()
+    var first = TestStreetLeg.of().build();
+    var second = TestStreetLeg.of()
       .withStartTime(first.endTime().plusSeconds(60))
       .withDuration(Duration.ofMinutes(5))
       .build();
@@ -228,7 +228,7 @@ class StreetLegMapperTest {
       .withId(STOP_A.getId())
       .withPoint(STOP_A.getGeometry())
       .build();
-    var path = TestStreetPath.of(TestStreetLegBuilder.of().withTo(stopVertex).build());
+    var path = TestStreetPath.of(TestStreetLeg.of().withTo(stopVertex).build());
 
     var leg = mapper.map(path, viaLocations, null).getFirst();
 
@@ -260,7 +260,7 @@ class StreetLegMapperTest {
       new WgsCoordinate(5, 5).asJtsCoordinate(),
       I18NString.of("destination")
     );
-    var path = TestStreetPath.of(TestStreetLegBuilder.of().withTo(location).build());
+    var path = TestStreetPath.of(TestStreetLeg.of().withTo(location).build());
 
     var leg = mapper.map(path, viaLocations, null).getFirst();
 
@@ -274,7 +274,7 @@ class StreetLegMapperTest {
   void vehicleRentalStation() {
     var station = TestVehicleRentalStationBuilder.of().build();
     var path = TestStreetPath.of(
-      TestStreetLegBuilder.of().withTo(new VehicleRentalPlaceVertex(station)).build()
+      TestStreetLeg.of().withTo(new VehicleRentalPlaceVertex(station)).build()
     );
 
     var leg = mapper.map(path, RouteRequest.defaultValue()).getFirst();
@@ -318,7 +318,7 @@ class StreetLegMapperTest {
   void verticalTransportation() {
     var escalator = new VerticalTransportation.Escalator(null, null, VerticalDirection.UP);
     var path = TestStreetPath.of(
-      TestStreetLegBuilder.of()
+      TestStreetLeg.of()
         .withSteps(
           step(RelativeDirection.DEPART).build(),
           step(RelativeDirection.CONTINUE).withVerticalTransportation(escalator).build(),
@@ -356,8 +356,8 @@ class StreetLegMapperTest {
     var pathLeg = new ExternalEdgeLeg(
       edge,
       TraverseMode.FLEX,
-      TestStreetLegBuilder.DEFAULT_START_TIME,
-      TestStreetLegBuilder.DEFAULT_START_TIME.plusSeconds(600),
+      TestStreetLeg.DEFAULT_START_TIME,
+      TestStreetLeg.DEFAULT_START_TIME.plusSeconds(600),
       new StreetLegPlace(edge.getFromVertex(), I18NString.of("from"), false),
       new StreetLegPlace(edge.getToVertex(), I18NString.of("to"), false),
       1000,
@@ -391,7 +391,7 @@ class StreetLegMapperTest {
   }
 
   private static StreetPath pathWithStep(StreetStepBuilder step) {
-    return TestStreetPath.of(TestStreetLegBuilder.of().withSteps(step.build()).build());
+    return TestStreetPath.of(TestStreetLeg.of().withSteps(step.build()).build());
   }
 
   private static class TestSiteResolver extends NoopSiteResolver {
