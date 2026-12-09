@@ -2,11 +2,11 @@ package org.opentripplanner.graph_builder.module.geometry;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
+import static org.opentripplanner.core.geometry.SphericalDistanceLibrary.distance;
+import static org.opentripplanner.core.geometry.SphericalDistanceLibrary.moveMeters;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.graph_builder.issue.api.DataImportIssueStore.NOOP;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
-import static org.opentripplanner.street.geometry.SphericalDistanceLibrary.distance;
-import static org.opentripplanner.street.geometry.SphericalDistanceLibrary.moveMeters;
 
 import java.util.List;
 import java.util.stream.IntStream;
@@ -17,11 +17,11 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.locationtech.jts.geom.LineString;
 import org.opentest4j.AssertionFailedError;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.graph_builder.issue.service.DefaultDataImportIssueStore;
 import org.opentripplanner.model.ShapePoint;
 import org.opentripplanner.model.impl.TransitDataImportBuilder;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.SiteRepository;

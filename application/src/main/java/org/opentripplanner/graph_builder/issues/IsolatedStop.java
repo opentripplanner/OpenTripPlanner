@@ -3,9 +3,9 @@ package org.opentripplanner.graph_builder.issues;
 import java.time.Duration;
 import java.util.Objects;
 import org.locationtech.jts.geom.Geometry;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
 import org.opentripplanner.graph_builder.issue.api.OsmUrlGenerator;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.utils.time.DurationUtils;
 

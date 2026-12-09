@@ -1,4 +1,4 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import static org.opentripplanner.utils.lang.DoubleUtils.doubleEquals;
 

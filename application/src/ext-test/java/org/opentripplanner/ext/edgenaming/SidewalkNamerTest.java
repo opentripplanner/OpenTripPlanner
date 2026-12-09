@@ -9,6 +9,7 @@ import static org.opentripplanner.ext.edgenaming.StreetEdgeBuilderFactory.edgeBu
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.module.osm.EdgeNamer;
@@ -16,7 +17,6 @@ import org.opentripplanner.graph_builder.module.osm.model.StreetEdgePair;
 import org.opentripplanner.graph_builder.module.osm.storage.OsmDatabase;
 import org.opentripplanner.osm.WayTestData;
 import org.opentripplanner.osm.model.OsmWay;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.StreetEdge;
 

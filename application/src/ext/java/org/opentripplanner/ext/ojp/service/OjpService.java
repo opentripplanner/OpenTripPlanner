@@ -5,6 +5,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.opentripplanner.api.model.transit.FeedScopedIdMapper;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.ojp.mapping.RouteRequestMapper;
 import org.opentripplanner.ext.ojp.mapping.StopEventParamsMapper;
@@ -18,7 +19,6 @@ import org.opentripplanner.ojp.schema.ojp.PlaceRefStructure;
 import org.opentripplanner.ojp.schema.siri.StopPointRefStructure;
 import org.opentripplanner.routing.api.RoutingService;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * Takes raw OJP requests, extracts information and forwards it to the underlying services.

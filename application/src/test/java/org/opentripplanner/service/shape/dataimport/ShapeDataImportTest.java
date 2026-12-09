@@ -4,8 +4,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;

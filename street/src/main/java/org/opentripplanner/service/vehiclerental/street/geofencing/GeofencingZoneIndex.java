@@ -11,8 +11,8 @@ import org.locationtech.jts.geom.Envelope;
 import org.locationtech.jts.geom.prep.PreparedGeometry;
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.locationtech.jts.index.strtree.STRtree;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
-import org.opentripplanner.street.geometry.GeometryUtils;
 
 /**
  * Spatial index for efficient geofencing zone containment queries. Uses an STRtree for

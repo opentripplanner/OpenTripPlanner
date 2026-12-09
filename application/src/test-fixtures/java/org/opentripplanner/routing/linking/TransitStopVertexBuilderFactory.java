@@ -3,7 +3,7 @@ package org.opentripplanner.routing.linking;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 
 import org.locationtech.jts.geom.Coordinate;
-import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertexBuilder;
 import org.opentripplanner.transit.model.site.RegularStop;

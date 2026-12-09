@@ -2,9 +2,9 @@ package org.opentripplanner.transfer.dataimport;
 
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 
 class StopNotLinkedForTransfers implements DataImportIssue {

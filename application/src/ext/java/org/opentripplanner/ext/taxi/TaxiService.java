@@ -2,13 +2,13 @@ package org.opentripplanner.ext.taxi;
 
 import java.util.Collection;
 import java.util.List;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.transit.service.TransitService;
 

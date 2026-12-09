@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.core.testfixtures.lang.AssertEqualsAndHashCode;
-import org.opentripplanner.street.geometry.GeometryUtils;
 
 class EncodedPolylineTest {
 

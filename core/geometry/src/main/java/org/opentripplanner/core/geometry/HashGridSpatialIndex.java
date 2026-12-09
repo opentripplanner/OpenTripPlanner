@@ -1,4 +1,4 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import com.carrotsearch.hppc.LongHashSet;
 import com.carrotsearch.hppc.LongObjectHashMap;

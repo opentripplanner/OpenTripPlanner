@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ext.ridehailing.service.oauth.OAuthService;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 class UberServiceTest {
 

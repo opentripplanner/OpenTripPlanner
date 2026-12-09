@@ -4,9 +4,9 @@ import static org.opentripplanner.utils.time.DurationUtils.durationToStr;
 
 import java.util.List;
 import java.util.Optional;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.i18n.I18NString;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;
 import org.opentripplanner.transfer.constrained.model.RouteStationTransferPoint;
 import org.opentripplanner.transfer.constrained.model.RouteStopTransferPoint;

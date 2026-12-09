@@ -3,7 +3,7 @@ package org.opentripplanner.ext.carpooling.corridor;
 import java.time.Duration;
 import org.locationtech.jts.geom.Envelope;
 import org.opentripplanner.astar.spi.SkipEdgeStrategy;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.state.State;

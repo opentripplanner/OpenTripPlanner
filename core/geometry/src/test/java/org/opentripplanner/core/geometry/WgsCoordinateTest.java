@@ -1,11 +1,11 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.street.geometry.WgsCoordinate.GREENWICH;
+import static org.opentripplanner.core.geometry.WgsCoordinate.GREENWICH;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;

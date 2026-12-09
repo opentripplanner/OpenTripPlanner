@@ -6,8 +6,8 @@ import net.opengis.gml._3.LineStringType;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
-import org.opentripplanner.street.geometry.GeometryUtils;
 
 /**
  * Maps a NeTEx {@link LineStringType} to a JTS {@link LineString}.

@@ -28,6 +28,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ext.carpooling.RoutableCarpoolTripTestData;
 import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
 import org.opentripplanner.ext.carpooling.model.CarpoolTrip;
@@ -35,7 +36,6 @@ import org.opentripplanner.ext.carpooling.street.CarReachableVertexSnapper.SnapR
 import org.opentripplanner.ext.carpooling.street.CarpoolRouter;
 import org.opentripplanner.ext.carpooling.street.RoutedSegment;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.vertex.SimpleVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.utils.collection.Pair;

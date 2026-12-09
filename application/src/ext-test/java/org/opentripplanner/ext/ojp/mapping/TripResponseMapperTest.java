@@ -20,6 +20,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.api.model.transit.DefaultFeedIdMapper;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.model.plan.TestItineraryBuilder;
@@ -32,7 +33,6 @@ import org.opentripplanner.ojp.schema.ojp.OJPTripDeliveryStructure;
 import org.opentripplanner.ojp.schema.ojp.TripResultStructure;
 import org.opentripplanner.ojp.schema.siri.LocationStructure;
 import org.opentripplanner.routing.api.response.RoutingResponse;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.test.support.ResourceLoader;
 
 class TripResponseMapperTest implements PlanTestConstants {

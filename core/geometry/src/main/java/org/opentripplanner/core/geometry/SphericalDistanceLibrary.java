@@ -1,4 +1,4 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import static java.lang.Math.abs;
 import static java.lang.Math.atan2;

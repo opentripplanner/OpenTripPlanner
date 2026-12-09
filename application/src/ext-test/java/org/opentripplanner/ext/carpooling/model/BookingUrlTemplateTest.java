@@ -8,7 +8,7 @@ import static org.opentripplanner.ext.carpooling.CarpoolBookingUrlTestData.expan
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 class BookingUrlTemplateTest {
 
