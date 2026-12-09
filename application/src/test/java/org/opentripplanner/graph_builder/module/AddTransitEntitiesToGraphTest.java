@@ -39,8 +39,8 @@ class AddTransitEntitiesToGraphTest {
 
     var summarizer = new GraphSummarizer(graph);
     assertThat(summarizer.summarizeEdges()).containsExactly(
-      "(60,10)[F:A] → (60.0001,10)[F:B] PATHWAY ESCALATOR 'Up' 12m 30s stairs=15 slope=0",
-      "(60.0001,10)[F:B] → (60,10)[F:A] PATHWAY ESCALATOR 'Down' 12m 30s stairs=-15 slope=0"
+      "(60,10)[F:A] → (60.0001,10)[F:B] PATHWAY ESCALATOR 'Up' 12m 30s",
+      "(60.0001,10)[F:B] → (60,10)[F:A] PATHWAY ESCALATOR 'Down' 12m 30s"
     );
   }
 
@@ -57,7 +57,7 @@ class AddTransitEntitiesToGraphTest {
     // without a traversal time there is no duration, and the length falls back to the distance
     // between the stops
     assertThat(new GraphSummarizer(graph).summarizeEdges()).containsExactly(
-      "(60,10)[F:A] → (60.0001,10)[F:B] PATHWAY ESCALATOR 'escalator' 11.12m stairs=0 slope=0"
+      "(60,10)[F:A] → (60.0001,10)[F:B] PATHWAY ESCALATOR 'escalator' 11.12m"
     );
   }
 

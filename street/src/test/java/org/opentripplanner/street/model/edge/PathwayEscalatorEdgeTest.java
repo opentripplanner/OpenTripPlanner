@@ -26,19 +26,15 @@ class PathwayEscalatorEdgeTest {
       to,
       10,
       null,
-      new NonLocalizedString("To platform 1"),
-      20,
-      0.5
+      new NonLocalizedString("To platform 1")
     );
     assertEquals("To platform 1", edge.getName().toString(Locale.ENGLISH));
     assertThat(edge.signpostedAs()).isPresent();
-    assertEquals(20, edge.stairCount());
-    assertEquals(0.5, edge.slope());
   }
 
   @Test
   void defaultName() {
-    var edge = PathwayEscalatorEdge.create(from, to, 10, null, null, 0, 0);
+    var edge = PathwayEscalatorEdge.create(from, to, 10, null, null);
     assertEquals("escalator", edge.getName().toString(Locale.ENGLISH));
     assertThat(edge.signpostedAs()).isEmpty();
     assertTrue(edge.isEscalator());
@@ -47,7 +43,7 @@ class PathwayEscalatorEdgeTest {
 
   @Test
   void traversal() {
-    var edge = PathwayEscalatorEdge.create(from, to, 45, Duration.ofSeconds(60), null, 0, 0);
+    var edge = PathwayEscalatorEdge.create(from, to, 45, Duration.ofSeconds(60), null);
     var walk = StreetSearchRequest.of().withMode(StreetMode.WALK).build();
     assertEquals(60_000, edge.traverse(new State(from, walk))[0].getTimeDeltaMilliseconds());
 

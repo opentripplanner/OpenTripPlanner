@@ -90,14 +90,12 @@ class StreetSummarizer {
         summarizeDuration(esc.getDuration())
       );
       case PathwayEscalatorEdge esc -> String.format(
-        "%s → %s PATHWAY ESCALATOR '%s' %sm%s stairs=%s slope=%s",
+        "%s → %s PATHWAY ESCALATOR '%s' %sm%s",
         summarizeVertex(esc.getFromVertex()),
         summarizeVertex(esc.getToVertex()),
         esc.getName().toString(Locale.ROOT),
         DISTANCE_FORMAT.format(esc.getDistanceMeters()),
-        summarizeDuration(esc.getDuration()),
-        esc.stairCount(),
-        format(esc.slope())
+        summarizeDuration(esc.getDuration())
       );
       case PathwayEdge pathway -> String.format(
         "%s → %s PATHWAY '%s' %sm%s ♿%s",

@@ -227,8 +227,7 @@ public class AddTransitEntitiesToGraph {
   /**
    * Create escalator edges from a pathway. If the pathway has no traversal time, the time is
    * computed from the distance and the escalator speed of the request. A bidirectional pathway
-   * gets a reverse edge with the reverse signpost and negated stair count and slope, matching
-   * what is done for regular pathway edges.
+   * gets a reverse edge with the reverse signpost.
    */
   private static void createEscalatorEdges(
     Pathway pathway,
@@ -243,9 +242,7 @@ public class AddTransitEntitiesToGraph {
       toVertex,
       distance,
       duration,
-      NonLocalizedString.ofNullable(pathway.getSignpostedAs()),
-      pathway.getStairCount(),
-      pathway.getSlope()
+      NonLocalizedString.ofNullable(pathway.getSignpostedAs())
     );
     if (pathway.isBidirectional()) {
       PathwayEscalatorEdge.create(
@@ -253,9 +250,7 @@ public class AddTransitEntitiesToGraph {
         fromVertex,
         distance,
         duration,
-        NonLocalizedString.ofNullable(pathway.getReverseSignpostedAs()),
-        -1 * pathway.getStairCount(),
-        -1 * pathway.getSlope()
+        NonLocalizedString.ofNullable(pathway.getReverseSignpostedAs())
       );
     }
   }

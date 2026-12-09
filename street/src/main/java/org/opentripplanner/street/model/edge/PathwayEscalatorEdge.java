@@ -13,7 +13,7 @@ import org.opentripplanner.street.search.state.State;
 /// An escalator defined by a GTFS pathway (`pathway_mode=4`).
 ///
 /// It is traversed exactly like an [EscalatorEdge] from OSM, but additionally keeps the
-/// pathway-specific information from GTFS: the signposted name, the stair count and the slope.
+/// pathway-specific information from GTFS: the signposted name.
 public class PathwayEscalatorEdge extends Edge {
 
   private final double length;
@@ -24,24 +24,17 @@ public class PathwayEscalatorEdge extends Edge {
   @Nullable
   private final I18NString signpostedAs;
 
-  private final int stairCount;
-  private final double slope;
-
   private PathwayEscalatorEdge(
     Vertex from,
     Vertex to,
     double length,
     @Nullable Duration duration,
-    @Nullable I18NString signpostedAs,
-    int stairCount,
-    double slope
+    @Nullable I18NString signpostedAs
   ) {
     super(from, to);
     this.length = length;
     this.duration_s = EscalatorTraversal.toSeconds(duration);
     this.signpostedAs = signpostedAs;
-    this.stairCount = stairCount;
-    this.slope = slope;
   }
 
   /// Create the edge and connect it to the graph.
@@ -53,13 +46,9 @@ public class PathwayEscalatorEdge extends Edge {
     Vertex to,
     double length,
     @Nullable Duration duration,
-    @Nullable I18NString signpostedAs,
-    int stairCount,
-    double slope
+    @Nullable I18NString signpostedAs
   ) {
-    return connectToGraph(
-      new PathwayEscalatorEdge(from, to, length, duration, signpostedAs, stairCount, slope)
-    );
+    return connectToGraph(new PathwayEscalatorEdge(from, to, length, duration, signpostedAs));
   }
 
   @Override
@@ -85,17 +74,6 @@ public class PathwayEscalatorEdge extends Edge {
   /// The text on signage that directs passengers onto this escalator, if any.
   public Optional<I18NString> signpostedAs() {
     return Optional.ofNullable(signpostedAs);
-  }
-
-  /// The number of steps of the escalator. Positive if it goes up, negative if it goes down and
-  /// zero if unknown.
-  public int stairCount() {
-    return stairCount;
-  }
-
-  /// The slope ratio of the escalator. Positive if it goes up, negative if it goes down.
-  public double slope() {
-    return slope;
   }
 
   @Override

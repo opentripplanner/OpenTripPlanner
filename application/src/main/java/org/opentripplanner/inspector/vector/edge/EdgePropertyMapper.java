@@ -83,8 +83,6 @@ public class EdgePropertyMapper extends PropertyMapper<Edge> {
         kv("name", e.getName()),
         kv("distance", e.getDistanceMeters()),
         kv("duration", e.getDuration().map(Duration::toString).orElse(null)),
-        kv("stairCount", e.stairCount()),
-        kv("slope", e.slope()),
         kv("signpostedAs", e.signpostedAs())
       );
       default -> List.of();
