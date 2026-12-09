@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.place.api.NearbyStop;
@@ -11,7 +12,7 @@ import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.transit.transfer.regular.RegularTransferChangeBuilder;
+import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
@@ -87,7 +88,7 @@ class TransitRouterTest {
     }
 
     @Override
-    public RegularTransferChangeBuilder changeTransfers() {
+    public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
       return fail("Unexpected change of the transfers");
     }
   }

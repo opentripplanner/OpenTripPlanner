@@ -35,7 +35,6 @@ import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapsh
 import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
-import org.opentripplanner.transit.transfer.regular.RegularTransferChangeBuilder;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
@@ -198,9 +197,7 @@ class DefaultElevatorStatusUpdateServiceTest {
     beforeNextApply = context -> {
       var change = handle
         .repositorySnapshot(registry.scope())
-        .changeElevatorStatus()
-        .setStatuses(List.of(outOfService(B)))
-        .prepare();
+        .prepareChange(List.of(outOfService(B)));
       context.repository(handle).apply(change);
     };
 
@@ -288,22 +285,9 @@ class DefaultElevatorStatusUpdateServiceTest {
     }
 
     @Override
-    public RegularTransferChangeBuilder changeTransfers() {
-      return new RegularTransferChangeBuilder() {
-        private Set<String> closed = Set.of();
-
-        @Override
-        public RegularTransferChangeBuilder closeFacilities(Set<String> closedFacilityIds) {
-          closed = Set.copyOf(closedFacilityIds);
-          return this;
-        }
-
-        @Override
-        public RegularTransferChange prepare() {
-          aOutOfServiceOnTheStreetAtPrepare.add(isOutOfService(A));
-          return new ClosedFacilities(closed);
-        }
-      };
+    public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
+      aOutOfServiceOnTheStreetAtPrepare.add(isOutOfService(A));
+      return new ClosedFacilities(Set.copyOf(closedFacilityIds));
     }
 
     @Override

@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.elevatorstatus;
 
+import java.util.Collection;
 import java.util.Set;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /**
  * An immutable, read-only snapshot of the {@link ElevatorStatusRepository}. A new snapshot is
@@ -14,6 +16,11 @@ public interface ElevatorStatusRepositorySnapshot {
    */
   Set<String> outOfServiceIds();
 
-  /** Start a change of the status, prepared against this snapshot. */
-  ElevatorStatusChangeBuilder changeElevatorStatus();
+  /**
+   * Prepare a change that sets the status of the given elevators, against this snapshot. The
+   * elevators not in {@code statuses} keep their status. If {@code statuses} has more than one
+   * status for an elevator, it is out of service if one of them is. The snapshot is not changed:
+   * the change is applied with {@link ElevatorStatusRepository#apply}.
+   */
+  ElevatorStatusChange prepareChange(Collection<ElevatorStatus> statuses);
 }

@@ -75,14 +75,13 @@ The remaining work is tracked in
   for every non-empty subset of the ids, the best path of the profile that avoids it. They are
   stored in the cost order of the profile, the best path first.
 - A change of the closed facilities is **prepared** against a snapshot, off the writer thread:
-  `snapshot.changeTransfers().closeFacilities(ids).prepare()`. The complete set of closed facilities
-  is given. Preparing marks the stops with a transfer whose paths depend on a changed id, and
-  re-costs the Raptor transfers of the profiles and the warmup entries for those stops; if no id
-  changed, nothing is re-costed. The writer thread only **applies** the change with `apply`, with
-  the closed facilities it must have after the change, and stores the result. If the repository
-  changed since the snapshot, or the closed facilities differ from the prepared ones, the change is
-  prepared again on the writer thread. `apply` is the only way to change the closed facilities of
-  the repository.
+  `snapshot.prepareClosedFacilities(ids)`. The complete set of closed facilities is given. Preparing
+  marks the stops with a transfer whose paths depend on a changed id, and re-costs the Raptor
+  transfers of the profiles and the warmup entries for those stops; if no id changed, nothing is
+  re-costed. The writer thread only **applies** the change with `apply`, with the closed facilities
+  it must have after the change, and stores the result. If the repository changed since the
+  snapshot, or the closed facilities differ from the prepared ones, the change is prepared again on
+  the writer thread. `apply` is the only way to change the closed facilities of the repository.
 - The snapshot applies its closed set in one **view of the paths** (`OpenTemplatePaths`): a transfer
   uses the first of its paths that depends on no closed facility, and has no transfer if there is
   none. The Raptor transfers and the paths of the itineraries (`findPath`, `findPathsFrom`) both

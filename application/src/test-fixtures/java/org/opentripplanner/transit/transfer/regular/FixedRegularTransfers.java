@@ -3,6 +3,7 @@ package org.opentripplanner.transit.transfer.regular;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorRegularTransferService;
@@ -79,7 +80,7 @@ public final class FixedRegularTransfers {
       }
 
       @Override
-      public RegularTransferChangeBuilder changeTransfers() {
+      public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
         throw new UnsupportedOperationException("The fixed transfers can not be changed");
       }
     };

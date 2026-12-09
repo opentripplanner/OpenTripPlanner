@@ -28,7 +28,7 @@ public class DefaultElevatorStatusRepository implements ElevatorStatusRepository
 
   @Override
   public void apply(ElevatorStatusChange change) {
-    // the cast is safe: all changes are created by DefaultElevatorStatusChangeBuilder
+    // the cast is safe: all changes are prepared by DefaultElevatorStatusRepositorySnapshot
     outOfServiceIds = outOfServiceIdsAfter(
       outOfServiceIds,
       ((DefaultElevatorStatusChange) change).statuses()

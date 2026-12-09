@@ -5,9 +5,10 @@ import java.util.Set;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /**
- * A change of the elevator status, prepared against a snapshot by an
- * {@link ElevatorStatusChangeBuilder}, and applied with {@link ElevatorStatusRepository#apply}.
- * After it is handed over to the writer thread, the thread that prepared it must not use it.
+ * A change of the elevator status, prepared against a snapshot with
+ * {@link ElevatorStatusRepositorySnapshot#prepareChange}, and applied with
+ * {@link ElevatorStatusRepository#apply}. After it is handed over to the writer thread, the thread
+ * that prepared it must not use it.
  */
 public interface ElevatorStatusChange {
   /**

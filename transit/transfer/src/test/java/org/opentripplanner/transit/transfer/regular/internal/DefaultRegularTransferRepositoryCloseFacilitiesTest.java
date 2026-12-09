@@ -171,10 +171,7 @@ class DefaultRegularTransferRepositoryCloseFacilitiesTest {
 
   /** Apply a change prepared against the snapshot the repository continues from. */
   private void closeFacilities(Set<String> closedFacilityIds) {
-    repository.apply(
-      snapshot.changeTransfers().closeFacilities(closedFacilityIds).prepare(),
-      closedFacilityIds
-    );
+    repository.apply(snapshot.prepareClosedFacilities(closedFacilityIds), closedFacilityIds);
   }
 
   /** Publish the repository in a snapshot, and continue with a repository of a new transaction. */

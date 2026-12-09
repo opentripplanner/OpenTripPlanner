@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorTransferStore;
-import org.opentripplanner.transit.transfer.regular.RegularTransferChangeBuilder;
+import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
@@ -100,8 +100,15 @@ class DefaultRegularTransferRepositorySnapshot<
   }
 
   @Override
-  public RegularTransferChangeBuilder changeTransfers() {
-    return new DefaultRegularTransferChangeBuilder<>(this);
+  public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
+    var basePaths = openPaths();
+    return DefaultRegularTransferChange.prepare(
+      this,
+      basePaths.paths(),
+      basePaths.closedFacilityIds(),
+      Set.copyOf(closedFacilityIds),
+      Map.of()
+    );
   }
 
   /**

@@ -58,9 +58,7 @@ public class DefaultElevatorStatusUpdateService implements ElevatorStatusUpdateS
     var scope = repositoryRegistry.scope();
     var elevatorChange = elevatorStatusHandle
       .repositorySnapshot(scope)
-      .changeElevatorStatus()
-      .setStatuses(List.copyOf(statuses))
-      .prepare();
+      .prepareChange(List.copyOf(statuses));
     var unknownIds = new HashSet<String>();
     for (var status : elevatorChange.statuses()) {
       if (!elevatorEdgeIndex.setOutOfService(status.elevatorId(), !status.inService())) {
@@ -73,9 +71,7 @@ public class DefaultElevatorStatusUpdateService implements ElevatorStatusUpdateS
     // Cheap if the elevators out of service did not change
     var transferChange = regularTransferHandle
       .repositorySnapshot(scope)
-      .changeTransfers()
-      .closeFacilities(elevatorChange.outOfServiceIds())
-      .prepare();
+      .prepareClosedFacilities(elevatorChange.outOfServiceIds());
     return new DefaultPreparedElevatorStatusUpdate(elevatorChange, transferChange);
   }
 

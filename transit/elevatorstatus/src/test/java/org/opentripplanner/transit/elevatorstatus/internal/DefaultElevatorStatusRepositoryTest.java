@@ -2,7 +2,6 @@ package org.opentripplanner.transit.elevatorstatus.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -85,14 +84,6 @@ class DefaultElevatorStatusRepositoryTest {
   }
 
   @Test
-  void aChangeCanOnlyBePreparedOnce() {
-    var builder = new DefaultElevatorStatusRepositorySnapshot(Set.of()).changeElevatorStatus();
-    builder.prepare();
-
-    assertThrows(IllegalStateException.class, builder::prepare);
-  }
-
-  @Test
   void aNewTransactionStartsFromTheLastSnapshotAndDoesNotChangeIt() {
     var repository = new DefaultElevatorStatusRepository();
     repository.apply(change(Set.of(), outOfService(A)));
@@ -101,12 +92,7 @@ class DefaultElevatorStatusRepositoryTest {
     var next = lifecycle.copyOnWrite(first);
     assertEquals(Set.of(A), next.outOfServiceIds());
 
-    next.apply(
-      first
-        .changeElevatorStatus()
-        .setStatuses(List.of(inService(A), outOfService(B)))
-        .prepare()
-    );
+    next.apply(first.prepareChange(List.of(inService(A), outOfService(B))));
     var second = lifecycle.freeze(next);
 
     assertEquals(Set.of(A), first.outOfServiceIds());
@@ -126,9 +112,8 @@ class DefaultElevatorStatusRepositoryTest {
     Set<String> outOfServiceIds,
     ElevatorStatus... statuses
   ) {
-    return new DefaultElevatorStatusRepositorySnapshot(outOfServiceIds)
-      .changeElevatorStatus()
-      .setStatuses(List.of(statuses))
-      .prepare();
+    return new DefaultElevatorStatusRepositorySnapshot(outOfServiceIds).prepareChange(
+      List.of(statuses)
+    );
   }
 }

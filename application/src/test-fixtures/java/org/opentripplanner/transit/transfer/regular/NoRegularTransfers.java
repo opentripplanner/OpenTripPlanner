@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorRegularTransferService;
@@ -121,7 +122,7 @@ public final class NoRegularTransfers {
       }
 
       @Override
-      public RegularTransferChangeBuilder changeTransfers() {
+      public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
         throw new UnsupportedOperationException("There are no transfers to change");
       }
     };

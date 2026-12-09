@@ -508,7 +508,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     open.forRequest(PROFILE).raptorTransfers();
 
     int searches = provider.searches.get();
-    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    var change = open.prepareClosedFacilities(Set.of("e1"));
     // Only the stop A is patched: 1 search, 2 paths
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
 
@@ -532,7 +532,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var open = withAlternativeFromAToB();
     open.forRequest(REQUEST).raptorTransfers();
 
-    repository.apply(open.changeTransfers().closeFacilities(Set.of("e1")).prepare(), Set.of("e1"));
+    repository.apply(open.prepareClosedFacilities(Set.of("e1")), Set.of("e1"));
     var closed = freeze();
 
     int searches = provider.searches.get();
@@ -550,7 +550,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     open.forRequest(REQUEST).raptorTransfers();
 
     var unknown = Set.of("unknown");
-    repository.apply(open.changeTransfers().closeFacilities(unknown).prepare(), unknown);
+    repository.apply(open.prepareClosedFacilities(unknown), unknown);
     var next = freeze();
 
     int searches = provider.searches.get();
@@ -562,7 +562,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   void aChangeIsPreparedAgainIfTheRepositoryWasWrittenToSinceTheSnapshot() {
     var open = withAlternativeFromAToB();
     open.forRequest(PROFILE).raptorTransfers();
-    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    var change = open.prepareClosedFacilities(Set.of("e1"));
 
     closeFacilities(Set.of("unknown"));
     int searches = provider.searches.get();
@@ -582,7 +582,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   void aChangeIsPreparedAgainIfItIsAppliedAfterAnotherSnapshot() {
     var open = withAlternativeFromAToB();
     open.forRequest(PROFILE).raptorTransfers();
-    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    var change = open.prepareClosedFacilities(Set.of("e1"));
     freeze();
 
     int searches = provider.searches.get();
@@ -594,18 +594,10 @@ class DefaultRegularTransferRepositorySnapshotTest {
   }
 
   @Test
-  void aChangeCanOnlyBePreparedOnce() {
-    var builder = initial.changeTransfers();
-    builder.prepare();
-
-    assertThrows(IllegalStateException.class, builder::prepare);
-  }
-
-  @Test
   void aChangeIsPreparedAgainForOtherClosedFacilities() {
     var open = withAlternativeFromAToB();
     open.forRequest(PROFILE).raptorTransfers();
-    var change = open.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    var change = open.prepareClosedFacilities(Set.of("e1"));
 
     int searches = provider.searches.get();
     repository.apply(change, Set.of("e1", "unknown"));
@@ -617,18 +609,6 @@ class DefaultRegularTransferRepositorySnapshotTest {
   }
 
   @Test
-  void aChangeWithoutClosedFacilitiesKeepsTheFacilitiesOfTheSnapshot() {
-    withAlternativeFromAToB();
-    closeFacilities(Set.of("e1"));
-    var closed = freeze();
-
-    repository.apply(closed.changeTransfers().prepare(), Set.of("e1"));
-    var next = freeze();
-
-    assertThat(closedFacilityIds(next)).containsExactly("e1");
-  }
-
-  @Test
   void aChangeThatClosesTheFacilitiesOfTheSnapshotReCostsNothing() {
     withAlternativeFromAToB();
     closeFacilities(Set.of("e1"));
@@ -637,7 +617,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     int searches = provider.searches.get();
     int recosted = provider.recosted;
-    var change = closed.changeTransfers().closeFacilities(Set.of("e1")).prepare();
+    var change = closed.prepareClosedFacilities(Set.of("e1"));
     repository.apply(change, Set.of("e1"));
     var next = freeze();
     next.forRequest(PROFILE).raptorTransfers();
@@ -692,10 +672,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
   /** Apply a change prepared against the latest snapshot, the one the repository continues from. */
   private void closeFacilities(Set<String> closedFacilityIds) {
-    repository.apply(
-      latest.changeTransfers().closeFacilities(closedFacilityIds).prepare(),
-      closedFacilityIds
-    );
+    repository.apply(latest.prepareClosedFacilities(closedFacilityIds), closedFacilityIds);
   }
 
   private DefaultRegularTransferRepository<FakePath> continueFrom(

@@ -1,8 +1,10 @@
 package org.opentripplanner.transit.elevatorstatus.internal;
 
+import java.util.Collection;
 import java.util.Set;
-import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChangeBuilder;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 
 /** The immutable state of the elevator status repository, published at commit. */
 class DefaultElevatorStatusRepositorySnapshot implements ElevatorStatusRepositorySnapshot {
@@ -19,8 +21,8 @@ class DefaultElevatorStatusRepositorySnapshot implements ElevatorStatusRepositor
   }
 
   @Override
-  public ElevatorStatusChangeBuilder changeElevatorStatus() {
-    return new DefaultElevatorStatusChangeBuilder(outOfServiceIds);
+  public ElevatorStatusChange prepareChange(Collection<ElevatorStatus> statuses) {
+    return DefaultElevatorStatusChange.prepare(outOfServiceIds, statuses);
   }
 
   /** Create a mutable repository initialized with this state. */
