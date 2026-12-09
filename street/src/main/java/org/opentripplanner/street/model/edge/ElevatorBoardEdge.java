@@ -11,8 +11,6 @@ import org.opentripplanner.street.search.state.StateEditor;
 
 /**
  * A relatively high cost edge for boarding an elevator.
- *
- * @author mattwigway
  */
 public class ElevatorBoardEdge extends Edge implements BikeWalkableEdge, ElevatorEdge {
 
