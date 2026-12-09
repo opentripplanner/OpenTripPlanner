@@ -8,6 +8,7 @@ import java.util.Set;
 import org.entur.netex2.model.Parking;
 import org.entur.netex2.model.ParkingVehicleEnumeration;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
@@ -15,7 +16,6 @@ import org.opentripplanner.netex.mapping.WgsCoordinateMapper.InvalidCoordinateEx
 import org.opentripplanner.netex.mapping.support.FeedScopedIdFactory;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.service.vehicleparking.model.VehicleParkingSpaces;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * Maps from NeTEx Parking to an internal {@link VehicleParking}.

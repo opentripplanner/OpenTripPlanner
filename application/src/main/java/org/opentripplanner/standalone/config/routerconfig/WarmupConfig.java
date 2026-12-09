@@ -5,8 +5,8 @@ import static org.opentripplanner.standalone.config.framework.json.OtpVersion.V2
 
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.standalone.config.framework.json.NodeAdapter;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.warmup.api.WarmupApi;
 import org.opentripplanner.warmup.api.WarmupParameters;

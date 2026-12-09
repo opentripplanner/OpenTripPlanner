@@ -1,10 +1,10 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.street.geometry.DouglasPeuckerAlgorithm.calculateDistance;
+import static org.opentripplanner.core.geometry.DouglasPeuckerAlgorithm.calculateDistance;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

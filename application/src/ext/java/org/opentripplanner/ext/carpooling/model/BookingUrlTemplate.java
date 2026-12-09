@@ -3,7 +3,7 @@ package org.opentripplanner.ext.carpooling.model;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 /**
  * The booking URL a carpool provider publishes, holding {@code {from}} and {@code {to}}

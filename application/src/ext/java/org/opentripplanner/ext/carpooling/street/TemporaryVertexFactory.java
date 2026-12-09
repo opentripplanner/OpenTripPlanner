@@ -2,9 +2,9 @@ package org.opentripplanner.ext.carpooling.street;
 
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.routing.linking.internal.VertexCreationService.LocationType;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;

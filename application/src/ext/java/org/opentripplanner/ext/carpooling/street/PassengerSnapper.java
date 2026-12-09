@@ -2,9 +2,9 @@ package org.opentripplanner.ext.carpooling.street;
 
 import java.time.Duration;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ext.carpooling.street.CarReachableVertexSnapper.SnapResult;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

@@ -1,6 +1,6 @@
 package org.opentripplanner.graph_builder.module;
 
-import static org.opentripplanner.street.geometry.SphericalDistanceLibrary.distance;
+import static org.opentripplanner.core.geometry.SphericalDistanceLibrary.distance;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.SetMultimap;

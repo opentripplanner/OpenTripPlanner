@@ -13,11 +13,11 @@ import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.operation.valid.IsValidOp;
 import org.locationtech.jts.operation.valid.TopologyValidationError;
+import org.opentripplanner.core.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.UnsupportedGeometryException;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
-import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.UnsupportedGeometryException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

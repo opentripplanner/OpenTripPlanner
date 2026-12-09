@@ -9,8 +9,8 @@ import net.opengis.gml._3.DirectPositionType;
 import org.entur.netex2.model.LocationStructure;
 import org.entur.netex2.model.SimplePoint_VersionStructure;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.netex.mapping.WgsCoordinateMapper.InvalidCoordinateException;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 class WgsCoordinateMapperTest {
 

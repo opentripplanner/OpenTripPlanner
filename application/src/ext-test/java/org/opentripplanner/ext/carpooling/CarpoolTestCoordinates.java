@@ -1,6 +1,6 @@
 package org.opentripplanner.ext.carpooling;
 
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 /**
  * Shared test coordinates and constants for carpooling tests. Uses Oslo area coordinates for

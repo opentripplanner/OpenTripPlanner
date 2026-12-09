@@ -1,4 +1,4 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;

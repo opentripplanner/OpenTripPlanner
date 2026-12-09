@@ -1,8 +1,8 @@
 package org.opentripplanner.ext.edgenaming;
 
 import java.util.Arrays;
-import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 

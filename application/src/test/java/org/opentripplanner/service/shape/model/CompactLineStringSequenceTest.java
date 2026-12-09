@@ -3,7 +3,7 @@ package org.opentripplanner.service.shape.model;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
 
 import java.util.List;
 import java.util.stream.Stream;

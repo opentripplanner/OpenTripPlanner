@@ -1,7 +1,7 @@
 package org.opentripplanner.ext.carpooling;
 
 import java.util.Locale;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 /**
  * Shared booking-URL template and its expected expansion, for tests asserting that the carpool

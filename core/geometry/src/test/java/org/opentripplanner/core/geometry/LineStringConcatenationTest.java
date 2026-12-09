@@ -1,7 +1,7 @@
-package org.opentripplanner.street.geometry;
+package org.opentripplanner.core.geometry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
 
 import java.util.Arrays;
 import java.util.List;
