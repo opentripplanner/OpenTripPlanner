@@ -176,19 +176,15 @@ public class AddTransitEntitiesToGraph {
       StationElementVertex fromVertex = stationElementNodes.get(pathway.getFromStop());
       StationElementVertex toVertex = stationElementNodes.get(pathway.getToStop());
 
-      if (fromVertex != null && toVertex != null) {
-        switch (pathway.getPathwayMode()) {
-          case ELEVATOR -> createElevatorEdgesAndAddThemToGraph(pathway, fromVertex, toVertex);
-          case ESCALATOR -> createEscalatorEdges(pathway, fromVertex, toVertex);
-          default -> createPathwayEdges(pathway, fromVertex, toVertex);
-        }
-      } else {
-        if (fromVertex == null) {
-          LOG.warn("The 'fromVertex' is missing for pathway from stop {}", pathway.getFromStop());
-        }
-        if (toVertex == null) {
-          LOG.warn("The 'toVertex' is missing for pathway to stop {}", pathway.getToStop());
-        }
+      if (fromVertex == null || toVertex == null) {
+        LOG.warn("Invalid node reference in pathway {}", pathway.getId());
+        continue;
+      }
+
+      switch (pathway.getPathwayMode()) {
+        case ELEVATOR -> createElevatorEdgesAndAddThemToGraph(pathway, fromVertex, toVertex);
+        case ESCALATOR -> createEscalatorEdges(pathway, fromVertex, toVertex);
+        default -> createPathwayEdges(pathway, fromVertex, toVertex);
       }
     }
   }

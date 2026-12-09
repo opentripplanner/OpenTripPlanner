@@ -543,7 +543,6 @@ public class DebugStyleSpec {
         .minZoom(15)
         .maxZoom(MAX_ZOOM)
         .intiallyHidden(),
-
       StyleBuilder.ofId("all-edges")
         .group(EDGES)
         .typeLine()
