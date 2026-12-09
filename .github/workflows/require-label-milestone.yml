@@ -6,7 +6,6 @@ on:
     types: [opened, reopened, synchronize, labeled, unlabeled, closed]
 
 permissions:
-  issues: write
   pull-requests: write
 
 env:
