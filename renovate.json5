@@ -9,7 +9,8 @@
   },
   "prConcurrentLimit": 3,
   "labels": [
-    "+Skip Changelog"
+    "+Skip Changelog",
+    "!Technical Library Update"
   ],
   "rebaseWhen": "conflicted",
   "enabledManagers": [
@@ -241,7 +242,7 @@
         "org.geotools:{/,}**"
       ],
       "minimumReleaseAge": "1 week",
-      "labels": ["+Skip Changelog", "+Bump Serialization Id"]
+      "addLabels": ["+Bump Serialization Id"]
     },
     {
       "description": "Some projects need some time to publish a release",

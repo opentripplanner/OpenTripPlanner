@@ -1,0 +1,69 @@
+name: PR label and milestone
+on:
+  # pull_request_target: the token can write to PRs from forks too. Never check out the PR code here.
+  pull_request_target:
+    branches: [dev-2.x]
+    types: [opened, reopened, synchronize, labeled, unlabeled, closed]
+
+permissions:
+  pull-requests: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number }}
+
+jobs:
+  # Merged: assign the 'x.y (Next Release)' milestone, the release the PR is part of.
+  assign-milestone:
+    name: Assign milestone
+    if: >-
+      github.repository_owner == 'opentripplanner' &&
+      github.event.action == 'closed' && github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          number=$(gh api "repos/$GH_REPO/milestones?state=open&per_page=100" --jq '
+            [.[] | select(.title | ascii_downcase | endswith("(next release)"))]
+            | if length == 1 then .[0].number else empty end')
+          if [ -z "$number" ]; then
+            echo "::error::Expected exactly one open milestone ending with '(Next Release)'"
+            exit 1
+          fi
+          gh api -X PATCH "repos/$GH_REPO/issues/$PR" -F milestone="$number" > /dev/null
+
+  # All PRs: require at least one label starting with '!'. Mark this check as required for
+  # dev-2.x to block merging without it.
+  check-label:
+    name: Require '!' label
+    if: github.repository_owner == 'opentripplanner'
+    runs-on: ubuntu-latest
+    # Labels are often added in quick succession, only the latest run counts.
+    concurrency:
+      group: check-label-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - run: |
+          if ! gh pr view "$PR" --json labels --jq '.labels | any(.name | startswith("!"))' \
+              | grep -q true; then
+            echo "::error::PR needs at least one label starting with '!'"
+            exit 1
+          fi
+
+  # Closed without merge: assign the 'Rejected' milestone.
+  reject:
+    name: Assign milestone 'Rejected'
+    if: >-
+      github.repository_owner == 'opentripplanner' &&
+      github.event.action == 'closed' && !github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          number=$(gh api "repos/$GH_REPO/milestones?state=all&per_page=100" --jq '
+            [.[] | select(.title == "Rejected")]
+            | if length == 1 then .[0].number else empty end')
+          if [ -z "$number" ]; then
+            echo "::error::Expected exactly one milestone named 'Rejected'"
+            exit 1
+          fi
+          gh api -X PATCH "repos/$GH_REPO/issues/$PR" -F milestone="$number" > /dev/null
