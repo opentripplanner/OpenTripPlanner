@@ -2,9 +2,9 @@ package org.opentripplanner.ext.carpooling.routing;
 
 import java.time.Duration;
 import java.time.Instant;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 
 /**

@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.EnumSet;
 import java.util.List;
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;

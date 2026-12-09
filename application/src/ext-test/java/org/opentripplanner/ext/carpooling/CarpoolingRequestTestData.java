@@ -2,10 +2,10 @@ package org.opentripplanner.ext.carpooling;
 
 import java.time.Duration;
 import java.time.Instant;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ext.carpooling.routing.CarpoolingRequest;
 import org.opentripplanner.ext.carpooling.routing.CarpoolingRequestBuilder;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * Factory methods for creating {@link CarpoolingRequest} instances in tests.

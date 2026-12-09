@@ -2,8 +2,8 @@ package org.opentripplanner.api.model.geometry;
 
 import java.util.Objects;
 import org.locationtech.jts.geom.Geometry;
-import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.PolylineEncoder;
+import org.opentripplanner.core.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.PolylineEncoder;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 /**

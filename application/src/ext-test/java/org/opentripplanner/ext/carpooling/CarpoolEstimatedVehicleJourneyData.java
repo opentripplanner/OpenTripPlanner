@@ -13,7 +13,7 @@ import net.opengis.gml.siri.LinearRingType;
 import net.opengis.gml.siri.ObjectFactory;
 import net.opengis.gml.siri.PolygonType;
 import net.opengis.gml.siri.PosList;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import uk.org.siri.siri21.AimedFlexibleArea;
 import uk.org.siri.siri21.CircularAreaStructure;
 import uk.org.siri.siri21.EstimatedCall;

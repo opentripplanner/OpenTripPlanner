@@ -8,7 +8,7 @@ import java.util.Map;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.model.EnumTypes;
 import org.opentripplanner.apis.transmodel.support.AbortOnUnprocessableRequestExecutionStrategy;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

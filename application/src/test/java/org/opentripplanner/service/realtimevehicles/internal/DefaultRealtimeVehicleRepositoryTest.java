@@ -2,7 +2,7 @@ package org.opentripplanner.service.realtimevehicles.internal;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.opentripplanner.street.geometry.WgsCoordinate.GREENWICH;
+import static org.opentripplanner.core.geometry.WgsCoordinate.GREENWICH;
 
 import com.google.common.collect.ImmutableListMultimap;
 import java.time.Instant;

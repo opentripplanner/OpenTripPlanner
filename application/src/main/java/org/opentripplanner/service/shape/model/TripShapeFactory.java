@@ -3,10 +3,10 @@ package org.opentripplanner.service.shape.model;
 import java.util.ArrayList;
 import java.util.List;
 import org.locationtech.jts.geom.LineString;
+import org.opentripplanner.core.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
-import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.model.network.StopPattern;
 
 /**

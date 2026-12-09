@@ -8,10 +8,10 @@ import static org.opentripplanner.osm.model.NodeBuilder.node;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource;
 import org.opentripplanner.graph_builder.module.boardinglocations.BoardingLocationsEnvironment;
 import org.opentripplanner.osm.TestOsmProvider;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /** Linking stops to a platform mapped as an OSM way. */
 class PlatformWayTest {

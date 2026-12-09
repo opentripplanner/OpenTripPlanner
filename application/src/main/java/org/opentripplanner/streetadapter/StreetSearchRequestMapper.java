@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Envelope;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.preference.AccessibilityPreferences;
@@ -37,7 +38,6 @@ import org.opentripplanner.street.api.request.WheelchairRequest;
 import org.opentripplanner.street.api.request.filter.ParkingFilter;
 import org.opentripplanner.street.api.request.filter.ParkingSelect;
 import org.opentripplanner.street.api.request.filter.ParkingSelect.TagsSelect;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.search.intersection_model.IntersectionTraversalCalculator;
 
 public class StreetSearchRequestMapper {

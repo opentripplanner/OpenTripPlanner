@@ -4,10 +4,10 @@ import static org.opentripplanner.ext.ridehailing.model.RideHailingProvider.UBER
 
 import java.time.Duration;
 import java.util.List;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ext.ridehailing.model.ArrivalTime;
 import org.opentripplanner.ext.ridehailing.model.RideEstimate;
 import org.opentripplanner.ext.ridehailing.model.RideHailingProvider;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 public class TestRideHailingService implements RideHailingService {
 

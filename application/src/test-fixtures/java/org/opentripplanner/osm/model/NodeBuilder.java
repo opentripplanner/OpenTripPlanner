@@ -1,6 +1,6 @@
 package org.opentripplanner.osm.model;
 
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 public class NodeBuilder {
 

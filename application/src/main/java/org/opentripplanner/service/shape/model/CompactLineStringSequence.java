@@ -3,8 +3,8 @@ package org.opentripplanner.service.shape.model;
 import java.io.Serializable;
 import java.util.List;
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.PackedLineStringCodec;
+import org.opentripplanner.core.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.PackedLineStringCodec;
 
 /**
  * An ordered sequence of {@link CompactLineString} members that are assumed to join end-to-end (the

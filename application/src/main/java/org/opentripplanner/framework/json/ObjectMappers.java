@@ -1,7 +1,7 @@
 package org.opentripplanner.framework.json;
 
 import com.bedatadriven.jackson.datatype.jts.JtsModule;
-import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 

@@ -1,7 +1,7 @@
 package org.opentripplanner.ext.ojp.mapping;
 
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ojp.schema.siri.LocationStructure;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 class LocationMapper {
 

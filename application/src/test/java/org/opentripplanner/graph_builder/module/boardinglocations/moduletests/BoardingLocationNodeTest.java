@@ -6,11 +6,11 @@ import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinat
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.TRANSIT;
 
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource;
 import org.opentripplanner.graph_builder.module.boardinglocations.BoardingLocationsEnvironment;
 import org.opentripplanner.osm.TestOsmProvider;
 import org.opentripplanner.osm.model.NodeBuilder;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.vertex.OsmBoardingLocationVertex;
 
 /** Linking stops to a tagged OSM boarding location node. */

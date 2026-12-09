@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.geometry.PackedLineStringCodec;
+import org.opentripplanner.core.geometry.PackedLineStringCodec;
 
 /**
  * A single delta-packed line string, <b>self-contained</b>: the line string's endpoints are

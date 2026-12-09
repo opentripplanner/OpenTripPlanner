@@ -3,6 +3,7 @@ package org.opentripplanner.street.geometry;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Polygon;
+import org.opentripplanner.core.geometry.GeometryUtils;
 
 public class Polygons {
 

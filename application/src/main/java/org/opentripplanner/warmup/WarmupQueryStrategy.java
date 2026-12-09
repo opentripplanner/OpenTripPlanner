@@ -1,6 +1,6 @@
 package org.opentripplanner.warmup;
 
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 /** Strategy for executing warmup queries against a specific GraphQL API. */
 interface WarmupQueryStrategy {
