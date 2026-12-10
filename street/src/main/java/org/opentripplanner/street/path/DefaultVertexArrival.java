@@ -71,17 +71,6 @@ public final class DefaultVertexArrival implements VertexArrival {
     return new DefaultStreetPath(state);
   }
 
-  /// Two arrivals are equal if they wrap the same state of a search.
-  @Override
-  public boolean equals(Object o) {
-    return o instanceof DefaultVertexArrival other && state == other.state;
-  }
-
-  @Override
-  public int hashCode() {
-    return System.identityHashCode(state);
-  }
-
   @Override
   public String toString() {
     return "DefaultVertexArrival{" + state + "}";

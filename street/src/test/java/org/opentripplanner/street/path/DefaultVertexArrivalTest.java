@@ -2,7 +2,6 @@ package org.opentripplanner.street.path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -87,14 +86,6 @@ class DefaultVertexArrivalTest {
 
     assertFalse(DefaultVertexArrival.of(walking).isRentingVehicleFromStation());
     assertTrue(DefaultVertexArrival.of(renting).isRentingVehicleFromStation());
-  }
-
-  @Test
-  void equalityIsTheIdentityOfTheState() {
-    var state = search(false);
-
-    assertEquals(DefaultVertexArrival.of(state), DefaultVertexArrival.of(state));
-    assertNotEquals(DefaultVertexArrival.of(state), DefaultVertexArrival.of(search(false)));
   }
 
   /// A search over three edges. An arriveBy search traverses the edges backward in time, so each
