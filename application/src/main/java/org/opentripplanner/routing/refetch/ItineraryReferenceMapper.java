@@ -60,6 +60,8 @@ public final class ItineraryReferenceMapper {
     requireNoViaLocations(routeRequest);
 
     var preferences = routeRequest.preferences();
+    var wheelchair = routeRequest.journey().wheelchair();
+    var wheelchairPreferences = preferences.wheelchair();
     return new ItineraryReference(
       legReferences,
       routeRequest.from(),
@@ -72,7 +74,14 @@ public final class ItineraryReferenceMapper {
       preferences.walk().speed(),
       preferences.walk().reluctance(),
       preferences.walk().safetyFactor(),
-      routeRequest.journey().wheelchair()
+      wheelchair,
+      wheelchair
+        ? new ItineraryReference.WheelchairWalk(
+            wheelchairPreferences.speed(),
+            wheelchairPreferences.reluctance(),
+            wheelchairPreferences.safetyFactor()
+          )
+        : null
     );
   }
 
@@ -88,7 +97,8 @@ public final class ItineraryReferenceMapper {
     RouteRequest defaultRouteRequest
   ) {
     try {
-      return defaultRouteRequest
+      var wheelchairWalk = ref.wheelchairWalk();
+      var builder = defaultRouteRequest
         .copyOf()
         .withFrom(ref.from() != null ? ref.from() : boardStopLocation(ref))
         .withTo(ref.to() != null ? ref.to() : alightStopLocation(ref))
@@ -112,8 +122,18 @@ public final class ItineraryReferenceMapper {
                 .withReluctance(ref.walkReluctance())
                 .withSafetyFactor(ref.walkSafetyFactor())
             )
-        )
-        .buildRequest();
+        );
+      if (wheelchairWalk != null) {
+        builder.withPreferences(preferences ->
+          preferences.withWheelchair(wheelchair ->
+            wheelchair
+              .withSpeed(wheelchairWalk.speed())
+              .withReluctance(wheelchairWalk.reluctance())
+              .withSafetyFactor(wheelchairWalk.safetyFactor())
+          )
+        );
+      }
+      return builder.buildRequest();
     } catch (RoutingValidationException | IllegalArgumentException e) {
       throw new RefetchItineraryException("Could not rebuild route request: " + e.getMessage());
     }

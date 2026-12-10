@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.framework.token.Token;
 import org.opentripplanner.framework.token.TokenBuilder;
+import org.opentripplanner.framework.token.TokenDefinitionBuilder;
 import org.opentripplanner.framework.token.TokenSchema;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.legreference.LegReference;
@@ -46,24 +47,39 @@ public class ItineraryReferenceSerializer {
   private static final String WALK_SAFETY_FACTOR_FIELD = "walkSafetyFactor";
   private static final String WHEELCHAIR_FIELD = "wheelchair";
 
-  private static final TokenSchema SCHEMA = TokenSchema.ofVersion(1)
-    .addString(LEG_REFERENCES_FIELD)
-    .addString(FROM_STOP_ID_FIELD)
-    .addString(FROM_LAT_FIELD)
-    .addString(FROM_LON_FIELD)
-    .addString(TO_STOP_ID_FIELD)
-    .addString(TO_LAT_FIELD)
-    .addString(TO_LON_FIELD)
-    .addString(ACCESS_MODE_FIELD)
-    .addString(EGRESS_MODE_FIELD)
-    .addString(TRANSFER_MODE_FIELD)
-    .addDuration(BOARD_SLACK_FIELD)
-    .addDuration(ALIGHT_SLACK_FIELD)
-    .addString(WALK_SPEED_FIELD)
-    .addString(WALK_RELUCTANCE_FIELD)
-    .addString(WALK_SAFETY_FACTOR_FIELD)
-    .addBoolean(WHEELCHAIR_FIELD)
+  private static final String WHEELCHAIR_SPEED_FIELD = "wheelchairSpeed";
+  private static final String WHEELCHAIR_RELUCTANCE_FIELD = "wheelchairReluctance";
+  private static final String WHEELCHAIR_SAFETY_FACTOR_FIELD = "wheelchairSafetyFactor";
+  private static final int WHEELCHAIR_WALK_VERSION = 2;
+
+  private static final TokenSchema LEGACY_SCHEMA = legacySchema().build();
+  // A version 1 server can read the common prefix, but uses its own wheelchair defaults.
+  private static final TokenSchema SCHEMA = legacySchema()
+    .newVersion()
+    .addString(WHEELCHAIR_SPEED_FIELD)
+    .addString(WHEELCHAIR_RELUCTANCE_FIELD)
+    .addString(WHEELCHAIR_SAFETY_FACTOR_FIELD)
     .build();
+
+  private static TokenDefinitionBuilder legacySchema() {
+    return TokenSchema.ofVersion(1)
+      .addString(LEG_REFERENCES_FIELD)
+      .addString(FROM_STOP_ID_FIELD)
+      .addString(FROM_LAT_FIELD)
+      .addString(FROM_LON_FIELD)
+      .addString(TO_STOP_ID_FIELD)
+      .addString(TO_LAT_FIELD)
+      .addString(TO_LON_FIELD)
+      .addString(ACCESS_MODE_FIELD)
+      .addString(EGRESS_MODE_FIELD)
+      .addString(TRANSFER_MODE_FIELD)
+      .addDuration(BOARD_SLACK_FIELD)
+      .addDuration(ALIGHT_SLACK_FIELD)
+      .addString(WALK_SPEED_FIELD)
+      .addString(WALK_RELUCTANCE_FIELD)
+      .addString(WALK_SAFETY_FACTOR_FIELD)
+      .addBoolean(WHEELCHAIR_FIELD);
+  }
 
   /** private constructor to prevent instantiating this utility class */
   private ItineraryReferenceSerializer() {}
@@ -81,7 +97,10 @@ public class ItineraryReferenceSerializer {
       .map(ItineraryReferenceSerializer::encodeLegReference)
       .collect(Collectors.joining(LEG_REFERENCE_DELIMITER));
 
-    TokenBuilder builder = SCHEMA.encode()
+    var wheelchairWalk = ref.wheelchairWalk();
+    var schema = wheelchairWalk == null ? LEGACY_SCHEMA : SCHEMA;
+    TokenBuilder builder = schema
+      .encode()
       .withString(LEG_REFERENCES_FIELD, joinedLegReferences)
       .withString(ACCESS_MODE_FIELD, ref.accessMode().name())
       .withString(EGRESS_MODE_FIELD, ref.egressMode().name())
@@ -96,6 +115,12 @@ public class ItineraryReferenceSerializer {
     withLocation(builder, FROM_STOP_ID_FIELD, FROM_LAT_FIELD, FROM_LON_FIELD, ref.from());
     withLocation(builder, TO_STOP_ID_FIELD, TO_LAT_FIELD, TO_LON_FIELD, ref.to());
 
+    if (wheelchairWalk != null) {
+      builder
+        .withString(WHEELCHAIR_SPEED_FIELD, Double.toString(wheelchairWalk.speed()))
+        .withString(WHEELCHAIR_RELUCTANCE_FIELD, Double.toString(wheelchairWalk.reluctance()))
+        .withString(WHEELCHAIR_SAFETY_FACTOR_FIELD, Double.toString(wheelchairWalk.safetyFactor()));
+    }
     return builder.build();
   }
 
@@ -110,7 +135,7 @@ public class ItineraryReferenceSerializer {
     }
 
     try {
-      var token = SCHEMA.decode(itineraryReference);
+      var token = SCHEMA.decodeExactVersion(itineraryReference);
 
       String joinedLegReferences = token.getString(LEG_REFERENCES_FIELD).orElseThrow();
 
@@ -146,6 +171,15 @@ public class ItineraryReferenceSerializer {
 
       var wheelchair = token.getBoolean(WHEELCHAIR_FIELD).orElseThrow();
 
+      var wheelchairWalk =
+        token.version() < WHEELCHAIR_WALK_VERSION
+          ? null
+          : new ItineraryReference.WheelchairWalk(
+              finiteDouble(token.getString(WHEELCHAIR_SPEED_FIELD).orElseThrow()),
+              finiteDouble(token.getString(WHEELCHAIR_RELUCTANCE_FIELD).orElseThrow()),
+              finiteDouble(token.getString(WHEELCHAIR_SAFETY_FACTOR_FIELD).orElseThrow())
+            );
+
       return new ItineraryReference(
         legReferences,
         from,
@@ -158,7 +192,8 @@ public class ItineraryReferenceSerializer {
         walkSpeed,
         walkReluctance,
         walkSafetyFactor,
-        wheelchair
+        wheelchair,
+        wheelchairWalk
       );
     } catch (RuntimeException e) {
       return null;

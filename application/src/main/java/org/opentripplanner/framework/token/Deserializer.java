@@ -33,6 +33,14 @@ class Deserializer {
     }
   }
 
+  List<Object> deserializeExact(TokenDefinition definition) {
+    // Serialization appends a separator after every field, including the last.
+    if (values.size() != definition.listFields().size() + 2 || !values.getLast().isEmpty()) {
+      throw new IllegalArgumentException("Wrong number of token fields");
+    }
+    return readFields(definition, false);
+  }
+
   private List<Object> readFields(TokenDefinition definition, boolean matchNewVersionPlusOne) {
     List<Object> result = new ArrayList<>();
     matchVersion(definition, matchNewVersionPlusOne);
