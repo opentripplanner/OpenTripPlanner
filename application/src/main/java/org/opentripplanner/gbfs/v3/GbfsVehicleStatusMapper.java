@@ -2,9 +2,11 @@ package org.opentripplanner.gbfs.v3;
 
 import static java.util.Objects.requireNonNullElse;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.mobilitydata.gbfs.v3_0.vehicle_status.GBFSRentalUris;
 import org.mobilitydata.gbfs.v3_0.vehicle_status.GBFSVehicle;
 import org.opentripplanner.core.model.basic.Distance;
 import org.opentripplanner.core.model.basic.Ratio;
@@ -12,8 +14,10 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleFuel;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
+import org.opentripplanner.service.vehiclerental.model.VehicleRentalStationUris;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalSystem;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
+import org.opentripplanner.utils.lang.StringUtils;
 import org.opentripplanner.utils.logging.Throttle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,6 +85,22 @@ class GbfsVehicleStatusMapper {
         .withIsReserved(vehicle.getIsReserved() != null ? vehicle.getIsReserved() : false)
         .withIsDisabled(vehicle.getIsDisabled() != null ? vehicle.getIsDisabled() : false)
         .withFuel(RentalVehicleFuel.of().withPercent(fuelRatio).withRange(rangeMeters).build());
+
+      String availableUntil = vehicle.getAvailableUntil();
+      if (StringUtils.hasValue(availableUntil)) {
+        builder.withAvailableUntil(Instant.parse(availableUntil));
+      }
+
+      GBFSRentalUris rentalUris = vehicle.getRentalUris();
+      if (rentalUris != null) {
+        builder.withRentalUris(
+          VehicleRentalStationUris.of()
+            .withAndroid(rentalUris.getAndroid())
+            .withIos(rentalUris.getIos())
+            .withWeb(rentalUris.getWeb())
+            .build()
+        );
+      }
 
       return builder.build();
     } else {
