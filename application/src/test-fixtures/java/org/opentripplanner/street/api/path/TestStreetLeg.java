@@ -15,20 +15,40 @@ import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
 
 /// A [StreetLeg] for tests with the given values.
-public record TestStreetLeg(
-  TraverseMode computeMode,
-  Instant startTime,
-  Instant endTime,
-  StreetLegPlace from,
-  StreetLegPlace to,
-  double distanceMeters,
-  int generalizedCost,
-  LineString geometry,
-  List<StreetStep> computeSteps,
-  boolean rentedVehicle,
-  @Nullable String vehicleRentalNetwork
-) implements StreetLeg {
+public final class TestStreetLeg implements StreetLeg {
+
   public static final Instant DEFAULT_START_TIME = Instant.parse("2026-11-23T10:00:00Z");
+
+  private final TraverseMode mode;
+  private final Instant startTime;
+  private final Instant endTime;
+  private final StreetLegPlace from;
+  private final StreetLegPlace to;
+  private final double distanceMeters;
+  private final int generalizedCost;
+  private final LineString geometry;
+  private final List<StreetStep> steps;
+  private final boolean rentedVehicle;
+
+  @Nullable
+  private final String vehicleRentalNetwork;
+
+  private TestStreetLeg(Builder builder) {
+    this.mode = builder.mode;
+    this.startTime = builder.startTime;
+    this.endTime = builder.startTime.plus(builder.duration);
+    this.from = builder.from;
+    this.to = builder.to;
+    this.distanceMeters = builder.distanceMeters;
+    this.generalizedCost = builder.generalizedCost;
+    this.geometry = GeometryUtils.getGeometryFactory().createLineString(new Coordinate[] {
+      from.vertex().getCoordinate(),
+      to.vertex().getCoordinate(),
+    });
+    this.steps = builder.steps;
+    this.rentedVehicle = builder.rentedVehicle;
+    this.vehicleRentalNetwork = builder.vehicleRentalNetwork;
+  }
 
   /// A builder for a leg which by default is a 10-minute walk between two intersections, without
   /// steps.
@@ -36,10 +56,66 @@ public record TestStreetLeg(
     return new Builder();
   }
 
+  @Override
+  public Instant startTime() {
+    return startTime;
+  }
+
+  @Override
+  public Instant endTime() {
+    return endTime;
+  }
+
+  @Override
+  public TraverseMode computeMode() {
+    return mode;
+  }
+
+  @Override
+  public StreetLegPlace from() {
+    return from;
+  }
+
+  @Override
+  public StreetLegPlace to() {
+    return to;
+  }
+
+  @Override
+  public double distanceMeters() {
+    return distanceMeters;
+  }
+
+  @Override
+  public int generalizedCost() {
+    return generalizedCost;
+  }
+
+  @Override
+  public LineString geometry() {
+    return geometry;
+  }
+
   @Nullable
   @Override
   public ElevationProfile elevationProfile() {
     return null;
+  }
+
+  @Override
+  public List<StreetStep> computeSteps() {
+    return steps;
+  }
+
+  @Override
+  public boolean rentedVehicle() {
+    return rentedVehicle;
+  }
+
+  @Nullable
+  @Override
+  public String vehicleRentalNetwork() {
+    return vehicleRentalNetwork;
   }
 
   @Override
@@ -119,23 +195,7 @@ public record TestStreetLeg(
     }
 
     public TestStreetLeg build() {
-      var geometry = GeometryUtils.getGeometryFactory().createLineString(new Coordinate[] {
-        from.vertex().getCoordinate(),
-        to.vertex().getCoordinate(),
-      });
-      return new TestStreetLeg(
-        mode,
-        startTime,
-        startTime.plus(duration),
-        from,
-        to,
-        distanceMeters,
-        generalizedCost,
-        geometry,
-        steps,
-        rentedVehicle,
-        vehicleRentalNetwork
-      );
+      return new TestStreetLeg(this);
     }
 
     private static StreetLegPlace place(Vertex vertex) {
