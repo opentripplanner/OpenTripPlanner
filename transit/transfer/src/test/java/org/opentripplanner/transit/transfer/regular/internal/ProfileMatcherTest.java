@@ -1,13 +1,16 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Reluctance;
+import org.opentripplanner.transit.transfer.regular.api.parameters.TransferProfileType;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 import org.opentripplanner.transit.transfer.regular.api.preferences.WalkPreferences;
+import org.opentripplanner.transit.transfer.regular.api.preferences.WheelchairPreferences;
 
 class ProfileMatcherTest {
 
@@ -16,6 +19,9 @@ class ProfileMatcherTest {
   private static final WalkPreferences PROFILE_1 = walk(1.0);
   private static final WalkPreferences PROFILE_3_5 = walk(3.5);
   private static final WalkPreferences PROFILE_8 = walk(8.0);
+  private static final WheelchairPreferences WHEELCHAIR = WheelchairPreferences.of()
+    .withReluctance(Reluctance.of(1.0))
+    .build();
 
   @Test
   void theClosestProfileIsUsedForAnyPreferences() {
@@ -39,6 +45,40 @@ class ProfileMatcherTest {
 
     assertThat(first.closestProfile(paths, REQUEST)).isEqualTo(PROFILE_1);
     assertThat(second.closestProfile(paths, REQUEST)).isEqualTo(PROFILE_3_5);
+  }
+
+  @Test
+  void aConfiguredTypeWithoutPathsHasNoClosestProfile() {
+    var subject = new ProfileMatcher(List.of(PROFILE_1, WHEELCHAIR));
+
+    assertThat(subject.closestProfile(overlaid(PROFILE_1), WHEELCHAIR)).isNull();
+  }
+
+  @Test
+  void aTypeThatIsNotConfiguredIsNotAccepted() {
+    var subject = new ProfileMatcher(List.of(PROFILE_1));
+
+    var ex = assertThrows(IllegalArgumentException.class, () ->
+      subject.closestProfile(overlaid(PROFILE_1), WHEELCHAIR)
+    );
+    assertThat(ex.getMessage()).contains("WHEELCHAIR");
+  }
+
+  @Test
+  void withoutAnyPathsNoTypeIsRejected() {
+    var subject = new ProfileMatcher(List.of(PROFILE_1));
+
+    assertThat(subject.closestProfile(overlaid(), WHEELCHAIR)).isNull();
+  }
+
+  @Test
+  void theConfiguredTypesWithoutPathsAreReported() {
+    var subject = new ProfileMatcher(List.of(PROFILE_1, WHEELCHAIR));
+
+    assertThat(subject.configuredTypesWithoutPaths(overlaid(PROFILE_1))).containsExactly(
+      TransferProfileType.WHEELCHAIR
+    );
+    assertThat(subject.configuredTypesWithoutPaths(overlaid(PROFILE_1, WHEELCHAIR))).isEmpty();
   }
 
   private static OverlaidTemplatePaths<String> overlaid(AbstractUserPreferences<?>... profiles) {
