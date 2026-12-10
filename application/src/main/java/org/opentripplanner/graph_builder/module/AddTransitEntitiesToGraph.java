@@ -182,7 +182,7 @@ public class AddTransitEntitiesToGraph {
       }
 
       switch (pathway.getPathwayMode()) {
-        case ELEVATOR -> createElevatorEdgesAndAddThemToGraph(pathway, fromVertex, toVertex);
+        case ELEVATOR -> createElevatorEdges(pathway, fromVertex, toVertex);
         case ESCALATOR -> createEscalatorEdges(pathway, fromVertex, toVertex);
         default -> createPathwayEdges(pathway, fromVertex, toVertex);
       }
@@ -261,7 +261,7 @@ public class AddTransitEntitiesToGraph {
    * ElevatorHopVertex-StationElementVertex pair, instead of having only one set of vertices per
    * level and edges between them.
    */
-  private void createElevatorEdgesAndAddThemToGraph(
+  private void createElevatorEdges(
     Pathway pathway,
     StationElementVertex fromVertex,
     StationElementVertex toVertex
