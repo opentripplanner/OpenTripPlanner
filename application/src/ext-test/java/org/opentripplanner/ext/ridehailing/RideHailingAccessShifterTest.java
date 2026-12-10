@@ -22,7 +22,7 @@ import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.street.api.path.TestVertexArrivalBuilder;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.StreetMode;
 
@@ -31,7 +31,7 @@ class RideHailingAccessShifterTest {
   private static final Instant TIME = OffsetDateTime.parse("2023-03-23T17:00:00+01:00").toInstant();
   private static final GenericLocation FROM = GenericLocation.fromCoordinate(0d, 0d);
   private static final GenericLocation TO = GenericLocation.fromCoordinate(1d, 1d);
-  private static final VertexArrival DRIVING = TestVertexArrivalBuilder.ofDriving().build();
+  private static final VertexArrival DRIVING = TestVertexArrival.ofDriving().build();
 
   RideHailingService service = new TestRideHailingService(
     TestRideHailingService.DEFAULT_ARRIVAL_TIMES,

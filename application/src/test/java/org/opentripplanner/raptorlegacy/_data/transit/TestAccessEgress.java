@@ -5,7 +5,7 @@ import static org.opentripplanner.raptor.spi.RaptorCostConverter.toRaptorCost;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
-import org.opentripplanner.street.api.path.TestVertexArrivalBuilder;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.utils.lang.IntUtils;
 
 /**
@@ -108,7 +108,7 @@ public class TestAccessEgress {
         durationInSeconds,
         generalizedCost,
         TimeAndCost.ZERO,
-        TestVertexArrivalBuilder.ofWalking().build()
+        TestVertexArrival.ofWalking().build()
       ) {
         // TODO - Use the domain type FlexAccessEgressAdapter here instead [if numberOfRides > 0]
         @Override

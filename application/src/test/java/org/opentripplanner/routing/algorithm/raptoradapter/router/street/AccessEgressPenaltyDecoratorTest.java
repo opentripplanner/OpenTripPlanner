@@ -16,7 +16,7 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccess
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
 import org.opentripplanner.routing.api.request.framework.TimeAndCostPenalty;
 import org.opentripplanner.routing.api.request.framework.TimeAndCostPenaltyForEnum;
-import org.opentripplanner.street.api.path.TestVertexArrivalBuilder;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.utils.time.DurationUtils;
 
@@ -118,7 +118,7 @@ class AccessEgressPenaltyDecoratorTest {
   private static RoutingAccessEgress ofCarRental(int duration) {
     return new DefaultAccessEgress(
       1,
-      TestVertexArrivalBuilder.ofCarRental()
+      TestVertexArrival.ofCarRental()
         .withDurationSeconds(duration)
         .withGeneralizedCost(Cost.costOfSeconds(236_551))
         .build()
@@ -128,7 +128,7 @@ class AccessEgressPenaltyDecoratorTest {
   private static RoutingAccessEgress ofWalking(int duration) {
     return new DefaultAccessEgress(
       1,
-      TestVertexArrivalBuilder.ofWalking()
+      TestVertexArrival.ofWalking()
         .withDurationSeconds(duration)
         .withGeneralizedCost(Cost.costOfSeconds(236_429))
         .build()

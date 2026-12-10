@@ -12,7 +12,7 @@ import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.raptor.spi.RaptorConstants;
 import org.opentripplanner.raptor.spi.RaptorCostConverter;
 import org.opentripplanner.routing.cost.CostLimit;
-import org.opentripplanner.street.api.path.TestVertexArrivalBuilder;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.api.path.VertexArrival;
 
 class DefaultAccessEgressTest {
@@ -20,7 +20,7 @@ class DefaultAccessEgressTest {
   private static final int STOP = 5;
   private static final int DURATION = 600;
   private static final Cost COST = Cost.costOfSeconds(1200);
-  private static final VertexArrival ARRIVAL = TestVertexArrivalBuilder.ofWalking()
+  private static final VertexArrival ARRIVAL = TestVertexArrival.ofWalking()
     .withDurationSeconds(DURATION)
     .withGeneralizedCost(COST)
     .build();
@@ -74,7 +74,7 @@ class DefaultAccessEgressTest {
    */
   @Test
   void generalizedCostDoesNotOverflow() {
-    var arrival = TestVertexArrivalBuilder.ofWalking()
+    var arrival = TestVertexArrival.ofWalking()
       .withGeneralizedCost(Cost.costOfSeconds(CostLimit.MAX_COST + 1))
       .build();
 
@@ -87,25 +87,23 @@ class DefaultAccessEgressTest {
   @Test
   void containsModeCar() {
     assertFalse(subject.containsModeCar());
-    assertTrue(
-      new DefaultAccessEgress(0, TestVertexArrivalBuilder.ofDriving().build()).containsModeCar()
-    );
+    assertTrue(new DefaultAccessEgress(0, TestVertexArrival.ofDriving().build()).containsModeCar());
   }
 
   @Test
   void isRentingVehicleFromStation() {
     assertFalse(subject.isRentingVehicleFromStation());
-    var rental = TestVertexArrivalBuilder.ofCarRental().build();
+    var rental = TestVertexArrival.ofCarRental().build();
     assertTrue(new DefaultAccessEgress(0, rental).isRentingVehicleFromStation());
   }
 
   @Test
   void containsModeWalkOnly() {
-    var walk = TestVertexArrivalBuilder.ofWalking().build();
+    var walk = TestVertexArrival.ofWalking().build();
     var subject = new DefaultAccessEgress(0, walk);
     assertTrue(subject.isWalkOnly());
 
-    var carRental = TestVertexArrivalBuilder.ofCarRental().build();
+    var carRental = TestVertexArrival.ofCarRental().build();
     subject = new DefaultAccessEgress(0, carRental);
     assertFalse(subject.isWalkOnly());
   }
