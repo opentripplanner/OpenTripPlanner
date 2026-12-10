@@ -102,7 +102,8 @@ class DefaultVertexArrivalTest {
       var current = state.getVertex();
       var next = StreetModelFactory.intersectionVertex(i + 1, i + 1);
       var step = steps[i];
-      var edge = (arriveBy ? TestEdge.of(next, current) : TestEdge.of(current, next))
+      var edgeBuilder = arriveBy ? TestEdge.of(next, current) : TestEdge.of(current, next);
+      var edge = edgeBuilder
         .withDurationSeconds(step[0])
         .withWeight(step[0])
         .withDistanceMeters(step[1])
