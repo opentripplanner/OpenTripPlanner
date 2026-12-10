@@ -207,18 +207,6 @@ public class DebugStyleSpec {
 
   private static Collection<StyleBuilder> pathways(VectorSourceLayer edges) {
     return List.of(
-      StyleBuilder.ofId("street")
-        .group(PATHWAYS)
-        .typeLine()
-        .vectorSourceLayer(edges)
-        .lineColor(OLIVE_GREEN)
-        .edgeFilter(StreetEdge.class)
-        .lineWidth(LINE_QUARTER_WIDTH)
-        .lineOffset(LINE_OFFSET)
-        .minZoom(6)
-        .maxZoom(MAX_ZOOM)
-        .intiallyHidden(),
-
       StyleBuilder.ofId("pathway-stairs")
         .group(PATHWAYS)
         .typeLine()
@@ -531,6 +519,17 @@ public class DebugStyleSpec {
 
   private static List<StyleBuilder> edges(VectorSourceLayer edges) {
     return List.of(
+      StyleBuilder.ofId("street")
+        .group(EDGES)
+        .typeLine()
+        .vectorSourceLayer(edges)
+        .lineColor(OLIVE_GREEN)
+        .edgeFilter(StreetEdge.class)
+        .lineWidth(LINE_QUARTER_WIDTH)
+        .lineOffset(LINE_OFFSET)
+        .minZoom(6)
+        .maxZoom(MAX_ZOOM)
+        .intiallyHidden(),
       StyleBuilder.ofId("area-edge")
         .group(EDGES)
         .typeLine()

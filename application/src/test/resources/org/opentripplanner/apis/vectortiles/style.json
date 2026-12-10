@@ -269,63 +269,6 @@
       }
     },
     {
-      "id" : "street",
-      "type" : "line",
-      "source" : "vectorSource",
-      "source-layer" : "edges",
-      "minzoom" : 6,
-      "maxzoom" : 23,
-      "paint" : {
-        "line-color" : "#598734",
-        "line-width" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.01,
-          23,
-          3.0
-        ],
-        "line-offset" : [
-          "interpolate",
-          [
-            "linear"
-          ],
-          [
-            "zoom"
-          ],
-          13,
-          0.4,
-          23,
-          7.0
-        ]
-      },
-      "filter" : [
-        "in",
-        [
-          "get",
-          "class"
-        ],
-        [
-          "literal",
-          [
-            "StreetEdge"
-          ]
-        ]
-      ],
-      "layout" : {
-        "line-cap" : "round",
-        "visibility" : "none"
-      },
-      "metadata" : {
-        "group" : "Pathways"
-      }
-    },
-    {
       "id" : "pathway-stairs",
       "type" : "line",
       "source" : "vectorSource",
@@ -1656,6 +1599,63 @@
       },
       "metadata" : {
         "group" : "Permissions"
+      }
+    },
+    {
+      "id" : "street",
+      "type" : "line",
+      "source" : "vectorSource",
+      "source-layer" : "edges",
+      "minzoom" : 6,
+      "maxzoom" : 23,
+      "paint" : {
+        "line-color" : "#598734",
+        "line-width" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.01,
+          23,
+          3.0
+        ],
+        "line-offset" : [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          13,
+          0.4,
+          23,
+          7.0
+        ]
+      },
+      "filter" : [
+        "in",
+        [
+          "get",
+          "class"
+        ],
+        [
+          "literal",
+          [
+            "StreetEdge"
+          ]
+        ]
+      ],
+      "layout" : {
+        "line-cap" : "round",
+        "visibility" : "none"
+      },
+      "metadata" : {
+        "group" : "Edges"
       }
     },
     {
