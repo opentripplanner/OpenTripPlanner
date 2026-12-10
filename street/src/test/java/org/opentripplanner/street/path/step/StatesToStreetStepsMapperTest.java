@@ -43,9 +43,8 @@ class StatesToStreetStepsMapperTest {
       .containsExactly(
         "StreetStep{absoluteDirection: NORTHEAST, relativeDirection: DEPART, directionText: '1.0_1.0_2.0_2.0', distance: 100.0}",
         "StreetStep{absoluteDirection: NORTHEAST, relativeDirection: CONTINUE, directionText: '2.0_2.0_3.0_3.0', distance: 157,177.8}",
-        "StreetStep{absoluteDirection: SOUTH, relativeDirection: HARD_RIGHT, directionText: 'ElevatorBoardEdge', distance: 0.0}",
         "StreetStep{relativeDirection: ELEVATOR, directionText: 'elevator', distance: 0.0, verticalTransportation: 'Elevator'}",
-        "StreetStep{absoluteDirection: NORTHEAST, relativeDirection: HARD_LEFT, directionText: '3.0_3.0_4.0_4.0', distance: 100.0}"
+        "StreetStep{absoluteDirection: NORTHEAST, relativeDirection: CONTINUE, directionText: '3.0_3.0_4.0_4.0', distance: 100.0}"
       )
       .inOrder();
   }

@@ -11,11 +11,12 @@ import org.opentripplanner.street.search.state.StateEditor;
 
 /**
  * A relatively high cost edge for boarding an elevator.
- *
- * @author mattwigway
  */
 public class ElevatorBoardEdge extends Edge implements BikeWalkableEdge, ElevatorEdge {
 
+  public static final NonLocalizedString ELEVATOR_BOARD_EDGE = new NonLocalizedString(
+    "ElevatorBoardEdge"
+  );
   /**
    * The polyline geometry of this edge. It's generally a polyline with two coincident points, but
    * some elevators have horizontal dimension, e.g. the ones on the Eiffel Tower.
@@ -47,16 +48,16 @@ public class ElevatorBoardEdge extends Edge implements BikeWalkableEdge, Elevato
     return s1.makeStateArray();
   }
 
+  /**
+   * Board edges are always called "ElevatorBoardEdge", so the name is a placeholder and not the name
+   * of a street. It does not show up in the turn-by-turn directions, because boarding is not a step
+   * of its own: the elevator step is created when alighting.
+   */
   @Override
   public I18NString getName() {
-    // TODO: i18n
-    return new NonLocalizedString("ElevatorBoardEdge");
+    return ELEVATOR_BOARD_EDGE;
   }
 
-  /**
-   * Since board edges are always called ElevatorBoardEdge, the name is complete bogus but is never
-   * included in plans.
-   */
   @Override
   public boolean nameIsDerived() {
     return true;
