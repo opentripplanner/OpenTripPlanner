@@ -298,4 +298,36 @@ public class GermanyMapperTest {
     way = way.copy().withTag("bicycle", "yes").build();
     assertEquals(PEDESTRIAN_AND_BICYCLE, WPS.getDataForEntity(way).getPermission());
   }
+
+  /**
+   * The roundabout penalty must be applied on top of the road class's bicycle safety, not replace
+   * it with the default.
+   */
+  @Test
+  void roundaboutKeepsRoadClassBicycleSafety() {
+    var street = OsmWay.of().withTag("highway", "primary").build();
+    var roundabout = street.copy().withTag("junction", "roundabout").build();
+
+    assertEquals(2.06, WPS.getDataForWay(street).forward().bicycleSafety(), 0.001);
+    assertEquals(3.09, WPS.getDataForWay(roundabout).forward().bicycleSafety(), 0.001);
+  }
+
+  @Test
+  void roundaboutWithExplicitFootAccessAllowsPedestrians() {
+    var roundabout = OsmWay.of()
+      .withTag("highway", "primary")
+      .withTag("junction", "roundabout")
+      .withTag("foot", "yes")
+      .build();
+    assertEquals(ALL, WPS.getDataForWay(roundabout).forward().getPermission());
+  }
+
+  @Test
+  void footwayRoundaboutAllowsPedestrians() {
+    var roundabout = OsmWay.of()
+      .withTag("highway", "footway")
+      .withTag("junction", "roundabout")
+      .build();
+    assertEquals(PEDESTRIAN, WPS.getDataForWay(roundabout).forward().getPermission());
+  }
 }
