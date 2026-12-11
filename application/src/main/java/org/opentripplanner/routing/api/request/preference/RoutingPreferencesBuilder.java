@@ -108,6 +108,26 @@ public class RoutingPreferencesBuilder {
     return this;
   }
 
+  /**
+   * Sets whether bike, car and scooter rental use the live availability of vehicles and spaces,
+   * see {@link VehicleRentalPreferences#useAvailabilityInformation()}.
+   */
+  public RoutingPreferencesBuilder withUseRentalAvailabilityInformation(
+    boolean useAvailabilityInformation
+  ) {
+    return withBike(bike ->
+      bike.withRental(rental -> rental.withUseAvailabilityInformation(useAvailabilityInformation))
+    )
+      .withCar(car ->
+        car.withRental(rental -> rental.withUseAvailabilityInformation(useAvailabilityInformation))
+      )
+      .withScooter(scooter ->
+        scooter.withRental(rental ->
+          rental.withUseAvailabilityInformation(useAvailabilityInformation)
+        )
+      );
+  }
+
   public SystemPreferences system() {
     return system == null ? original.system() : system;
   }

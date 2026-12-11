@@ -1,7 +1,6 @@
 package org.opentripplanner.routing.algorithm.raptoradapter.router.street;
 
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -12,7 +11,6 @@ import org.opentripplanner.routing.api.request.preference.StreetPreferences;
 import org.opentripplanner.routing.error.PathNotFoundException;
 import org.opentripplanner.routing.linking.LinkingContext;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
-import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.model.edge.ExtensionRequestContext;
 import org.opentripplanner.street.model.vertex.Vertex;
@@ -63,22 +61,18 @@ class GraphPathFinder {
   private List<StreetPath> findPaths(RouteRequest request, Set<Vertex> from, Set<Vertex> to) {
     StreetPreferences preferences = request.preferences().street();
 
+    var mode = request.journey().direct().mode();
     var requestBuilder = StreetSearchRequestMapper.map(request)
       .withExtensionRequestContexts(extensionRequestContexts)
-      .withMode(request.journey().direct().mode());
-
-    // For arriveBy rental searches, precompute geofencing zones at the destination
-    // so initial renting states have correct zone membership for boundary-based tracking.
-    if (
-      request.arriveBy() &&
-      request.journey().direct().mode().includesRenting() &&
-      geofencingZoneService.hasIndexedZones()
-    ) {
-      var destinationZones = computeZonesAtVertices(to);
-      if (!destinationZones.isEmpty()) {
-        requestBuilder.withArriveByDestinationZones(destinationZones);
-      }
-    }
+      .withMode(mode)
+      .withArriveByDestinationZones(
+        RentalStreetSearchRules.arriveByDestinationZones(
+          geofencingZoneService,
+          request.arriveBy(),
+          mode,
+          to
+        )
+      );
 
     StreetSearchBuilder streetSearch = StreetSearchBuilder.of()
       .withPreStartHook(OTPRequestTimeoutException::checkForTimeout)
@@ -95,13 +89,5 @@ class GraphPathFinder {
       .withTo(to);
 
     return streetSearch.getPathsToTarget();
-  }
-
-  private Set<GeofencingZone> computeZonesAtVertices(Set<Vertex> vertices) {
-    var zones = new HashSet<GeofencingZone>();
-    for (var vertex : vertices) {
-      zones.addAll(geofencingZoneService.findZonesContaining(vertex.getCoordinate()));
-    }
-    return zones;
   }
 }
