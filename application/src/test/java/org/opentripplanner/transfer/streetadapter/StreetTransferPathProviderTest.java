@@ -21,6 +21,7 @@ class StreetTransferPathProviderTest {
       new Graph(),
       new TransitRepository(),
       stopId -> List.of(),
+      null,
       null
     );
 

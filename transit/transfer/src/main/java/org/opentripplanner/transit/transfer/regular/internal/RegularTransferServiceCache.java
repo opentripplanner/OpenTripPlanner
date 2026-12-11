@@ -35,6 +35,10 @@ import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCa
  * first request for a stale key patches the old value instead of creating it from scratch, see
  * {@link Factory#patch}. A stale entry keeps the old value alive until it is patched or evicted.
  * <p>
+ * <b>Prepared values.</b> The values of the retained keys can be computed for the next snapshot
+ * before it is published, from {@link #valueToPatch}, and carried forward with
+ * {@link #carryForward(Function, Map)}. Then no entry is stale in the next snapshot.
+ * <p>
  * Normalizing the preferences, so that equivalent requests share an entry, is the caller's
  * responsibility, not this cache's.
  * <p>
@@ -203,6 +207,82 @@ class RegularTransferServiceCache<V> {
     });
     return next;
   }
+
+  /**
+   * Create the cache of the next snapshot, with the values prepared for it. A retained key with a
+   * prepared value gets it. Every other entry is kept if the transfers it is derived from did not
+   * change, and dropped if they did: the next snapshot creates it again, from scratch. So no entry
+   * of the next snapshot is stale because of this change.
+   *
+   * @param changedFromStops the stops whose transfers changed, for the user preferences of an
+   *                         entry; empty if none changed
+   * @param prepared         the values of the next snapshot, by retained key
+   */
+  RegularTransferServiceCache<V> carryForward(
+    Function<AbstractUserPreferences<?>, Set<Integer>> changedFromStops,
+    Map<AbstractUserPreferences<?>, V> prepared
+  ) {
+    var next = new RegularTransferServiceCache<V>(
+      maxSize,
+      retained.keySet(),
+      counters,
+      useCounter.get()
+    );
+    retained.forEach((userPreferences, slot) -> {
+      var value = prepared.get(userPreferences);
+      if (value != null) {
+        var created = Entry.created(value);
+        created.lastUse = slot.get().lastUse;
+        next.retained.get(userPreferences).set(created);
+      } else if (changedFromStops.apply(userPreferences).isEmpty()) {
+        var carried = carry(slot.get(), Set.of());
+        if (carried != null) {
+          next.retained.get(userPreferences).set(carried);
+        }
+      }
+    });
+    entries.forEach((userPreferences, entry) -> {
+      if (changedFromStops.apply(userPreferences).isEmpty()) {
+        var carried = carry(entry, Set.of());
+        if (carried != null) {
+          next.entries.put(userPreferences, carried);
+        }
+      }
+    });
+    return next;
+  }
+
+  /** The keys that are never evicted: the preferences of the profiles and the warmup entries. */
+  Set<AbstractUserPreferences<?>> retainedKeys() {
+    return retained.keySet();
+  }
+
+  /**
+   * The value of a retained key to compute the value of the next snapshot from, and the stops whose
+   * transfers changed since it was created. {@code null} if the key is not retained, or its value
+   * is not created yet.
+   */
+  @Nullable
+  ValueToPatch<V> valueToPatch(AbstractUserPreferences<?> userPreferences) {
+    var slot = retained.get(userPreferences);
+    if (slot == null) {
+      return null;
+    }
+    var entry = slot.get();
+    if (entry.isCreated()) {
+      return new ValueToPatch<>(entry.value.join(), Set.of());
+    }
+    if (!entry.claimed.get() && entry.previous != null) {
+      return new ValueToPatch<>(entry.previous, entry.changedFromStops);
+    }
+    return null;
+  }
+
+  /**
+   * @param value            a value of the cache
+   * @param changedFromStops the stops whose transfers changed since the value was created
+   */
+  record ValueToPatch<V>(V value, Set<Integer> changedFromStops) {}
 
   /** The entry for the next snapshot, {@code null} if there is nothing to carry forward. */
   @Nullable

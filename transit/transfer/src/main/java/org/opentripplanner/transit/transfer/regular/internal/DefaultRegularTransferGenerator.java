@@ -3,6 +3,7 @@ package org.opentripplanner.transit.transfer.regular.internal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,10 +16,12 @@ import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.raptor.data.stop.RaptorStopIndex;
 import org.opentripplanner.raptor.spi.RaptorConstants;
+import org.opentripplanner.transit.transfer.regular.AlternativePath;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferGenerator;
 import org.opentripplanner.transit.transfer.regular.RegularTransferProfileStatistics;
 import org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters;
+import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 import org.opentripplanner.transit.transfer.regular.spi.TransferPath;
 import org.opentripplanner.transit.transfer.regular.spi.TransferPathProvider;
 import org.opentripplanner.transit.transfer.regular.spi.TransferRequestMapper;
@@ -29,7 +32,6 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Graph-build-time implementation of {@link RegularTransferGenerator} - see that interface's doc.
- * There is no {@code RegularTransferRealtimeUpdater} implementation yet.
  *
  * @param <P> the street path type
  * @param <R> the request type
@@ -37,9 +39,14 @@ import org.slf4j.LoggerFactory;
 public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGenerator {
 
   private static final Logger LOG = LoggerFactory.getLogger(DefaultRegularTransferGenerator.class);
+
   private final RaptorStopIndex stopIndex;
   private final TransferProfiles<P, R> profiles;
   private final RegularTransferBuildRepository<P> buildRepository;
+
+  @Nullable
+  private final AlternativeTransferPathFinder<P, R> alternatives;
+
   private final Set<Integer> stopsUsedInTransfers = ConcurrentHashMap.newKeySet();
 
   /** The number of paths of a profile (by id) that are the paths of an earlier profile. */
@@ -55,32 +62,47 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
     TransferRequestMapper<R> mapper,
     RegularTransferBuildRepository<P> buildRepository
   ) {
-    this(stopIndex, TransferProfiles.of(parameters, pathProvider, mapper), buildRepository);
+    this(
+      stopIndex,
+      TransferProfiles.of(parameters, pathProvider, mapper),
+      buildRepository,
+      parameters.pathAlternatives()
+    );
   }
 
   DefaultRegularTransferGenerator(
     RaptorStopIndex stopIndex,
     TransferProfiles<P, R> profiles,
-    RegularTransferBuildRepository<P> buildRepository
+    RegularTransferBuildRepository<P> buildRepository,
+    boolean pathAlternatives
   ) {
     this.stopIndex = stopIndex;
     this.profiles = profiles;
     this.buildRepository = buildRepository;
+    this.alternatives = pathAlternatives
+      ? new AlternativeTransferPathFinder<>(stopIndex, buildRepository)
+      : null;
   }
 
   @Override
   public void generateTransfersForAllStops() {
+    var generatedProfiles = new HashSet<AbstractUserPreferences<?>>();
+    profiles.forEach(profile -> generatedProfiles.add(profile.userPreferences()));
+    buildRepository.setGeneratedProfiles(generatedProfiles, alternatives != null);
     var stops = listAllStops();
     var progress = ProgressTracker.track("Generate regular transfers", 1000, stops.size());
     stops.parallelStream().forEach(stop -> {
       // The paths of this stop of the profiles generated so far, in the order of the profiles
-      var pathsOfEarlierProfiles = new ArrayList<Map<Integer, P>>();
+      var pathsOfEarlierProfiles = new ArrayList<Map<Integer, AlternativePath<P>>>();
       for (var profile : profiles) {
         pathsOfEarlierProfiles.add(generateForStop(profile, stop, pathsOfEarlierProfiles));
       }
       progress.step(m -> LOG.info(m));
     });
     LOG.info(progress.completeMessage());
+    if (alternatives != null) {
+      alternatives.logSummary();
+    }
   }
 
   @Override
@@ -140,41 +162,33 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
    *                               before this profile, by target stop
    * @return the paths of the profile from the stop, by target stop
    */
-  private Map<Integer, P> generateForStop(
+  private Map<Integer, AlternativePath<P>> generateForStop(
     TransferProfileState<P, R> profile,
     FeedScopedId fromStopId,
-    List<Map<Integer, P>> pathsOfEarlierProfiles
+    List<Map<Integer, AlternativePath<P>>> pathsOfEarlierProfiles
   ) {
     int fromStop = requireStopIndex(fromStopId);
-    Map<Integer, TransferPath<P>> bestCandidatePerTargetStop = new HashMap<>();
+    var bestCandidatePerTargetStop = CheapestPathPerStop.find(
+      stopIndex,
+      profile.search().findNearbyStops(fromStopId, profile.maxDurations())
+    );
 
-    var nearbyStops = profile.search().findNearbyStops(fromStopId, profile.maxDurations());
-    for (var candidate : nearbyStops) {
-      int toStop = stopIndex.toStopIndex(candidate.toStop());
-      if (toStop == RaptorConstants.NOT_FOUND) {
-        // The nearby stops may include flex stops, they can not be a target of a regular transfer
-        continue;
-      }
-      var existing = bestCandidatePerTargetStop.get(toStop);
-      if (existing == null || candidate.criteria().c1() < existing.criteria().c1()) {
-        bestCandidatePerTargetStop.put(toStop, candidate);
-      }
-    }
-
-    Map<Integer, P> pathsByToStop = new HashMap<>();
+    Map<Integer, AlternativePath<P>> pathsByToStop = new HashMap<>();
     bestCandidatePerTargetStop.forEach((toStop, candidate) -> {
+      var ownPath = new AlternativePath<>(candidate.path(), closableFacilityIdsOf(candidate));
       var reusedPath = findEquivalentPath(
         profile,
         fromStopId,
         toStop,
         candidate,
+        ownPath.closableFacilityIds(),
         pathsOfEarlierProfiles
       );
       if (reusedPath != null) {
         pathsByToStop.put(toStop, reusedPath);
         sharedPaths.computeIfAbsent(profile.id(), id -> new LongAdder()).increment();
       } else {
-        pathsByToStop.put(toStop, candidate.path());
+        pathsByToStop.put(toStop, ownPath);
       }
     });
     if (!pathsByToStop.isEmpty()) {
@@ -186,11 +200,24 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
       stopsOfProfile.add(fromStop);
       stopsOfProfile.addAll(pathsByToStop.keySet());
     }
+    var templates = new HashMap<Integer, P>();
+    pathsByToStop.forEach((toStop, alternative) -> templates.put(toStop, alternative.path()));
     // Stops are generated in parallel, the build repository is not thread-safe
-    synchronized (this) {
-      buildRepository.setPaths(profile.userPreferences(), fromStop, pathsByToStop);
+    synchronized (buildRepository) {
+      buildRepository.setPaths(profile.userPreferences(), fromStop, templates);
+    }
+    if (alternatives != null) {
+      alternatives.findAndStore(profile, fromStopId, fromStop, pathsByToStop);
     }
     return pathsByToStop;
+  }
+
+  /**
+   * The closable facility ids of the path. They are ignored if the feature is off, so the paths are
+   * generated and reused as if they had no closable facility ids.
+   */
+  private Set<String> closableFacilityIdsOf(TransferPath<P> candidate) {
+    return alternatives != null ? candidate.closableFacilityIds() : Set.of();
   }
 
   /**
@@ -198,25 +225,31 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
    * equivalent to the path the profile found itself, or {@code null} if there is none. A path
    * that several profiles share is only checked once. A path of an earlier profile may not be
    * possible with the preferences of this profile, for example a path of another type, and it may
-   * be longer than the max duration of this profile.
+   * be longer than the max duration of this profile. The path must also have the same closable
+   * facility ids as the path of this profile, it is not equivalent if it depends on something else.
    */
   @Nullable
-  private P findEquivalentPath(
+  private AlternativePath<P> findEquivalentPath(
     TransferProfileState<P, R> profile,
     FeedScopedId fromStopId,
     int toStop,
     TransferPath<P> own,
-    List<Map<Integer, P>> pathsOfEarlierProfiles
+    Set<String> ownClosableFacilityIds,
+    List<Map<Integer, AlternativePath<P>>> pathsOfEarlierProfiles
   ) {
     var checked = Collections.newSetFromMap(new IdentityHashMap<P, Boolean>());
-    P best = null;
+    AlternativePath<P> best = null;
     int bestC1 = Integer.MAX_VALUE;
     for (var paths : pathsOfEarlierProfiles) {
       var path = paths.get(toStop);
-      if (path == null || !checked.add(path)) {
+      if (
+        path == null ||
+        !path.closableFacilityIds().equals(ownClosableFacilityIds) ||
+        !checked.add(path.path())
+      ) {
         continue;
       }
-      var criteria = profile.search().computePathCriteria(path);
+      var criteria = profile.search().computePathCriteria(path.path());
       if (criteria.isPresent()) {
         int c1 = criteria.get().c1();
         if (

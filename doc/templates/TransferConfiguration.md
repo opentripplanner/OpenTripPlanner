@@ -37,6 +37,9 @@ profiles. Other preferences are handled when the routing transfers are created, 
 [Warmup](#warmup). Profiles are grouped by type (`walk`, `wheelchair`, `bicycle` or `car`), and each
 type has its own configuration properties relevant for that specific type.
 
+The profiles are part of the graph: OTP does not start if the profiles of the configuration it
+starts with are not the ones the graph was built with.
+
 **User preferences.** The preferences of a traveler, like walking speed and reluctance, that are
 used to find and cost the templates, and to create the routing transfers. A profile without
 `userPreferences` gets the defaults of the type, see [User preferences](#user-preferences). The user
@@ -197,6 +200,37 @@ The graph build logs how many of the paths of each profile are the paths of an e
 Profile 'slow-walk'. Street paths: 85 142, 97% reused from earlier profiles (10s + 1%) - No transfers: 14% stops, 837 (3%) patterns - WalkPreferences{speed: 0.9m/s}.
 ```
 
+## Alternative paths for elevators
+
+A street path can use elevators that may be out of service. Only elevators with an id (see
+`elevatorRefTags` in the build configuration) can be told apart. If `elevatorAlternatives` is
+`true`, the graph build also finds alternative street paths for the transfers whose best path uses
+at least one elevator. For each non-empty subset of the elevators of the best path, the best street
+path that avoids the subset is stored as an alternative, if there is one. Identical paths are stored
+once. A transfer without a street path that avoids the subset has no alternative for it.
+
+Each distinct subset of a stop costs one extra street search from the stop, shared by all the
+transfers of the stop that need it. A path with `n` elevators needs `2^n - 1` searches. A path with
+more than 8 elevators gets one search that avoids all of them, and the graph build logs a warning
+with the stops of these transfers. Street paths are only reused between profiles if they use the
+same elevators, the alternatives are not reused. `elevatorAlternatives` is `false` by default: no
+alternative paths are generated and the build is unchanged.
+
+At runtime, a transfer uses its best path if none of its elevators is out of service, and otherwise
+an alternative path whose elevators are all in service. If there is none, the stops have no
+transfer. **Turn `elevatorAlternatives` on if the elevator status is updated at runtime**, for
+example with the `siri-fm-elevator` updater. Without the alternative paths, the regular transfers do
+not follow the elevator status: a transfer can keep using an elevator that is out of service, or
+stay missing after it is back in service, until OTP is restarted. OTP logs a warning at startup in
+that case.
+
+With `ConsiderPatternsForDirectTransfers` (on by default), a stop only has a transfer to the closest
+stop of each pattern, and the transfers to the other stops of the pattern are dropped. With
+`elevatorAlternatives`, fewer transfers are dropped, so two patterns stay connected when elevators
+are out of service, if there is a way without them. For example, if the elevator of the closest
+subway station is out of service, the transfer to the next station of the line is kept. On the
+Hamburg data, this keeps about 6% more wheelchair transfers and few more walk transfers.
+
 ## Warmup
 
 When a routing request arrives, OTP creates the transfers for the preferences of the request, by
@@ -334,7 +368,9 @@ likely to be used by real-time trips, see [Configuration](Configuration.md#otp-f
 
 **Transfers to a stop.** Any stop where the station allows transfers can be a transfer target. With
 the feature `ConsiderPatternsForDirectTransfers` only the closest stop of each trip pattern is a
-target, so there is a single transfer to each pattern.
+target, so there is a single transfer to each pattern. With `elevatorAlternatives`, the stops that
+may be the closest when elevators are out of service are targets as well, see
+[Alternative paths for elevators](#alternative-paths-for-elevators).
 
 The data import issue for stops without transfers is reported for every stop that allows transfers
 if `ConsiderPatternsForDirectTransfers` is off. It is not reported if the feature is on, since many

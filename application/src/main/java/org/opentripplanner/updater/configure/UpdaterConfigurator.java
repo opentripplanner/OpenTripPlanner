@@ -3,6 +3,7 @@ package org.opentripplanner.updater.configure;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
@@ -18,6 +19,8 @@ import org.opentripplanner.ext.vehiclerentalservicedirectory.api.VehicleRentalSe
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.framework.io.OtpHttpClientFactory;
 import org.opentripplanner.gbfs.network.GbfsNetworkOverrides;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
@@ -29,15 +32,22 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.model.openinghours.OpeningHoursCalendarService;
 import org.opentripplanner.transit.configure.StaticTransitService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.service.TransitService;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.updater.GraphUpdaterManager;
 import org.opentripplanner.updater.GraphWriterService;
 import org.opentripplanner.updater.UpdatersParameters;
 import org.opentripplanner.updater.alert.TransitAlertProvider;
 import org.opentripplanner.updater.alert.gtfs.GtfsRealtimeAlertsUpdater;
+import org.opentripplanner.updater.elevator.ElevatorStatusUpdateService;
+import org.opentripplanner.updater.elevator.ElevatorStatusUpdater;
+import org.opentripplanner.updater.elevator.siri.SiriFmElevatorDataSource;
 import org.opentripplanner.updater.spi.GraphUpdater;
 import org.opentripplanner.updater.spi.WriteDomain;
 import org.opentripplanner.updater.spi.WriteToGraphCallbacks;
@@ -95,6 +105,15 @@ public class UpdaterConfigurator {
   private final UpdateManager transitUpdateManager;
   private final UpdateManager streetUpdateManager;
   private final RepositoryHandle<
+    ElevatorStatusRepositorySnapshot,
+    ElevatorStatusRepository
+  > elevatorStatusRepositoryHandle;
+  private final Supplier<ElevatorStatusUpdateService> elevatorStatusUpdateService;
+  private final RepositoryHandle<
+    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+    RegularTransferRepository<NearbyStop>
+  > regularTransferRepositoryHandle;
+  private final RepositoryHandle<
     TimetableRepositorySnapshot,
     TimetableRepository
   > timetableRepositoryHandle;
@@ -123,6 +142,15 @@ public class UpdaterConfigurator {
     UpdateManager streetUpdateManager,
     RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle,
     RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
+    RepositoryHandle<
+      ElevatorStatusRepositorySnapshot,
+      ElevatorStatusRepository
+    > elevatorStatusRepositoryHandle,
+    Supplier<ElevatorStatusUpdateService> elevatorStatusUpdateService,
+    RepositoryHandle<
+      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+      RegularTransferRepository<NearbyStop>
+    > regularTransferRepositoryHandle,
     DelegatingTransitAlertServiceImpl transitAlertService,
     UpdatersParameters updatersParameters,
     GbfsNetworkOverrides gbfsNetworkOverrides
@@ -140,6 +168,9 @@ public class UpdaterConfigurator {
     this.streetUpdateManager = streetUpdateManager;
     this.timetableRepositoryHandle = timetableRepositoryHandle;
     this.shapeRepositoryHandle = shapeRepositoryHandle;
+    this.elevatorStatusRepositoryHandle = elevatorStatusRepositoryHandle;
+    this.elevatorStatusUpdateService = elevatorStatusUpdateService;
+    this.regularTransferRepositoryHandle = regularTransferRepositoryHandle;
     this.carpoolingRepository = carpoolingRepository;
     this.routableCarpoolTripResolver = routableCarpoolTripResolver;
     this.carpoolingParameters = carpoolingParameters;
@@ -166,6 +197,15 @@ public class UpdaterConfigurator {
     UpdateManager streetUpdateManager,
     RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository> timetableRepositoryHandle,
     RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeRepositoryHandle,
+    RepositoryHandle<
+      ElevatorStatusRepositorySnapshot,
+      ElevatorStatusRepository
+    > elevatorStatusRepositoryHandle,
+    Supplier<ElevatorStatusUpdateService> elevatorStatusUpdateService,
+    RepositoryHandle<
+      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+      RegularTransferRepository<NearbyStop>
+    > regularTransferRepositoryHandle,
     DelegatingTransitAlertServiceImpl transitAlertService,
     UpdatersParameters updatersParameters,
     GbfsNetworkOverrides gbfsNetworkOverrides
@@ -186,6 +226,9 @@ public class UpdaterConfigurator {
       streetUpdateManager,
       timetableRepositoryHandle,
       shapeRepositoryHandle,
+      elevatorStatusRepositoryHandle,
+      elevatorStatusUpdateService,
+      regularTransferRepositoryHandle,
       transitAlertService,
       updatersParameters,
       gbfsNetworkOverrides
@@ -217,6 +260,8 @@ public class UpdaterConfigurator {
       timetableRepositoryHandle,
       realtimeVehicleRepositoryHandle,
       shapeRepositoryHandle,
+      elevatorStatusRepositoryHandle,
+      regularTransferRepositoryHandle,
       transitRepository
     );
     var streetWriterService = GraphWriterService.forStreetDomain(streetUpdateManager, graph);
@@ -342,6 +387,15 @@ public class UpdaterConfigurator {
     }
     for (var configItem : updatersParameters.getSiriSXLiteUpdaterParameters()) {
       updaters.add(SiriUpdaterModule.createSiriSXUpdater(configItem));
+    }
+    for (var configItem : updatersParameters.getSiriFmElevatorUpdaterParameters()) {
+      updaters.add(
+        new ElevatorStatusUpdater(
+          configItem,
+          new SiriFmElevatorDataSource(configItem),
+          elevatorStatusUpdateService.get()
+        )
+      );
     }
     for (var configItem : updatersParameters.getMqttGtfsRealtimeUpdaterParameters()) {
       updaters.add(new MqttGtfsRealtimeUpdater(configItem, provideGtfsAdapter()));

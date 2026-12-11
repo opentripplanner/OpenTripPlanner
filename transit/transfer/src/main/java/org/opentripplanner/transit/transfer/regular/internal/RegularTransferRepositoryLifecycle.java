@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.opentripplanner.core.model.transaction.RepositoryLifecycle;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorTransferStore;
@@ -28,7 +29,10 @@ import org.opentripplanner.transit.transfer.regular.spi.TransferRequestMapper;
  * runtime, see {@link OverlaidTemplatePaths}. The cache of the Raptor transfers derived from the
  * paths is carried forward from the snapshot a repository continues from: a cached value is only
  * updated for the stops whose transfers changed, see
- * {@link RegularTransferServiceCache#carryForward}.
+ * {@link RegularTransferServiceCache#carryForward}. If the repository re-costed the Raptor
+ * transfers of the profiles and the warmup entries, they are put in the cache instead, and the
+ * other values derived from changed paths are dropped, see
+ * {@link RegularTransferServiceCache#carryForward(java.util.function.Function, Map)}.
  * <p>
  * <b>Rollback.</b> A repository that is not published is discarded with its changes, whether its
  * transaction failed before or after it was frozen. The next transaction gets a new repository
@@ -49,8 +53,7 @@ public class RegularTransferRepositoryLifecycle<
   private final RaptorTransfersFactory<P, R> raptorTransfersFactory;
   private final TransferRequestMapper<R> mapper;
   private final ProfileMatcher matcher;
-  private final List<WarmupEntry> warmup;
-  private final RegularTransferCacheStatistics statistics;
+  private final RegularTransferCacheReporter reporter;
   private final int cacheMaxSize;
   private final Set<AbstractUserPreferences<?>> retainedKeys;
   private final RegularTransferCacheCounters cacheCounters = new RegularTransferCacheCounters();
@@ -77,9 +80,9 @@ public class RegularTransferRepositoryLifecycle<
   }
 
   /**
-   * @param profiles               the configuration of the profiles the paths are stored under, the
-   *                               Raptor transfers are derived with the request of the profile
-   *                               closest to the request
+   * @param profiles               the configuration of the profiles, which must be the profiles
+   *                               the paths are stored under. The Raptor transfers are derived with
+   *                               the request of the profile closest to the request
    * @param cacheMaxSize           the max number of Raptor transfers cached for other preferences
    *                               than the ones of the profiles and the warmup entries, which are
    *                               always cached
@@ -99,7 +102,7 @@ public class RegularTransferRepositoryLifecycle<
       pathProvider,
       mapper,
       requestsByProfile(profiles, mapper),
-      new ProfileMatcher(List.copyOf(ProfileUserPreferences.resolveAll(profiles, mapper).keySet())),
+      List.copyOf(ProfileUserPreferences.resolveAll(profiles, mapper).keySet()),
       warmupEntries(profiles, mapper),
       numberOfStops,
       cacheMaxSize,
@@ -117,7 +120,7 @@ public class RegularTransferRepositoryLifecycle<
       pathProvider,
       mapper,
       profileRequests,
-      new ProfileMatcher(List.of()),
+      List.copyOf(profileRequests.keySet()),
       List.of(),
       numberOfStops,
       RegularTransferServiceCache.DEFAULT_MAX_SIZE,
@@ -129,22 +132,24 @@ public class RegularTransferRepositoryLifecycle<
     TransferPathProvider<P, R> pathProvider,
     TransferRequestMapper<R> mapper,
     Map<AbstractUserPreferences<?>, R> profileRequests,
-    ProfileMatcher matcher,
+    List<AbstractUserPreferences<?>> declaredProfiles,
     List<WarmupEntry> warmup,
     int numberOfStops,
     int cacheMaxSize,
     boolean collectCacheStatistics
   ) {
-    this.matcher = matcher;
-    this.warmup = warmup;
+    this.matcher = new ProfileMatcher(declaredProfiles);
     this.cacheMaxSize = cacheMaxSize;
     this.retainedKeys = warmup
       .stream()
       .map(WarmupEntry::userPreferences)
       .collect(Collectors.toUnmodifiableSet());
-    this.statistics = collectCacheStatistics
-      ? RegularTransferCacheStatistics.of(cacheMaxSize)
-      : RegularTransferCacheStatistics.NONE;
+    this.reporter = new RegularTransferCacheReporter(
+      warmup,
+      collectCacheStatistics
+        ? RegularTransferCacheStatistics.of(cacheMaxSize)
+        : RegularTransferCacheStatistics.NONE
+    );
     this.mapper = Objects.requireNonNull(mapper);
     this.raptorTransfersFactory = new RaptorTransfersFactory<>(
       numberOfStops,
@@ -199,27 +204,43 @@ public class RegularTransferRepositoryLifecycle<
   public RegularTransferRepositorySnapshot<P, R> freeze(RegularTransferRepository<P> repository) {
     // the cast is safe: all repositories are created by the build repository or copyOnWrite()
     var frozen = ((DefaultRegularTransferRepository<P>) repository).freeze();
-    var cache =
-      frozen.base() == null
-        ? new RegularTransferServiceCache<RaptorTransferStore>(
-            cacheMaxSize,
-            retainedKeys,
-            cacheCounters
-          )
-        : frozen
-            .base()
-            .cache()
-            .carryForward(userPreferences -> changedFromStops(frozen, userPreferences));
+    var cache = cacheOf(frozen);
     cacheCounters.setLatest(cache);
     return new DefaultRegularTransferRepositorySnapshot<>(
-      frozen.paths(),
+      new OpenTemplatePaths<>(frozen.paths(), frozen.closedFacilityIds()),
       cache,
       raptorTransfersFactory,
       mapper,
       matcher,
-      warmup,
-      statistics
+      reporter
     );
+  }
+
+  /**
+   * The cache of the snapshot of {@code frozen}. The paths generated at graph build get an empty
+   * cache. Otherwise the cache of the base is carried forward:
+   * <ul>
+   *   <li>If the repository re-costed the Raptor transfers of the retained keys, because the closed
+   *   facilities changed, they get the re-costed values, and the other values derived from changed
+   *   paths are dropped. No request has to patch a value because of the change.</li>
+   *   <li>Otherwise the values derived from changed paths are marked stale, and the first request
+   *   for one patches it. This is the case if no transfer changed, or the transfers were replaced
+   *   or reset from stops.</li>
+   * </ul>
+   */
+  private RegularTransferServiceCache<RaptorTransferStore> cacheOf(
+    DefaultRegularTransferRepository.Frozen<P> frozen
+  ) {
+    if (frozen.base() == null) {
+      return new RegularTransferServiceCache<>(cacheMaxSize, retainedKeys, cacheCounters);
+    }
+    var baseCache = frozen.base().cache();
+    Function<AbstractUserPreferences<?>, Set<Integer>> changedFromStops = userPreferences ->
+      changedFromStops(frozen, userPreferences);
+    if (frozen.stores() != null) {
+      return baseCache.carryForward(changedFromStops, frozen.stores());
+    }
+    return baseCache.carryForward(changedFromStops);
   }
 
   /**
@@ -230,7 +251,7 @@ public class RegularTransferRepositoryLifecycle<
     DefaultRegularTransferRepository.Frozen<?> frozen,
     AbstractUserPreferences<?> userPreferences
   ) {
-    var profile = matcher.closestProfile(frozen.paths(), userPreferences);
+    var profile = matcher.closestProfile(userPreferences);
     if (profile == null) {
       return Set.of();
     }

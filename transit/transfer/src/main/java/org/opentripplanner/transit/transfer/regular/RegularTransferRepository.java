@@ -1,6 +1,7 @@
 package org.opentripplanner.transit.transfer.regular;
 
 import java.util.Map;
+import java.util.Set;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 
 /**
@@ -42,4 +43,34 @@ public interface RegularTransferRepository<P> {
    * @throws IllegalArgumentException if no paths were generated for {@code profile} at graph build
    */
   void resetTransfersFrom(AbstractUserPreferences<?> profile, int fromStop);
+
+  /**
+   * Close the given facilities, and open all others, with a change prepared against a snapshot. A
+   * path is not used as a transfer if one of its {@code TransferPath#closableFacilityIds()} is in
+   * the set; the first stored path of the transfer without a closed facility is used instead, and
+   * the pair has no transfer if there is none. The stored paths are in the cost order of the
+   * profile, and only avoid subsets of the facilities of the best path. The request preferences
+   * only re-cost that path, they do not choose another one. See
+   * {@code RegularTransferBuildRepository#setAlternativePaths}.
+   * <p>
+   * The set is the complete state: every facility that is not in the set is open. Applying the
+   * same set twice changes nothing (idempotent). Only the stops that have a path that depends on a
+   * facility that was opened or closed are updated. An empty set opens everything. An id that no
+   * path depends on is kept and ignored. A facility can be an elevator or any other part of the
+   * street network that can be closed, the transfer module only sees opaque ids.
+   * <p>
+   * The closed facilities are independent of the transfers replaced with
+   * {@link #replaceTransfersFrom}: the paths given there have no alternatives, so they are used
+   * whatever is closed.
+   * <p>
+   * If the repository continues from the snapshot of the change, was not written to in this
+   * transaction, and the change was prepared for the same closed facilities, the prepared result is
+   * stored as it is. Otherwise the change is prepared again here, from the state of the repository,
+   * on the calling thread.
+   *
+   * @param closedFacilityIds the ids of all closed facilities after the change. The set is copied,
+   *                          not retained.
+   * @return whether the change was prepared again on the calling thread
+   */
+  boolean apply(RegularTransferChange change, Set<String> closedFacilityIds);
 }
