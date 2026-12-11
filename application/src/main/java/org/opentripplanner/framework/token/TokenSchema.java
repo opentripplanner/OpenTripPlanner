@@ -60,6 +60,20 @@ public class TokenSchema {
     );
   }
 
+  /**
+   * Decode only the declared schema version, without accepting a newer version's common prefix.
+   * Use this when newly added fields are required to reconstruct the original meaning.
+   */
+  public Token decodeExactVersion(String token) {
+    var deserializer = new Deserializer(token);
+    for (TokenDefinition definition : definitions) {
+      try {
+        return new Token(definition, deserializer.deserializeExact(definition));
+      } catch (RuntimeException ignore) {}
+    }
+    throw new IllegalArgumentException("Token does not match any exact schema version");
+  }
+
   public TokenBuilder encode() {
     return new TokenBuilder(currentDefinition());
   }

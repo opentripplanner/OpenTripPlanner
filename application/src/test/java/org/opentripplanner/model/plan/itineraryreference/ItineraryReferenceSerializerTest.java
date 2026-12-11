@@ -3,10 +3,13 @@ package org.opentripplanner.model.plan.itineraryreference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -336,6 +339,57 @@ class ItineraryReferenceSerializerTest {
   }
 
   @Test
+  void legacyWheelchairTokenDecodesAndReencodesWithoutChangingItsMeaning() {
+    var legacy = craftedToken(LegReferenceSerializer.encode(LEG_A_TO_B), null, null, "1.3", true);
+    var reference = ItineraryReferenceSerializer.decode(legacy);
+
+    assertNotNull(reference);
+    assertTrue(reference.wheelchair());
+    assertEquals(List.of(LEG_A_TO_B), reference.legReferences());
+    assertEquals(1.3, reference.walkSpeed());
+    assertNull(reference.wheelchairWalk());
+    assertEquals(legacy, ItineraryReferenceSerializer.encode(reference));
+  }
+
+  @Test
+  void malformedWheelchairTokenDoesNotFallBackToVersionOne() {
+    var ref = new ItineraryReference(
+      List.of(LEG_A_TO_B),
+      null,
+      null,
+      StreetMode.WALK,
+      StreetMode.WALK,
+      StreetMode.WALK,
+      Duration.ZERO,
+      Duration.ZERO,
+      1.3,
+      2.0,
+      1.0,
+      true,
+      new ItineraryReference.WheelchairWalk(1.2, 3.0, 0.5)
+    );
+    var valid = ItineraryReferenceSerializer.encode(ref);
+    var wire = new String(Base64.getUrlDecoder().decode(valid), StandardCharsets.UTF_8);
+    var tail = "1.2|3.0|0.5|";
+
+    assertEquals(ref, ItineraryReferenceSerializer.decode(valid));
+    assertTrue(wire.endsWith(tail));
+    var prefix = wire.substring(0, wire.length() - tail.length());
+    for (var malformed : List.of(
+      prefix,
+      prefix + "1.2|3.0|",
+      prefix + "1.2||0.5|",
+      prefix + "1.2|3.0|NaN|",
+      wire + "unexpected|"
+    )) {
+      var encoded = Base64.getUrlEncoder().encodeToString(
+        malformed.getBytes(StandardCharsets.UTF_8)
+      );
+      assertNull(ItineraryReferenceSerializer.decode(encoded));
+    }
+  }
+
+  @Test
   void maximumNumberOfLegReferencesRoundTrips() {
     var ref = defaultReference(
       Collections.nCopies(ItineraryReference.MAX_LEG_REFERENCES, LEG_A_TO_B)
@@ -359,6 +413,16 @@ class ItineraryReferenceSerializerTest {
     String fromLat,
     String fromLon,
     String walkSpeed
+  ) {
+    return craftedToken(legReferencesValue, fromLat, fromLon, walkSpeed, false);
+  }
+
+  private static String craftedToken(
+    String legReferencesValue,
+    String fromLat,
+    String fromLon,
+    String walkSpeed,
+    boolean wheelchair
   ) {
     var schema = TokenSchema.ofVersion(1)
       .addString("legReferences")
@@ -396,7 +460,7 @@ class ItineraryReferenceSerializerTest {
       .withString("walkSpeed", walkSpeed)
       .withString("walkReluctance", "2.0")
       .withString("walkSafetyFactor", "1.0")
-      .withBoolean("wheelchair", false)
+      .withBoolean("wheelchair", wheelchair)
       .build();
   }
 }

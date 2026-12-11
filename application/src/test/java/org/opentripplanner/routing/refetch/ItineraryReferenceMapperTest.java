@@ -1,6 +1,7 @@
 package org.opentripplanner.routing.refetch;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -33,6 +34,7 @@ import org.opentripplanner.street.linking.VisibilityMode;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
+import org.opentripplanner.streetadapter.StreetSearchRequestMapper;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
@@ -109,6 +111,79 @@ class ItineraryReferenceMapperTest {
 
     assertEquals(originalItinerary.toStr(), refetchedItinerary.toStr());
     assertEquals("A ~ BUS tripX 10:00 11:00 ~ B []", refetchedItinerary.toStr());
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "true,true", "true,false", "false,true" })
+  void preservesEffectiveWalkPreferencesWhenRefetching(
+    boolean wheelchair,
+    boolean explicitOverride
+  ) {
+    var serverDefaults = RouteRequest.defaultValue()
+      .copyOf()
+      .withPreferences(preferences ->
+        preferences
+          .withWalk(walk -> walk.withSpeed(1.5).withReluctance(2.0).withSafetyFactor(0.8))
+          .withWheelchair(wheelchairWalk ->
+            wheelchairWalk.withSpeed(0.9).withReluctance(4.0).withSafetyFactor(0.7)
+          )
+      )
+      .buildDefault();
+
+    var requestBuilder = serverDefaults
+      .copyOf()
+      .withFrom(GenericLocation.fromStopId(STOP_A.getId()))
+      .withTo(GenericLocation.fromStopId(STOP_B.getId()))
+      .withJourney(journey -> journey.withWheelchair(wheelchair));
+
+    if (explicitOverride) {
+      requestBuilder.withPreferences(preferences ->
+        preferences
+          .withWalk(walk -> walk.withSpeed(1.2).withReluctance(3.0).withSafetyFactor(0.5))
+          .withWheelchair(wheelchairWalk ->
+            wheelchairWalk.withSpeed(1.2).withReluctance(3.0).withSafetyFactor(0.5)
+          )
+      );
+    }
+    var request = requestBuilder.buildRequest();
+    var itinerary = createRefetchService().refetchItinerary(
+      null,
+      null,
+      List.of(legRef()),
+      routeRequest()
+    );
+
+    var reference = ItineraryReferenceMapper.toItineraryReference(itinerary, request);
+    var decoded = ItineraryReferenceSerializer.decode(
+      ItineraryReferenceSerializer.encode(reference)
+    );
+    var rebuilt = ItineraryReferenceMapper.toRouteRequest(decoded, serverDefaults);
+
+    var actualOriginal = StreetSearchRequestMapper.map(request).build().walk();
+    var actualRefetch = StreetSearchRequestMapper.map(rebuilt).build().walk();
+    assertEquals(wheelchair, rebuilt.journey().wheelchair());
+    if (explicitOverride) {
+      assertAll(
+        () -> assertEquals(1.2, actualOriginal.speed()),
+        () -> assertEquals(3.0, actualOriginal.reluctance()),
+        () -> assertEquals(0.5, actualOriginal.safetyFactor())
+      );
+    }
+    assertAll(
+      () -> assertEquals(actualOriginal.speed(), actualRefetch.speed(), "effective speed"),
+      () ->
+        assertEquals(
+          actualOriginal.reluctance(),
+          actualRefetch.reluctance(),
+          "effective reluctance"
+        ),
+      () ->
+        assertEquals(
+          actualOriginal.safetyFactor(),
+          actualRefetch.safetyFactor(),
+          "effective safety factor"
+        )
+    );
   }
 
   @Test

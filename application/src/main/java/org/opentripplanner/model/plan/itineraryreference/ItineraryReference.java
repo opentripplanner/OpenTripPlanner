@@ -47,6 +47,12 @@ public final class ItineraryReference {
   private final double walkSafetyFactor;
   private final boolean wheelchair;
 
+  @Nullable
+  private final WheelchairWalk wheelchairWalk;
+
+  /** The effective street walking preferences of a wheelchair search. */
+  public record WheelchairWalk(double speed, double reluctance, double safetyFactor) {}
+
   public ItineraryReference(
     List<LegReference> legReferences,
     @Nullable GenericLocation from,
@@ -60,6 +66,38 @@ public final class ItineraryReference {
     double walkReluctance,
     double walkSafetyFactor,
     boolean wheelchair
+  ) {
+    this(
+      legReferences,
+      from,
+      to,
+      accessMode,
+      egressMode,
+      transferMode,
+      boardSlack,
+      alightSlack,
+      walkSpeed,
+      walkReluctance,
+      walkSafetyFactor,
+      wheelchair,
+      null
+    );
+  }
+
+  public ItineraryReference(
+    List<LegReference> legReferences,
+    @Nullable GenericLocation from,
+    @Nullable GenericLocation to,
+    StreetMode accessMode,
+    StreetMode egressMode,
+    StreetMode transferMode,
+    Duration boardSlack,
+    Duration alightSlack,
+    double walkSpeed,
+    double walkReluctance,
+    double walkSafetyFactor,
+    boolean wheelchair,
+    @Nullable WheelchairWalk wheelchairWalk
   ) {
     // List.copyOf() also rejects null elements and guards against a caller mutating the list
     // after construction.
@@ -78,6 +116,10 @@ public final class ItineraryReference {
     this.walkReluctance = walkReluctance;
     this.walkSafetyFactor = walkSafetyFactor;
     this.wheelchair = wheelchair;
+    if (!wheelchair && wheelchairWalk != null) {
+      throw new IllegalArgumentException("Wheelchair walk preferences require wheelchair routing");
+    }
+    this.wheelchairWalk = wheelchairWalk;
   }
 
   /** The transit legs of the itinerary, in travel order. Never empty. */
@@ -142,6 +184,12 @@ public final class ItineraryReference {
     return wheelchair;
   }
 
+  /** Null if this is not a wheelchair search or if an old token did not store these values. */
+  @Nullable
+  public WheelchairWalk wheelchairWalk() {
+    return wheelchairWalk;
+  }
+
   /** Returns this reference as an opaque token. */
   public String encode() {
     return ItineraryReferenceSerializer.encode(this);
@@ -167,6 +215,7 @@ public final class ItineraryReference {
       Double.compare(walkReluctance, that.walkReluctance) == 0 &&
       Double.compare(walkSafetyFactor, that.walkSafetyFactor) == 0 &&
       wheelchair == that.wheelchair &&
+      Objects.equals(wheelchairWalk, that.wheelchairWalk) &&
       legReferences.equals(that.legReferences) &&
       Objects.equals(from, that.from) &&
       Objects.equals(to, that.to) &&
@@ -192,7 +241,8 @@ public final class ItineraryReference {
       walkSpeed,
       walkReluctance,
       walkSafetyFactor,
-      wheelchair
+      wheelchair,
+      wheelchairWalk
     );
   }
 
@@ -211,6 +261,7 @@ public final class ItineraryReference {
       .addNum("walkReluctance", walkReluctance)
       .addNum("walkSafetyFactor", walkSafetyFactor)
       .addBool("wheelchair", wheelchair)
+      .addObj("wheelchairWalk", wheelchairWalk)
       .toString();
   }
 }
