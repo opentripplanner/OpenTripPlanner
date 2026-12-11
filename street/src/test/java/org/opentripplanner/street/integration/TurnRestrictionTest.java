@@ -2,7 +2,8 @@ package org.opentripplanner.street.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
+import static org.opentripplanner.street.model.StreetModelFactory.intersectionVertex;
+import static org.opentripplanner.street.model.TurnRestrictionHelper.disallowCarTurn;
 
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,28 +11,19 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.astar.model.ShortestPathTree;
-import org.opentripplanner.graph_builder.module.TurnRestrictionModule;
-import org.opentripplanner.street.api.path.TestStreetPathHelper;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.StreetTraversalPermission;
-import org.opentripplanner.street.model.TurnRestriction;
-import org.opentripplanner.street.model.TurnRestrictionType;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
+import org.opentripplanner.street.path.DefaultStreetPath;
 import org.opentripplanner.street.search.StreetSearchBuilder;
-import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.TraverseModeSet;
+import org.opentripplanner.street.search.intersection_model.ConstantIntersectionTraversalCalculator;
 import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 
 public class TurnRestrictionTest {
 
@@ -76,25 +68,17 @@ public class TurnRestrictionTest {
     edge(maple3, main3, 100.0, false);
     edge(main3, broad3, 100.0, false);
 
-    var osmInfoGraphBuildRepository = new DefaultOsmInfoGraphBuildRepository();
     // Turn restrictions are only for driving modes.
     // - can't turn from 1st onto Main.
     // - can't turn from 2nd onto Main.
     // - can't turn from 2nd onto Broad.
-    DisallowTurn(osmInfoGraphBuildRepository, maple_main1, main1_2);
-    DisallowTurn(osmInfoGraphBuildRepository, maple_main2, main2_3);
-    DisallowTurn(osmInfoGraphBuildRepository, main_broad2, broad2_3);
+    disallowCarTurn(maple_main1, main1_2);
+    disallowCarTurn(maple_main2, main2_3);
+    disallowCarTurn(main_broad2, broad2_3);
 
     // Hold onto some vertices for the tests
     topRight = maple1;
     bottomLeft = broad3;
-
-    Graph graph = StreetModelForTest.makeGraph(topRight);
-    TurnRestrictionModule turnRestrictionModule = new TurnRestrictionModule(
-      graph,
-      osmInfoGraphBuildRepository
-    );
-    turnRestrictionModule.buildGraph();
   }
 
   @Test
@@ -104,7 +88,6 @@ public class TurnRestrictionTest {
       .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(topRight)
       .withTo(bottomLeft)
@@ -117,7 +100,7 @@ public class TurnRestrictionTest {
     // the shortest path is 1st to Main, Main to 2nd, 2nd to Broad and Broad until the
     // corner of Broad and 3rd.
 
-    List<State> states = TestStreetPathHelper.states(state);
+    List<State> states = new DefaultStreetPath(state).states();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -134,7 +117,6 @@ public class TurnRestrictionTest {
       .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(topRight)
       .withTo(bottomLeft)
@@ -147,7 +129,7 @@ public class TurnRestrictionTest {
     // the shortest path is 1st to Main, Main to 2nd, 2nd to Broad and Broad until the
     // corner of Broad and 3rd.
 
-    List<State> states = TestStreetPathHelper.states(state);
+    List<State> states = new DefaultStreetPath(state).states();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -162,16 +144,19 @@ public class TurnRestrictionTest {
    * the details of the turn restriction graph application code, and instead checking that the
    * returned vertex is in the expected group.
    */
-  public static String getParentLabelString(Vertex vertex) {
+  private static String getParentLabelString(Vertex vertex) {
     return vertex.getParent().getLabelString();
   }
 
   @Test
   public void testForwardAsCar() {
-    var request = StreetSearchRequest.of().withMode(StreetMode.CAR).build();
+    // Without turn costs, so that the path is decided by the restrictions and the edge lengths
+    var request = StreetSearchRequest.of()
+      .withMode(StreetMode.CAR)
+      .withIntersectionTraversalCalculator(new ConstantIntersectionTraversalCalculator(0.0))
+      .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(topRight)
       .withTo(bottomLeft)
@@ -185,7 +170,7 @@ public class TurnRestrictionTest {
     // However, most of these turns are not allowed. Instead, the shortest allowed
     // path is 1st to Broad, Broad to 3rd.
 
-    List<State> states = TestStreetPathHelper.states(state);
+    List<State> states = new DefaultStreetPath(state).states();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));
@@ -219,16 +204,5 @@ public class TurnRestrictionTest {
       .withPermission(perm)
       .withBack(back)
       .buildAndConnect();
-  }
-
-  private void DisallowTurn(
-    OsmInfoGraphBuildRepository osmInfoGraphBuildRepository,
-    StreetEdge from,
-    StreetEdge to
-  ) {
-    TurnRestrictionType rType = TurnRestrictionType.NO_TURN;
-    TraverseModeSet restrictedModes = new TraverseModeSet(TraverseMode.CAR);
-    TurnRestriction restrict = new TurnRestriction(from, to, rType, restrictedModes);
-    osmInfoGraphBuildRepository.addTurnRestriction(restrict);
   }
 }
