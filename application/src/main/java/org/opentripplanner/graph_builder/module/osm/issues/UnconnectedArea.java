@@ -17,7 +17,7 @@ public record UnconnectedArea(OsmAreaGroup areaGroup) implements DataImportIssue
 
   @Override
   public String getHTMLMessage() {
-    return String.format(HTMLFMT, areaGroup.getSomeOsmObject().url(), idList());
+    return String.format(HTMLFMT, areaGroup.parent().url(), idList());
   }
 
   @Override

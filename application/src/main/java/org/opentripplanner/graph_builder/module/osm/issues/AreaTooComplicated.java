@@ -15,12 +15,12 @@ public record AreaTooComplicated(
 
   @Override
   public String getMessage() {
-    return String.format(FMT, areaGroup.getSomeOsmObject().getId(), nbNodes, maxAreaNodes);
+    return String.format(FMT, areaGroup.parent().getId(), nbNodes, maxAreaNodes);
   }
 
   @Override
   public String getHTMLMessage() {
-    OsmEntity entity = areaGroup.getSomeOsmObject();
+    OsmEntity entity = areaGroup.parent();
     return String.format(HTMLFMT, entity.url(), entity.getId(), nbNodes, maxAreaNodes);
   }
 

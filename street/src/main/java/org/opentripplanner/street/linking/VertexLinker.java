@@ -7,7 +7,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -29,6 +31,7 @@ import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.edge.AreaEdgeBuilder;
 import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.model.edge.SplitStreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
@@ -97,6 +100,7 @@ public class VertexLinker {
   private final VisibilityMode visibilityMode;
   private final int maxAreaNodes;
   private final boolean shouldLinkFlex;
+  private final BiConsumer<StreetEdge, SplitStreetEdge> onPermanentSplit;
 
   /**
    * Construct a new VertexLinker. The linker keeps no state of its own, so several instances can
@@ -109,11 +113,28 @@ public class VertexLinker {
     int maxAreaNodes,
     boolean linkFlex
   ) {
+    this(graph, geofencingZoneService, visibilityMode, maxAreaNodes, linkFlex, (edge, split) -> {});
+  }
+
+  /**
+   * @param onPermanentSplit called with the original edge and its two halves whenever an edge is
+   *                         split permanently, so that information keyed by the edge can be carried
+   *                         over to the halves
+   */
+  VertexLinker(
+    Graph graph,
+    GeofencingZoneService geofencingZoneService,
+    VisibilityMode visibilityMode,
+    int maxAreaNodes,
+    boolean linkFlex,
+    BiConsumer<StreetEdge, SplitStreetEdge> onPermanentSplit
+  ) {
     this.graph = Objects.requireNonNull(graph);
     this.geofencingZoneService = Objects.requireNonNull(geofencingZoneService);
     this.visibilityMode = Objects.requireNonNull(visibilityMode);
     this.maxAreaNodes = maxAreaNodes;
     this.shouldLinkFlex = linkFlex;
+    this.onPermanentSplit = Objects.requireNonNull(onPermanentSplit);
   }
 
   public void linkVertexPermanently(
@@ -275,10 +296,56 @@ public class VertexLinker {
     double radiusDeg,
     @Nullable DisposableEdgeCollection tempEdges
   ) {
-    Envelope env = new Envelope(vertex.getCoordinate());
-
     // Perform a simple local equirectangular projection, so distances are expressed in degrees latitude.
     final double xscale = getXscale(vertex);
+
+    return linkToCandidateEdges(
+      vertex,
+      traverseModes,
+      direction,
+      scope,
+      tempEdges,
+      nearbyEdges(vertex, traverseModes, scope, radiusDeg, xscale),
+      xscale
+    );
+  }
+
+  /**
+   * Link the vertex permanently and bidirectionally to the nearby street edges that match
+   * {@code preferredEdges}, or to all nearby edges if none of them matches.
+   */
+  void linkVertexPermanentlyPreferring(
+    Vertex vertex,
+    TraverseModeSet traverseModes,
+    Predicate<StreetEdge> preferredEdges,
+    BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
+  ) {
+    double xscale = getXscale(vertex);
+    double radiusDeg = SearchPlan.PERMANENT.radiusStepsDegrees()[0];
+    var nearby = nearbyEdges(vertex, traverseModes, Scope.PERMANENT, radiusDeg, xscale);
+    var preferred = nearby
+      .stream()
+      .filter(ce -> preferredEdges.test(ce.edge()))
+      .toList();
+    linkToCandidateEdges(
+      vertex,
+      traverseModes,
+      LinkingDirection.BIDIRECTIONAL,
+      Scope.PERMANENT,
+      null,
+      preferred.isEmpty() ? nearby : preferred,
+      xscale
+    ).forEach(streetVertex -> edgeFunction.apply(vertex, streetVertex));
+  }
+
+  private List<CandidateEdge> nearbyEdges(
+    Vertex vertex,
+    TraverseModeSet traverseModes,
+    Scope scope,
+    double radiusDeg,
+    double xscale
+  ) {
+    Envelope env = new Envelope(vertex.getCoordinate());
 
     // Expand more in the longitude direction than the latitude direction to account for converging meridians.
     env.expandBy(radiusDeg / xscale, radiusDeg);
@@ -289,16 +356,7 @@ public class VertexLinker {
     // the survivors are deduplicated, reachability-checked and materialised as CandidateEdge.
     var collector = new NearbyStreetEdgeCollector(vertex, traverseModes, radiusDeg, xscale);
     graph.forEachEdgeCandidate(env, scope, collector);
-
-    return linkToCandidateEdges(
-      vertex,
-      traverseModes,
-      direction,
-      scope,
-      tempEdges,
-      collector.nearbyEdges(),
-      xscale
-    );
+    return collector.nearbyEdges();
   }
 
   private static double getXscale(Vertex vertex) {
@@ -555,6 +613,8 @@ public class VertexLinker {
 
     if (scope != Scope.PERMANENT) {
       newEdges.forEach(tempEdges::addEdge);
+    } else {
+      onPermanentSplit.accept(originalEdge, newEdges);
     }
 
     if (scope == Scope.REALTIME || scope == Scope.PERMANENT) {
