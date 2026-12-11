@@ -1,0 +1,77 @@
+name: First-time contributor
+on:
+  # pull_request_target: the token can write to PRs from forks too. Never check out the PR code here.
+  pull_request_target:
+    types: [opened]
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  LABEL: '+Unverified'
+
+jobs:
+  # Comment on the author's first pull request in this repository and label it '+Unverified'.
+  greet:
+    name: Greet first-time contributor
+    if: >-
+      github.repository_owner == 'opentripplanner' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      MESSAGE: |
+        Thank you for opening this pull request! We have limited capacity for reviews, so we usually only accept pull requests from developers or organizations that build or maintain their own OTP deployment.
+
+        If this applies to you, please join one of our [developer meetings](https://calendar.google.com/calendar/u/0/embed?src=ormbltvsqb6adl80ejgudt0glc@group.calendar.google.com) to introduce yourself and the pull request (or reply here if you can’t attend). If we don’t hear from you within two weeks, we will close the pull request.
+    steps:
+      - run: |
+          earlier=$(gh pr list --author "$AUTHOR" --state all --limit 1000 --json number \
+            --jq "[.[] | select(.number < $PR)] | length")
+          if [ "$earlier" -eq 0 ]; then
+            gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$LABEL" > /dev/null
+            gh pr comment "$PR" --body "$MESSAGE"
+          else
+            echo "$AUTHOR has $earlier earlier pull request(s), skipping"
+          fi
+
+  # Close open pull requests that have had the '+Unverified' label for more than two weeks.
+  # Removing the label stops this; re-adding it restarts the two weeks.
+  close-unverified:
+    name: Close unverified pull requests
+    if: >-
+      github.repository_owner == 'opentripplanner' &&
+      github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    env:
+      MESSAGE: >-
+        Closing this pull request since we have not heard from you within two weeks.
+    steps:
+      - run: |
+          # Closing with the workflow token does not trigger require-label-milestone.yml, so the
+          # 'Rejected' milestone is assigned here.
+          rejected=$(gh api "repos/$GH_REPO/milestones?state=all&per_page=100" --jq '
+            [.[] | select(.title == "Rejected")]
+            | if length == 1 then .[0].number else empty end')
+          if [ -z "$rejected" ]; then
+            echo "::error::Expected exactly one milestone named 'Rejected'"
+            exit 1
+          fi
+          cutoff=$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          for pr in $(gh pr list --label "$LABEL" --state open --limit 1000 --json number --jq '.[].number'); do
+            labeled=$(gh api --paginate "repos/$GH_REPO/issues/$pr/events" \
+              --jq ".[] | select(.event == \"labeled\" and .label.name == \"$LABEL\") | .created_at" \
+              | tail -n 1)
+            if [ -n "$labeled" ] && [[ "$labeled" < "$cutoff" ]]; then
+              echo "Closing #$pr, labeled at $labeled"
+              gh pr close "$pr" --comment "$MESSAGE"
+              gh api -X PATCH "repos/$GH_REPO/issues/$pr" -F milestone="$rejected" > /dev/null
+            fi
+          done
