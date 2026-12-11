@@ -3,6 +3,7 @@ package org.opentripplanner.transit.transfer.regular.internal;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 
@@ -78,6 +79,11 @@ final class OverlaidTemplatePaths<P> {
       overlay.remove(profile);
     }
     return true;
+  }
+
+  /** The profiles paths were generated for at graph build. */
+  Set<AbstractUserPreferences<?>> profiles() {
+    return base.profiles();
   }
 
   /** See {@link TemplatePathsByUserProfile#closestProfile}. */

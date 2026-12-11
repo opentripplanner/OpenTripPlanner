@@ -1,7 +1,6 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Comparator;
 import java.util.List;
@@ -51,14 +50,11 @@ class TemplatePathsByUserProfileTest {
   }
 
   @Test
-  void aTypeWithoutProfilesIsNotAccepted() {
+  void aTypeWithoutProfilesHasNoClosestProfile() {
     var subject = new TemplatePathsByUserProfile<String>();
     subject.setPaths(WALK_2, 1, Map.of(2, "path"));
 
-    var ex = assertThrows(IllegalArgumentException.class, () ->
-      subject.closestProfile(WHEELCHAIR_4)
-    );
-    assertThat(ex.getMessage()).contains("WHEELCHAIR");
+    assertThat(subject.closestProfile(WHEELCHAIR_4)).isNull();
   }
 
   // Reluctance 1.0 and 3.5 are the same distance from 2.0: (1 + 1) * (3.5 + 1) = (2 + 1) ^ 2

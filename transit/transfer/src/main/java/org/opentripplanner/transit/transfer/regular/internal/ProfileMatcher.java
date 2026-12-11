@@ -1,9 +1,13 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.transit.transfer.regular.api.parameters.TransferProfileType;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 
 /**
@@ -18,6 +22,7 @@ import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUser
 final class ProfileMatcher {
 
   private final Comparator<AbstractUserPreferences<?>> declarationOrder;
+  private final Set<TransferProfileType> configuredTypes;
 
   /**
    * If two profiles are the same distance from the user preferences, the one that is declared first
@@ -31,17 +36,49 @@ final class ProfileMatcher {
       order.putIfAbsent(profile, order.size());
     }
     this.declarationOrder = Comparator.comparingInt(p -> order.getOrDefault(p, Integer.MAX_VALUE));
+    this.configuredTypes = typesOf(declaredProfiles);
   }
 
   /**
    * The profile the paths for {@code userPreferences} are read from: the profile with the closest
-   * user preferences, {@code null} if there are no paths.
+   * user preferences, {@code null} if there are no paths for the type of the preferences.
+   *
+   * @throws IllegalArgumentException if paths are stored, but none for the type of the preferences,
+   *                                  and the type is not configured. A request can only use the
+   *                                  transfers of a configured type.
    */
   @Nullable
   AbstractUserPreferences<?> closestProfile(
     OverlaidTemplatePaths<?> paths,
     AbstractUserPreferences<?> userPreferences
   ) {
-    return paths.closestProfile(userPreferences, declarationOrder);
+    var profile = paths.closestProfile(userPreferences, declarationOrder);
+    if (
+      profile == null &&
+      !paths.profiles().isEmpty() &&
+      !configuredTypes.contains(userPreferences.type())
+    ) {
+      throw new IllegalArgumentException(
+        "There is no transfer profile of the type " +
+          userPreferences.type() +
+          ", the transfers of that type are not configured."
+      );
+    }
+    return profile;
+  }
+
+  /** The configured types that no paths were generated for at graph build. */
+  Set<TransferProfileType> configuredTypesWithoutPaths(OverlaidTemplatePaths<?> paths) {
+    var result = EnumSet.noneOf(TransferProfileType.class);
+    result.addAll(configuredTypes);
+    result.removeAll(typesOf(List.copyOf(paths.profiles())));
+    return result;
+  }
+
+  private static Set<TransferProfileType> typesOf(List<AbstractUserPreferences<?>> profiles) {
+    return profiles
+      .stream()
+      .map(AbstractUserPreferences::type)
+      .collect(Collectors.toCollection(() -> EnumSet.noneOf(TransferProfileType.class)));
   }
 }
