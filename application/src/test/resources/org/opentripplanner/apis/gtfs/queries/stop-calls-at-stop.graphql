@@ -1,0 +1,75 @@
+{
+  stop(id: "F:B") {
+    gtfsId
+    departures: stopCalls(
+      startTime: "2024-08-09T00:00:00+02:00"
+      endTime: "2024-08-10T00:00:00+02:00"
+      arrivalDeparture: DEPARTURES
+      numberOfCalls: 10
+    ) {
+      tripOnServiceDate {
+        serviceDate
+        trip {
+          gtfsId
+        }
+      }
+      stopCall {
+        stopLocation {
+          ... on Stop {
+            gtfsId
+          }
+        }
+        schedule {
+          time {
+            ... on ArrivalDepartureTime {
+              departure
+            }
+          }
+          stopLocation {
+            ... on Stop {
+              gtfsId
+            }
+          }
+        }
+        realTime {
+          departure {
+            time
+          }
+          canceled
+        }
+      }
+    }
+    withoutCanceled: stopCalls(
+      startTime: "2024-08-09T00:00:00+02:00"
+      endTime: "2024-08-10T00:00:00+02:00"
+      includeCanceled: false
+    ) {
+      tripOnServiceDate {
+        trip {
+          gtfsId
+        }
+      }
+    }
+  }
+  station(id: "F:Omega") {
+    gtfsId
+    stopCalls(
+      startTime: "2024-01-01T00:00:00+01:00"
+      endTime: "2024-01-01T01:00:00+01:00"
+    ) {
+      tripOnServiceDate {
+        serviceDate
+        trip {
+          gtfsId
+        }
+      }
+      stopCall {
+        stopLocation {
+          ... on Stop {
+            gtfsId
+          }
+        }
+      }
+    }
+  }
+}

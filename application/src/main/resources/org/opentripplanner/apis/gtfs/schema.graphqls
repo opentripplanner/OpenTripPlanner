@@ -2678,6 +2678,44 @@ type Stop implements Node & PlaceInterface {
     """
     serviceDates: LocalDateRangeInput
   ): [Route!]
+  """
+  Stop calls (arrivals and departures) at this stop within a time window, for example for a
+  departure board. For a station, the calls of all its child stops are merged into one list.
+    
+  The time of a call is its real-time time, or the scheduled time if there is no real-time data.
+  It is the departure time, or the arrival time if only alighting is possible at the call or if
+  only `ARRIVALS` are requested. The calls are sorted by this time in ascending order.
+    
+  A call is returned if either its scheduled or its real-time stop is this stop. A call moved to
+  another platform by a real-time update is therefore returned both at the scheduled and at the new
+  platform; compare `stopCall.stopLocation` with `stopCall.schedule.stopLocation` to detect this.
+    
+  The time window is the only bound on the size of the result unless `numberOfCalls` is set, so
+  keep the window as small as the use case allows.
+  """
+  stopCalls(
+    """
+    Selects if only calls where boarding is allowed, only calls where alighting is allowed, or calls
+    where either boarding or alighting is possible. Boarding is never possible at the last call of
+    a trip, and alighting is never possible at the first call of a trip.
+    """
+    arrivalDeparture: ArrivalDeparture = EITHER,
+    "Only include calls before this time (exclusive)."
+    endTime: OffsetDateTime!,
+    """
+    If true, canceled calls are included. A call is canceled if either the trip it belongs to has
+    been canceled (see `tripOnServiceDate.realTimeTripState.canceled`), or the visit at this stop
+    has been canceled, i.e. skipped (see `stopCall.realTime.canceled`).
+    """
+    includeCanceled: Boolean = true,
+    """
+    The maximum number of calls to return. The limit is applied after the calls of all child stops
+    of a station have been merged and sorted. If omitted, all calls in the time window are returned.
+    """
+    numberOfCalls: Int,
+    "Only include calls at or after this time (inclusive)."
+    startTime: OffsetDateTime!
+  ): [StopCallOnTripOnServiceDate!]!
   "Returns timetable of the specified pattern at this stop"
   stopTimesForPattern(
     "Id of the pattern"

@@ -1,0 +1,68 @@
+{
+  "data": {
+    "stop": {
+      "gtfsId": "F:B",
+      "departures": [
+        {
+          "tripOnServiceDate": {
+            "serviceDate": "2024-08-09",
+            "trip": {
+              "gtfsId": "F:CanceledTrip"
+            }
+          },
+          "stopCall": {
+            "stopLocation": {
+              "gtfsId": "F:B"
+            },
+            "schedule": {
+              "time": {
+                "departure": "2024-08-09T11:05:00+02:00"
+              },
+              "stopLocation": {
+                "gtfsId": "F:B"
+              }
+            },
+            "realTime": {
+              "departure": {
+                "time": "2024-08-09T11:05:00+02:00"
+              },
+              "canceled": true
+            }
+          }
+        }
+      ],
+      "withoutCanceled": []
+    },
+    "station": {
+      "gtfsId": "F:Omega",
+      "stopCalls": [
+        {
+          "tripOnServiceDate": {
+            "serviceDate": "2024-01-01",
+            "trip": {
+              "gtfsId": "F:ADDED_TRIP"
+            }
+          },
+          "stopCall": {
+            "stopLocation": {
+              "gtfsId": "F:C"
+            }
+          }
+        },
+        {
+          "tripOnServiceDate": {
+            "serviceDate": "2024-01-01",
+            "trip": {
+              "gtfsId": "F:REPLACEMENT_TRIP"
+            }
+          },
+          "stopCall": {
+            "stopLocation": {
+              "gtfsId": "F:C"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

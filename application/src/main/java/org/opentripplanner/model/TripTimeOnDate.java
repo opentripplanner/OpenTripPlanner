@@ -218,6 +218,18 @@ public class TripTimeOnDate {
   }
 
   /**
+   * Whether this call is the visit at the given stop position in the scheduled pattern. This is
+   * used to find the real-time call of a trip that a real-time update moved to another pattern.
+   * <p>
+   * Returns {@code false} for extra calls and if the real-time stops of the trip can't be matched
+   * to the scheduled stops.
+   */
+  public boolean isScheduledAt(TripPattern scheduledTripPattern, int scheduledStopPosition) {
+    var scheduledPos = scheduledStopPosition(scheduledTripPattern);
+    return scheduledPos.isPresent() && scheduledPos.getAsInt() == scheduledStopPosition;
+  }
+
+  /**
    * The position of this call in the given scheduled pattern, which differs from
    * {@link #getStopPosition()} if extra calls have been added to the trip by a real-time update.
    * <p>

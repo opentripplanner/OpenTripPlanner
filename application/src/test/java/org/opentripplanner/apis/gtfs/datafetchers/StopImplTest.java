@@ -1,17 +1,20 @@
 package org.opentripplanner.apis.gtfs.datafetchers;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.google.common.collect.ImmutableMultimap;
 import graphql.schema.DataFetchingEnvironment;
 import graphql.schema.DataFetchingEnvironmentImpl;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.apis.gtfs.TestGtfsGraphQLRequestContext;
+import org.opentripplanner.apis.support.InvalidInputException;
 import org.opentripplanner.apis.support.graphql.DataFetchingSupport;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.api.NearbyStop;
@@ -97,6 +100,25 @@ class StopImplTest {
     var env = env(AREA, Map.of("maxDistance", 80));
 
     assertThat(toStopIds(new StopImpl().transfers().get(env))).containsExactly(STOP_A.getId());
+  }
+
+  @Test
+  void stopCallsWithEndTimeBeforeStartTimeIsInvalidInput() {
+    var start = OffsetDateTime.parse("2026-06-27T12:00:00+02:00");
+    var env = env(STOP_A, Map.of("startTime", start, "endTime", start.minusMinutes(1)));
+
+    assertThrows(InvalidInputException.class, () -> new StopImpl().stopCalls().get(env));
+  }
+
+  @Test
+  void stopCallsWithNegativeNumberOfCallsIsInvalidInput() {
+    var start = OffsetDateTime.parse("2026-06-27T12:00:00+02:00");
+    var env = env(
+      STOP_A,
+      Map.of("startTime", start, "endTime", start.plusHours(1), "numberOfCalls", -1)
+    );
+
+    assertThrows(InvalidInputException.class, () -> new StopImpl().stopCalls().get(env));
   }
 
   private DataFetchingEnvironment env(StopLocation stop, Map<String, Object> arguments) {

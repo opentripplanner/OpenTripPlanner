@@ -31,6 +31,7 @@ import org.opentripplanner.transfer.constrained.ConstrainedTransferService;
 import org.opentripplanner.transit.api.request.FindRegularStopsByBoundingBoxRequest;
 import org.opentripplanner.transit.api.request.FindRoutesRequest;
 import org.opentripplanner.transit.api.request.FindStopLocationsRequest;
+import org.opentripplanner.transit.api.request.StopCallsRequest;
 import org.opentripplanner.transit.api.request.TripOnServiceDateRequest;
 import org.opentripplanner.transit.api.request.TripRequest;
 import org.opentripplanner.transit.api.request.TripTimeOnDateRequest;
@@ -473,6 +474,12 @@ public class DefaultTransitService implements TransitService {
   public List<TripTimeOnDate> findTripTimesOnDate(TripTimeOnDateRequest request) {
     OTPRequestTimeoutException.checkForTimeout();
     return stopTimesHelper.findTripTimesOnDate(request);
+  }
+
+  @Override
+  public List<TripTimeOnDate> findStopCalls(StopCallsRequest request) {
+    OTPRequestTimeoutException.checkForTimeout();
+    return new StopCallSearch(this, request).search();
   }
 
   @Override
