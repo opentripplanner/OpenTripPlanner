@@ -163,7 +163,7 @@ public class AlternativeLegs {
         if (!servicesRunning.contains(tripTimes.getServiceCode())) {
           continue;
         }
-        if (skipByTripCancellationOrDeletion(tripTimes, false)) {
+        if (skipByTripCancellationOrDeletion(tripTimes, serviceDate, false)) {
           continue;
         }
 

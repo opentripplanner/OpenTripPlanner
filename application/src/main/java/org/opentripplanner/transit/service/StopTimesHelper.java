@@ -193,7 +193,9 @@ public class StopTimesHelper {
             continue;
           }
           for (TripTimes<?> t : tt.getTripTimes()) {
-            if (TripTimesHelper.skipByTripCancellationOrDeletion(t, includeCancellations)) {
+            if (
+              TripTimesHelper.skipByTripCancellationOrDeletion(t, serviceDate, includeCancellations)
+            ) {
               continue;
             }
             if (servicesRunning.contains(t.getServiceCode())) {
@@ -333,7 +335,13 @@ public class StopTimesHelper {
             if (!servicesRunning.contains(tripTimes.getServiceCode())) {
               continue;
             }
-            if (TripTimesHelper.skipByTripCancellationOrDeletion(tripTimes, includeCancellations)) {
+            if (
+              TripTimesHelper.skipByTripCancellationOrDeletion(
+                tripTimes,
+                serviceDate,
+                includeCancellations
+              )
+            ) {
               continue;
             }
 

@@ -47,12 +47,10 @@ public class FlexIndex {
         }
       }
 
-      // The trip is still indexed by id and stop, but it does not run on any date
-      if (flexTrip.getTrip().getNetexAlteration().isCanceledOrReplaced()) {
-        continue;
-      }
-
       tripCalendars.listServiceDates(flexTrip.getTrip().getServiceId()).forEach(serviceDate -> {
+        if (flexTrip.getTrip().isNetexCanceledOrReplaced(serviceDate)) {
+          return;
+        }
         LocalDate maxDate = serviceDate.plusDays(flexTrip.maxSpanDays());
         FlexTripForDate flexTripForDate = new FlexTripForDate(serviceDate, maxDate, flexTrip);
 

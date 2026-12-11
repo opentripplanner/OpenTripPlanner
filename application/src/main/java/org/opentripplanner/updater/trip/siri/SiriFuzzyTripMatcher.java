@@ -268,7 +268,7 @@ public class SiriFuzzyTripMatcher {
       if (!calendarService.listServiceDates(trip.getServiceId()).contains(serviceDate)) {
         continue;
       }
-      if (trip.getNetexAlteration().isCanceledOrReplaced()) {
+      if (trip.isNetexCanceledOrReplaced(serviceDate)) {
         continue;
       }
 

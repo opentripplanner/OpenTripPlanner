@@ -188,7 +188,10 @@ class RaptorRoutingRequestTransitDataCreator {
     List<TripPatternForDate> result = new ArrayList<>(tripPatternsForDate.size());
     for (TripPatternForDate p : tripPatternsForDate) {
       if (firstDay || p.getStartOfRunningPeriod().equals(date)) {
-        var tripTimesFilter = filter.createTripFilter(p.getTripPattern().getPattern());
+        var tripTimesFilter = filter.createTripFilter(
+          p.getTripPattern().getPattern(),
+          p.getServiceDate()
+        );
         if (tripTimesFilter == null) {
           continue;
         }

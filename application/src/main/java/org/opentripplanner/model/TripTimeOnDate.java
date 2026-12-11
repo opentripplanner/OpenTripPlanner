@@ -362,13 +362,17 @@ public class TripTimeOnDate {
     return tripTimes.isPredictionInaccurate(stopPosition);
   }
 
-  /** Return {code true} if stop is cancelled, or trip is canceled/replaced */
+  /**
+   * Return {@code true} if stop is cancelled, or trip is canceled/replaced. This includes a trip
+   * that is canceled/replaced on the service date only, when the service date is set.
+   */
   public boolean isCanceledEffectively() {
-    return (
-      isCancelledStop() ||
-      tripTimes.isCanceledOrDeleted() ||
-      tripTimes.getTrip().getNetexAlteration().isCanceledOrReplaced()
-    );
+    var trip = tripTimes.getTrip();
+    var canceledOrReplacedInPlannedData =
+      serviceDate == null
+        ? trip.getNetexAlteration().isCanceledOrReplaced()
+        : trip.isNetexCanceledOrReplaced(serviceDate);
+    return isCancelledStop() || tripTimes.isCanceledOrDeleted() || canceledOrReplacedInPlannedData;
   }
 
   public boolean isNoDataStop() {
