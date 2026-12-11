@@ -142,7 +142,7 @@ public class RouteRequestMapper {
     GraphQLTypes.@Nullable GraphQLPlanStreetPreferencesInput args,
     DataFetchingEnvironment environment
   ) {
-    setRentalAvailabilityPreferences(preferences, isTripPlannedForNow);
+    preferences.withUseRentalAvailabilityInformation(isTripPlannedForNow);
 
     if (args == null) {
       return;
@@ -156,21 +156,6 @@ public class RouteRequestMapper {
     preferences.withWalk(walk -> setWalkPreferences(walk, args.getGraphQLWalk()));
     preferences.withWheelchair(wheelchair ->
       setWheelchairWalkPreferences(wheelchair, args.getGraphQLWalk())
-    );
-  }
-
-  private static void setRentalAvailabilityPreferences(
-    RoutingPreferencesBuilder preferences,
-    boolean isTripPlannedForNow
-  ) {
-    preferences.withBike(bike ->
-      bike.withRental(rental -> rental.withUseAvailabilityInformation(isTripPlannedForNow))
-    );
-    preferences.withCar(car ->
-      car.withRental(rental -> rental.withUseAvailabilityInformation(isTripPlannedForNow))
-    );
-    preferences.withScooter(scooter ->
-      scooter.withRental(rental -> rental.withUseAvailabilityInformation(isTripPlannedForNow))
     );
   }
 

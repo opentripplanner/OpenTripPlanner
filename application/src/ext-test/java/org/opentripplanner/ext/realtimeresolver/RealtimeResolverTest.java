@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.routing.refetch.RefetchItineraryServiceTest.createRegularTransfers;
-import static org.opentripplanner.routing.refetch.RefetchItineraryServiceTest.staySeated;
+import static org.opentripplanner.routing.refetch.ItineraryRefetchServiceTest.createRegularTransfers;
+import static org.opentripplanner.routing.refetch.ItineraryRefetchServiceTest.staySeated;
 
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
@@ -28,8 +28,8 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
-import org.opentripplanner.routing.refetch.RefetchItineraryService;
-import org.opentripplanner.routing.refetch.RefetchItineraryServiceTest;
+import org.opentripplanner.routing.refetch.ItineraryRefetchService;
+import org.opentripplanner.routing.refetch.ItineraryRefetchServiceTest;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
@@ -110,15 +110,15 @@ class RealtimeResolverTest {
     );
 
   // Setup street
-  private static final RefetchItineraryServiceTest.GraphBuilder G =
-    RefetchItineraryServiceTest.GraphBuilder.of();
+  private static final ItineraryRefetchServiceTest.GraphBuilder G =
+    ItineraryRefetchServiceTest.GraphBuilder.of();
 
-  private static final RefetchItineraryServiceTest.VertexRef V1 = G.vertex();
-  private static final RefetchItineraryServiceTest.VertexRef VA = G.linkStop(STOP_A);
-  private static final RefetchItineraryServiceTest.VertexRef VB = G.linkStop(STOP_B);
-  private static final RefetchItineraryServiceTest.VertexRef VC = G.linkStop(STOP_C);
-  private static final RefetchItineraryServiceTest.VertexRef VD = G.linkStop(STOP_D);
-  private static final RefetchItineraryServiceTest.VertexRef V2 = G.vertex();
+  private static final ItineraryRefetchServiceTest.VertexRef V1 = G.vertex();
+  private static final ItineraryRefetchServiceTest.VertexRef VA = G.linkStop(STOP_A);
+  private static final ItineraryRefetchServiceTest.VertexRef VB = G.linkStop(STOP_B);
+  private static final ItineraryRefetchServiceTest.VertexRef VC = G.linkStop(STOP_C);
+  private static final ItineraryRefetchServiceTest.VertexRef VD = G.linkStop(STOP_D);
+  private static final ItineraryRefetchServiceTest.VertexRef V2 = G.vertex();
 
   static {
     V1.street(VA).meters(10);
@@ -257,6 +257,59 @@ class RealtimeResolverTest {
     assertEquals("2020-03-03T09:30+01:00[Europe/Paris]", legs.getLast().endTime().toString());
     assertEquals(STOP_C.getId(), legs.getLast().from().stop.getId());
     assertEquals(STOP_D.getId(), legs.getLast().to().stop.getId());
+  }
+
+  /**
+   * A stop change makes the resolver refetch the itinerary. If the refetch fails, here because
+   * there is no transfer from B to D, the itinerary keeps its legs, with realtime data on its
+   * transit legs, instead of failing the whole plan.
+   */
+  @Test
+  void keepsTheItineraryIfItCannotBeRefetched() {
+    var transitEnv = TRANSIT_ENV.build();
+    var refetchService = createRefetchService(new TransitAlertServiceImpl(), transitEnv);
+    var siri = SiriTestHelper.of(transitEnv);
+    var updates = siri
+      .etBuilder()
+      .withDatedVehicleJourneyRef("trip1")
+      .withEstimatedCalls(builder ->
+        builder
+          .call(STOP_A)
+          .departAimedExpected("10:00", "10:10")
+          .call(STOP_B)
+          .arriveAimedExpected("11:00", "11:12")
+          .departAimedExpected("11:00", "11:12")
+          .call(STOP_D)
+          .arriveAimedExpected("12:00", "12:15")
+      )
+      .buildEstimatedTimetableDeliveries();
+    assertEquals(1, siri.applyEstimatedTimetable(updates).successful());
+    var busLeg = buildScheduledTransitLeg(transitEnv.tripData("trip1"), 0, 1, transitEnv);
+    var nextLeg = buildScheduledTransitLeg(transitEnv.tripData("trip7"), 0, 1, transitEnv);
+    var walkLeg = walkLeg(
+      Place.forStop(STOP_B),
+      Place.forStop(STOP_C),
+      busLeg.endTime(),
+      busLeg.endTime().plusMinutes(5)
+    );
+    var itinerary = Itinerary.ofScheduledTransit(List.of(busLeg, walkLeg, nextLeg))
+      .withGeneralizedCost(Cost.ZERO)
+      .build();
+
+    var itineraries = RealtimeResolver.populateLegsWithRealtime(
+      List.of(itinerary),
+      refetchService,
+      transitEnv.transitService(),
+      transitEnv.shapeService(),
+      new TransitAlertServiceImpl(),
+      routeRequest()
+    );
+
+    var legs = itineraries.getFirst().legs();
+    assertEquals(3, legs.size());
+    assertEquals("2020-03-03T10:10+01:00[Europe/Paris]", legs.getFirst().startTime().toString());
+    assertEquals(walkLeg, legs.get(1));
+    assertEquals(STOP_D.getId(), legs.getLast().from().stop.getId());
   }
 
   @Test
@@ -457,7 +510,7 @@ class RealtimeResolverTest {
       .build();
   }
 
-  private RefetchItineraryService createRefetchService(
+  private ItineraryRefetchService createRefetchService(
     TransitAlertService transitAlertService,
     TransitTestEnvironment transitEnv
   ) {
@@ -511,7 +564,7 @@ class RealtimeResolverTest {
       }
     };
 
-    return new RefetchItineraryService(
+    return new ItineraryRefetchService(
       GRAPH,
       transitEnv.transitService(),
       transitEnv.shapeService(),
@@ -519,7 +572,8 @@ class RealtimeResolverTest {
       REGULAR_TRANSFERS,
       streetDetailsService,
       linkingContextFactory,
-      streetLimitationParametersService
+      streetLimitationParametersService,
+      GeofencingZoneService.EMPTY
     );
   }
 }

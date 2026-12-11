@@ -33,7 +33,7 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.api.RoutingService;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
-import org.opentripplanner.routing.refetch.RefetchItineraryService;
+import org.opentripplanner.routing.refetch.ItineraryRefetchService;
 import org.opentripplanner.routing.service.DefaultRoutingService;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
@@ -135,14 +135,14 @@ public class RequestScopedModule {
   @Nullable
   @HttpRequestScoped
   RealtimeResolver realTimeResolver(
-    RefetchItineraryService refetchItineraryService,
+    ItineraryRefetchService itineraryRefetchService,
     TransitService transitService,
     ShapeService shapeService,
     TransitAlertService transitAlertService
   ) {
     return OTPFeature.RealtimeResolver.isOn()
       ? new RealtimeResolver(
-          refetchItineraryService,
+          itineraryRefetchService,
           transitService,
           shapeService,
           transitAlertService
@@ -152,7 +152,7 @@ public class RequestScopedModule {
 
   @Provides
   @HttpRequestScoped
-  static RefetchItineraryService refetchItineraryService(
+  static ItineraryRefetchService itineraryRefetchService(
     Graph graph,
     TransitService transitService,
     ShapeService shapeService,
@@ -160,9 +160,10 @@ public class RequestScopedModule {
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     StreetDetailsService streetDetailsService,
     LinkingContextFactory linkingContextFactory,
-    StreetLimitationParametersService streetLimitationParametersService
+    StreetLimitationParametersService streetLimitationParametersService,
+    VehicleRentalService vehicleRentalService
   ) {
-    return new RefetchItineraryService(
+    return new ItineraryRefetchService(
       graph,
       transitService,
       shapeService,
@@ -170,7 +171,8 @@ public class RequestScopedModule {
       regularTransfers,
       streetDetailsService,
       linkingContextFactory,
-      streetLimitationParametersService
+      streetLimitationParametersService,
+      vehicleRentalService
     );
   }
 

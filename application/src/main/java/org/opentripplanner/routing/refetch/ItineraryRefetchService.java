@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.astar.strategy.DurationSkipEdgeStrategy;
 import org.opentripplanner.core.model.basic.Cost;
@@ -15,22 +16,25 @@ import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
+import org.opentripplanner.model.plan.itineraryreference.ItineraryReference;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
+import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
+import org.opentripplanner.routing.algorithm.raptoradapter.router.street.RentalStreetSearchRules;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
-import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
@@ -48,7 +52,20 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySna
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.utils.collection.CollectionUtils;
 
-public class RefetchItineraryService {
+/// Refetches an itinerary planned earlier: the same trips between the same places, with current
+/// data. A refetch does not plan the trip again. It looks up the transit legs again, with current
+/// realtime data, and computes the access, egress and transfers between them again, with current
+/// street and rental data. If a leg no longer exists or no access or egress is found, the refetch
+/// fails instead of returning another itinerary.
+///
+/// There are two ways in:
+///
+/// - {@link #refetchItinerary} takes the transit legs and the request directly, and uses the
+///   request as it is. The Transmodel API and the realtime resolver use it.
+/// - {@link #refetchByReference} takes an {@link ItineraryReference}, as kept in the id of an
+///   itinerary. The preferences a client set when planning come from the reference, and all others
+///   from the server's current default request.
+public class ItineraryRefetchService {
 
   private final TransitService transitService;
   private final ShapeService shapeService;
@@ -59,8 +76,9 @@ public class RefetchItineraryService {
   private final LinkingContextFactory linkingContextFactory;
   private final StreetLegMapper streetLegMapper;
   private final StreetLimitationParametersService streetLimitationParametersService;
+  private final GeofencingZoneService geofencingZoneService;
 
-  public RefetchItineraryService(
+  public ItineraryRefetchService(
     Graph graph,
     TransitService transitService,
     ShapeService shapeService,
@@ -68,7 +86,8 @@ public class RefetchItineraryService {
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
     StreetDetailsService streetDetailsService,
     LinkingContextFactory linkingContextFactory,
-    StreetLimitationParametersService streetLimitationParametersService
+    StreetLimitationParametersService streetLimitationParametersService,
+    GeofencingZoneService geofencingZoneService
   ) {
     this.constrainedTransferService = transitService.getConstrainedTransferService();
     this.transitService = transitService;
@@ -84,30 +103,85 @@ public class RefetchItineraryService {
       graph.ellipsoidToGeoidDifference
     );
     this.streetLimitationParametersService = streetLimitationParametersService;
+    this.geofencingZoneService = geofencingZoneService;
   }
 
-  /// Refetch an itinerary
+  /// Refetch the itinerary made of {@code legReferences}, with {@code routeRequest} used as it is.
+  /// Unlike {@link #refetchByReference}, it does not decide whether a rental access or egress uses
+  /// live rental availability: the request says so.
   ///
   /// @param from          An optional from location. If null the first legReference will be the
   ///                      start of the itinerary.
   /// @param to            An optional to location. If null the last legReference will be the end of
   ///                      the itinerary.
   /// @param legReferences A list of leg references describing the parts of the itinerary.
-  /// @throws RefetchItineraryException If there is some issue with the input values that should be
+  /// @throws ItineraryRefetchException If there is some issue with the input values that should be
   ///                                   mapped so some kind of InvalidInput message to the user.
   public Itinerary refetchItinerary(
     @Nullable GenericLocation from,
     @Nullable GenericLocation to,
     List<LegReference> legReferences,
     RouteRequest routeRequest
-  ) throws RefetchItineraryException {
+  ) throws ItineraryRefetchException {
     if (legReferences.isEmpty()) {
       throw new IllegalArgumentException("legReferences must not be empty");
     }
+    return linkAndRefetch(from, to, getScheduledTransitLegs(legReferences), routeRequest);
+  }
 
+  /// Refetch the itinerary that {@code reference} points to, with current transit and rental data.
+  ///
+  /// The request is built from the values stored in the reference, on top of
+  /// {@code defaultRouteRequest}, see {@link ItineraryReferenceMapper#toRouteRequest}.
+  ///
+  /// @param useRentalAvailability Whether a rental access or egress uses live rental availability,
+  ///                              decided by the API from the departure of the first transit leg.
+  ///                              The reference holds no time, and the start of the itinerary is
+  ///                              only known once the access is found.
+  /// @throws ItineraryRefetchException If the reference cannot be refetched, for example because a
+  ///                                   leg no longer exists or no access is found.
+  public RefetchedItinerary refetchByReference(
+    ItineraryReference reference,
+    RouteRequest defaultRouteRequest,
+    Predicate<Instant> useRentalAvailability
+  ) throws ItineraryRefetchException {
+    var storedRequest = ItineraryReferenceMapper.toRouteRequest(reference, defaultRouteRequest);
+    var transitLegs = getScheduledTransitLegs(reference.legReferences());
+    var routeRequest = withRentalAvailability(
+      storedRequest,
+      useRentalAvailability,
+      transitLegs.getFirst()
+    );
+    var itinerary = linkAndRefetch(reference.from(), reference.to(), transitLegs, routeRequest);
+    return new RefetchedItinerary(itinerary, routeRequest);
+  }
+
+  /// Without a rental access or egress, the request is returned as it is.
+  private static RouteRequest withRentalAvailability(
+    RouteRequest routeRequest,
+    Predicate<Instant> useRentalAvailability,
+    ScheduledTransitLeg firstTransitLeg
+  ) {
+    var journey = routeRequest.journey();
+    if (!journey.access().mode().includesRenting() && !journey.egress().mode().includesRenting()) {
+      return routeRequest;
+    }
+    var use = useRentalAvailability.test(firstTransitLeg.startTime().toInstant());
+    return routeRequest
+      .copyOf()
+      .withPreferences(preferences -> preferences.withUseRentalAvailabilityInformation(use))
+      .buildRequest();
+  }
+
+  /// Links {@code from} and {@code to} to the street graph, unless they are the stops of the first
+  /// and last transit leg, and refetches the itinerary between them.
+  private Itinerary linkAndRefetch(
+    @Nullable GenericLocation from,
+    @Nullable GenericLocation to,
+    List<ScheduledTransitLeg> transitLegs,
+    RouteRequest routeRequest
+  ) {
     try (var temporaryVerticesContainer = new TemporaryVerticesContainer()) {
-      var transitLegs = getScheduledTransitLegs(legReferences);
-
       Set<Vertex> fromVertices = null;
       if (from != null) {
         var fromStop = Objects.requireNonNull(transitLegs.getFirst().from().stop);
@@ -166,12 +240,12 @@ public class RefetchItineraryService {
           transitAlertService
         );
         if (transitLeg == null) {
-          throw new RefetchItineraryException("Could not find leg " + scheduledTransitLeg);
+          throw new ItineraryRefetchException("Could not find leg " + scheduledTransitLeg);
         }
         transitLegs.add(transitLeg);
       } else {
-        throw new RefetchItineraryException(
-          "RefetchItinerary not implemented for non transit legs yet"
+        throw new ItineraryRefetchException(
+          "Itinerary refetch is not implemented for non transit legs yet"
         );
       }
     }
@@ -189,7 +263,6 @@ public class RefetchItineraryService {
 
     var legs = new ArrayList<Leg>();
     if (fromVertices != null) {
-      var mode = routeRequest.journey().access().mode();
       var firstLeg = transitLegs.getFirst();
       var firstStop = findVertex(firstLeg.from());
       var boardSlack = routeRequest.preferences().transit().boardSlack().valueOf(firstLeg.mode());
@@ -198,11 +271,10 @@ public class RefetchItineraryService {
         fromVertices,
         Set.of(firstStop),
         routeRequest,
-        mode,
-        time,
-        true
-      ).orElseThrow(() -> new RefetchItineraryException("Could not calculate access"));
-      legs.addAll(access);
+        AccessEgressType.ACCESS,
+        time
+      ).orElseThrow(() -> new ItineraryRefetchException("Could not calculate access"));
+      legs.addAll(streetPathToLegs(access));
     }
 
     ConstrainedTransfer prevLegConstrainedTransfer = null;
@@ -257,7 +329,7 @@ public class RefetchItineraryService {
           transferToStop,
           request
         ).orElseThrow(() ->
-          new RefetchItineraryException(
+          new ItineraryRefetchException(
             "Could not transfer from " + transferFromStop.getId() + " to " + transferToStop.getId()
           )
         );
@@ -275,8 +347,8 @@ public class RefetchItineraryService {
     }
     legs.add(lastTransitLeg);
 
+    boolean arrivedAtDestinationWithRentedVehicle = false;
     if (toVertices != null) {
-      var mode = routeRequest.journey().egress().mode();
       var lastLeg = transitLegs.getLast();
       var lastStop = findVertex(lastLeg.to());
       var alightSlack = routeRequest.preferences().transit().alightSlack().valueOf(lastLeg.mode());
@@ -285,15 +357,16 @@ public class RefetchItineraryService {
         Set.of(lastStop),
         toVertices,
         routeRequest,
-        mode,
-        time,
-        false
-      ).orElseThrow(() -> new RefetchItineraryException("Could not calculate egress"));
-      legs.addAll(egress);
+        AccessEgressType.EGRESS,
+        time
+      ).orElseThrow(() -> new ItineraryRefetchException("Could not calculate egress"));
+      legs.addAll(streetPathToLegs(egress));
+      arrivedAtDestinationWithRentedVehicle = egress.arrivesWithRentedVehicleFromStation();
     }
     return Itinerary.ofScheduledTransit(legs)
       // We don't try to calculate a cost for the refetched itinerary.
       .withGeneralizedCost(Cost.ZERO)
+      .withArrivedAtDestinationWithRentedVehicle(arrivedAtDestinationWithRentedVehicle)
       .build();
   }
 
@@ -305,38 +378,33 @@ public class RefetchItineraryService {
     );
   }
 
-  private Optional<List<Leg>> accessEgress(
+  /// The access is searched backwards from the first boarding stop, so it arrives in time to board.
+  /// The egress is searched forwards from the last alighting stop.
+  private Optional<StreetPath> accessEgress(
     Set<Vertex> fromVertices,
     Set<Vertex> toVertices,
     RouteRequest routeRequest,
-    StreetMode streetMode,
-    Instant time,
-    boolean arriveBy
+    AccessEgressType type,
+    Instant time
   ) {
-    var search = createStreetSearch(
-      fromVertices,
-      toVertices,
-      routeRequest,
-      streetMode,
-      time,
-      arriveBy
-    );
+    var search = createStreetSearch(fromVertices, toVertices, routeRequest, type, time);
 
     return search
       .getPathsToTarget()
       .stream()
-      .min(Comparator.comparing(StreetPath::generalizedCost))
-      .map(this::streetPathToLegs);
+      .min(Comparator.comparing(StreetPath::generalizedCost));
   }
 
   private StreetSearchBuilder createStreetSearch(
     Set<Vertex> fromVertices,
     Set<Vertex> toVertices,
     RouteRequest routeRequest,
-    StreetMode streetMode,
-    Instant time,
-    boolean arriveBy
+    AccessEgressType type,
+    Instant time
   ) {
+    var streetMode = type.isAccess()
+      ? routeRequest.journey().access().mode()
+      : routeRequest.journey().egress().mode();
     var maxDuration = routeRequest
       .preferences()
       .street()
@@ -344,18 +412,27 @@ public class RefetchItineraryService {
       .maxDuration()
       .valueOf(streetMode);
 
-    var streetSearchRequest = StreetSearchRequestMapper.map(routeRequest)
+    var streetSearchRequest = StreetSearchRequestMapper.map(
+      type.isAccess() ? RentalStreetSearchRules.accessRequest(routeRequest) : routeRequest
+    )
       .withMode(streetMode)
       .withStartTime(time)
-      .withArriveBy(arriveBy)
-      .build();
+      .withArriveBy(type.isAccess())
+      .withArriveByDestinationZones(
+        RentalStreetSearchRules.arriveByDestinationZones(
+          geofencingZoneService,
+          type.isAccess(),
+          streetMode,
+          toVertices
+        )
+      );
 
     return StreetSearchBuilder.of()
       .withPreStartHook(OTPRequestTimeoutException::checkForTimeout)
       .withHeuristic(new EuclideanRemainingWeightHeuristic(streetLimitationParametersService))
       .withSkipEdgeStrategy(new DurationSkipEdgeStrategy<>(maxDuration))
       .withDominanceFunction(new DominanceFunctions.MinimumWeight())
-      .withRequest(streetSearchRequest)
+      .withRequest(streetSearchRequest.build())
       .withFrom(fromVertices)
       .withTo(toVertices);
   }

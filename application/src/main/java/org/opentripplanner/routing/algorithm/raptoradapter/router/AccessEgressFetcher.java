@@ -25,6 +25,7 @@ import org.opentripplanner.routing.algorithm.raptoradapter.router.startonboardac
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressRouter;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.FlexAccessEgressRouter;
+import org.opentripplanner.routing.algorithm.raptoradapter.router.street.RentalStreetSearchRules;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.mappers.AccessEgressMapper;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.request.RaptorRoutingRequestTransitData;
@@ -164,20 +165,7 @@ class AccessEgressFetcher {
     var streetRequest = type.isAccess() ? request.journey().access() : request.journey().egress();
     StreetMode mode = streetRequest.mode();
 
-    // Prepare access/egress lists
-    var accessBuilder = request.copyOf();
-
-    if (type.isAccess()) {
-      accessBuilder.withPreferences(p -> {
-        p.withBike(b -> b.withRental(r -> r.withAllowArrivingInRentedVehicleAtDestination(false)));
-        p.withCar(c -> c.withRental(r -> r.withAllowArrivingInRentedVehicleAtDestination(false)));
-        p.withScooter(s ->
-          s.withRental(r -> r.withAllowArrivingInRentedVehicleAtDestination(false))
-        );
-      });
-    }
-
-    var accessRequest = accessBuilder.buildRequest();
+    var accessRequest = type.isAccess() ? RentalStreetSearchRules.accessRequest(request) : request;
 
     var accessEgressPreferences = accessRequest.preferences().street().accessEgress();
 

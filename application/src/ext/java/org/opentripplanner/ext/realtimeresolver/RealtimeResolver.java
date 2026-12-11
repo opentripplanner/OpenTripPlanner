@@ -11,7 +11,8 @@ import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLegBuilder;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.refetch.RefetchItineraryService;
+import org.opentripplanner.routing.refetch.ItineraryRefetchException;
+import org.opentripplanner.routing.refetch.ItineraryRefetchService;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.transit.model.site.StopLocation;
@@ -24,18 +25,18 @@ import org.opentripplanner.transit.service.TransitService;
  */
 public class RealtimeResolver {
 
-  private final RefetchItineraryService refetchItineraryService;
+  private final ItineraryRefetchService itineraryRefetchService;
   private final TransitService transitService;
   private final ShapeService shapeService;
   private final TransitAlertService transitAlertService;
 
   public RealtimeResolver(
-    RefetchItineraryService refetchItineraryService,
+    ItineraryRefetchService itineraryRefetchService,
     TransitService transitService,
     ShapeService shapeService,
     TransitAlertService transitAlertService
   ) {
-    this.refetchItineraryService = refetchItineraryService;
+    this.itineraryRefetchService = itineraryRefetchService;
     this.transitService = transitService;
     this.shapeService = shapeService;
     this.transitAlertService = transitAlertService;
@@ -47,14 +48,14 @@ public class RealtimeResolver {
    */
   public static List<Itinerary> populateLegsWithRealtime(
     List<Itinerary> itineraries,
-    RefetchItineraryService refetchItineraryService,
+    ItineraryRefetchService itineraryRefetchService,
     TransitService transitService,
     ShapeService shapeService,
     TransitAlertService transitAlertService,
     RouteRequest routeRequest
   ) {
     return new RealtimeResolver(
-      refetchItineraryService,
+      itineraryRefetchService,
       transitService,
       shapeService,
       transitAlertService
@@ -87,14 +88,21 @@ public class RealtimeResolver {
 
     boolean hasItineraryStopsChanged = hasItineraryStopsChanged(updatedItinerary);
 
-    // We only call refetchItineraryService if any change has been made of stop places, due to performance reasons since refetch can be heavy.
+    // We only call itineraryRefetchService if any change has been made of stop places, due to performance reasons since refetch can be heavy.
     if (hasItineraryStopsChanged) {
-      return refetchItineraryService.refetchItinerary(
-        fromLocation,
-        toLocation,
-        legReferences,
-        routeRequest
-      );
+      try {
+        return itineraryRefetchService.refetchItinerary(
+          fromLocation,
+          toLocation,
+          legReferences,
+          routeRequest
+        );
+      } catch (ItineraryRefetchException e) {
+        // The street legs cannot be found again, for example because a transfer or a rental
+        // vehicle is missing. Keep the itinerary with realtime transit legs instead of failing
+        // the whole plan.
+        return updatedItinerary;
+      }
     }
     return updatedItinerary;
   }
