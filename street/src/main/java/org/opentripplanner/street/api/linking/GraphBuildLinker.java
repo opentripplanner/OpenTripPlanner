@@ -19,12 +19,13 @@ import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 ///
 /// ## Levels
 ///
-/// Some methods take the level of the vertex: the 0-based floor number, where 0 is the ground
-/// level and negative numbers are below ground, as in GTFS `levels.txt` and the OSM `level` tag.
-/// Pass 0 if the level isn't known. Such a vertex is linked to street edges on the same level if
-/// there are any within the search radius, otherwise to the nearest edges regardless of their
-/// level. This keeps an underground stop from being linked to the street above it, or a stop at
-/// street level from being linked to a tunnel or bridge.
+/// Some methods have a variant that takes the level of the vertex: the 0-based floor number, where
+/// 0 is the ground level and negative numbers are below ground, as in GTFS `levels.txt` and the
+/// OSM `level` tag. Such a vertex is linked to street edges on the same level if there are any
+/// within the search radius, otherwise to the nearest edges regardless of their level. This keeps
+/// an underground stop from being linked to the street above it, or a stop at street level from
+/// being linked to a tunnel or bridge. Use the variant without a level if the level isn't known:
+/// the vertex is then linked to the nearest edges, whatever their level.
 ///
 /// This is the API for graph build modules. Linking temporary vertices at request time or for
 /// real-time updates is not covered here.
@@ -34,6 +35,9 @@ import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 public interface GraphBuildLinker {
   /// Link a transit stop to the nearest walkable street edges. This is what most stops need, since
   /// passengers reach them on foot.
+  void linkTransitStop(TransitStopVertex stop);
+
+  /// Like [#linkTransitStop(TransitStopVertex)], preferring street edges on the stop's level.
   ///
   /// @param level the level of the stop, see [Levels](#levels)
   void linkTransitStop(TransitStopVertex stop, double level);
@@ -42,11 +46,19 @@ public interface GraphBuildLinker {
   /// a drivable one. This is needed for stops used by flex trips or trips that carry cars, where
   /// routing must be able to reach the stop by car. If the walkable street edge isn't drivable, an
   /// additional link to the nearest drivable edge is created.
+  void linkTransitStopForWalkAndCar(TransitStopVertex stop);
+
+  /// Like [#linkTransitStopForWalkAndCar(TransitStopVertex)], preferring street edges on the
+  /// stop's level.
   ///
   /// @param level the level of the stop, see [Levels](#levels)
   void linkTransitStopForWalkAndCar(TransitStopVertex stop, double level);
 
   /// Link a station entrance to the nearest walkable street edges.
+  void linkTransitEntrance(TransitEntranceVertex entrance);
+
+  /// Like [#linkTransitEntrance(TransitEntranceVertex)], preferring street edges on the entrance's
+  /// level.
   ///
   /// @param level the level of the entrance, see [Levels](#levels)
   void linkTransitEntrance(TransitEntranceVertex entrance, double level);

@@ -69,6 +69,23 @@ class LevelTest {
   }
 
   @Test
+  void stopWithoutLevelIsLinkedToClosestEdge() {
+    // About 5 meters from the tunnel and 28 meters from the ground footway
+    var stop = env.transitStop(1, -0.00025, LON);
+
+    subject.linkTransitStop(stop);
+
+    assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
+      .that(env.summarizeLinks())
+      .containsExactly(
+        "(-0.0003,0.001) linked to (-0.00025,0.001)[street:1]",
+        "(-0.0003,0.001) linked to (-0.00025,0.001)[street:1]",
+        "(-0.00025,0.001)[street:1] linked to (-0.0003,0.001)",
+        "(-0.00025,0.001)[street:1] linked to (-0.0003,0.001)"
+      );
+  }
+
+  @Test
   void linkToNearestEdgeIfNoneIsOnTheSameLevel() {
     var stop = env.transitStop(1, LAT, LON);
 

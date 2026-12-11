@@ -29,7 +29,7 @@ class TransitStopTest {
   void linkTransitStopToWalkableEdgeOnly() {
     var stop = env.transitStop(1, STOP_LAT, STOP_LON);
 
-    subject.linkTransitStop(stop, 0);
+    subject.linkTransitStop(stop);
 
     // The footway is split once per direction, so there are two split vertices at the same
     // coordinate, and the stop is linked to both of them.
@@ -51,7 +51,7 @@ class TransitStopTest {
   void linkTransitStopForWalkAndCar() {
     var stop = env.transitStop(1, STOP_LAT, STOP_LON);
 
-    subject.linkTransitStopForWalkAndCar(stop, 0);
+    subject.linkTransitStopForWalkAndCar(stop);
 
     // The car road is linked once for every split vertex of the footway, so each car link exists
     // twice.

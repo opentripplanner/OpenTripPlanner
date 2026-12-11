@@ -22,7 +22,6 @@ import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model.site.GroupStop;
 import org.opentripplanner.transit.model.site.RegularStop;
-import org.opentripplanner.transit.model.site.StationElement;
 import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.utils.logging.ProgressTracker;
@@ -114,9 +113,19 @@ public class StreetLinkerModule implements GraphBuilderModule {
         (OTPFeature.FlexRouting.isOn() && stopLocationsUsedForFlexTrips.contains(stop)) ||
         stopLocationsUsedForCarsAllowedTrips.contains(stop)
       ) {
-        linker.linkTransitStopForWalkAndCar(stopVertex, level(stop));
+        var level = stop.getLevelIndex();
+        if (level == null) {
+          linker.linkTransitStopForWalkAndCar(stopVertex);
+        } else {
+          linker.linkTransitStopForWalkAndCar(stopVertex, level);
+        }
       } else {
-        linker.linkTransitStop(stopVertex, level(stop));
+        var level = stop.getLevelIndex();
+        if (level == null) {
+          linker.linkTransitStop(stopVertex);
+        } else {
+          linker.linkTransitStop(stopVertex, level);
+        }
       }
 
       //noinspection Convert2MethodRef
@@ -150,13 +159,13 @@ public class StreetLinkerModule implements GraphBuilderModule {
     LOG.info("Linking transit entrances to graph...");
     for (var v : graph.findVertices(TransitEntranceVertex.class)) {
       var entrance = transitRepository.getSiteRepository().getEntrance(v.getId());
-      linker.linkTransitEntrance(v, level(entrance));
+      var level = entrance.getLevelIndex();
+      if (level == null) {
+        linker.linkTransitEntrance(v);
+      } else {
+        linker.linkTransitEntrance(v, level);
+      }
     }
-  }
-
-  /** The level of the stop or entrance, 0 (the ground level) if it isn't known. */
-  private static double level(StationElement<?, ?> element) {
-    return Objects.requireNonNullElse(element.getLevelIndex(), 0.0);
   }
 
   private void linkStationCentroids(Graph graph) {

@@ -5,7 +5,9 @@ import static org.opentripplanner.street.linking.LinkingDirection.BIDIRECTIONAL;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.i18n.LocalizedString;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.api.linking.GraphBuildLinker;
@@ -27,6 +29,7 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
+import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.TraverseModeSet;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
@@ -70,33 +73,33 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   }
 
   @Override
+  public void linkTransitStop(TransitStopVertex stop) {
+    linkTransitStopAt(stop, null);
+  }
+
+  @Override
   public void linkTransitStop(TransitStopVertex stop, double level) {
-    linker.linkVertexPermanentlyPreferring(stop, WALK, onLevel(level), (v, streetVertex) ->
-      transitStopLinks(stop, streetVertex)
-    );
+    linkTransitStopAt(stop, level);
+  }
+
+  @Override
+  public void linkTransitStopForWalkAndCar(TransitStopVertex stop) {
+    linkTransitStopForWalkAndCarAt(stop, null);
   }
 
   @Override
   public void linkTransitStopForWalkAndCar(TransitStopVertex stop, double level) {
-    linker.linkVertexPermanentlyPreferring(stop, WALK, onLevel(level), (v, streetVertex) -> {
-      var links = transitStopLinks(stop, streetVertex);
-      if (!streetVertex.isConnectedToDriveableEdge()) {
-        linker.linkVertexPermanentlyPreferring(stop, CAR, onLevel(level), (v2, drivable) ->
-          transitStopLinks(stop, drivable)
-        );
-      }
-      return links;
-    });
+    linkTransitStopForWalkAndCarAt(stop, level);
+  }
+
+  @Override
+  public void linkTransitEntrance(TransitEntranceVertex entrance) {
+    linkTransitEntranceAt(entrance, null);
   }
 
   @Override
   public void linkTransitEntrance(TransitEntranceVertex entrance, double level) {
-    linker.linkVertexPermanentlyPreferring(entrance, WALK, onLevel(level), (v, streetVertex) ->
-      List.of(
-        StreetTransitEntranceLink.createStreetTransitEntranceLink(entrance, streetVertex),
-        StreetTransitEntranceLink.createStreetTransitEntranceLink(streetVertex, entrance)
-      )
-    );
+    linkTransitEntranceAt(entrance, level);
   }
 
   @Override
@@ -151,6 +154,45 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   @Override
   public void linkToPlatformArea(IntersectionVertex vertex, AreaGroup areaGroup) {
     linker.addPermanentAreaVertex(vertex, areaGroup);
+  }
+
+  private void linkTransitStopAt(TransitStopVertex stop, @Nullable Double level) {
+    link(stop, WALK, level, (v, streetVertex) -> transitStopLinks(stop, streetVertex));
+  }
+
+  private void linkTransitStopForWalkAndCarAt(TransitStopVertex stop, @Nullable Double level) {
+    link(stop, WALK, level, (v, streetVertex) -> {
+      var links = transitStopLinks(stop, streetVertex);
+      if (!streetVertex.isConnectedToDriveableEdge()) {
+        link(stop, CAR, level, (v2, drivable) -> transitStopLinks(stop, drivable));
+      }
+      return links;
+    });
+  }
+
+  private void linkTransitEntranceAt(TransitEntranceVertex entrance, @Nullable Double level) {
+    link(entrance, WALK, level, (v, streetVertex) ->
+      List.of(
+        StreetTransitEntranceLink.createStreetTransitEntranceLink(entrance, streetVertex),
+        StreetTransitEntranceLink.createStreetTransitEntranceLink(streetVertex, entrance)
+      )
+    );
+  }
+
+  /// Link the vertex to the nearby street edges on its level if there are any, otherwise to the
+  /// nearest edges regardless of their level. If the level is `null`, link it to the nearest
+  /// edges.
+  private void link(
+    Vertex vertex,
+    TraverseModeSet traverseModes,
+    @Nullable Double level,
+    BiFunction<Vertex, StreetVertex, List<Edge>> edgeFunction
+  ) {
+    if (level == null) {
+      linker.linkVertexPermanently(vertex, traverseModes, BIDIRECTIONAL, edgeFunction);
+    } else {
+      linker.linkVertexPermanentlyPreferring(vertex, traverseModes, onLevel(level), edgeFunction);
+    }
   }
 
   /// The street edges on the given level.
