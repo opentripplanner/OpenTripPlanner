@@ -16,6 +16,8 @@ to make sure you follow our contribution process.
   for our schedule. A Google Meet link can be found in the calendar events.
 - Before starting work on a major feature, please reach out to the community beforehand to make sure
   the contribution makes sense and no one else is working on it.
+- New organizations should also introduce themselves to the product owner community in a
+  [product owner meeting](https://calendar.google.com/calendar/u/0/embed?src=ormbltvsqb6adl80ejgudt0glc@group.calendar.google.com).
 - Document and plan features in issues. Issues will not be discussed by the community automatically.
   If you wish to discuss an issue in the developer meetings, add it to a meeting's agenda thread in
   Gitter.
