@@ -22,7 +22,7 @@ import org.opentripplanner.street.search.state.TestStateBuilder;
 
 class DefaultVertexArrivalTest {
 
-  private static final Instant START_TIME = Instant.parse("2007-12-03T10:15:30.00Z");
+  private static final Instant START_TIME = Instant.parse("2026-12-11T10:15:30.00Z");
 
   @ParameterizedTest
   @ValueSource(booleans = { false, true })

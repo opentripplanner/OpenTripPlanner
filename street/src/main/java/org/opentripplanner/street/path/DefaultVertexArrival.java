@@ -17,10 +17,6 @@ import org.opentripplanner.street.search.state.State;
 /// It holds the search states and is deliberately not serializable.
 public final class DefaultVertexArrival implements VertexArrival {
 
-  /// The largest weight which fits into a [Cost]. Larger weights are far beyond any sensible cost
-  /// and are capped to it.
-  private static final double MAX_WEIGHT = Integer.MAX_VALUE / 100.0;
-
   private final State state;
 
   private DefaultVertexArrival(State state) {
@@ -32,10 +28,10 @@ public final class DefaultVertexArrival implements VertexArrival {
     return new DefaultVertexArrival(state);
   }
 
-  /// The generalized cost, capped so that it fits into a [Cost], see [#MAX_WEIGHT].
+  /// The generalized cost, capped so that it fits into a [Cost], see [WeightMapper#MAX_WEIGHT].
   @Override
   public Cost generalizedCost() {
-    return Cost.costOfSeconds(Math.min(state.getWeight(), MAX_WEIGHT));
+    return WeightMapper.toCost(state.getWeight());
   }
 
   @Override
