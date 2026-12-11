@@ -14,6 +14,7 @@ import org.entur.netex2.model.OperatingDay;
 import org.entur.netex2.model.ServiceAlterationEnumeration;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.netex.index.hierarchy.HierarchicalMapById;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 
 public class DatedServiceJourneyMapperTest {
 
@@ -39,8 +40,6 @@ public class DatedServiceJourneyMapperTest {
     HierarchicalMapById<OperatingDay> opDaysById = new HierarchicalMapById<>();
 
     dsjList.add(createDatedServiceJourney("ID-A", OP_DAY_1, SJ_1));
-
-    // Date is filtered by ServiceAlteration
     dsjList.add(
       createDatedServiceJourney("ID-C", OP_DAY_3, SJ_1).withServiceAlteration(
         ServiceAlterationEnumeration.CANCELLATION
@@ -60,7 +59,51 @@ public class DatedServiceJourneyMapperTest {
     Collection<LocalDate> result = DatedServiceJourneyMapper.mapToServiceDates(dsjList, opDaysById);
 
     // Then
-    assertEquals(List.of(LD1, LD2), sort(result));
+    assertEquals(List.of(LD1, LD2, LD3), sort(result));
+  }
+
+  @Test
+  public void mapToCanceledOrReplacedDatesForEmptyList() {
+    assertEquals(
+      ServiceDateSet.of(),
+      DatedServiceJourneyMapper.mapToCanceledOrReplacedDates(List.of(), null)
+    );
+  }
+
+  @Test
+  public void mapToCanceledOrReplacedDates() {
+    var dsjList = List.of(
+      createDatedServiceJourney("ID-A", OP_DAY_1, SJ_1),
+      createDatedServiceJourney("ID-B", OP_DAY_2, SJ_1, ServiceAlterationEnumeration.REPLACED),
+      createDatedServiceJourney("ID-C", OP_DAY_3, SJ_1, ServiceAlterationEnumeration.CANCELLATION)
+    );
+
+    var result = DatedServiceJourneyMapper.mapToCanceledOrReplacedDates(dsjList, operatingDays());
+
+    assertEquals(ServiceDateSet.of(List.of(LD2, LD3)), result);
+  }
+
+  @Test
+  public void mapToCanceledOrReplacedDatesLeavesOutDayWithRunningDsj() {
+    var dsjList = List.of(
+      createDatedServiceJourney("ID-A", OP_DAY_1, SJ_1, ServiceAlterationEnumeration.REPLACED),
+      createDatedServiceJourney("ID-B", OP_DAY_1, SJ_1),
+      createDatedServiceJourney("ID-C", OP_DAY_2, SJ_1, ServiceAlterationEnumeration.CANCELLATION),
+      createDatedServiceJourney("ID-D", OP_DAY_2, SJ_1, ServiceAlterationEnumeration.EXTRA_JOURNEY),
+      createDatedServiceJourney("ID-E", OP_DAY_3, SJ_1, ServiceAlterationEnumeration.CANCELLATION)
+    );
+
+    var result = DatedServiceJourneyMapper.mapToCanceledOrReplacedDates(dsjList, operatingDays());
+
+    assertEquals(ServiceDateSet.of(List.of(LD3)), result);
+  }
+
+  private static HierarchicalMapById<OperatingDay> operatingDays() {
+    HierarchicalMapById<OperatingDay> opDaysById = new HierarchicalMapById<>();
+    opDaysById.add(createOperatingDay(OP_DAY_1, LD1));
+    opDaysById.add(createOperatingDay(OP_DAY_2, LD2));
+    opDaysById.add(createOperatingDay(OP_DAY_3, LD3));
+    return opDaysById;
   }
 
   private <T> List<T> sort(Collection<T> input) {

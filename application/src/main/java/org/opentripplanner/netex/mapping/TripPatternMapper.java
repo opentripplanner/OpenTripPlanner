@@ -127,7 +127,9 @@ class TripPatternMapper {
       otpRouteById,
       routeById,
       journeyPatternById,
-      serviceIds
+      serviceIds,
+      datedServiceJourneysBySJId,
+      operatingDayById
     );
     this.stopTimesMapper = new StopTimesMapper(
       issueStore,
