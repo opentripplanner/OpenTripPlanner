@@ -21,8 +21,8 @@ import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.path.DefaultStreetPath;
-import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
+import org.opentripplanner.street.search.intersection_model.ConstantIntersectionTraversalCalculator;
 import org.opentripplanner.street.search.state.State;
 
 public class TurnRestrictionTest {
@@ -88,7 +88,6 @@ public class TurnRestrictionTest {
       .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(topRight)
       .withTo(bottomLeft)
@@ -118,7 +117,6 @@ public class TurnRestrictionTest {
       .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(topRight)
       .withTo(bottomLeft)
@@ -152,10 +150,13 @@ public class TurnRestrictionTest {
 
   @Test
   public void testForwardAsCar() {
-    var request = StreetSearchRequest.of().withMode(StreetMode.CAR).build();
+    // Without turn costs, so that the path is decided by the restrictions and the edge lengths
+    var request = StreetSearchRequest.of()
+      .withMode(StreetMode.CAR)
+      .withIntersectionTraversalCalculator(new ConstantIntersectionTraversalCalculator(0.0))
+      .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(topRight)
       .withTo(bottomLeft)
