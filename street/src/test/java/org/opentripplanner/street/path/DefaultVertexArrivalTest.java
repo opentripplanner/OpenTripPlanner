@@ -30,7 +30,6 @@ class DefaultVertexArrivalTest {
     var state = search(arriveBy);
     var subject = DefaultVertexArrival.of(state);
 
-    assertEquals(arriveBy, subject.isArriveBy());
     assertEquals(Cost.costOfSeconds(25), subject.generalizedCost());
     assertEquals(Duration.ofSeconds(25), subject.duration());
   }

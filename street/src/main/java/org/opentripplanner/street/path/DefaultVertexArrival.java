@@ -32,11 +32,6 @@ public final class DefaultVertexArrival implements VertexArrival {
     return new DefaultVertexArrival(state);
   }
 
-  /// Whether the search ran backward in time, so the vertex is where the path starts.
-  public boolean isArriveBy() {
-    return state.getRequest().arriveBy();
-  }
-
   /// The generalized cost, capped so that it fits into a [Cost], see [#MAX_WEIGHT].
   @Override
   public Cost generalizedCost() {
