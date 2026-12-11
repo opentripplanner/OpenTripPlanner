@@ -47,6 +47,11 @@ public class FlexIndex {
         }
       }
 
+      // The trip is still indexed by id and stop, but it does not run on any date
+      if (flexTrip.getTrip().getNetexAlteration().isCanceledOrReplaced()) {
+        continue;
+      }
+
       tripCalendars.listServiceDates(flexTrip.getTrip().getServiceId()).forEach(serviceDate -> {
         LocalDate maxDate = serviceDate.plusDays(flexTrip.maxSpanDays());
         FlexTripForDate flexTripForDate = new FlexTripForDate(serviceDate, maxDate, flexTrip);
@@ -94,7 +99,8 @@ public class FlexIndex {
   /**
    * Returns flex trips for the given running date. Running date is not necessarily the same as the
    * service date. A Trip "runs through" a date if any of its arrivals or departures is happening on
-   * that date. Flex trips can have multiple running dates.
+   * that date. Flex trips can have multiple running dates. A trip that is canceled or replaced in
+   * the planned data is not included.
    */
   public Collection<FlexTripForDate> getFlexTripsForRunningDate(LocalDate date) {
     return flexTripsRunningOnDate.getOrDefault(date, List.of());

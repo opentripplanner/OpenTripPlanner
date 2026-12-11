@@ -20,6 +20,7 @@ import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.site.GroupStop;
 import org.opentripplanner.transit.model.timetable.Trip;
+import org.opentripplanner.transit.model.timetable.TripAlteration;
 
 class FlexIndexTest {
 
@@ -95,6 +96,35 @@ class FlexIndexTest {
     Collection<FlexTripForDate> tripsOnNextDay = index.getFlexTripsForRunningDate(nextDay);
     assertEquals(1, tripsOnNextDay.size(), "Should have 1 trip on next day");
     assertEquals(serviceDate, tripsOnNextDay.iterator().next().serviceDate());
+  }
+
+  @Test
+  void testFlexTripCanceledAsAWhole() {
+    TimetableDataImport dataImport = new TimetableDataImport();
+    FeedScopedId serviceId = id("S4");
+    Trip trip = trip("T4")
+      .withServiceId(serviceId)
+      .withNetexAlteration(TripAlteration.CANCELLATION)
+      .build();
+
+    UnscheduledTrip flexTrip = UnscheduledTrip.of(id("FT4"))
+      .withTrip(trip)
+      .withStopTimes(List.of(area("10:00", "12:00"), area("10:00", "12:00")))
+      .build();
+
+    dataImport.addFlexTrip(flexTrip.getId(), flexTrip);
+
+    LocalDate serviceDate = LocalDate.of(2025, 2, 28);
+    CalendarServiceData calendarData = new CalendarServiceData();
+    calendarData.putServiceDatesForServiceId(serviceId, List.of(serviceDate));
+    dataImport.updateCalendarServiceData(calendarData);
+
+    FlexIndex index = new FlexIndex(dataImport.getAllFlexTrips(), dataImport.getTripCalendars());
+
+    assertTrue(
+      index.getFlexTripsForRunningDate(serviceDate).isEmpty(),
+      "Should have no trips on service date"
+    );
   }
 
   @Test

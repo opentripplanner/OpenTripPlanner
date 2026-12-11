@@ -14,6 +14,7 @@ import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
 import org.opentripplanner.transit.model.site.RegularStop;
+import org.opentripplanner.transit.model.timetable.TripAlteration;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
 import org.opentripplanner.transit.service.DefaultTransitService;
 import org.opentripplanner.updater.spi.UpdateException;
@@ -47,6 +48,16 @@ class SiriFuzzyTripMatcherTest implements RealtimeTestConstants {
     var evj = estimatedVehicleJourney(env);
 
     assertFailure(MULTIPLE_FUZZY_TRIP_MATCHES, () -> match(evj, env));
+  }
+
+  @Test
+  void tripCanceledAsAWholeDoesNotMatch() {
+    var env = ENV_BUILDER.addTrip(tripInput(TRIP_1_ID), trip ->
+      trip.withNetexAlteration(TripAlteration.CANCELLATION)
+    ).build();
+    var evj = estimatedVehicleJourney(env);
+
+    assertFailure(NO_FUZZY_TRIP_MATCH, () -> match(evj, env));
   }
 
   @Test
