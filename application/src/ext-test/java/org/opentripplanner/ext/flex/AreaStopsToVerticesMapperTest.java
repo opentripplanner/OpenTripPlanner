@@ -1,5 +1,6 @@
 package org.opentripplanner.ext.flex;
 
+import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner._support.geometry.Coordinates.BERLIN;
@@ -17,6 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.locationtech.jts.geom.Coordinate;
 import org.opentripplanner._support.geometry.Polygons;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.graph_builder.issue.service.DefaultDataImportIssueStore;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.StreetTraversalPermission;
@@ -29,7 +31,7 @@ class AreaStopsToVerticesMapperTest {
 
   private static final TransitRepositoryForTest TEST_MODEL = TransitRepositoryForTest.of();
 
-  private static final AreaStop BERLIN_AREA_STOP = TEST_MODEL.areaStop("berlin")
+  private static final AreaStop BERLIN_AREA_STOP = TEST_MODEL.areaStop("berlin&surroundings")
     .withGeometry(Polygons.BERLIN)
     .build();
   public static final SiteRepository SITE_REPOSITORY = TEST_MODEL.siteRepositoryBuilder()
@@ -66,11 +68,22 @@ class AreaStopsToVerticesMapperTest {
     assertTrue(fromVertex.areaStops().isEmpty());
     graph.index();
 
-    var mapper = new AreaStopsToVerticesMapper(graph, TRANSIT_MODEL);
+    var issues = new DefaultDataImportIssueStore();
+    var mapper = new AreaStopsToVerticesMapper(graph, TRANSIT_MODEL, issues);
 
     mapper.buildGraph();
 
     assertEquals(tc.expectedAreaStops, fromVertex.areaStops());
+    if (tc.expectedAreaStops.isEmpty()) {
+      assertThat(issues.listIssues()).hasSize(1);
+      var issue = issues.listIssues().getFirst();
+      assertThat(issue.getType()).isEqualTo("UnlinkedFlexAreaStop");
+      assertThat(issue.getMessage()).contains(BERLIN_AREA_STOP.getId().toString());
+      assertThat(issue.getHTMLMessage()).contains("berlin&amp;surroundings");
+      assertThat(issue.getGeometry()).isEqualTo(BERLIN_AREA_STOP.getGeometry());
+    } else {
+      assertThat(issues.listIssues()).isEmpty();
+    }
   }
 
   private record TestCase(
