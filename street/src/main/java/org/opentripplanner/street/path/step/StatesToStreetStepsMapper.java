@@ -179,7 +179,8 @@ public class StatesToStreetStepsMapper {
     Edge edge = forwardState.getBackEdge();
 
     boolean createdNewStep = false;
-    if (edge instanceof FreeEdge) {
+    // The elevator step is created when alighting, boarding is not an instruction of its own.
+    if (edge instanceof FreeEdge || edge instanceof ElevatorBoardEdge) {
       return;
     } else if (edge instanceof StreetTransitEntranceLink link) {
       var direction = relativeDirectionForTransitLink(link);

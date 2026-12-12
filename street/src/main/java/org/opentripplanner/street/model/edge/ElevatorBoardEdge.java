@@ -9,17 +9,14 @@ import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.state.StateEditor;
 
-/**
- * A relatively high cost edge for boarding an elevator.
- *
- * @author mattwigway
- */
+/// A relatively high cost edge for boarding an elevator.
 public class ElevatorBoardEdge extends Edge implements BikeWalkableEdge, ElevatorEdge {
 
-  /**
-   * The polyline geometry of this edge. It's generally a polyline with two coincident points, but
-   * some elevators have horizontal dimension, e.g. the ones on the Eiffel Tower.
-   */
+  public static final NonLocalizedString ELEVATOR_BOARD_EDGE = new NonLocalizedString(
+    "ElevatorBoardEdge"
+  );
+  /// The polyline geometry of this edge. It's generally a polyline with two coincident points, but
+  /// some elevators have horizontal dimension, e.g. the ones on the Eiffel Tower.
   private final LineString geometry;
 
   private ElevatorBoardEdge(Vertex from, ElevatorHopVertex to) {
@@ -47,16 +44,12 @@ public class ElevatorBoardEdge extends Edge implements BikeWalkableEdge, Elevato
     return s1.makeStateArray();
   }
 
+  /// The "ElevatorBoardEdge" name is a placeholder and it should not be visible to users.
   @Override
   public I18NString getName() {
-    // TODO: i18n
-    return new NonLocalizedString("ElevatorBoardEdge");
+    return ELEVATOR_BOARD_EDGE;
   }
 
-  /**
-   * Since board edges are always called ElevatorBoardEdge, the name is complete bogus but is never
-   * included in plans.
-   */
   @Override
   public boolean nameIsDerived() {
     return true;
