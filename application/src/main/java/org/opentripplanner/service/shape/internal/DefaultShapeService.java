@@ -1,6 +1,7 @@
 package org.opentripplanner.service.shape.internal;
 
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
+import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
@@ -38,5 +39,14 @@ public class DefaultShapeService implements ShapeService {
       return TripShapeFactory.straightLines(tripPattern.getStopPattern(), DeduplicatorService.NOOP);
     }
     return tripPatternShape;
+  }
+
+  @Override
+  public CompactLineStringSequence getTripShape(TripPattern tripPattern, FeedScopedId tripId) {
+    var tripShape = shapes.getScheduledTripShape(tripPattern.getId(), tripId);
+    if (tripShape != null) {
+      return tripShape;
+    }
+    return getTripPatternShape(tripPattern);
   }
 }

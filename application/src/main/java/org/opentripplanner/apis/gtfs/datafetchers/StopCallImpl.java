@@ -44,7 +44,9 @@ public class StopCallImpl implements GraphQLDataFetchers.GraphQLStopCall {
       if (flexIndex != null && flexIndex.getTripById(tripTime.getTrip().getId()) != null) {
         return null;
       }
-      return getShapeService(environment).getTripPatternShape(pattern).get(stopPosition);
+      return getShapeService(environment)
+        .getTripShape(pattern, tripTime.getTrip().getId())
+        .get(stopPosition);
     };
   }
 

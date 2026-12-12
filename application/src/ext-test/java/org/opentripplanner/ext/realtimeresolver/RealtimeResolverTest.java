@@ -453,7 +453,9 @@ class RealtimeResolverTest {
       .withBoardStopIndexInPattern(boardPos)
       .withAlightStopIndexInPattern(alightPos)
       .withGeneralizedCost(Cost.ZERO.toSeconds())
-      .withTripPatternShape(transitEnv.shapeService().getTripPatternShape(trip.tripPattern()))
+      .withTripShape(
+        transitEnv.shapeService().getTripShape(trip.tripPattern(), trip.trip().getId())
+      )
       .build();
   }
 
