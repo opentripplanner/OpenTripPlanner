@@ -121,7 +121,9 @@ public class AlertToLegMapper {
     totalAlerts.addAll(filterAlertsByTime(alerts, legStartTime, legEndTime));
 
     // route
-    alerts = transitAlertService.getRouteAlerts(leg.route().getId());
+    alerts = transitAlertService.getRouteAlerts(routeId);
+    totalAlerts.addAll(filterAlertsByTime(alerts, legStartTime, legEndTime));
+    alerts = transitAlertService.getDirectionAndRouteAlerts(direction, routeId);
     totalAlerts.addAll(filterAlertsByTime(alerts, legStartTime, legEndTime));
 
     // agency

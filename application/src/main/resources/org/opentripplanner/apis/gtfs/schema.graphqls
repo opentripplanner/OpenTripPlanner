@@ -923,7 +923,7 @@ type Leg {
     If you wish to include _all_ alerts of the intermediate stops, you can list them, for example in
     the `stopCalls` field, and then list their alerts.
   - Trip: alerts scoped to the entire trip (optionally limited to a specific service date).
-  - Route: alerts scoped to the whole route, independent of stop or direction.
+  - Route: alerts scoped to the whole route or to the leg's direction on that route.
   - Agency: alerts scoped to the agency, applying across all of its routes and trips.
   - Parent stations: for a stop that belongs to a station, alerts on the parent station are included
     as well, if it is a boarding or alighting station.
