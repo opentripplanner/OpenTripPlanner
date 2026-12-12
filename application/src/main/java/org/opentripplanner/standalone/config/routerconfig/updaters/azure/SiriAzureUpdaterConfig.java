@@ -26,6 +26,7 @@ public abstract class SiriAzureUpdaterConfig {
       c
         .of("servicebus-url")
         .since(V2_2)
+        .sensitive()
         .summary("Service Bus connection used for authentication.")
         .description(
           "Has to be present for authenticationMethod SharedAccessKey. This should be Primary/Secondary connection string from service bus."
@@ -56,6 +57,7 @@ public abstract class SiriAzureUpdaterConfig {
       c
         .of("fullyQualifiedNamespace")
         .since(V2_5)
+        .sensitive()
         .summary("Service Bus fully qualified namespace used for authentication.")
         .description("Has to be present for authenticationMethod FederatedIdentity.")
         .asString(null)

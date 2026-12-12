@@ -64,11 +64,13 @@ public class S3BucketConfig {
       bucketConfig.accessKey = config
         .of("accessKey")
         .since(NA)
+        .sensitive()
         .summary("Credentials: the Amazon Web Services access key")
         .asString();
       bucketConfig.secretKey = config
         .of("secretKey")
         .since(NA)
+        .sensitive()
         .summary("Credentials: the Amazon Web Services secret key corresponding to the access key.")
         .asString();
       bucketConfig.bucketName = config

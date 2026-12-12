@@ -122,6 +122,11 @@ public enum OTPFeature {
   Emission(false, true, "Enable the emission sandbox module."),
   TaxiRouting(false, true, "Enable the taxi routing sandbox module."),
   EmpiricalDelay(false, true, "Enable empirical delay sandbox module."),
+  ConfigReportApi(
+    false,
+    true,
+    "Enable the config report API, which reports the otp-config, build-config and router-config with sensitive values masked."
+  ),
   DataOverlay(
     false,
     true,

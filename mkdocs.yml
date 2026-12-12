@@ -132,6 +132,7 @@ nav:
     - Mapbox Vector Tiles API: 'sandbox/MapboxVectorTilesApi.md'
     - Flex Routing: 'sandbox/Flex.md'
     - Report API: 'sandbox/ReportApi.md'
+    - Config Report API: 'sandbox/ConfigReportApi.md'
     - Interactive OTP Launcher: 'sandbox/InteractiveOtpMain.md'
     - Park and Ride API: 'sandbox/ParkAndRideApi.md'
     - Data Overlay: 'sandbox/DataOverlay.md'

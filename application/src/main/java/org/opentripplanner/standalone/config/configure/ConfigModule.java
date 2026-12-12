@@ -3,6 +3,7 @@ package org.opentripplanner.standalone.config.configure;
 import dagger.Module;
 import dagger.Provides;
 import jakarta.inject.Singleton;
+import org.opentripplanner.ext.configreport.ConfigReportService;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.raptor.api.request.RaptorEnvironment;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
@@ -40,6 +41,12 @@ public class ConfigModule {
   @Provides
   static RouterConfig provideRouterConfig(ConfigModel model) {
     return model.routerConfig();
+  }
+
+  @Provides
+  @Singleton
+  static ConfigReportService provideConfigReportService(ConfigModel model) {
+    return new ConfigReportService(model.otpConfig(), model.buildConfig(), model.routerConfig());
   }
 
   @Provides

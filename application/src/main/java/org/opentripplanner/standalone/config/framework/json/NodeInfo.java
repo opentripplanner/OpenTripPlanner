@@ -27,6 +27,9 @@ import org.opentripplanner.utils.tostring.ValueObjectToStringBuilder;
  *                     set.
  * @param skipChild    Skip generating doc for this node - the child(this) is documented in the
  *                     parent node.
+ * @param sensitive    The value may hold a secret like a password, an access key or a token. The
+ *                     value is masked when the configuration is reported, see
+ *                     {@link NodeAdapter#toMaskedJson(String)}.
  */
 public record NodeInfo(
   String name,
@@ -38,7 +41,8 @@ public record NodeInfo(
   OtpVersion since,
   @Nullable String defaultValue,
   boolean required,
-  boolean skipChild
+  boolean skipChild,
+  boolean sensitive
 ) implements Comparable<NodeInfo> {
   static final String EXPERIMENTAL_FEATURE =
     "**THIS IS STILL AN EXPERIMENTAL FEATURE - IT MAY CHANGE WITHOUT ANY NOTICE!**";
