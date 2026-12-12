@@ -1,0 +1,29 @@
+name: Assign reviewers
+on:
+  pull_request_target:
+    branches: [dev-2.x]
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  # Assign reviewers based on the code paths a PR changes, see .github/reviewer-assignment.json.
+  assign-reviewers:
+    name: Assign reviewers
+    if: >-
+      github.repository_owner == 'opentripplanner' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.assignees[0] == null
+    runs-on: ubuntu-latest
+    steps:
+      # Checks out the base branch, so the PR can't change the rules or the script.
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - run: python3 .github/scripts/assign_reviewers.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}

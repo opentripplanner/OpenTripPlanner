@@ -1,0 +1,134 @@
+{
+  "_comment": [
+    "Used by .github/workflows/assign-reviewers.yml to assign reviewers to new pull requests.",
+    "A rule matches when the files matching its 'paths' globs make up at least 'threshold' of the",
+    "changed lines (additions + deletions). Matching rules are tried in order of largest share and",
+    "their 'reviewers' in listed order. Rules with an equal share keep the order of this file, so",
+    "put more specific rules first. The PR author is never assigned, and no two assignees may",
+    "belong to the same organization. Logins missing from 'organizations' are their own organization.",
+    "Globs use Python fnmatch syntax, where '*' also matches '/'."
+  ],
+  "defaultThreshold": 0.2,
+  "maxAssignees": 2,
+  "organizations": {
+    "AminAbuSneineh": "Skånetrafiken",
+    "jessicaKoehnke": "HBT",
+    "leonardehrenfried": "Leonard Ehrenfried",
+    "optionsome": "HSL",
+    "t2gran": "Entur",
+    "testower": "Entur",
+    "vesameskanen": "HSL",
+    "vpaturet": "Entur",
+    "MaxGosau": "HBT"
+  },
+  "rules": [
+    {
+      "name": "GTFS GraphQL API",
+      "paths": ["*/org/opentripplanner/apis/gtfs/*"],
+      "reviewers": ["optionsome"]
+    },
+    {
+      "name": "NeTEx import",
+      "paths": ["*/org/opentripplanner/netex/*"],
+      "reviewers": ["vpaturet"]
+    },
+    {
+      "name": "Raptor",
+      "paths": ["raptor/*", "*/org/opentripplanner/routing/algorithm/raptoradapter/*"],
+      "reviewers": ["t2gran"]
+    },
+    {
+      "name": "OSM import",
+      "paths": ["*/org/opentripplanner/osm/*"],
+      "reviewers": ["leonardehrenfried"]
+    },
+    {
+      "name": "Street model and linking",
+      "paths": ["street/*"],
+      "reviewers": ["optionsome", "leonardehrenfried"]
+    },
+    {
+      "name": "Debug client",
+      "paths": ["client/*"],
+      "reviewers": ["testower", "leonardehrenfried"]
+    },
+    {
+      "name": "Walkable area processing",
+      "paths": [
+        "*/org/opentripplanner/graph_builder/module/osm/internal/walkablearea/*",
+        "*/org/opentripplanner/graph_builder/module/osm/model/OsmArea*",
+        "*/org/opentripplanner/street/model/edge/Area*",
+        "*/org/opentripplanner/street/linking/*Area*"
+      ],
+      "reviewers": ["vesameskanen"]
+    },
+    {
+      "name": "Island pruning",
+      "paths": ["*/org/opentripplanner/graph_builder/module/islandpruning/*"],
+      "reviewers": ["vesameskanen"]
+    },
+    {
+      "name": "SIRI MQTT updater",
+      "paths": [
+        "*/org/opentripplanner/ext/siri/updater/mqtt/*",
+        "*SiriETMqtt*",
+        "*SiriMqtt*"
+      ],
+      "reviewers": ["jessicaKoehnke", "MaxGosau"]
+    },
+    {
+      "name": "SIRI Azure updater",
+      "paths": [
+        "*/org/opentripplanner/ext/siri/updater/azure/*",
+        "*/routerconfig/updaters/azure/*",
+        "*SiriAzure*"
+      ],
+      "reviewers": ["AminAbuSneineh"]
+    },
+    {
+      "name": "SIRI Google Pub/Sub updater",
+      "paths": [
+        "*/org/opentripplanner/updater/trip/siri/updater/google/*",
+        "*GooglePubsub*",
+        "*GooglePubSub*"
+      ],
+      "reviewers": ["vpaturet"]
+    },
+    {
+      "name": "SIRI updaters",
+      "paths": [
+        "*/org/opentripplanner/updater/trip/siri/*",
+        "*/org/opentripplanner/updater/alert/siri/*",
+        "*/org/opentripplanner/updater/support/siri/*"
+      ],
+      "reviewers": ["vpaturet"]
+    },
+    {
+      "name": "GTFS-RT updaters",
+      "paths": [
+        "*/org/opentripplanner/updater/trip/gtfs/*",
+        "*/org/opentripplanner/updater/alert/gtfs/*",
+        "*/org/opentripplanner/updater/vehicle_position/*"
+      ],
+      "reviewers": ["optionsome", "leonardehrenfried"]
+    },
+    {
+      "name": "Vector tiles",
+      "paths": [
+        "*/org/opentripplanner/apis/vectortiles/*",
+        "*/org/opentripplanner/ext/vectortiles/*"
+      ],
+      "reviewers": ["leonardehrenfried", "optionsome"]
+    },
+    {
+      "name": "Fares sandbox",
+      "paths": ["*/org/opentripplanner/ext/fares/*"],
+      "reviewers": ["leonardehrenfried", "vesameskanen"]
+    },
+    {
+      "name": "Flex sandbox",
+      "paths": ["*/org/opentripplanner/ext/flex/*"],
+      "reviewers": ["leonardehrenfried", "vpaturet"]
+    }
+  ]
+}
