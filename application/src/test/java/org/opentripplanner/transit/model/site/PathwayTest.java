@@ -73,4 +73,21 @@ class PathwayTest {
     assertFalse(subject.sameAs(subject.copy().withSlope(1).build()));
     assertFalse(subject.sameAs(subject.copy().withIsBidirectional(false).build()));
   }
+
+  @Test
+  void lengthIsUsedIfSet() {
+    var pathway = subject.copy().withLength(250).build();
+    assertEquals(250, pathway.getLengthWithFallback());
+  }
+
+  @Test
+  void distanceBetweenStopsIsUsedIfLengthIsNotSet() {
+    var to = PathwayNode.of(FeedScopedIdForTestFactory.id("1:node2"))
+      .withCoordinate(new WgsCoordinate(20.001, 30))
+      .build();
+    var pathway = subject.copy().withToStop(to).build();
+
+    // 0.001 degrees of latitude are about 111 meters
+    assertEquals(111.19, pathway.getLengthWithFallback(), 0.01);
+  }
 }

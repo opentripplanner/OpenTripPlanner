@@ -150,6 +150,11 @@ public class PathwayEdge extends Edge implements BikeWalkableEdge, WheelchairTra
   }
 
   @Override
+  public boolean isPathway() {
+    return true;
+  }
+
+  @Override
   public boolean nameIsDerived() {
     return signpostedAs == null;
   }

@@ -19,6 +19,7 @@ import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.edge.EscalatorEdge;
 import org.opentripplanner.street.model.edge.PathwayEdge;
+import org.opentripplanner.street.model.edge.PathwayEscalatorEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.OsmVertex;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -77,6 +78,12 @@ public class EdgePropertyMapper extends PropertyMapper<Edge> {
         kv("stairCount", e.getStairCount()),
         kv("signpostedAs", e.signpostedAs()),
         kv("stairs", e.isStairs())
+      );
+      case PathwayEscalatorEdge e -> List.of(
+        kv("name", e.getName()),
+        kv("distance", e.getDistanceMeters()),
+        kv("duration", e.getDuration().map(Duration::toString).orElse(null)),
+        kv("signpostedAs", e.signpostedAs())
       );
       default -> List.of();
     };

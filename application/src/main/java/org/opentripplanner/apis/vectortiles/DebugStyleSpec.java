@@ -20,6 +20,7 @@ import static org.opentripplanner.apis.vectortiles.Group.BICYCLE_SAFETY;
 import static org.opentripplanner.apis.vectortiles.Group.EDGES;
 import static org.opentripplanner.apis.vectortiles.Group.ELEVATION;
 import static org.opentripplanner.apis.vectortiles.Group.NO_THRU_TRAFFIC;
+import static org.opentripplanner.apis.vectortiles.Group.PATHWAYS;
 import static org.opentripplanner.apis.vectortiles.Group.PERMISSIONS;
 import static org.opentripplanner.apis.vectortiles.Group.RENTAL;
 import static org.opentripplanner.apis.vectortiles.Group.STOPS;
@@ -35,6 +36,7 @@ import static org.opentripplanner.inspector.vector.geofencing.GeofencingZonesPro
 import static org.opentripplanner.inspector.vector.geofencing.GeofencingZonesPropertyMapper.GEOFENCING_ZONE_TYPE_NO_TRAVERSAL;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Stream;
 import org.opentripplanner.apis.vectortiles.model.StyleBuilder;
@@ -57,6 +59,7 @@ import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.edge.EscalatorEdge;
 import org.opentripplanner.street.model.edge.PathwayEdge;
+import org.opentripplanner.street.model.edge.PathwayEscalatorEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
 import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
@@ -126,6 +129,7 @@ public class DebugStyleSpec {
   private static final Class<Edge>[] ALL_EDGES = new Class[] {
     StreetEdge.class,
     EscalatorEdge.class,
+    PathwayEscalatorEdge.class,
     PathwayEdge.class,
     ElevatorHopEdge.class,
     ElevatorBoardEdge.class,
@@ -185,6 +189,7 @@ public class DebugStyleSpec {
         backgroundLayers(extraRasterSources),
         transfers(transfers),
         rental(rental, geofencingZones),
+        pathways(edges),
         wheelchair(edges),
         noThruTraffic(edges),
         bicycleSafety(edges),
@@ -197,6 +202,50 @@ public class DebugStyleSpec {
         stops(regularStops, areaStops, groupStops)
       ),
       rentalNetworks
+    );
+  }
+
+  private static Collection<StyleBuilder> pathways(VectorSourceLayer edges) {
+    return List.of(
+      StyleBuilder.ofId("pathway-stairs")
+        .group(PATHWAYS)
+        .typeLine()
+        .lineCap("butt")
+        .vectorSourceLayer(edges)
+        .lineColor(TEAL)
+        .lineDashArray(2, 2)
+        .edgeFilter(PathwayEdge.class)
+        .propertyFilter("stairs", true)
+        .lineWidth(LINE_QUARTER_WIDTH)
+        .lineOffset(LINE_OFFSET)
+        .minZoom(6)
+        .maxZoom(MAX_ZOOM)
+        .intiallyHidden(),
+      StyleBuilder.ofId("pathway-escalator")
+        .group(PATHWAYS)
+        .typeLine()
+        .lineCap("butt")
+        .vectorSourceLayer(edges)
+        .lineColor(TEAL)
+        .lineDashArray(4, 4)
+        .edgeFilter(PathwayEscalatorEdge.class)
+        .lineWidth(LINE_QUARTER_WIDTH)
+        .lineOffset(LINE_OFFSET)
+        .minZoom(6)
+        .maxZoom(MAX_ZOOM)
+        .intiallyHidden(),
+      StyleBuilder.ofId("pathway")
+        .group(PATHWAYS)
+        .typeLine()
+        .vectorSourceLayer(edges)
+        .lineColor(TEAL)
+        .edgeFilter(PathwayEdge.class)
+        .propertyFilter("stairs", false)
+        .lineWidth(LINE_QUARTER_WIDTH)
+        .lineOffset(LINE_OFFSET)
+        .minZoom(6)
+        .maxZoom(MAX_ZOOM)
+        .intiallyHidden()
     );
   }
 
@@ -470,28 +519,12 @@ public class DebugStyleSpec {
 
   private static List<StyleBuilder> edges(VectorSourceLayer edges) {
     return List.of(
-      StyleBuilder.ofId("pathway")
+      StyleBuilder.ofId("street")
         .group(EDGES)
         .typeLine()
         .vectorSourceLayer(edges)
-        .lineColor(TEAL)
-        .edgeFilter(PathwayEdge.class)
-        .propertyFilter("stairs", false)
-        .lineWidth(LINE_QUARTER_WIDTH)
-        .lineOffset(LINE_OFFSET)
-        .minZoom(6)
-        .maxZoom(MAX_ZOOM)
-        .intiallyHidden(),
-      StyleBuilder.ofId("pathway-stairs")
-        .group(EDGES)
-        .typeLine()
-        // round caps would bleed into the gaps and blur the stripes
-        .lineCap("butt")
-        .vectorSourceLayer(edges)
-        .lineColor(TEAL)
-        .lineDashArray(2, 2)
-        .edgeFilter(PathwayEdge.class)
-        .propertyFilter("stairs", true)
+        .lineColor(OLIVE_GREEN)
+        .edgeFilter(StreetEdge.class)
         .lineWidth(LINE_QUARTER_WIDTH)
         .lineOffset(LINE_OFFSET)
         .minZoom(6)
@@ -507,17 +540,6 @@ public class DebugStyleSpec {
         .lineOffset(LINE_OFFSET)
         .lineOpacity(0.5f)
         .minZoom(15)
-        .maxZoom(MAX_ZOOM)
-        .intiallyHidden(),
-      StyleBuilder.ofId("street")
-        .group(EDGES)
-        .typeLine()
-        .vectorSourceLayer(edges)
-        .lineColor(OLIVE_GREEN)
-        .edgeFilter(StreetEdge.class)
-        .lineWidth(LINE_QUARTER_WIDTH)
-        .lineOffset(LINE_OFFSET)
-        .minZoom(6)
         .maxZoom(MAX_ZOOM)
         .intiallyHidden(),
       StyleBuilder.ofId("all-edges")

@@ -5,43 +5,32 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.i18n.I18NString;
-import org.opentripplanner.core.model.i18n.LocalizedString;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.state.State;
 
 /** Represents an escalator. An escalator edge can only be traversed by walking */
 public class EscalatorEdge extends Edge {
 
-  private static final LocalizedString NAME = new LocalizedString("name.escalator");
   private final double length;
-  private final Duration duration;
 
-  private EscalatorEdge(Vertex v1, Vertex v2, double length, Duration duration) {
+  /// Traversal time in seconds, or [EscalatorTraversal#UNKNOWN_DURATION].
+  private final int duration_s;
+
+  private EscalatorEdge(Vertex v1, Vertex v2, double length, @Nullable Duration duration) {
     super(v1, v2);
     this.length = length;
-    this.duration = duration;
+    this.duration_s = EscalatorTraversal.toSeconds(duration);
   }
 
   @Override
   public State[] traverse(State s0) {
-    // Only allow traversal by walking
-    if (s0.currentMode() == TraverseMode.WALK && !s0.getRequest().wheelchairEnabled()) {
-      var s1 = s0.edit(this);
-      double time;
-      if (duration == null) {
-        time = getDistanceMeters() / s0.getRequest().walk().escalator().speed();
-      } else {
-        time = duration.toSeconds();
-      }
-      s1.incrementWeight(s0.getRequest().walk().escalator().reluctance() * time);
-      s1.incrementTimeInSeconds((long) time);
-      s1.incrementTraversalDistanceMeters(getDistanceMeters());
-      return s1.makeStateArray();
-    } else {
-      return State.empty();
-    }
+    return EscalatorTraversal.traverse(this, s0, length, duration_s);
+  }
+
+  @Override
+  public boolean isEscalator() {
+    return true;
   }
 
   @Override
@@ -60,12 +49,12 @@ public class EscalatorEdge extends Edge {
    * @return Duration, or empty
    */
   public Optional<Duration> getDuration() {
-    return Optional.ofNullable(duration);
+    return EscalatorTraversal.toDuration(duration_s);
   }
 
   @Override
   public I18NString getName() {
-    return NAME;
+    return EscalatorTraversal.NAME;
   }
 
   public static EscalatorEdge createEscalatorEdge(
