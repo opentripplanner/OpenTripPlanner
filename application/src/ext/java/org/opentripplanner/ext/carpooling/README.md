@@ -28,6 +28,13 @@ vertices. `CorridorBuilder` then computes the trip's `CarpoolCorridor`:
 The trip is stored with its corridor in the `CarpoolingRepository`. It is removed when the feed
 cancels it, when it cannot be routed, or two days after it has ended.
 
+Versions of a trip are applied in the order the source recorded them (SIRI `RecordedAtTime`, the
+journey's own or its frame's), not the order they arrive. A journey recorded before the version
+already applied is ignored, also when that version removed the trip, so an older version delivered
+late never reverts a trip or brings a cancelled one back. A version recorded at the same time, or
+with no `RecordedAtTime` on either side, is applied. The timestamps are compared only with each
+other, never with the local clock.
+
 ## When a request arrives
 
 `DefaultCarpoolingService` answers two kinds of request. In a direct request the passenger rides
