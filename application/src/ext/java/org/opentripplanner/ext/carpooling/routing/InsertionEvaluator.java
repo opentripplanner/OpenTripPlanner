@@ -48,7 +48,8 @@ public class InsertionEvaluator {
 
   /**
    * The best insertion of each of the rides into the trip. A ride that no pair of legs can take
-   * within the budgets and the capacity gets none.
+   * within the budgets and the capacity, or that has no route straight from its pickup to its
+   * dropoff, gets none.
    */
   public List<InsertionCandidate> findBestInsertions(
     RoutableCarpoolTrip routableTrip,
@@ -73,7 +74,8 @@ public class InsertionEvaluator {
 
   /**
    * The best insertion of the ride into the trip, or {@code null} if no pair of legs can take it
-   * within the budgets and the capacity.
+   * within the budgets and the capacity, or no route is found straight from its pickup to its
+   * dropoff.
    */
   @Nullable
   public InsertionCandidate findBestInsertion(
@@ -246,13 +248,16 @@ public class InsertionEvaluator {
       if (bestPickupLeg < 0) {
         return null;
       }
-      var pickupToDropoff =
-        bestPickupLeg == bestDropoffLeg ? pickupToDropoff(pickup, dropoff) : null;
+      var passengerRide = pickupToDropoff(pickup, dropoff);
+      if (passengerRide == null) {
+        return null;
+      }
       return new InsertionCandidate(
         routableTrip.trip(),
         bestPickupLeg + 1,
         bestDropoffLeg + 2,
-        routeWith(bestPickupLeg, bestDropoffLeg, pickupTimes, dropoffTimes, pickupToDropoff),
+        routeWith(bestPickupLeg, bestDropoffLeg, pickupTimes, dropoffTimes, passengerRide),
+        passengerRide,
         stopDuration,
         ride.transitStop(),
         ride.pickup().walkPath(),
@@ -264,20 +269,20 @@ public class InsertionEvaluator {
      * The trip's segments with the passenger's pickup and dropoff in the given legs.
      *
      * @param pickupToDropoff the segment from the pickup to the dropoff, the passenger's own ride;
-     *                        used, and non-null, only when both are in the same leg
+     *                        used only when both are in the same leg
      */
     private List<RoutedSegment> routeWith(
       int pickupLeg,
       int dropoffLeg,
       LegTimes pickupTimes,
       LegTimes dropoffTimes,
-      @Nullable RoutedSegment pickupToDropoff
+      RoutedSegment pickupToDropoff
     ) {
       var segments = new ArrayList<RoutedSegment>(legCount + 2);
       for (int leg = 0; leg < legCount; leg++) {
         if (leg == pickupLeg && leg == dropoffLeg) {
           segments.add(Objects.requireNonNull(pickupTimes.fromLegStart(leg)));
-          segments.add(Objects.requireNonNull(pickupToDropoff));
+          segments.add(pickupToDropoff);
           segments.add(Objects.requireNonNull(dropoffTimes.toLegEnd(leg)));
         } else if (leg == pickupLeg) {
           segments.add(Objects.requireNonNull(pickupTimes.fromLegStart(leg)));

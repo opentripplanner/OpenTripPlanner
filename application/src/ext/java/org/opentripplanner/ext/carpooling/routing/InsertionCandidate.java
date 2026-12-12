@@ -16,6 +16,7 @@ import org.opentripplanner.transit.model.site.StopLocation;
  *                        with the passenger's two stops inserted
  * @param dropoffPosition the index of the passenger's dropoff in the same route
  * @param routeSegments   the segments of that route, one from each stop to the next
+ * @param passengerRide   the segment straight from the pickup to the dropoff
  * @param stopDuration    the dwell at each stop between the first and the last
  * @param transitStop     the transit stop of an access or egress ride
  */
@@ -24,6 +25,7 @@ public record InsertionCandidate(
   int pickupPosition,
   int dropoffPosition,
   List<RoutedSegment> routeSegments,
+  RoutedSegment passengerRide,
   Duration stopDuration,
   @Nullable StopLocation transitStop,
   @Nullable StreetPath walkToPickup,

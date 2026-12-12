@@ -12,17 +12,29 @@ import static org.opentripplanner.ext.carpooling.CarpoolTripTestData.createSimpl
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.ext.carpooling.street.RoutedSegment;
 
 class InsertionCandidateTest {
 
   private static final Duration STOP_DURATION = Duration.ofMinutes(2);
+  private static final RoutedSegment PASSENGER_RIDE = createSegment(Duration.ofMinutes(10));
 
   @Test
   void getSegmentsBeforePickup_returnsCorrectRange() {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
     var segments = createSegments(5);
 
-    var candidate = new InsertionCandidate(trip, 2, 4, segments, STOP_DURATION, null, null, null);
+    var candidate = new InsertionCandidate(
+      trip,
+      2,
+      4,
+      segments,
+      PASSENGER_RIDE,
+      STOP_DURATION,
+      null,
+      null,
+      null
+    );
 
     var segmentsBeforePickup = candidate.getSegmentsBeforePickup();
     assertEquals(2, segmentsBeforePickup.size());
@@ -41,7 +53,7 @@ class InsertionCandidateTest {
     var segments = createSegments(3);
 
     assertThrows(IllegalArgumentException.class, () ->
-      new InsertionCandidate(trip, 0, 2, segments, STOP_DURATION, null, null, null)
+      new InsertionCandidate(trip, 0, 2, segments, PASSENGER_RIDE, STOP_DURATION, null, null, null)
     );
   }
 
@@ -52,7 +64,7 @@ class InsertionCandidateTest {
     var segments = createSegments(3);
 
     assertThrows(IllegalArgumentException.class, () ->
-      new InsertionCandidate(trip, 2, 2, segments, STOP_DURATION, null, null, null)
+      new InsertionCandidate(trip, 2, 2, segments, PASSENGER_RIDE, STOP_DURATION, null, null, null)
     );
   }
 
@@ -61,7 +73,17 @@ class InsertionCandidateTest {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
     var segments = createSegments(5);
 
-    var candidate = new InsertionCandidate(trip, 1, 3, segments, STOP_DURATION, null, null, null);
+    var candidate = new InsertionCandidate(
+      trip,
+      1,
+      3,
+      segments,
+      PASSENGER_RIDE,
+      STOP_DURATION,
+      null,
+      null,
+      null
+    );
 
     var segmentsWithNewPassenger = candidate.getSegmentsWithNewPassenger();
     assertEquals(2, segmentsWithNewPassenger.size());
@@ -73,7 +95,17 @@ class InsertionCandidateTest {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
     var segments = createSegments(3);
 
-    var candidate = new InsertionCandidate(trip, 1, 2, segments, STOP_DURATION, null, null, null);
+    var candidate = new InsertionCandidate(
+      trip,
+      1,
+      2,
+      segments,
+      PASSENGER_RIDE,
+      STOP_DURATION,
+      null,
+      null,
+      null
+    );
 
     var segmentsWithNewPassenger = candidate.getSegmentsWithNewPassenger();
     assertEquals(1, segmentsWithNewPassenger.size());
@@ -84,7 +116,17 @@ class InsertionCandidateTest {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);
     var segments = createSegments(3);
 
-    var candidate = new InsertionCandidate(trip, 1, 2, segments, STOP_DURATION, null, null, null);
+    var candidate = new InsertionCandidate(
+      trip,
+      1,
+      2,
+      segments,
+      PASSENGER_RIDE,
+      STOP_DURATION,
+      null,
+      null,
+      null
+    );
 
     var str = candidate.toString();
     assertTrue(str.contains("pickup@1"));
@@ -111,6 +153,7 @@ class InsertionCandidateTest {
       1,
       2,
       List.of(segmentBeforePickup, segmentWithNewPassenger),
+      PASSENGER_RIDE,
       stopDuration,
       null,
       null,
@@ -144,6 +187,7 @@ class InsertionCandidateTest {
       2,
       4,
       List.of(pickup0, pickup1, shared0, shared1),
+      PASSENGER_RIDE,
       stopDuration,
       null,
       null,
@@ -175,6 +219,7 @@ class InsertionCandidateTest {
       1,
       3,
       List.of(pickup, shared0, shared1),
+      PASSENGER_RIDE,
       Duration.ofMinutes(1),
       null,
       null,
@@ -185,6 +230,7 @@ class InsertionCandidateTest {
       1,
       3,
       List.of(pickup, shared0, shared1),
+      PASSENGER_RIDE,
       Duration.ofMinutes(5),
       null,
       null,
@@ -207,6 +253,7 @@ class InsertionCandidateTest {
       1,
       2,
       List.of(createSegment(Duration.ofMinutes(5)), createSegment(Duration.ofMinutes(10))),
+      PASSENGER_RIDE,
       STOP_DURATION,
       null,
       null,
