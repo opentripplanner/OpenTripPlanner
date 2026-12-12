@@ -10,14 +10,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.time.TimePenalty;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
 import org.opentripplanner.routing.api.request.framework.TimeAndCostPenalty;
 import org.opentripplanner.routing.api.request.framework.TimeAndCostPenaltyForEnum;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.state.TestStateBuilder;
 import org.opentripplanner.utils.time.DurationUtils;
 
 class AccessEgressPenaltyDecoratorTest {
@@ -116,25 +116,22 @@ class AccessEgressPenaltyDecoratorTest {
   void filterEgress() {}
 
   private static RoutingAccessEgress ofCarRental(int duration) {
-    return ofAccessEgress(
-      duration,
-      TestStateBuilder.ofCarRental().streetEdge().pickUpCarFromStation().build()
+    return new DefaultAccessEgress(
+      1,
+      TestVertexArrival.ofCarRental()
+        .withDurationSeconds(duration)
+        .withGeneralizedCost(Cost.costOfSeconds(236_551))
+        .build()
     );
   }
 
-  private static RoutingAccessEgress ofWalking(int durationInSeconds) {
-    return ofAccessEgress(durationInSeconds, TestStateBuilder.ofWalking().streetEdge().build());
-  }
-
-  private static RoutingAccessEgress ofAccessEgress(int duration, State state) {
-    // We do NOT need to override #withPenalty(...), because all fields including
-    // 'durationInSeconds' is copied over using the getters.
-
-    return new DefaultAccessEgress(1, state) {
-      @Override
-      public int durationInSeconds() {
-        return duration;
-      }
-    };
+  private static RoutingAccessEgress ofWalking(int duration) {
+    return new DefaultAccessEgress(
+      1,
+      TestVertexArrival.ofWalking()
+        .withDurationSeconds(duration)
+        .withGeneralizedCost(Cost.costOfSeconds(236_429))
+        .build()
+    );
   }
 }
