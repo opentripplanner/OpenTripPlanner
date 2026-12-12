@@ -12,6 +12,7 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleFuel;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
+import org.opentripplanner.service.vehiclerental.model.VehicleRentalStationUris;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalSystem;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
 import org.opentripplanner.utils.logging.Throttle;
@@ -81,6 +82,17 @@ class GbfsVehicleStatusMapper {
         .withIsReserved(vehicle.getIsReserved() != null ? vehicle.getIsReserved() : false)
         .withIsDisabled(vehicle.getIsDisabled() != null ? vehicle.getIsDisabled() : false)
         .withFuel(RentalVehicleFuel.of().withPercent(fuelRatio).withRange(rangeMeters).build());
+
+      var rentalUris = vehicle.getRentalUris();
+      if (rentalUris != null) {
+        builder.withRentalUris(
+          VehicleRentalStationUris.of()
+            .withAndroid(rentalUris.getAndroid())
+            .withIos(rentalUris.getIos())
+            .withWeb(rentalUris.getWeb())
+            .build()
+        );
+      }
 
       return builder.build();
     } else {

@@ -1,13 +1,16 @@
 package org.opentripplanner.gbfs.v3;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.mobilitydata.gbfs.v3_0.vehicle_status.GBFSRentalUris;
 import org.mobilitydata.gbfs.v3_0.vehicle_status.GBFSVehicle;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
+import org.opentripplanner.service.vehiclerental.model.VehicleRentalStationUris;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalSystem;
 import org.opentripplanner.street.model.RentalFormFactor;
 
@@ -43,6 +46,7 @@ class GbfsVehicleStatusMapperTest {
     var mapped = MAPPER.mapVehicleStatus(vehicle);
 
     assertEquals("Default vehicle type", mapped.name().toString());
+    assertNull(mapped.rentalUris());
   }
 
   @Test
@@ -67,5 +71,27 @@ class GbfsVehicleStatusMapperTest {
     var mapped = MAPPER.mapVehicleStatus(vehicle);
 
     assertEquals("Scooter", mapped.name().toString());
+  }
+
+  @Test
+  void mapsVehicleRentalUris() {
+    var vehicle = new GBFSVehicle();
+    vehicle.setVehicleId("999999999");
+    vehicle.setLat(1d);
+    vehicle.setLon(1d);
+    var rentalUris = new GBFSRentalUris();
+    rentalUris.setAndroid("rental://android/vehicle");
+    rentalUris.setIos("rental://ios/vehicle");
+    rentalUris.setWeb("https://example.com/rental/vehicle");
+    vehicle.setRentalUris(rentalUris);
+
+    assertEquals(
+      new VehicleRentalStationUris(
+        "rental://android/vehicle",
+        "rental://ios/vehicle",
+        "https://example.com/rental/vehicle"
+      ),
+      MAPPER.mapVehicleStatus(vehicle).rentalUris()
+    );
   }
 }
