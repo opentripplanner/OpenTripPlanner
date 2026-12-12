@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.ext.flex.FlexibleTransitLeg;
-import org.opentripplanner.ext.flex.edgetype.FlexTripEdge;
+import org.opentripplanner.ext.flex.path.FlexStreetLeg;
 import org.opentripplanner.framework.time.ZoneIdFallback;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
@@ -21,7 +21,6 @@ import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalTr
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
-import org.opentripplanner.street.api.path.ExternalEdgeLeg;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetLegPlace;
 import org.opentripplanner.street.api.path.StreetPath;
@@ -135,8 +134,8 @@ public class StreetLegMapper {
   }
 
   private Leg mapLeg(StreetLeg pathLeg, List<ViaLocation> viaLocations, @Nullable Duration delay) {
-    if (pathLeg instanceof ExternalEdgeLeg externalEdgeLeg) {
-      return mapFlexLeg(externalEdgeLeg, delay);
+    if (pathLeg instanceof FlexStreetLeg flexLeg) {
+      return mapFlexLeg(flexLeg, delay);
     }
     return mapStreetLeg(pathLeg, viaLocations, delay);
   }
@@ -168,14 +167,12 @@ public class StreetLegMapper {
     return builder.build();
   }
 
-  private Leg mapFlexLeg(ExternalEdgeLeg leg, @Nullable Duration delay) {
-    if (!(leg.edge() instanceof FlexTripEdge flexEdge)) {
-      throw new IllegalArgumentException("Unknown external edge: " + leg.edge());
-    }
+  private Leg mapFlexLeg(FlexStreetLeg leg, @Nullable Duration delay) {
+    var flexPath = leg.path();
     return FlexibleTransitLeg.of()
-      .withFlexTripEdge(flexEdge)
-      .withFromStop(siteResolver.getStopLocation(flexEdge.fromStopId()))
-      .withToStop(siteResolver.getStopLocation(flexEdge.toStopId()))
+      .withFlexStreetPath(flexPath)
+      .withFromStop(siteResolver.getStopLocation(flexPath.fromStopId()))
+      .withToStop(siteResolver.getStopLocation(flexPath.toStopId()))
       .withStartTime(timeWithDelay(leg.startTime(), delay))
       .withEndTime(timeWithDelay(leg.endTime(), delay))
       .withGeneralizedCost(leg.generalizedCost())

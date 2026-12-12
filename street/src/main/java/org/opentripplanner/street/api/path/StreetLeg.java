@@ -11,7 +11,7 @@ import org.opentripplanner.street.search.TraverseMode;
 
 /**
  * A part of a {@link StreetPath} which is traversed in a single street mode, see
- * {@link StreetPath#computeLegs(double, StreetDetailsService)}. Note, walking a bike does not start a new leg.
+ * {@link StreetPath#computeLegs(double, StreetDetailsService)}.
  */
 public interface StreetLeg {
   Instant startTime();

@@ -1,7 +1,6 @@
 package org.opentripplanner.ext.flex.template;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -11,14 +10,15 @@ import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.FlexAccessEgress;
 import org.opentripplanner.ext.flex.FlexParameters;
 import org.opentripplanner.ext.flex.FlexPathDurations;
-import org.opentripplanner.ext.flex.edgetype.FlexTripEdge;
 import org.opentripplanner.ext.flex.flexpathcalculator.FlexPathCalculator;
+import org.opentripplanner.ext.flex.path.FlexStreetPath;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.state.EdgeTraverser;
-import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.transfer.regular.model.PathTransfer;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.model.site.StopLocation;
@@ -101,25 +101,22 @@ abstract class AbstractFlexTemplate {
   Stream<FlexAccessEgress> createFlexAccessEgressStream(FlexAccessEgressCallbackAdapter callback) {
     if (transferStop instanceof RegularStop stop) {
       var flexVertex = callback.getStopVertex(stop.getId());
-      return Stream.of(createFlexAccessEgress(new ArrayList<>(), flexVertex, stop)).filter(
-        Objects::nonNull
-      );
+      return Stream.of(createFlexAccessEgress(null, flexVertex, stop)).filter(Objects::nonNull);
     }
     // transferStop is Location Area/Line
     else {
       double maxDistanceMeters =
-        flexParameters.maxTransferDuration().getSeconds() *
-        accessEgress.state().getRequest().walk().speed();
+        flexParameters.maxTransferDuration().getSeconds() * callback.walkSpeed();
 
       return getTransfersFromTransferStop(callback)
         .stream()
         .filter(pathTransfer -> pathTransfer.getDistanceMeters() <= maxDistanceMeters)
         .filter(transfer -> getFinalStop(transfer) != null)
         .map(transfer -> {
-          var edges = getTransferEdges(transfer);
-          var flexVertex = getFlexVertex(edges.get(0));
+          var transferEdges = transfer.getEdges();
+          var flexVertex = getFlexVertex(transferEdges);
           var finalStop = getFinalStop(transfer);
-          return createFlexAccessEgress(edges, flexVertex, finalStop);
+          return createFlexAccessEgress(transferEdges, flexVertex, finalStop);
         })
         .filter(Objects::nonNull);
     }
@@ -141,12 +138,6 @@ abstract class AbstractFlexTemplate {
   }
 
   /**
-   * Get a list of edges used for transferring to and from the scheduled transit network. The edges
-   * should be in the order of traversal of the state in the NearbyStop
-   */
-  protected abstract List<Edge> getTransferEdges(PathTransfer transfer);
-
-  /**
    * Get the {@Link Stop} where the connection to the scheduled transit network is made.
    */
   protected abstract RegularStop getFinalStop(PathTransfer transfer);
@@ -162,60 +153,80 @@ abstract class AbstractFlexTemplate {
   /**
    * Get the {@Link Vertex} where the flex ride ends/begins for the access/egress.
    */
-  protected abstract Vertex getFlexVertex(Edge edge);
+  protected abstract Vertex getFlexVertex(List<Edge> transferEdges);
 
   /**
    * Break down the time spent on flex ride/path in access, trip and egress.
    */
   protected abstract FlexPathDurations calculateFlexPathDurations(
-    FlexTripEdge flexEdge,
-    State state
+    FlexStreetPath flexPath,
+    StreetPath path
   );
 
   /**
-   * Get the FlexTripEdge for the flex ride.
+   * Get the path of the flex ride, or null if the trip can't be used between the vertices.
    */
   @Nullable
-  protected abstract FlexTripEdge getFlexEdge(Vertex flexFromVertex, FeedScopedId transferStopId);
+  protected abstract FlexStreetPath getFlexPath(Vertex flexVertex, FeedScopedId transferStopId);
+
+  /**
+   * Combine the path to/from the access/egress stop, the flex ride and the transfer path into a
+   * single path in chronological order.
+   */
+  protected abstract StreetPath combinePaths(
+    FlexStreetPath flexPath,
+    @Nullable VertexArrival transferPath
+  );
+
+  /**
+   * The arrival of the street search which found the access/egress stop, so the search can be
+   * continued after the flex ride.
+   */
+  protected static DefaultVertexArrival vertexArrival(NearbyStop nearbyStop) {
+    if (nearbyStop.state() != null) {
+      return DefaultVertexArrival.of(nearbyStop.state());
+    }
+    throw new IllegalStateException(
+      "The flex access/egress stop %s was not found by a street search.".formatted(
+        nearbyStop.stopId()
+      )
+    );
+  }
 
   @Nullable
   private FlexAccessEgress createFlexAccessEgress(
-    List<Edge> transferEdges,
+    @Nullable List<Edge> transferEdges,
     Vertex flexVertex,
     RegularStop stop
   ) {
-    var flexEdge = getFlexEdge(flexVertex, transferStop.getId());
+    var flexPath = getFlexPath(flexVertex, transferStop.getId());
 
     // Drop non-routable and very short(<10s) trips
-    if (flexEdge == null || flexEdge.getTimeInSeconds() < MIN_FLEX_TRIP_DURATION_SECONDS) {
+    if (flexPath == null || flexPath.durationSeconds() < MIN_FLEX_TRIP_DURATION_SECONDS) {
       return null;
     }
 
-    // this code is a little repetitive but needed as a performance improvement. previously
-    // the flex path was checked before this method was called. this meant that every path
-    // was traversed twice, leading to a noticeable slowdown.
-    final var afterFlexState = flexEdge.traverse(accessEgress.state());
-    if (State.isEmpty(afterFlexState)) {
-      return null;
+    VertexArrival traversedTransferPath = null;
+    if (transferEdges != null) {
+      // The street search continues along the transfer edges after the flex ride
+      traversedTransferPath = vertexArrival(accessEgress)
+        .continueSearchAfter(flexPath.duration(), transferEdges)
+        .orElse(null);
+      if (traversedTransferPath == null) {
+        return null;
+      }
     }
 
-    final var finalStateOpt = EdgeTraverser.traverseEdges(afterFlexState[0], transferEdges);
-
-    return finalStateOpt
-      .map(finalState -> {
-        var durations = calculateFlexPathDurations(flexEdge, finalState);
-
-        return new FlexAccessEgress(
-          stop,
-          durations,
-          boardStopPosition,
-          alightStopPosition,
-          trip,
-          finalState,
-          transferEdges.isEmpty(),
-          requestedBookingTime
-        );
-      })
-      .orElse(null);
+    var finalPath = combinePaths(flexPath, traversedTransferPath);
+    return new FlexAccessEgress(
+      stop,
+      calculateFlexPathDurations(flexPath, finalPath),
+      boardStopPosition,
+      alightStopPosition,
+      trip,
+      VertexArrival.of(finalPath),
+      transferEdges == null || transferEdges.isEmpty(),
+      requestedBookingTime
+    );
   }
 }

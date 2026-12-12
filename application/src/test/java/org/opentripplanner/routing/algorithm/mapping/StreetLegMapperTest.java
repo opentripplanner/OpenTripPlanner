@@ -27,8 +27,8 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.FlexParameters;
 import org.opentripplanner.ext.flex.FlexibleTransitLeg;
-import org.opentripplanner.ext.flex.edgetype.FlexTripEdge;
 import org.opentripplanner.ext.flex.flexpathcalculator.FlexPath;
+import org.opentripplanner.ext.flex.path.FlexStreetPath;
 import org.opentripplanner.model.plan.VertexType;
 import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.model.plan.leg.ViaLocationType;
@@ -37,24 +37,24 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.PassThroughViaLocation;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.routing.api.request.via.VisitViaLocation;
-import org.opentripplanner.service.vehiclerental.model.TestFreeFloatingRentalVehicleBuilder;
 import org.opentripplanner.service.vehiclerental.model.TestVehicleRentalStationBuilder;
+import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
 import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.TestStreetLeg;
+import org.opentripplanner.street.api.path.TestStreetPath;
 import org.opentripplanner.street.api.path.step.RelativeDirection;
-import org.opentripplanner.street.api.request.StreetSearchRequest;
+import org.opentripplanner.street.api.path.step.StepEntrance;
+import org.opentripplanner.street.api.path.step.StreetStep;
+import org.opentripplanner.street.api.path.step.StreetStepBuilder;
+import org.opentripplanner.street.api.path.step.VerticalDirection;
+import org.opentripplanner.street.api.path.step.VerticalTransportation;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
-import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelForTest;
-import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
-import org.opentripplanner.street.model.edge.TemporaryFreeEdge;
-import org.opentripplanner.street.model.vertex.StreetVertex;
+import org.opentripplanner.street.model.vertex.StationEntranceVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
-import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.state.TestStateBuilder;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
@@ -65,7 +65,7 @@ import org.opentripplanner.transit.service.NoopSiteResolver;
 
 class StreetLegMapperTest {
 
-  /** Start time for paths built by hand and the target time of time-shifting tests. */
+  /** The start time of some legs and the target time of the time-shifting tests. */
   private static final ZonedDateTime PATH_START = OffsetDateTime.parse(
     "2026-11-23T12:00:00+02:00"
   ).atZoneSameInstant(ZoneIds.BERLIN);
@@ -86,66 +86,56 @@ class StreetLegMapperTest {
   );
 
   @Test
-  void pathWithoutEdges() {
-    var path = new DefaultStreetPath(TestStateBuilder.ofWalking().build());
-    assertThat(mapper.map(path, RouteRequest.defaultValue())).isEmpty();
+  void pathWithoutLegs() {
+    assertThat(mapper.map(TestStreetPath.of(), RouteRequest.defaultValue())).isEmpty();
   }
 
   @Test
-  void itineraryForPathWithoutEdges() {
-    var path = new DefaultStreetPath(TestStateBuilder.ofWalking().build());
-    assertThat(mapper.mapToItinerary(path, RouteRequest.defaultValue(), null)).isEmpty();
+  void itineraryForPathWithoutLegs() {
+    assertThat(
+      mapper.mapToItinerary(TestStreetPath.of(), RouteRequest.defaultValue(), null)
+    ).isEmpty();
   }
 
-  private static Stream<Arguments> itineraryCases() {
-    return Stream.of(
-      TestStateBuilder.ofWalking(),
-      TestStateBuilder.ofCycling(),
-      TestStateBuilder.ofDriving(),
-      TestStateBuilder.ofScooterRental().pickUpFreeFloatingScooter(),
-      TestStateBuilder.ofBikeAndRide(),
-      TestStateBuilder.parkAndRide()
-    ).map(b -> {
-      var state = b.streetEdge().streetEdge().build();
-      return argumentSet(state.currentMode().toString(), state);
-    });
-  }
-
-  @ParameterizedTest
-  @MethodSource("itineraryCases")
-  void itineraryIsNotSearchWindowAware(State state) {
-    var path = new DefaultStreetPath(state);
+  @Test
+  void itineraryIsNotSearchWindowAware() {
+    var path = TestStreetPath.of(TestStreetLeg.of().build());
     var itinerary = mapper.mapToItinerary(path, RouteRequest.defaultValue(), null).orElseThrow();
     assertFalse(itinerary.isSearchWindowAware());
   }
 
   @Test
   void walk() {
-    var path = path(TestStateBuilder.ofWalking().streetEdge().streetEdge());
+    var pathLeg = TestStreetLeg.of()
+      .withStartTime(PATH_START.toInstant())
+      .withDuration(Duration.ofMinutes(10))
+      .withDistanceMeters(800)
+      .withGeneralizedCost(1200)
+      .withSteps(step(RelativeDirection.DEPART).build(), step(RelativeDirection.LEFT).build())
+      .build();
 
-    var legs = mapper.map(path, RouteRequest.defaultValue());
+    var legs = mapper.map(TestStreetPath.of(pathLeg), RouteRequest.defaultValue());
 
     assertThat(legs).hasSize(1);
     var leg = assertInstanceOf(StreetLeg.class, legs.getFirst());
-    var pathLeg = path
-      .computeLegs(0, new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()))
-      .getFirst();
     assertEquals(TraverseMode.WALK, leg.getMode());
-    assertEquals(pathLeg.startTime().atZone(ZoneIds.BERLIN), leg.startTime());
-    assertEquals(pathLeg.endTime().atZone(ZoneIds.BERLIN), leg.endTime());
-    assertEquals(pathLeg.distanceMeters(), leg.distanceMeters(), 0.01);
-    assertTrue(leg.generalizedCost() > 0);
+    assertEquals(PATH_START, leg.startTime());
+    assertEquals(PATH_START.plusMinutes(10), leg.endTime());
+    assertEquals(800, leg.distanceMeters(), 0.01);
+    assertEquals(1200, leg.generalizedCost());
     assertEquals(pathLeg.geometry(), leg.legGeometry());
     assertEquals(VertexType.NORMAL, leg.from().vertexType);
     assertEquals(VertexType.NORMAL, leg.to().vertexType);
     assertFalse(leg.rentedVehicle());
     assertNull(leg.vehicleRentalNetwork());
-    assertThat(leg.listWalkSteps()).hasSize(2);
+    assertThat(leg.listWalkSteps().stream().map(WalkStep::getRelativeDirection).toList())
+      .containsExactly(RelativeDirection.DEPART, RelativeDirection.LEFT)
+      .inOrder();
   }
 
   @Test
   void legsAreInConfiguredTimeZone() {
-    var path = path(TestStateBuilder.ofWalking().streetEdge());
+    var path = TestStreetPath.of(TestStreetLeg.of().build());
     var tokyo = ZoneId.of("Asia/Tokyo");
     var tokyoMapper = new StreetLegMapper(
       new TestSiteResolver(),
@@ -157,22 +147,19 @@ class StreetLegMapperTest {
     var leg = tokyoMapper.map(path, RouteRequest.defaultValue()).getFirst();
 
     assertEquals(tokyo, leg.startTime().getZone());
-    assertEquals(
-      path
-        .computeLegs(0, new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()))
-        .getFirst()
-        .startTime(),
-      leg.startTime().toInstant()
-    );
+    assertEquals(TestStreetLeg.DEFAULT_START_TIME, leg.startTime().toInstant());
   }
 
   @Test
   void vehicleRental() {
-    var path = path(
-      TestStateBuilder.ofScooterRental().streetEdge().pickUpFreeFloatingScooter().streetEdge()
-    );
+    var walk = TestStreetLeg.of().build();
+    var scooter = TestStreetLeg.of()
+      .withMode(TraverseMode.SCOOTER)
+      .withStartTime(walk.endTime())
+      .withRentedVehicle("network")
+      .build();
 
-    var legs = mapper.map(path, RouteRequest.defaultValue());
+    var legs = mapper.map(TestStreetPath.of(walk, scooter), RouteRequest.defaultValue());
 
     assertThat(
       legs
@@ -182,32 +169,33 @@ class StreetLegMapperTest {
     )
       .containsExactly(TraverseMode.WALK, TraverseMode.SCOOTER)
       .inOrder();
-    var walk = (StreetLeg) legs.get(0);
-    assertFalse(walk.rentedVehicle());
-    assertNull(walk.vehicleRentalNetwork());
+    var walkLeg = (StreetLeg) legs.get(0);
+    assertFalse(walkLeg.rentedVehicle());
+    assertNull(walkLeg.vehicleRentalNetwork());
 
-    var scooter = (StreetLeg) legs.get(1);
-    assertTrue(scooter.rentedVehicle());
-    assertEquals(TestFreeFloatingRentalVehicleBuilder.NETWORK_1, scooter.vehicleRentalNetwork());
-    assertEquals(walk.endTime(), scooter.startTime());
+    var scooterLeg = (StreetLeg) legs.get(1);
+    assertTrue(scooterLeg.rentedVehicle());
+    assertEquals("network", scooterLeg.vehicleRentalNetwork());
+    assertEquals(walkLeg.endTime(), scooterLeg.startTime());
   }
 
   @Test
   void timeShift() {
-    var path = path(
-      TestStateBuilder.ofScooterRental().streetEdge().pickUpFreeFloatingScooter().streetEdge()
-    );
-    var unshifted = mapper.map(path, RouteRequest.defaultValue());
-    var delay = Duration.between(unshifted.getFirst().startTime(), PATH_START);
+    var first = TestStreetLeg.of().build();
+    var second = TestStreetLeg.of()
+      .withStartTime(first.endTime().plusSeconds(60))
+      .withDuration(Duration.ofMinutes(5))
+      .build();
+    var path = TestStreetPath.of(first, second);
+    var delay = Duration.between(first.startTime(), PATH_START.toInstant());
 
     var shifted = mapper.map(path, RouteRequest.defaultValue(), PATH_START);
 
-    assertThat(shifted).hasSize(unshifted.size());
-    assertEquals(PATH_START, shifted.getFirst().startTime());
-    for (int i = 0; i < shifted.size(); i++) {
-      assertEquals(unshifted.get(i).startTime().plus(delay), shifted.get(i).startTime());
-      assertEquals(unshifted.get(i).endTime().plus(delay), shifted.get(i).endTime());
-    }
+    assertThat(shifted).hasSize(2);
+    assertEquals(PATH_START, shifted.get(0).startTime());
+    assertEquals(first.endTime().plus(delay), shifted.get(0).endTime().toInstant());
+    assertEquals(second.startTime().plus(delay), shifted.get(1).startTime().toInstant());
+    assertEquals(second.endTime().plus(delay), shifted.get(1).endTime().toInstant());
   }
 
   static Stream<Arguments> stopViaCases() {
@@ -234,7 +222,11 @@ class StreetLegMapperTest {
   @ParameterizedTest
   @MethodSource("stopViaCases")
   void stop(List<ViaLocation> viaLocations, ViaLocationType expected) {
-    var path = path(TestStateBuilder.ofWalking().streetEdge().stop(STOP_A));
+    var stopVertex = TransitStopVertex.of()
+      .withId(STOP_A.getId())
+      .withPoint(STOP_A.getGeometry())
+      .build();
+    var path = TestStreetPath.of(TestStreetLeg.of().withTo(stopVertex).build());
 
     var leg = mapper.map(path, viaLocations, null).getFirst();
 
@@ -262,13 +254,11 @@ class StreetLegMapperTest {
   @ParameterizedTest
   @MethodSource("temporaryLocationViaCases")
   void temporaryLocation(List<ViaLocation> viaLocations, ViaLocationType expected) {
-    var state = TestStateBuilder.ofWalking().streetEdge().build();
     var location = new TemporaryStreetLocation(
       new WgsCoordinate(5, 5).asJtsCoordinate(),
       I18NString.of("destination")
     );
-    var edge = TemporaryFreeEdge.createTemporaryFreeEdge(state.getVertex(), location);
-    var path = new DefaultStreetPath(edge.traverse(state)[0]);
+    var path = TestStreetPath.of(TestStreetLeg.of().withTo(location).build());
 
     var leg = mapper.map(path, viaLocations, null).getFirst();
 
@@ -281,7 +271,9 @@ class StreetLegMapperTest {
   @Test
   void vehicleRentalStation() {
     var station = TestVehicleRentalStationBuilder.of().build();
-    var path = path(TestStateBuilder.ofWalking().streetEdge().rentalStation(station));
+    var path = TestStreetPath.of(
+      TestStreetLeg.of().withTo(new VehicleRentalPlaceVertex(station)).build()
+    );
 
     var leg = mapper.map(path, RouteRequest.defaultValue()).getFirst();
 
@@ -291,11 +283,16 @@ class StreetLegMapperTest {
 
   @Test
   void stationEntrance() {
-    var path = path(TestStateBuilder.ofWalking().streetEdge().entrance("entrance"));
+    var vertex = new StationEntranceVertex(3, 3, 12345, "A", Accessibility.POSSIBLE);
+    var path = pathWithStep(
+      step(RelativeDirection.ENTER_OR_EXIT_STATION).withEntrance(
+        new StepEntrance.StationEntrance(vertex)
+      )
+    );
 
-    var step = findStep(path, RelativeDirection.ENTER_OR_EXIT_STATION);
+    var steps = mapper.map(path, RouteRequest.defaultValue()).getFirst().listWalkSteps();
 
-    var entrance = step.entrance().orElseThrow();
+    var entrance = steps.getFirst().entrance().orElseThrow();
     assertEquals("12345", entrance.getId().getId());
     assertEquals("A", entrance.getCode());
     assertEquals(new WgsCoordinate(3, 3), entrance.getCoordinate());
@@ -304,31 +301,29 @@ class StreetLegMapperTest {
 
   @Test
   void transitEntrance() {
-    var state = TestStateBuilder.ofWalking().streetEdge().build();
-    var entranceVertex = StreetModelForTest.transitEntranceVertex(
-      "entrance",
-      ENTRANCE_COORDINATE.latitude(),
-      ENTRANCE_COORDINATE.longitude()
+    var path = pathWithStep(
+      step(RelativeDirection.ENTER_STATION).withEntrance(
+        new StepEntrance.TransitEntrance(ENTRANCE.getId())
+      )
     );
-    var link = StreetTransitEntranceLink.createStreetTransitEntranceLink(
-      (StreetVertex) state.getVertex(),
-      entranceVertex
-    );
-    var path = new DefaultStreetPath(link.traverse(state)[0]);
 
     var steps = mapper.map(path, RouteRequest.defaultValue()).getFirst().listWalkSteps();
 
-    var entrances = steps
-      .stream()
-      .flatMap(s -> s.entrance().stream())
-      .toList();
-    assertThat(entrances).containsExactly(ENTRANCE);
-    assertSame(ENTRANCE, entrances.getFirst());
+    assertSame(ENTRANCE, steps.getFirst().entrance().orElseThrow());
   }
 
   @Test
   void verticalTransportation() {
-    var path = path(TestStateBuilder.ofWalking().streetEdge().escalatorEdge().streetEdge());
+    var escalator = new VerticalTransportation.Escalator(null, null, VerticalDirection.UP);
+    var path = TestStreetPath.of(
+      TestStreetLeg.of()
+        .withSteps(
+          step(RelativeDirection.DEPART).build(),
+          step(RelativeDirection.CONTINUE).withVerticalTransportation(escalator).build(),
+          step(RelativeDirection.CONTINUE).build()
+        )
+        .build()
+    );
 
     var steps = mapper.map(path, RouteRequest.defaultValue()).getFirst().listWalkSteps();
 
@@ -344,7 +339,8 @@ class StreetLegMapperTest {
 
   @Test
   void flex() {
-    var edge = new FlexTripEdge(
+    var geometry = GeometryUtils.makeLineString(1, 1, 2, 2);
+    var path = new FlexStreetPath(
       StreetModelForTest.intersectionVertex(1, 1),
       StreetModelForTest.intersectionVertex(2, 2),
       STOP_A.getId(),
@@ -353,17 +349,18 @@ class StreetLegMapperTest {
       1,
       2,
       LocalDate.of(2023, 4, 18),
-      new FlexPath(1000, 600, () -> GeometryUtils.makeLineString(1, 1, 2, 2)),
-      FlexParameters.defaultValues()
+      new FlexPath(1000, 600, () -> geometry),
+      FlexParameters.defaultValues(),
+      PATH_START.toInstant(),
+      false
     );
-    var path = new DefaultStreetPath(edge.traverse(flexState(edge.getFromVertex()))[0]);
     var delay = Duration.ofMinutes(5);
 
     var legs = mapper.map(path, RouteRequest.defaultValue(), PATH_START.plus(delay));
 
     assertThat(legs).hasSize(1);
     var leg = assertInstanceOf(FlexibleTransitLeg.class, legs.getFirst());
-    assertEquals(edge.getGeometry(), leg.legGeometry());
+    assertEquals(geometry, leg.legGeometry());
     assertSame(STOP_A, leg.from().stop);
     assertSame(STOP_B, leg.to().stop);
     assertEquals(PATH_START.plus(delay), leg.startTime());
@@ -371,29 +368,14 @@ class StreetLegMapperTest {
     assertEquals(path.generalizedCost().toSeconds(), leg.generalizedCost());
   }
 
-  private static StreetPath path(TestStateBuilder builder) {
-    return new DefaultStreetPath(builder.build());
+  private static StreetStepBuilder step(RelativeDirection direction) {
+    return StreetStep.builder()
+      .withRelativeDirection(direction)
+      .withStartLocation(new WgsCoordinate(1, 1));
   }
 
-  private WalkStep findStep(StreetPath path, RelativeDirection direction) {
-    return mapper
-      .map(path, RouteRequest.defaultValue())
-      .getFirst()
-      .listWalkSteps()
-      .stream()
-      .filter(s -> s.getRelativeDirection() == direction)
-      .findFirst()
-      .orElseThrow();
-  }
-
-  private static State flexState(Vertex vertex) {
-    return new State(
-      vertex,
-      StreetSearchRequest.of()
-        .withMode(StreetMode.FLEXIBLE)
-        .withStartTime(PATH_START.toInstant())
-        .build()
-    );
+  private static StreetPath pathWithStep(StreetStepBuilder step) {
+    return TestStreetPath.of(TestStreetLeg.of().withSteps(step.build()).build());
   }
 
   private static class TestSiteResolver extends NoopSiteResolver {
