@@ -1,5 +1,6 @@
 package org.opentripplanner.transit.service;
 
+import java.time.LocalDate;
 import org.opentripplanner.transit.model.timetable.TripTimes;
 
 /**
@@ -8,13 +9,14 @@ import org.opentripplanner.transit.model.timetable.TripTimes;
 public class TripTimesHelper {
 
   /**
-   * Returns true if the {code tripTimes} should be considered cancelled and
-   * {@code includeCancellation} is also {@code true}.
+   * Returns true if the {@code tripTimes} should be considered cancelled on the given service date
+   * and {@code includeCancellation} is {@code false}.
    * <p>
    * Always returns {@code true} if the trip times is deleted.
    */
   public static boolean skipByTripCancellationOrDeletion(
     TripTimes<?> tripTimes,
+    LocalDate serviceDate,
     boolean includeCancellations
   ) {
     if (tripTimes.isDeleted()) {
@@ -22,7 +24,7 @@ public class TripTimesHelper {
     }
 
     return (
-      (tripTimes.isCanceled() || tripTimes.getTrip().getNetexAlteration().isCanceledOrReplaced()) &&
+      (tripTimes.isCanceled() || tripTimes.getTrip().isNetexCanceledOrReplaced(serviceDate)) &&
       !includeCancellations
     );
   }
