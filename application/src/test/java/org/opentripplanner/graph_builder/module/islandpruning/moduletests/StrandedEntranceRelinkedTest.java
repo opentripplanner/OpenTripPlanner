@@ -1,0 +1,117 @@
+package org.opentripplanner.graph_builder.module.islandpruning.moduletests;
+
+import static com.google.common.truth.Truth.assertWithMessage;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.hasPathway;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.hasWalkableStreetEdge;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.linkTargets;
+import static org.opentripplanner.street.model.StreetModelForTest.bidirectional;
+import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
+import static org.opentripplanner.street.model.StreetModelForTest.transitEntranceVertex;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment;
+import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningParameters;
+import org.opentripplanner.street.model.vertex.IntersectionVertex;
+import org.opentripplanner.street.model.vertex.Vertex;
+
+/**
+ * A station whose platform is only reachable through pathways is entered from the street via its
+ * entrance. If that entrance was linked to a small street island, island pruning takes walk access
+ * away from the island's edges. The entrance must then be linked to the remaining street network
+ * again, the same way stops on pruned islands are linked again - otherwise the station can no
+ * longer be reached on foot (issue #7153).
+ */
+class StrandedEntranceRelinkedTest {
+
+  /** 0.0001 degrees, about 11 meters at the equator. */
+  private static final double U = 0.0001;
+
+  private static IntersectionVertex v(double lat, double lon) {
+    return intersectionVertex(lat * U, lon * U);
+  }
+
+  @Test
+  void entranceOnPrunedIslandIsRelinkedToMainNetwork() {
+    // Main street network: a ring of eight intersections (about 44 x 44 m), larger than the island
+    // so that it is never considered for pruning.
+    var a = v(0, 0);
+    var m1 = v(0, 2);
+    var b = v(0, 4);
+    var m2 = v(2, 4);
+    var c = v(4, 4);
+    var m3 = v(4, 2);
+    var d = v(4, 0);
+    var m4 = v(2, 0);
+    bidirectional(a, m1);
+    bidirectional(m1, b);
+    bidirectional(b, m2);
+    bidirectional(m2, c);
+    bidirectional(c, m3);
+    bidirectional(m3, d);
+    bidirectional(d, m4);
+    bidirectional(m4, a);
+
+    // Island: a short street about 22 m north of the main network, not connected to it.
+    var i0 = v(6, 1);
+    var i1 = v(6, 3);
+    bidirectional(i0, i1);
+
+    // The entrance stands right next to the island street, so the initial linking connects it to
+    // the island. The platform is only reachable through the entrance.
+    var entrance = transitEntranceVertex("entrance", 5.8 * U, 2 * U);
+    var env = IslandPruningLinkingEnvironment.of(a, m1, b, m2, c, m3, d, m4, i0, i1, entrance);
+    var platform = env.addPathwayPlatform("platform", 7 * U, 2 * U, entrance);
+    env.link();
+
+    List<Vertex> islandVertices = List.of(i0, i1);
+    var initialTargets = linkTargets(entrance);
+    assertWithMessage("Precondition: entrance is initially linked to the island street")
+      .that(initialTargets)
+      .isNotEmpty();
+
+    // The island has 2 intersections, the entrance and the split vertices created by linking: a
+    // threshold of 6 prunes it.
+    env.prune(
+      IslandPruningParameters.of()
+        .withPruningThresholdIslandWithoutStops(6)
+        .withPruningThresholdIslandWithStops(6)
+        .withAdaptivePruningFactor(1)
+        .build()
+    );
+
+    assertWithMessage("Precondition: the island street lost its walk access")
+      .that(islandVertices.stream().anyMatch(v -> hasWalkableStreetEdge(v)))
+      .isFalse();
+    assertWithMessage("Precondition: pathways between entrance and platform are kept")
+      .that(hasPathway(entrance, platform) && hasPathway(platform, entrance))
+      .isTrue();
+
+    var targets = linkTargets(entrance);
+    assertWithMessage(
+      "Entrance must be linked to walkable street vertices after pruning, but its links are %s",
+      targets
+        .stream()
+        .map(t -> describe(env, t))
+        .toList()
+    )
+      .that(!targets.isEmpty() && targets.stream().allMatch(t -> hasWalkableStreetEdge(t)))
+      .isTrue();
+    assertWithMessage("Entrance must not stay linked to the vertices of the pruned island")
+      .that(
+        targets.stream().anyMatch(t -> initialTargets.contains(t) || islandVertices.contains(t))
+      )
+      .isFalse();
+  }
+
+  private static String describe(IslandPruningLinkingEnvironment env, Vertex v) {
+    return String.format(
+      "%s(%s,%s) walkable=%s inGraph=%s",
+      v.getLabel(),
+      v.getLat(),
+      v.getLon(),
+      hasWalkableStreetEdge(v),
+      env.graph().containsVertex(v)
+    );
+  }
+}
