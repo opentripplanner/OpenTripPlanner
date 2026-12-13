@@ -85,10 +85,11 @@ public class IslandPruningModule implements GraphBuilderModule {
     pruneIslands(vertexIndex, TraverseMode.WALK);
     pruneIslands(vertexIndex, TraverseMode.CAR);
 
-    // reconnect stops that got disconnected
+    // reconnect stops and entrances that got disconnected
     if (streetLinkerModule != null) {
       LOG.info("Reconnecting stops");
       streetLinkerModule.linkTransitStops(graph, transitRepository);
+      streetLinkerModule.relinkStrandedTransitEntrances(graph);
     }
 
     // clean up pruned street vertices

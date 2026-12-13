@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.issues.ParkAndRideEntranceRemoved;
@@ -14,11 +15,17 @@ import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VehicleParkingHelper;
+import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.model.edge.StreetEdge;
+import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.edge.VehicleParkingEdge;
 import org.opentripplanner.street.model.vertex.StationCentroidVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
+import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.search.TraverseMode;
+import org.opentripplanner.street.search.TraverseModeSet;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model.site.GroupStop;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -38,6 +45,7 @@ import org.slf4j.LoggerFactory;
 public class StreetLinkerModule implements GraphBuilderModule {
 
   private static final Logger LOG = LoggerFactory.getLogger(StreetLinkerModule.class);
+  private static final TraverseModeSet WALK = new TraverseModeSet(TraverseMode.WALK);
   private final Graph graph;
   private final VehicleParkingRepository parkingRepository;
   private final TransitRepository transitRepository;
@@ -148,8 +156,73 @@ public class StreetLinkerModule implements GraphBuilderModule {
   private void linkTransitEntrances(Graph graph) {
     LOG.info("Linking transit entrances to graph...");
     for (TransitEntranceVertex tEntrance : graph.findVertices(TransitEntranceVertex.class)) {
-      linker.linkTransitEntrance(tEntrance);
+      linkTransitEntrance(tEntrance);
     }
+  }
+
+  /**
+   * Link a single entrance. Used both for the initial linking and for relinking entrances after
+   * island pruning, so that both follow the same rules.
+   */
+  private void linkTransitEntrance(TransitEntranceVertex entrance) {
+    linker.linkTransitEntrance(entrance);
+  }
+
+  /**
+   * Island pruning takes walk access away from the street edges of small islands. Stops linked to
+   * such an island are unlinked and linked again afterwards, but transit entrances keep their links
+   * to street vertices which no longer have any walkable street edge. A station whose platforms are
+   * only reachable through pathways then can't be entered through such an entrance.
+   * <p>
+   * This relinks exactly those entrances: entrances with at least one link, none of which leads to
+   * a street vertex with a walkable street edge. All other entrances, including entrances that were
+   * never linked, are left untouched. If no walkable street is found within the linking radius, the
+   * stranded links are still removed.
+   */
+  public void relinkStrandedTransitEntrances(Graph graph) {
+    int stranded = 0;
+    int relinked = 0;
+    for (TransitEntranceVertex entrance : graph.findVertices(TransitEntranceVertex.class)) {
+      List<Edge> links = streetLinks(entrance);
+      if (
+        links.isEmpty() ||
+        links.stream().anyMatch(l -> hasWalkableStreetEdge(streetSide(l, entrance)))
+      ) {
+        continue;
+      }
+      stranded++;
+      links.forEach(graph::removeEdge);
+      linkTransitEntrance(entrance);
+      if (streetLinks(entrance).isEmpty()) {
+        LOG.warn(
+          "Transit entrance {} was disconnected by island pruning and could not be linked to the street network again",
+          entrance.getLabel()
+        );
+      } else {
+        relinked++;
+      }
+    }
+    LOG.info(
+      "Relinked {} of {} transit entrances disconnected by island pruning",
+      relinked,
+      stranded
+    );
+  }
+
+  private static List<Edge> streetLinks(TransitEntranceVertex entrance) {
+    return Stream.concat(entrance.getOutgoing().stream(), entrance.getIncoming().stream())
+      .filter(StreetTransitEntranceLink.class::isInstance)
+      .toList();
+  }
+
+  private static Vertex streetSide(Edge link, TransitEntranceVertex entrance) {
+    return link.getFromVertex() == entrance ? link.getToVertex() : link.getFromVertex();
+  }
+
+  private static boolean hasWalkableStreetEdge(Vertex vertex) {
+    return Stream.concat(vertex.getOutgoing().stream(), vertex.getIncoming().stream()).anyMatch(
+      e -> e instanceof StreetEdge se && se.canTraverse(WALK)
+    );
   }
 
   private void linkStationCentroids(Graph graph) {
