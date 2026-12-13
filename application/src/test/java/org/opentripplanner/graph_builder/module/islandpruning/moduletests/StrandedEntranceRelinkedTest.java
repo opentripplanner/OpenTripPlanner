@@ -27,6 +27,12 @@ class StrandedEntranceRelinkedTest {
   /** 0.0001 degrees, about 11 meters at the equator. */
   private static final double U = 0.0001;
 
+  private static final IslandPruningParameters PRUNE_BELOW_6 = IslandPruningParameters.of()
+    .withPruningThresholdIslandWithoutStops(6)
+    .withPruningThresholdIslandWithStops(6)
+    .withAdaptivePruningFactor(1)
+    .build();
+
   private static IntersectionVertex v(double lat, double lon) {
     return intersectionVertex(lat * U, lon * U);
   }
@@ -102,6 +108,56 @@ class StrandedEntranceRelinkedTest {
         targets.stream().anyMatch(t -> initialTargets.contains(t) || islandVertices.contains(t))
       )
       .isFalse();
+  }
+
+  @Test
+  void entranceOnPrunedIslandOutOfLinkingRangeLosesItsLinks() {
+    var ring = mainRing();
+    // Island: a short street about 180 m north of the main network, beyond the linking radius.
+    var i0 = v(20, 1);
+    var i1 = v(20, 3);
+    bidirectional(i0, i1);
+    var entrance = transitEntranceVertex("entrance", 19.8 * U, 2 * U);
+    var env = IslandPruningLinkingEnvironment.of(ring.toArray(new Vertex[0]));
+    env.add(i0).add(i1).add(entrance);
+    var platform = env.addPathwayPlatform("platform", 21 * U, 2 * U, entrance);
+    env.link();
+
+    List<Vertex> islandVertices = List.of(i0, i1);
+    var initialTargets = linkTargets(entrance);
+    assertWithMessage("Precondition: entrance is initially linked to the island street")
+      .that(initialTargets)
+      .isNotEmpty();
+
+    env.prune(PRUNE_BELOW_6);
+
+    assertWithMessage("Precondition: pathways between entrance and platform are kept")
+      .that(hasPathway(entrance, platform) && hasPathway(platform, entrance))
+      .isTrue();
+    assertWithMessage(
+      "Entrance that cannot be linked again must not keep links to the pruned island, but its links are %s",
+      linkTargets(entrance)
+        .stream()
+        .map(t -> describe(env, t))
+        .toList()
+    )
+      .that(linkTargets(entrance))
+      .isEmpty();
+    assertWithMessage("The pruned island and its split vertices are removed from the graph")
+      .that(
+        islandVertices.stream().anyMatch(env.graph()::containsVertex) ||
+          initialTargets.stream().anyMatch(env.graph()::containsVertex)
+      )
+      .isFalse();
+  }
+
+  /** A ring of eight intersections, about 44 x 44 m, never pruned. */
+  private static List<IntersectionVertex> mainRing() {
+    var ring = List.of(v(0, 0), v(0, 2), v(0, 4), v(2, 4), v(4, 4), v(4, 2), v(4, 0), v(2, 0));
+    for (int i = 0; i < ring.size(); i++) {
+      bidirectional(ring.get(i), ring.get((i + 1) % ring.size()));
+    }
+    return ring;
   }
 
   private static String describe(IslandPruningLinkingEnvironment env, Vertex v) {
