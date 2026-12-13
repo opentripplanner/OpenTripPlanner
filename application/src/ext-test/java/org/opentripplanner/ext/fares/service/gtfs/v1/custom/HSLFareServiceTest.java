@@ -180,7 +180,9 @@ public class HSLFareServiceTest implements PlanTestConstants {
 
     FareRuleSet ruleSetD2 = new FareRuleSet(fareAttributeD2);
     ruleSetD2.addContains("D");
-    ruleSetD2.setAgency(agency2.getId());
+    // Use a separate String object with the same text "AG2", as happens with real GTFS data
+    // (agency.txt and fare_attributes.txt are read separately). This exposes the != comparison bug.
+    ruleSetD2.setAgency(new FeedScopedId(FEED_ID, new String("AG2")));
 
     FareRuleSet ruleSetAgency3 = new FareRuleSet(fareAttributeAgency3);
     ruleSetAgency3.addContains("B");
