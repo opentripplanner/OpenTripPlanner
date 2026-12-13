@@ -1,6 +1,7 @@
 package org.opentripplanner.graph_builder.module.islandpruning.moduletests;
 
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.edgeSummary;
 import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.hasWalkableStreetEdge;
 import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.linkTargets;
 import static org.opentripplanner.street.model.StreetModelForTest.bidirectional;
@@ -10,6 +11,7 @@ import static org.opentripplanner.street.model.StreetModelForTest.transitEntranc
 import static org.opentripplanner.street.model.StreetTraversalPermission.PEDESTRIAN;
 
 import java.util.List;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningParameters;
@@ -57,9 +59,13 @@ class EntranceLinksKeptByPruningTest {
     return env;
   }
 
-  private static void assertLinksUnchanged(String what, List<Vertex> before, Vertex vertex) {
-    assertWithMessage("%s: links must not change in island pruning", what)
-      .that(linkTargets(vertex))
+  private static void assertEdgesUnchanged(
+    String what,
+    List<String> before,
+    IslandPruningLinkingEnvironment env
+  ) {
+    assertWithMessage("%s: island pruning must not change any other edge", what)
+      .that(env.edgeSummary())
       .containsExactlyElementsIn(before);
   }
 
@@ -76,11 +82,17 @@ class EntranceLinksKeptByPruningTest {
     env.link();
     var before = linkTargets(entrance);
     var vertexCount = env.graph().getVertices().size();
+    List<Vertex> island = List.of(i0, i1);
+    var edgesOutsideIsland = edgeSummary(
+      StreamSupport.stream(env.graph().listEdges().spliterator(), false)
+        .filter(e -> !island.contains(e.getFromVertex()) && !island.contains(e.getToVertex()))
+        .toList()
+    );
 
     env.prune(PRUNE_BELOW_6);
 
     assertWithMessage("Precondition: entrance is linked").that(before).isNotEmpty();
-    assertLinksUnchanged("Entrance next to the main network", before, entrance);
+    assertEdgesUnchanged("Entrance next to the main network", edgesOutsideIsland, env);
     assertWithMessage("Only the pruned island's two intersections are removed")
       .that(env.graph().getVertices().size())
       .isEqualTo(vertexCount - 2);
@@ -94,8 +106,11 @@ class EntranceLinksKeptByPruningTest {
     var env = env(ring, entrance);
     env.addPathwayPlatform("platform", 30 * U, 31 * U, entrance);
     env.link();
+    var before = env.edgeSummary();
 
     env.prune(PRUNE_BELOW_6);
+
+    assertEdgesUnchanged("Entrance without links", before, env);
 
     assertWithMessage("Entrance without links must not be linked by pruning")
       .that(linkTargets(entrance))
@@ -118,6 +133,7 @@ class EntranceLinksKeptByPruningTest {
     env.addPathwayPlatform("platform", 1 * U, 7 * U, entrance);
     env.link();
     var before = linkTargets(entrance);
+    var edgesBefore = env.edgeSummary();
 
     env.prune(PRUNE_BELOW_6);
 
@@ -125,7 +141,7 @@ class EntranceLinksKeptByPruningTest {
     assertWithMessage("Precondition: dead end is still walkable")
       .that(before.stream().allMatch(t -> hasWalkableStreetEdge(t)))
       .isTrue();
-    assertLinksUnchanged("Entrance on a no-thru dead end", before, entrance);
+    assertEdgesUnchanged("Entrance on a no-thru dead end", edgesBefore, env);
   }
 
   @Test
@@ -141,11 +157,12 @@ class EntranceLinksKeptByPruningTest {
     env.addPathwayPlatform("platform", 101 * U, 101 * U, entrance);
     env.link();
     var before = linkTargets(entrance);
+    var edgesBefore = env.edgeSummary();
 
     env.prune(PRUNE_BELOW_6);
 
     assertWithMessage("Precondition: entrance is linked").that(before).isNotEmpty();
-    assertLinksUnchanged("Entrance on a ferry island", before, entrance);
+    assertEdgesUnchanged("Entrance on a ferry island", edgesBefore, env);
   }
 
   @Test
@@ -161,13 +178,14 @@ class EntranceLinksKeptByPruningTest {
     env.addPathwayPlatform("platform", 5 * U, 1.5 * U, entrance);
     env.link();
     var before = linkTargets(entrance);
+    var edgesBefore = env.edgeSummary();
 
     env.prune(PRUNE_BELOW_6);
 
     assertWithMessage("Precondition: entrance is linked to more than one street vertex")
       .that(before.size())
       .isGreaterThan(1);
-    assertLinksUnchanged("Entrance linked to the ring and the island", before, entrance);
+    assertEdgesUnchanged("Entrance linked to the ring and the island", edgesBefore, env);
   }
 
   @Test
@@ -182,9 +200,9 @@ class EntranceLinksKeptByPruningTest {
 
     env.prune(PRUNE_BELOW_6);
 
-    var targets = linkTargets(stop);
+    // the closest walkable street vertex is the ring intersection south of the stop
     assertWithMessage("Stops on pruned islands are relinked, as before")
-      .that(!targets.isEmpty() && targets.stream().allMatch(t -> hasWalkableStreetEdge(t)))
-      .isTrue();
+      .that(linkTargets(stop))
+      .containsExactly(ring.get(5));
   }
 }

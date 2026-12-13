@@ -4,12 +4,14 @@ import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 
 import java.util.List;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.module.StreetLinkerModule;
 import org.opentripplanner.routing.linking.GraphBuildLinkerTestFactory;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.PathwayEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetTransitEntityLink;
@@ -117,6 +119,28 @@ public class IslandPruningLinkingEnvironment {
       streetLinkerModule,
       parameters
     ).buildGraph();
+  }
+
+  /**
+   * One line per edge of the graph, "type from -> to", so that a test can assert the complete list
+   * of edges, including duplicates. Unlike the street summarizer, this also handles pathways.
+   */
+  public List<String> edgeSummary() {
+    return edgeSummary(graph.listEdges());
+  }
+
+  /** Like {@link #edgeSummary()}, for the given edges. */
+  public static List<String> edgeSummary(Iterable<Edge> edges) {
+    return StreamSupport.stream(edges.spliterator(), false)
+      .map(e ->
+        "%s %s -> %s".formatted(
+          e.getClass().getSimpleName(),
+          e.getFromVertex().getLabel(),
+          e.getToVertex().getLabel()
+        )
+      )
+      .sorted()
+      .toList();
   }
 
   /** The street-side vertices that a stop or entrance is linked to, in either direction. */
