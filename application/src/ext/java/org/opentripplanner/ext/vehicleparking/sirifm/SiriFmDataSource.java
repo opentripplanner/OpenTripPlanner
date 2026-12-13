@@ -31,7 +31,7 @@ public class SiriFmDataSource implements DataSource<AvailabiltyUpdate> {
   public SiriFmDataSource(SiriFmUpdaterParameters parameters) {
     params = parameters;
     headers = HttpHeaders.of().acceptApplicationXML().add(parameters.httpHeaders()).build();
-    httpClient = new OtpHttpClientFactory().create(LOG);
+    httpClient = new OtpHttpClientFactory(parameters.timeout()).create(LOG);
   }
 
   @Override

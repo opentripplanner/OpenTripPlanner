@@ -1,5 +1,6 @@
 package org.opentripplanner.standalone.config.routerconfig.updaters;
 
+import static org.opentripplanner.standalone.config.framework.json.OtpVersion.V2_11;
 import static org.opentripplanner.standalone.config.framework.json.OtpVersion.V2_2;
 import static org.opentripplanner.standalone.config.framework.json.OtpVersion.V2_3;
 import static org.opentripplanner.standalone.config.framework.json.OtpVersion.V2_6;
@@ -31,6 +32,22 @@ public class VehicleParkingUpdaterConfig {
       .summary("The id of the data source, which will be the prefix of the parking lot's id.")
       .description("This will end up in the API responses as the feed id of the parking lot.")
       .asString();
+
+    var timeout = c
+      .of("timeout")
+      .since(V2_11)
+      .summary("The HTTP timeout for downloading parking data.")
+      .description(
+        "The default timeout is 5 seconds, except for Bikely, where it is 30 seconds. " +
+          "For Bikely, this parameter controls the response and connection request timeouts, " +
+          "while the connect timeout remains 5 seconds. " +
+          "This parameter does not represent a total download deadline."
+      )
+      .asDuration(Duration.ofSeconds(sourceType == VehicleParkingSourceType.BIKELY ? 30 : 5));
+
+    if (timeout.isZero() || timeout.isNegative()) {
+      throw c.createException("The HTTP timeout must be positive.", "timeout");
+    }
     return switch (sourceType) {
       case LIIPI -> new LiipiParkUpdaterParameters(
         updaterRef,
@@ -49,7 +66,8 @@ public class VehicleParkingUpdaterConfig {
           .asInt(600),
         c.of("utilizationsUrl").since(V2_2).summary("URL of the utilization data.").asString(null),
         getTimeZone(c),
-        c.of("hubsUrl").since(V2_2).summary("Hubs URL").asString(null)
+        c.of("hubsUrl").since(V2_2).summary("Hubs URL").asString(null),
+        timeout
       );
       case PARK_API, BICYCLE_PARK_API -> new ParkAPIUpdaterParameters(
         updaterRef,
@@ -65,7 +83,8 @@ public class VehicleParkingUpdaterConfig {
           c.of("tags").since(V2_2).summary("Tags to add to the parking lots.").asStringSet(Set.of())
         ),
         sourceType,
-        getTimeZone(c)
+        getTimeZone(c),
+        timeout
       );
       case BIKELY -> new BikelyUpdaterParameters(
         updaterRef,
@@ -76,7 +95,8 @@ public class VehicleParkingUpdaterConfig {
           .since(V2_3)
           .summary("How often to update the source.")
           .asDuration(Duration.ofMinutes(1)),
-        HttpHeadersConfig.headers(c, V2_3)
+        HttpHeadersConfig.headers(c, V2_3),
+        timeout
       );
       case BIKEEP -> new BikeepUpdaterParameters(
         updaterRef,
@@ -87,7 +107,8 @@ public class VehicleParkingUpdaterConfig {
           .since(V2_6)
           .summary("How often to update the source.")
           .asDuration(Duration.ofMinutes(1)),
-        HttpHeadersConfig.headers(c, V2_6)
+        HttpHeadersConfig.headers(c, V2_6),
+        timeout
       );
       case SIRI_FM -> new SiriFmUpdaterParameters(
         updaterRef,
@@ -111,7 +132,8 @@ public class VehicleParkingUpdaterConfig {
           .since(V2_6)
           .summary("How often to update the source.")
           .asDuration(Duration.ofMinutes(1)),
-        HttpHeadersConfig.headers(c, V2_6)
+        HttpHeadersConfig.headers(c, V2_6),
+        timeout
       );
     };
   }

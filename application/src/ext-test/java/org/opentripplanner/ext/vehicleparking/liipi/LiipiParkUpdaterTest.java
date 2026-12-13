@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.ZoneId;
@@ -38,7 +39,8 @@ public class LiipiParkUpdaterTest {
       30,
       UTILIZATIONS_URL,
       timeZone,
-      HUBS_URL
+      HUBS_URL,
+      Duration.ofSeconds(5)
     );
     var openingHoursCalendarService = new OpeningHoursCalendarService(
       new Deduplicator(),
@@ -163,7 +165,8 @@ public class LiipiParkUpdaterTest {
       30,
       UTILIZATIONS_URL,
       timeZone,
-      HUBS_URL
+      HUBS_URL,
+      Duration.ofSeconds(5)
     );
     var openingHoursCalendarService = new OpeningHoursCalendarService(
       new Deduplicator(),

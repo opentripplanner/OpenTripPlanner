@@ -54,6 +54,8 @@ public class OtpHttpClientFactory implements AutoCloseable {
 
   private final CloseableHttpClient httpClient;
 
+  private final Duration timeout;
+
   /**
    * Creates an HTTP client with default timeout, default connection time-to-live and default max
    * number of connections.
@@ -79,11 +81,20 @@ public class OtpHttpClientFactory implements AutoCloseable {
   }
 
   /**
+   * Creates an HTTP client with the given timeout, default connection time-to-live and default
+   * max number of connections.
+   */
+  public OtpHttpClientFactory(Duration timeout) {
+    this(timeout, DEFAULT_TTL);
+  }
+
+  /**
    * Creates an HTTP client with custom configuration.
    */
   private OtpHttpClientFactory(Duration timeout, Duration connectionTtl, int maxConnections) {
     Objects.requireNonNull(timeout);
     Objects.requireNonNull(connectionTtl);
+    this.timeout = timeout;
 
     PoolingHttpClientConnectionManager connectionManager =
       PoolingHttpClientConnectionManagerBuilder.create()
@@ -109,7 +120,7 @@ public class OtpHttpClientFactory implements AutoCloseable {
   }
 
   public OtpHttpClient create(Logger logger) {
-    return new OtpHttpClient(httpClient, logger);
+    return new OtpHttpClient(httpClient, logger, timeout);
   }
 
   @Override
