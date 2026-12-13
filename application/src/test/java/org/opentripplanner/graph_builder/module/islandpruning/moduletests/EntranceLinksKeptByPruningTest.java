@@ -20,9 +20,8 @@ import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
- * Island pruning must not change how entrances and stops are linked, unless an entrance lost every
- * walkable connection because its island was pruned (see {@link StrandedEntranceRelinkedTest}). These
- * scenarios hold both before and after entrances stranded by pruning are relinked.
+ * Island pruning must not change how entrances and stops are linked, except for entrances that
+ * lost every walkable link (see {@link StrandedEntranceRelinkedTest}).
  */
 class EntranceLinksKeptByPruningTest {
 

@@ -160,24 +160,15 @@ public class StreetLinkerModule implements GraphBuilderModule {
     }
   }
 
-  /**
-   * Link a single entrance. Used both for the initial linking and for relinking entrances after
-   * island pruning, so that both follow the same rules.
-   */
+  /** Shared by the initial linking and the relinking after island pruning. */
   private void linkTransitEntrance(TransitEntranceVertex entrance) {
     linker.linkTransitEntrance(entrance);
   }
 
   /**
-   * Island pruning takes walk access away from the street edges of small islands. Stops linked to
-   * such an island are unlinked and linked again afterwards, but transit entrances keep their links
-   * to street vertices which no longer have any walkable street edge. A station whose platforms are
-   * only reachable through pathways then can't be entered through such an entrance.
-   * <p>
-   * This relinks exactly those entrances: entrances with at least one link, none of which leads to
-   * a street vertex with a walkable street edge. All other entrances, including entrances that were
-   * never linked, are left untouched. If no walkable street is found within the linking radius, the
-   * stranded links are still removed.
+   * Relink entrances that island pruning left without walk access: entrances whose street links
+   * all lead to vertices without a walkable street edge. Their links are removed even if no
+   * walkable street is found within the linking radius.
    */
   public void relinkStrandedTransitEntrances(Graph graph) {
     int stranded = 0;

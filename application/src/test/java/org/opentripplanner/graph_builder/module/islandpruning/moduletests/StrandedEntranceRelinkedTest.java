@@ -16,11 +16,9 @@ import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
- * A station whose platform is only reachable through pathways is entered from the street via its
- * entrance. If that entrance was linked to a small street island, island pruning takes walk access
- * away from the island's edges. The entrance must then be linked to the remaining street network
- * again, the same way stops on pruned islands are linked again - otherwise the station can no
- * longer be reached on foot (issue #7153).
+ * An entrance linked to a pruned island must be linked to the remaining street network again,
+ * like stops are. Otherwise a station that is only reachable through pathways can't be entered
+ * on foot (#7153).
  */
 class StrandedEntranceRelinkedTest {
 

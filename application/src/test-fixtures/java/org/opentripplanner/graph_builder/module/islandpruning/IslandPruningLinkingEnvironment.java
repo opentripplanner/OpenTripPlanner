@@ -51,7 +51,6 @@ public class IslandPruningLinkingEnvironment {
     return graph;
   }
 
-  /** Add a vertex that was created after {@link #of}. */
   public IslandPruningLinkingEnvironment add(Vertex vertex) {
     graph.addVertex(vertex);
     return this;
@@ -73,7 +72,6 @@ public class IslandPruningLinkingEnvironment {
     return platform;
   }
 
-  /** Add a regular stop (without pathways), registered in the site repository. */
   public TransitStopVertex addStop(String stopId, double lat, double lon, boolean ferry) {
     var stop = siteRepository
       .regularStop(id(stopId))
@@ -89,7 +87,6 @@ public class IslandPruningLinkingEnvironment {
     return vertex;
   }
 
-  /** Link stops and entrances to the street network, like the street linker of a full build. */
   public IslandPruningLinkingEnvironment link() {
     graph.hasStreets = true;
     transitRepository = new TransitRepository(siteRepository.build());
@@ -107,7 +104,6 @@ public class IslandPruningLinkingEnvironment {
     return this;
   }
 
-  /** Run {@link IslandPruningModule} with the street linker, as in a full build. */
   public void prune(IslandPruningParameters parameters) {
     if (streetLinkerModule == null) {
       throw new IllegalStateException("Call link() before prune()");
@@ -129,7 +125,6 @@ public class IslandPruningLinkingEnvironment {
     return edgeSummary(graph.listEdges());
   }
 
-  /** Like {@link #edgeSummary()}, for the given edges. */
   public static List<String> edgeSummary(Iterable<Edge> edges) {
     return StreamSupport.stream(edges.spliterator(), false)
       .map(e ->
@@ -152,7 +147,6 @@ public class IslandPruningLinkingEnvironment {
       .toList();
   }
 
-  /** Whether the vertex has at least one street edge that can be walked. */
   public static boolean hasWalkableStreetEdge(Vertex v) {
     var walk = new TraverseModeSet(TraverseMode.WALK);
     return Stream.concat(v.getOutgoing().stream(), v.getIncoming().stream()).anyMatch(
@@ -160,7 +154,6 @@ public class IslandPruningLinkingEnvironment {
     );
   }
 
-  /** Whether there is a pathway edge from {@code from} to {@code to}. */
   public static boolean hasPathway(Vertex from, Vertex to) {
     return from
       .getOutgoing()
