@@ -103,22 +103,22 @@ class StopImplTest {
   }
 
   @Test
-  void stopCallsWithEndTimeBeforeStartTimeIsInvalidInput() {
+  void callsWithEndTimeBeforeStartTimeIsInvalidInput() {
     var start = OffsetDateTime.parse("2026-06-27T12:00:00+02:00");
     var env = env(STOP_A, Map.of("startTime", start, "endTime", start.minusMinutes(1)));
 
-    assertThrows(InvalidInputException.class, () -> new StopImpl().stopCalls().get(env));
+    assertThrows(InvalidInputException.class, () -> new StopImpl().calls().get(env));
   }
 
   @Test
-  void stopCallsWithNegativeNumberOfCallsIsInvalidInput() {
+  void callsWithNegativeNumberOfCallsIsInvalidInput() {
     var start = OffsetDateTime.parse("2026-06-27T12:00:00+02:00");
     var env = env(
       STOP_A,
       Map.of("startTime", start, "endTime", start.plusHours(1), "numberOfCalls", -1)
     );
 
-    assertThrows(InvalidInputException.class, () -> new StopImpl().stopCalls().get(env));
+    assertThrows(InvalidInputException.class, () -> new StopImpl().calls().get(env));
   }
 
   private DataFetchingEnvironment env(StopLocation stop, Map<String, Object> arguments) {

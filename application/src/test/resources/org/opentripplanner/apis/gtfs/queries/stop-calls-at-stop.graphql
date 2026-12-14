@@ -1,7 +1,7 @@
 {
   stop(id: "F:B") {
     gtfsId
-    departures: stopCalls(
+    departures: calls(
       startTime: "2024-08-09T00:00:00+02:00"
       endTime: "2024-08-10T00:00:00+02:00"
       arrivalDeparture: DEPARTURES
@@ -39,7 +39,7 @@
         }
       }
     }
-    withoutCanceled: stopCalls(
+    withoutCanceled: calls(
       startTime: "2024-08-09T00:00:00+02:00"
       endTime: "2024-08-10T00:00:00+02:00"
       includeCanceled: false
@@ -53,7 +53,7 @@
   }
   station(id: "F:Omega") {
     gtfsId
-    stopCalls(
+    calls(
       startTime: "2024-01-01T00:00:00+01:00"
       endTime: "2024-01-01T01:00:00+01:00"
     ) {

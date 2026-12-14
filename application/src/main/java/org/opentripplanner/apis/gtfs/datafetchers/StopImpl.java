@@ -139,6 +139,43 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
   }
 
   @Override
+  public DataFetcher<Iterable<StopCallOnTripOnServiceDate>> calls() {
+    return environment -> {
+      var args = new GraphQLTypes.GraphQLStopCallsArgs(environment.getArguments());
+      Collection<StopLocation> stops = getValue(environment, List::of, Station::getChildStops);
+      var request = StopCallsRequest.of(
+        stops,
+        args.getGraphQLStartTime().toInstant(),
+        args.getGraphQLEndTime().toInstant()
+      )
+        .withArrivalDeparture(ArrivalDepartureMapper.map(args.getGraphQLArrivalDeparture()))
+        .withCancellationPolicy(
+          Boolean.FALSE.equals(args.getGraphQLIncludeCanceled())
+            ? CancellationPolicy.NO_CANCELLATIONS
+            : CancellationPolicy.INCLUDE_CANCELLATIONS
+        );
+      if (args.getGraphQLNumberOfCalls() != null) {
+        request.withNumberOfCalls(args.getGraphQLNumberOfCalls());
+      }
+      return new ApiTransitService(getTransitService(environment)).findStopCalls(
+        buildStopCallsRequest(request)
+      );
+    };
+  }
+
+  /**
+   * The request validates the time window and the number of calls. An invalid value is an error
+   * in the client's input, not in OTP.
+   */
+  private static StopCallsRequest buildStopCallsRequest(StopCallsRequestBuilder request) {
+    try {
+      return request.build();
+    } catch (IllegalArgumentException e) {
+      throw new InvalidInputException(e.getMessage());
+    }
+  }
+
+  @Override
   public DataFetcher<Iterable<StopCallOnTripOnServiceDate>> canceledCalls() {
     return environment -> {
       var args = new GraphQLTypes.GraphQLStopCanceledCallsArgs(environment.getArguments());
@@ -305,43 +342,6 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
         return routes;
       }
     };
-  }
-
-  @Override
-  public DataFetcher<Iterable<StopCallOnTripOnServiceDate>> stopCalls() {
-    return environment -> {
-      var args = new GraphQLTypes.GraphQLStopStopCallsArgs(environment.getArguments());
-      Collection<StopLocation> stops = getValue(environment, List::of, Station::getChildStops);
-      var request = StopCallsRequest.of(
-        stops,
-        args.getGraphQLStartTime().toInstant(),
-        args.getGraphQLEndTime().toInstant()
-      )
-        .withArrivalDeparture(ArrivalDepartureMapper.map(args.getGraphQLArrivalDeparture()))
-        .withCancellationPolicy(
-          Boolean.FALSE.equals(args.getGraphQLIncludeCanceled())
-            ? CancellationPolicy.NO_CANCELLATIONS
-            : CancellationPolicy.INCLUDE_CANCELLATIONS
-        );
-      if (args.getGraphQLNumberOfCalls() != null) {
-        request.withNumberOfCalls(args.getGraphQLNumberOfCalls());
-      }
-      return new ApiTransitService(getTransitService(environment)).findStopCalls(
-        buildStopCallsRequest(request)
-      );
-    };
-  }
-
-  /**
-   * The request validates the time window and the number of calls. An invalid value is an error
-   * in the client's input, not in OTP.
-   */
-  private static StopCallsRequest buildStopCallsRequest(StopCallsRequestBuilder request) {
-    try {
-      return request.build();
-    } catch (IllegalArgumentException e) {
-      throw new InvalidInputException(e.getMessage());
-    }
   }
 
   @Override

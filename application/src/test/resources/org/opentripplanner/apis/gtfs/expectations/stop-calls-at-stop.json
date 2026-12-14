@@ -35,7 +35,7 @@
     },
     "station": {
       "gtfsId": "F:Omega",
-      "stopCalls": [
+      "calls": [
         {
           "tripOnServiceDate": {
             "serviceDate": "2024-01-01",
