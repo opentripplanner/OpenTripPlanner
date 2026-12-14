@@ -4,6 +4,10 @@ on:
   pull_request_target:
     branches: [dev-2.x]
     types: [opened, reopened, synchronize, labeled, unlabeled, closed]
+  # Required checks must also report in the merge queue. The jobs are skipped there, which counts
+  # as success; the label was already checked on the PR.
+  merge_group:
+    branches: [dev-2.x]
 
 permissions:
   pull-requests: write
@@ -36,11 +40,11 @@ jobs:
   # dev-2.x to block merging without it.
   check-label:
     name: Require '!' label
-    if: github.repository_owner == 'opentripplanner'
+    if: github.repository_owner == 'opentripplanner' && github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     # Labels are often added in quick succession, only the latest run counts.
     concurrency:
-      group: check-label-${{ github.event.pull_request.number }}
+      group: check-label-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     steps:
       - run: |
