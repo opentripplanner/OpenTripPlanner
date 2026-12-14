@@ -151,8 +151,8 @@ public abstract class Edge implements AStarEdge<State, Edge, Vertex>, Serializab
   }
 
   /**
-   * Whether this edge was created from a pathway, for example a GTFS pathway. Stops that have
-   * pathways are reached through them and are therefore not linked directly to the street network.
+   * Whether this edge was created from a GTFS pathway. Stops that have pathways are reached through
+   * them and are therefore not linked directly to the street network.
    */
   public boolean isPathway() {
     return false;
