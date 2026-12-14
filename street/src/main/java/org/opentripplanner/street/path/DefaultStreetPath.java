@@ -14,6 +14,7 @@ import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.api.path.ElevationChange;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
@@ -139,6 +140,11 @@ public final class DefaultStreetPath implements StreetPath {
   @Override
   public Vertex toVertex() {
     return states.getLast().getVertex();
+  }
+
+  @Override
+  public VertexArrival toVertexArrival() {
+    return new StreetPathVertexArrival(this);
   }
 
   @Override

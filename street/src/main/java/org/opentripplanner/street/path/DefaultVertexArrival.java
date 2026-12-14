@@ -111,10 +111,13 @@ public final class DefaultVertexArrival implements VertexArrival {
   }
 
   /// Continue the street search along the given edges, like the edges of a transfer, see
-  /// [#continueSearchAfter(Duration, VertexArrival)].
+  /// [#continueSearchAfter(Duration, VertexArrival)]
   ///
   /// @param edges at least one edge, in chronological order
   /// @return Empty if the edges can't be traversed
+  ///
+  /// @deprecated This method should not operate on the list of edges but this will come in the future.
+  @Deprecated
   public Optional<VertexArrival> continueSearchAfter(Duration gap, List<Edge> edges) {
     if (edges.isEmpty()) {
       throw new IllegalArgumentException("A search can't continue along no edges");
@@ -141,6 +144,10 @@ public final class DefaultVertexArrival implements VertexArrival {
   @Override
   public String toString() {
     return "DefaultVertexArrival{" + state + "}";
+  }
+
+  private boolean isArriveBy() {
+    return state.getRequest().arriveBy();
   }
 
   /// The start time of the search in whole seconds, like the time of a state.

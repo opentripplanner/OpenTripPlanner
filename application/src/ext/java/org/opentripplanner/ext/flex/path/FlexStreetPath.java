@@ -17,6 +17,7 @@ import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.StreetPathVertexArrival;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
@@ -160,6 +161,11 @@ public final class FlexStreetPath implements StreetPath, Serializable {
   @Override
   public Vertex toVertex() {
     return toVertex;
+  }
+
+  @Override
+  public VertexArrival toVertexArrival() {
+    return new StreetPathVertexArrival(this);
   }
 
   @Override

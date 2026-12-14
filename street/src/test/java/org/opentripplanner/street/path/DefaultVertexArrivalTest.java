@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner.core.model.basic.Cost;
-import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelFactory;
@@ -124,7 +123,7 @@ class DefaultVertexArrivalTest {
   @Test
   void theArrivalOfAPathReturnsThePath() {
     var path = DefaultVertexArrival.of(search(false)).toPath();
-    assertSame(path, VertexArrival.of(path).toPath());
+    assertSame(path, path.toVertexArrival().toPath());
   }
 
   @Test
