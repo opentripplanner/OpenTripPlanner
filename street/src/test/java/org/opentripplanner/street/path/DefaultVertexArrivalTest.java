@@ -55,7 +55,6 @@ class DefaultVertexArrivalTest {
     assertEquals(chronologicalEdges, edges);
     assertEquals(subject.duration(), path.duration());
     assertEquals(subject.generalizedCost(), path.generalizedCost());
-    assertEquals(chronologicalEdges, path.edges());
     assertEquals(chronologicalEdges.getFirst().getFromVertex(), path.fromVertex());
     assertEquals(chronologicalEdges.getLast().getToVertex(), path.toVertex());
     var start = arriveBy ? START_TIME.minusSeconds(25) : START_TIME;
@@ -70,15 +69,14 @@ class DefaultVertexArrivalTest {
         .testEdge(b -> b.withDurationSeconds(10).withWeight(10))
         .build()
     );
-    var other = new DefaultStreetPath(
-      TestStateBuilder.of(request(false))
-        .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
-        .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
-        .build()
-    );
+    var otherState = TestStateBuilder.of(request(false))
+      .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
+      .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
+      .build();
+    var other = new DefaultStreetPath(otherState);
 
     var continued = arrival
-      .continueSearchAfter(Duration.ofSeconds(60), other.edges())
+      .continueSearchAfter(Duration.ofSeconds(60), DefaultVertexArrival.of(otherState))
       .orElseThrow();
 
     var path = continued.toPath();
@@ -102,13 +100,17 @@ class DefaultVertexArrivalTest {
     );
     var alongEdges = arrival.continueSearchAfter(
       Duration.ofSeconds(60),
-      new DefaultStreetPath(otherState).edges()
+      DefaultVertexArrival.of(otherState)
     );
 
     assertEquals(
-      ((DefaultStreetPath) alongEdges.orElseThrow().toPath()).edges(),
-      ((DefaultStreetPath) alongArrival.orElseThrow().toPath()).edges()
+      edgesOf((DefaultStreetPath) alongEdges.orElseThrow().toPath()),
+      edgesOf((DefaultStreetPath) alongArrival.orElseThrow().toPath())
     );
+  }
+
+  private static List<Edge> edgesOf(DefaultStreetPath path) {
+    return path.states().stream().skip(1).map(State::getBackEdge).toList();
   }
 
   @Test

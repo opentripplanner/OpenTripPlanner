@@ -23,7 +23,7 @@ class CompositeStreetPathTest {
   );
   private static final VertexArrival SECOND = FIRST.continueSearchAfter(
     Duration.ofSeconds(60),
-    new DefaultStreetPath(startState().streetEdge().build()).edges()
+    DefaultVertexArrival.of(startState().streetEdge().build())
   ).orElseThrow();
 
   private static final StreetPath SUBJECT = StreetPath.concat(FIRST, SECOND);

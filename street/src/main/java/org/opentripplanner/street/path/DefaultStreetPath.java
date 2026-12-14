@@ -152,11 +152,6 @@ public final class DefaultStreetPath implements StreetPath {
     return edges.isEmpty();
   }
 
-  /// The edges in chronological order.
-  List<Edge> edges() {
-    return edges;
-  }
-
   double weight() {
     return states.getLast().weight - states.getFirst().weight;
   }
@@ -183,6 +178,7 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   /// Get the last state in the path
+  @Deprecated
   State lastState() {
     return states.getLast();
   }
