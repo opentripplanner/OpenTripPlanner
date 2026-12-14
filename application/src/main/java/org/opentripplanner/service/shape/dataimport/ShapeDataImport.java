@@ -27,7 +27,7 @@ public class ShapeDataImport implements Serializable {
   private final Map<
     FeedScopedId,
     Map<FeedScopedId, CompactLineStringSequence>
-  > shapesByTripByTripPattern = new HashMap<>();
+  > tripShapesByTripPattern = new HashMap<>();
 
   /**
    * Set when the content is converted to {@link ScheduledShapeData}. Not serialized, so a
@@ -68,7 +68,7 @@ public class ShapeDataImport implements Serializable {
   ) {
     assertModificationsAllowed();
     TripShapeValidator.validate(tripPattern, tripShape);
-    shapesByTripByTripPattern
+    tripShapesByTripPattern
       .computeIfAbsent(tripPattern.getId(), id -> new HashMap<>())
       .put(tripId, tripShape);
   }
@@ -84,7 +84,7 @@ public class ShapeDataImport implements Serializable {
    */
   @Nullable
   public CompactLineStringSequence getTripShape(FeedScopedId tripPatternId, FeedScopedId tripId) {
-    var tripShapes = shapesByTripByTripPattern.get(tripPatternId);
+    var tripShapes = tripShapesByTripPattern.get(tripPatternId);
     if (tripShapes == null) {
       return null;
     }
@@ -97,7 +97,7 @@ public class ShapeDataImport implements Serializable {
    */
   public ScheduledShapeData toScheduledShapeData() {
     frozen = true;
-    return ScheduledShapeData.of(shapesByTripPattern, shapesByTripByTripPattern);
+    return ScheduledShapeData.of(shapesByTripPattern, tripShapesByTripPattern);
   }
 
   private void assertModificationsAllowed() {

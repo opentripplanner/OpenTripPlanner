@@ -77,7 +77,7 @@ class TripShapeCollectorTest {
     var tripPatternShape = dataImport.getShapesByTripPattern().get(PATTERN.getId());
     assertEquals(STRAIGHT_LINE, tripPatternShape.get(0).getNumPoints());
 
-    var shapesByTrip = dataImport.getShapesByTripByTripPattern().get(PATTERN.getId());
+    var shapesByTrip = dataImport.getTripShapesByTripPattern().get(PATTERN.getId());
     assertThat(shapesByTrip.keySet()).containsExactly(id("detour"));
     assertEquals(DETOUR, shapesByTrip.get(id("detour")).get(0).getNumPoints());
     assertEquals(1, subject.numberOfTripsWithDifferentShape());
@@ -96,7 +96,7 @@ class TripShapeCollectorTest {
     var tripPatternShape = dataImport.getShapesByTripPattern().get(PATTERN.getId());
     assertEquals(DETOUR, tripPatternShape.get(0).getNumPoints());
 
-    var shapesByTrip = dataImport.getShapesByTripByTripPattern().get(PATTERN.getId());
+    var shapesByTrip = dataImport.getTripShapesByTripPattern().get(PATTERN.getId());
     assertThat(shapesByTrip.keySet()).containsExactly(id("b"));
   }
 
@@ -110,7 +110,7 @@ class TripShapeCollectorTest {
     var tripPatternShape = dataImport.getShapesByTripPattern().get(PATTERN.getId());
     assertEquals(DETOUR, tripPatternShape.get(0).getNumPoints());
 
-    assertThat(dataImport.getShapesByTripByTripPattern()).isEmpty();
+    assertThat(dataImport.getTripShapesByTripPattern()).isEmpty();
     assertEquals(0, subject.numberOfTripsWithDifferentShape());
     assertEquals(0, subject.numberOfTripPatternsWithDifferentTripShapes());
   }

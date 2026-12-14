@@ -62,7 +62,7 @@ public interface TransitDataImport {
 
   Map<FeedScopedId, CompactLineStringSequence> getShapesByTripPattern();
 
-  Map<FeedScopedId, Map<FeedScopedId, CompactLineStringSequence>> getShapesByTripByTripPattern();
+  Map<FeedScopedId, Map<FeedScopedId, CompactLineStringSequence>> getTripShapesByTripPattern();
 
   Collection<Trip> getAllTrips();
 

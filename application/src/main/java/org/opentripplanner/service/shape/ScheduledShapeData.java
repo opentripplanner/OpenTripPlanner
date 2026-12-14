@@ -21,14 +21,14 @@ public final class ScheduledShapeData {
   private final Map<
     FeedScopedId,
     Map<FeedScopedId, CompactLineStringSequence>
-  > shapesByTripByTripPattern;
+  > tripShapesByTripPattern;
 
   private ScheduledShapeData(
     Map<FeedScopedId, CompactLineStringSequence> shapesByTripPattern,
-    Map<FeedScopedId, Map<FeedScopedId, CompactLineStringSequence>> shapesByTripByTripPattern
+    Map<FeedScopedId, Map<FeedScopedId, CompactLineStringSequence>> tripShapesByTripPattern
   ) {
     this.shapesByTripPattern = shapesByTripPattern;
-    this.shapesByTripByTripPattern = shapesByTripByTripPattern;
+    this.tripShapesByTripPattern = tripShapesByTripPattern;
   }
 
   /**
@@ -37,11 +37,11 @@ public final class ScheduledShapeData {
    */
   public static ScheduledShapeData of(
     Map<FeedScopedId, CompactLineStringSequence> shapesByTripPattern,
-    Map<FeedScopedId, Map<FeedScopedId, CompactLineStringSequence>> shapesByTripByTripPattern
+    Map<FeedScopedId, Map<FeedScopedId, CompactLineStringSequence>> tripShapesByTripPattern
   ) {
     return new ScheduledShapeData(
       Map.copyOf(shapesByTripPattern),
-      shapesByTripByTripPattern
+      tripShapesByTripPattern
         .entrySet()
         .stream()
         .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> Map.copyOf(e.getValue())))
@@ -66,7 +66,7 @@ public final class ScheduledShapeData {
    */
   @Nullable
   public CompactLineStringSequence getTripShape(FeedScopedId tripPatternId, FeedScopedId tripId) {
-    var tripShapes = shapesByTripByTripPattern.get(tripPatternId);
+    var tripShapes = tripShapesByTripPattern.get(tripPatternId);
     if (tripShapes == null) {
       return null;
     }

@@ -102,7 +102,7 @@ public class AddTransitEntitiesToTimetable {
         dataImport.getShapesByTripPattern().get(tripPattern.getId())
       );
       dataImport
-        .getShapesByTripByTripPattern()
+        .getTripShapesByTripPattern()
         .getOrDefault(tripPattern.getId(), Map.of())
         .forEach((tripId, tripShape) ->
           shapeDataImport.setTripShape(tripPattern, tripId, tripShape)

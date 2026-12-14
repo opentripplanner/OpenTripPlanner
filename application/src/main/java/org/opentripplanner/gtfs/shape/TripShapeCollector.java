@@ -91,7 +91,7 @@ public final class TripShapeCollector {
       }
     }
     if (!differingShapesByTrip.isEmpty()) {
-      dataImport.getShapesByTripByTripPattern().put(tripPatternId, differingShapesByTrip);
+      dataImport.getTripShapesByTripPattern().put(tripPatternId, differingShapesByTrip);
       numberOfTripsWithDifferentShape += differingShapesByTrip.size();
       numberOfTripPatternsWithDifferentTripShapes++;
     }

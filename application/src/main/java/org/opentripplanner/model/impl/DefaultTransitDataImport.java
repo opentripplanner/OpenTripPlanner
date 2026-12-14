@@ -66,7 +66,7 @@ class DefaultTransitDataImport implements TransitDataImport {
   private final Map<
     FeedScopedId,
     Map<FeedScopedId, CompactLineStringSequence>
-  > shapesByTripByTripPattern;
+  > tripShapesByTripPattern;
 
   private final Collection<Trip> trips;
 
@@ -91,8 +91,8 @@ class DefaultTransitDataImport implements TransitDataImport {
     this.transfers = immutableList(builder.getTransfers());
     this.tripPatterns = immutableList(builder.getTripPatterns().values());
     this.shapesByTripPattern = Map.copyOf(builder.getShapesByTripPattern());
-    this.shapesByTripByTripPattern = builder
-      .getShapesByTripByTripPattern()
+    this.tripShapesByTripPattern = builder
+      .getTripShapesByTripPattern()
       .entrySet()
       .stream()
       .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> Map.copyOf(e.getValue())));
@@ -172,8 +172,8 @@ class DefaultTransitDataImport implements TransitDataImport {
   public Map<
     FeedScopedId,
     Map<FeedScopedId, CompactLineStringSequence>
-  > getShapesByTripByTripPattern() {
-    return shapesByTripByTripPattern;
+  > getTripShapesByTripPattern() {
+    return tripShapesByTripPattern;
   }
 
   @Override

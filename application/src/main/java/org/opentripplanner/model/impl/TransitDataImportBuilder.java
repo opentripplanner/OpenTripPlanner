@@ -112,7 +112,7 @@ public class TransitDataImportBuilder {
   private final Map<
     FeedScopedId,
     Map<FeedScopedId, CompactLineStringSequence>
-  > shapesByTripByTripPattern = new HashMap<>();
+  > tripShapesByTripPattern = new HashMap<>();
 
   private final EntityById<FlexTrip<?, ?>> flexTripsById = new DefaultEntityById<>();
 
@@ -245,8 +245,8 @@ public class TransitDataImportBuilder {
   public Map<
     FeedScopedId,
     Map<FeedScopedId, CompactLineStringSequence>
-  > getShapesByTripByTripPattern() {
-    return shapesByTripByTripPattern;
+  > getTripShapesByTripPattern() {
+    return tripShapesByTripPattern;
   }
 
   public EntityById<FlexTrip<?, ?>> getFlexTripsById() {
