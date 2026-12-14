@@ -1,6 +1,8 @@
 package org.opentripplanner.gtfs.shape;
 
-import java.util.ArrayList;
+import com.google.common.collect.ArrayListMultimap;
+import com.google.common.collect.ListMultimap;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -30,8 +32,8 @@ public final class TripShapeCollector {
 
   private final Map<
     FeedScopedId,
-    Map<CompactLineStringSequence, List<FeedScopedId>>
-  > tripsByShapeByTripPattern = new HashMap<>();
+    ListMultimap<CompactLineStringSequence, FeedScopedId>
+  > tripIdsByShapeInPattern = new HashMap<>();
 
   private int numberOfTripsWithDifferentShape = 0;
   private int numberOfTripPatternsWithDifferentTripShapes = 0;
@@ -63,10 +65,9 @@ public final class TripShapeCollector {
       new TripShapeKey(trip.getShapeId(), stopPattern, shapeDistTraveled(stopTimes)),
       key -> TripShapeFactory.fromLineStrings(geometryProcessor.createHopShapes(trip), deduplicator)
     );
-    tripsByShapeByTripPattern
-      .computeIfAbsent(tripPatternId, id -> new HashMap<>())
-      .computeIfAbsent(tripShape, shape -> new ArrayList<>())
-      .add(trip.getId());
+    tripIdsByShapeInPattern
+      .computeIfAbsent(tripPatternId, id -> ArrayListMultimap.create())
+      .put(tripShape, trip.getId());
   }
 
   /**
@@ -75,21 +76,15 @@ public final class TripShapeCollector {
    */
   public void addShapesToDataImport(TripPattern tripPattern, TransitDataImportBuilder dataImport) {
     FeedScopedId tripPatternId = tripPattern.getId();
-    Map<CompactLineStringSequence, List<FeedScopedId>> tripsByShape = tripsByShapeByTripPattern.get(
-      tripPatternId
-    );
-    CompactLineStringSequence tripPatternShape = mostUsedShape(tripsByShape);
+    ListMultimap<CompactLineStringSequence, FeedScopedId> tripIdsByShape =
+      tripIdsByShapeInPattern.get(tripPatternId);
+    CompactLineStringSequence tripPatternShape = mostUsedShape(tripIdsByShape);
     dataImport.getShapesByTripPattern().put(tripPatternId, tripPatternShape);
 
-    Map<FeedScopedId, CompactLineStringSequence> differingShapesByTrip = new HashMap<>();
-    for (var entry : tripsByShape.entrySet()) {
-      CompactLineStringSequence tripShape = entry.getKey();
-      if (!tripShape.equals(tripPatternShape)) {
-        for (FeedScopedId tripId : entry.getValue()) {
-          differingShapesByTrip.put(tripId, tripShape);
-        }
-      }
-    }
+    Map<FeedScopedId, CompactLineStringSequence> differingShapesByTrip = shapesByTripExcept(
+      tripIdsByShape,
+      tripPatternShape
+    );
     if (!differingShapesByTrip.isEmpty()) {
       dataImport.getTripShapesByTripPattern().put(tripPatternId, differingShapesByTrip);
       numberOfTripsWithDifferentShape += differingShapesByTrip.size();
@@ -97,25 +92,47 @@ public final class TripShapeCollector {
     }
   }
 
+  /**
+   * The shape followed by most trips. If several shapes are followed by the same number of trips,
+   * the shape of the trip with the lowest id wins so the result is reproducible.
+   */
   private static CompactLineStringSequence mostUsedShape(
-    Map<CompactLineStringSequence, List<FeedScopedId>> tripsByShape
+    ListMultimap<CompactLineStringSequence, FeedScopedId> tripIdsByShape
   ) {
-    var entries = tripsByShape.entrySet().iterator();
+    var entries = tripIdsByShape.asMap().entrySet().iterator();
     var mostUsed = entries.next();
     while (entries.hasNext()) {
       var entry = entries.next();
-      List<FeedScopedId> trips = entry.getValue();
-      List<FeedScopedId> mostUsedTrips = mostUsed.getValue();
-      if (
-        trips.size() > mostUsedTrips.size() ||
-        // Tie break: choose the shape of the trip with the lowest id so the result is reproducible
-        (trips.size() == mostUsedTrips.size() &&
-          Collections.min(trips).compareTo(Collections.min(mostUsedTrips)) < 0)
-      ) {
+      if (isMoreUsed(entry.getValue(), mostUsed.getValue())) {
         mostUsed = entry;
       }
     }
     return mostUsed.getKey();
+  }
+
+  private static boolean isMoreUsed(
+    Collection<FeedScopedId> tripIds,
+    Collection<FeedScopedId> otherTripIds
+  ) {
+    return (
+      tripIds.size() > otherTripIds.size() ||
+      (tripIds.size() == otherTripIds.size() &&
+        Collections.min(tripIds).compareTo(Collections.min(otherTripIds)) < 0)
+    );
+  }
+
+  private static Map<FeedScopedId, CompactLineStringSequence> shapesByTripExcept(
+    ListMultimap<CompactLineStringSequence, FeedScopedId> tripIdsByShape,
+    CompactLineStringSequence excludedShape
+  ) {
+    Map<FeedScopedId, CompactLineStringSequence> shapesByTrip = new HashMap<>();
+    for (var entry : tripIdsByShape.entries()) {
+      CompactLineStringSequence tripShape = entry.getKey();
+      if (!tripShape.equals(excludedShape)) {
+        shapesByTrip.put(entry.getValue(), tripShape);
+      }
+    }
+    return shapesByTrip;
   }
 
   @Nullable
