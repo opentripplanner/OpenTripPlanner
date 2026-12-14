@@ -8,7 +8,7 @@ import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
 
 /// A [VertexArrival] at the end of a [StreetPath] which is already built, see
-/// [VertexArrival#of(StreetPath)]. Everything is read from the path, and [#toPath()] returns it.
+/// [StreetPath#toVertexArrival()]. Everything is read from the path, and [#toPath()] returns it.
 public final class StreetPathVertexArrival implements VertexArrival {
 
   private final StreetPath path;

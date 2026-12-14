@@ -109,6 +109,11 @@ public final class CompositeStreetPath implements StreetPath {
   }
 
   @Override
+  public VertexArrival toVertexArrival() {
+    return new StreetPathVertexArrival(this);
+  }
+
+  @Override
   public boolean isEmpty() {
     return paths().stream().allMatch(StreetPath::isEmpty);
   }

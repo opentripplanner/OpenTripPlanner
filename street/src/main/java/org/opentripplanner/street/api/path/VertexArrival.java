@@ -3,7 +3,6 @@ package org.opentripplanner.street.api.path;
 import java.time.Duration;
 import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
-import org.opentripplanner.street.path.StreetPathVertexArrival;
 
 /// The arrival of a street search at a vertex, like at a stop found by an access or egress search.
 /// The name is borrowed from RAPTOR. The A* scientific papers use different terms for this:
@@ -21,11 +20,6 @@ import org.opentripplanner.street.path.StreetPathVertexArrival;
 ///
 /// An arriveBy search runs backward in time, so the vertex it arrives at is where the path starts.
 public interface VertexArrival {
-  /// An arrival at the end of a path which is already built, see the class documentation.
-  static VertexArrival of(StreetPath path) {
-    return new StreetPathVertexArrival(path);
-  }
-
   /// The generalized cost (weight) of the way to the vertex.
   Cost generalizedCost();
 

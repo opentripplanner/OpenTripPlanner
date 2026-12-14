@@ -224,7 +224,7 @@ abstract class AbstractFlexTemplate {
       boardStopPosition,
       alightStopPosition,
       trip,
-      VertexArrival.of(finalPath),
+      finalPath.toVertexArrival(),
       transferEdges == null || transferEdges.isEmpty(),
       requestedBookingTime
     );

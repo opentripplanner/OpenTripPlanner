@@ -7,6 +7,7 @@ import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.path.StreetPathVertexArrival;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
@@ -88,6 +89,11 @@ public class TestStreetPath implements StreetPath {
   @Override
   public Vertex toVertex() {
     return legs.getLast().to().vertex();
+  }
+
+  @Override
+  public VertexArrival toVertexArrival() {
+    return new StreetPathVertexArrival(this);
   }
 
   @Override

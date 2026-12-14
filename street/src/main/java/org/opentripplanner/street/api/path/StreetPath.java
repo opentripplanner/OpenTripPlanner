@@ -14,7 +14,7 @@ import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 /// The states of the search are deliberately not exposed. To get the details of the path, split
 /// it into [StreetLeg]s using [#computeLegs(double, StreetDetailsService)].
 ///
-/// Use [VertexArrival#of(StreetPath)] where a path is needed as an arrival, like for a flex access
+/// Use [#toVertexArrival()] where a path is needed as an arrival, like for a flex access
 /// or egress.
 public interface StreetPath {
   /// Combine arrivals which follow each other in time into a single path, for example a walk, a
@@ -23,6 +23,10 @@ public interface StreetPath {
   static StreetPath concat(VertexArrival... parts) {
     return new CompositeStreetPath(List.of(parts));
   }
+
+  /// An arrival at the end of this path, like for a flex access or egress. Its
+  /// [VertexArrival#toPath()] returns this path.
+  VertexArrival toVertexArrival();
 
   /// The generalized cost (weight) of traversing the path.
   Cost generalizedCost();
