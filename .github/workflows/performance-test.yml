@@ -38,10 +38,10 @@ jobs:
 #            jfr-delay: "50s"
 #            profile: core
 
-          - location: norway
-            iterations: 4
-            jfr-delay: "35s"
-            profile: core
+#          - location: norway
+#            iterations: 4
+#            jfr-delay: "35s"
+#            profile: core
 
 #          - location: skanetrafiken
 #            iterations: 1
@@ -65,10 +65,10 @@ jobs:
 #            jfr-delay: "20s"
 #            profile: extended
 #
-#          - location: helsinki
-#            iterations: 1
-#            jfr-delay: "50s"
-#            profile: extended
+          - location: helsinki
+            iterations: 1
+            jfr-delay: "50s"
+            profile: extended
 
     steps:
       - uses: actions/checkout@v7
