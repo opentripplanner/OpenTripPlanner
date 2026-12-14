@@ -259,6 +259,59 @@ class RealtimeResolverTest {
     assertEquals(STOP_D.getId(), legs.getLast().to().stop.getId());
   }
 
+  /**
+   * A stop change makes the resolver refetch the itinerary. If the refetch fails, here because
+   * there is no transfer from B to D, the itinerary keeps its legs, with realtime data on its
+   * transit legs, instead of failing the whole plan.
+   */
+  @Test
+  void keepsTheItineraryIfItCannotBeRefetched() {
+    var transitEnv = TRANSIT_ENV.build();
+    var refetchService = createRefetchService(new TransitAlertServiceImpl(), transitEnv);
+    var siri = SiriTestHelper.of(transitEnv);
+    var updates = siri
+      .etBuilder()
+      .withDatedVehicleJourneyRef("trip1")
+      .withEstimatedCalls(builder ->
+        builder
+          .call(STOP_A)
+          .departAimedExpected("10:00", "10:10")
+          .call(STOP_B)
+          .arriveAimedExpected("11:00", "11:12")
+          .departAimedExpected("11:00", "11:12")
+          .call(STOP_D)
+          .arriveAimedExpected("12:00", "12:15")
+      )
+      .buildEstimatedTimetableDeliveries();
+    assertEquals(1, siri.applyEstimatedTimetable(updates).successful());
+    var busLeg = buildScheduledTransitLeg(transitEnv.tripData("trip1"), 0, 1, transitEnv);
+    var nextLeg = buildScheduledTransitLeg(transitEnv.tripData("trip7"), 0, 1, transitEnv);
+    var walkLeg = walkLeg(
+      Place.forStop(STOP_B),
+      Place.forStop(STOP_C),
+      busLeg.endTime(),
+      busLeg.endTime().plusMinutes(5)
+    );
+    var itinerary = Itinerary.ofScheduledTransit(List.of(busLeg, walkLeg, nextLeg))
+      .withGeneralizedCost(Cost.ZERO)
+      .build();
+
+    var itineraries = RealtimeResolver.populateLegsWithRealtime(
+      List.of(itinerary),
+      refetchService,
+      transitEnv.transitService(),
+      transitEnv.shapeService(),
+      new TransitAlertServiceImpl(),
+      routeRequest()
+    );
+
+    var legs = itineraries.getFirst().legs();
+    assertEquals(3, legs.size());
+    assertEquals("2020-03-03T10:10+01:00[Europe/Paris]", legs.getFirst().startTime().toString());
+    assertEquals(walkLeg, legs.get(1));
+    assertEquals(STOP_D.getId(), legs.getLast().from().stop.getId());
+  }
+
   @Test
   void populateLegsWithRealtime() {
     var transitEnv = TRANSIT_ENV.build();
