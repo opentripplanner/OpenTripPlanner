@@ -52,11 +52,18 @@ public final class ScheduledShapeData {
     return EMPTY;
   }
 
+  /**
+   * The shape of the scheduled trip pattern, or {@code null} if the pattern has no shape.
+   */
   @Nullable
   public CompactLineStringSequence getTripPatternShape(FeedScopedId tripPatternId) {
     return shapesByTripPattern.get(tripPatternId);
   }
 
+  /**
+   * The shape of the trip on the given trip pattern, if it differs from the shape of the pattern.
+   * {@code null} means that the trip follows the {@link #getTripPatternShape pattern shape}.
+   */
   @Nullable
   public CompactLineStringSequence getTripShape(FeedScopedId tripPatternId, FeedScopedId tripId) {
     var tripShapes = shapesByTripByTripPattern.get(tripPatternId);
