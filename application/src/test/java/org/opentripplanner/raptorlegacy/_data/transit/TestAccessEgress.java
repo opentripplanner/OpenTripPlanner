@@ -2,14 +2,10 @@ package org.opentripplanner.raptorlegacy._data.transit;
 
 import static org.opentripplanner.raptor.spi.RaptorCostConverter.toRaptorCost;
 
-import org.opentripplanner._support.geometry.Coordinates;
-import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
-import org.opentripplanner.street.api.request.StreetSearchRequest;
-import org.opentripplanner.street.model.vertex.StreetLocation;
-import org.opentripplanner.street.search.state.State;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.utils.lang.IntUtils;
 
 /**
@@ -107,17 +103,12 @@ public class TestAccessEgress {
     }
 
     RoutingAccessEgress build() {
-      var stopId = "Stop:" + stop;
-      var lastState = new State(
-        new StreetLocation(stopId, Coordinates.BOSTON, I18NString.of(stopId)),
-        StreetSearchRequest.of().build()
-      );
       return new DefaultAccessEgress(
         stop,
         durationInSeconds,
         generalizedCost,
         TimeAndCost.ZERO,
-        lastState
+        TestVertexArrival.ofWalking().build()
       ) {
         // TODO - Use the domain type FlexAccessEgressAdapter here instead [if numberOfRides > 0]
         @Override

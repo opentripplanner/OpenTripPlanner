@@ -26,6 +26,9 @@ Dockerfile
 .java-version
 o_o_standalone_config_IncludeFileDirectiveTest_part.json
 
+# output of the street refactoring script
+street-type-leakage.svg
+
 # Directories
 .idea/
 .run/
