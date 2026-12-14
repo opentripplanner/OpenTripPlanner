@@ -121,7 +121,7 @@ public class ApiTransitService {
     return transitService
       .findTripTimesOnDate(request)
       .stream()
-      .map(this::withTripOnServiceDate)
+      .map(this::mapToStopCallOnTripOnServiceDate)
       .toList();
   }
 
@@ -131,7 +131,11 @@ public class ApiTransitService {
    * synthesized when no real one exists.
    */
   public List<StopCallOnTripOnServiceDate> findStopCalls(StopCallsRequest request) {
-    return transitService.findStopCalls(request).stream().map(this::withTripOnServiceDate).toList();
+    return transitService
+      .findStopCalls(request)
+      .stream()
+      .map(this::mapToStopCallOnTripOnServiceDate)
+      .toList();
   }
 
   /**
@@ -167,7 +171,7 @@ public class ApiTransitService {
     );
   }
 
-  private StopCallOnTripOnServiceDate withTripOnServiceDate(TripTimeOnDate call) {
+  private StopCallOnTripOnServiceDate mapToStopCallOnTripOnServiceDate(TripTimeOnDate call) {
     return new StopCallOnTripOnServiceDate(resolveTripOnServiceDate(call), call);
   }
 
