@@ -159,7 +159,7 @@ public class GenerateTripPatternsOperation {
     TripPatternBuilder tripPatternBuilder = findOrCreateTripPattern(stopPattern, trip);
 
     // Add the trip before its trip times are validated, so every trip pattern has a trip shape.
-    tripShapeCollector.addTrip(tripPatternBuilder.getId(), trip, stopPattern, stopTimes);
+    tripShapeCollector.addTrip(tripPatternBuilder.getId(), trip, stopTimes);
 
     // Create a TripTimes object for this list of stoptimes, which form one trip.
     ScheduledTripTimes tripTimes = TripTimesFactory.tripTimes(trip, stopTimes, deduplicator);

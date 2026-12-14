@@ -15,8 +15,8 @@ import org.opentripplanner.model.StopTime;
 import org.opentripplanner.model.impl.TransitDataImportBuilder;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 import org.opentripplanner.service.shape.model.TripShapeFactory;
-import org.opentripplanner.transit.model.network.StopPattern;
 import org.opentripplanner.transit.model.network.TripPattern;
+import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.transit.model.timetable.Trip;
 
 /**
@@ -55,14 +55,9 @@ public final class TripShapeCollector {
     return tripShapeCache.size();
   }
 
-  public void addTrip(
-    FeedScopedId tripPatternId,
-    Trip trip,
-    StopPattern stopPattern,
-    List<StopTime> stopTimes
-  ) {
+  public void addTrip(FeedScopedId tripPatternId, Trip trip, List<StopTime> stopTimes) {
     CompactLineStringSequence tripShape = tripShapeCache.computeIfAbsent(
-      new TripShapeKey(trip.getShapeId(), stopPattern, shapeDistTraveled(stopTimes)),
+      new TripShapeKey(trip.getShapeId(), stops(stopTimes), shapeDistTraveled(stopTimes)),
       key -> TripShapeFactory.fromLineStrings(geometryProcessor.createHopShapes(trip), deduplicator)
     );
     tripIdsByShapeInPattern
@@ -135,6 +130,10 @@ public final class TripShapeCollector {
     return shapesByTrip;
   }
 
+  private static List<StopLocation> stops(List<StopTime> stopTimes) {
+    return stopTimes.stream().map(StopTime::getStop).toList();
+  }
+
   @Nullable
   private static List<Double> shapeDistTraveled(List<StopTime> stopTimes) {
     if (!stopTimes.getFirst().isShapeDistTraveledSet()) {
@@ -152,7 +151,7 @@ public final class TripShapeCollector {
    */
   private record TripShapeKey(
     @Nullable FeedScopedId shapeId,
-    StopPattern stopPattern,
+    List<StopLocation> stops,
     @Nullable List<Double> shapeDistTraveled
   ) {}
 }

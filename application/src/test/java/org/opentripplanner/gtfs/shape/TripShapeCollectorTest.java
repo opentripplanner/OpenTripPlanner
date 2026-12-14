@@ -121,6 +121,6 @@ class TripShapeCollectorTest {
       TEST_MODEL.stopTime(trip, 1, STOP_B)
     );
     dataImport.getStopTimesSortedByTrip().put(trip, stopTimes);
-    subject.addTrip(PATTERN.getId(), trip, STOP_PATTERN, stopTimes);
+    subject.addTrip(PATTERN.getId(), trip, stopTimes);
   }
 }
