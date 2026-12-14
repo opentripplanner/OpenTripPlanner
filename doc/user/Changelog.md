@@ -108,6 +108,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Optimize Raptor ParetoSet, call the comparator directly [#8304](https://github.com/opentripplanner/OpenTripPlanner/pull/8304)
 - Make StreetPath an interface hiding the search states [#8284](https://github.com/opentripplanner/OpenTripPlanner/pull/8284)
 - Apply flex safe duration factor or offset when only one of them is set [#8286](https://github.com/opentripplanner/OpenTripPlanner/pull/8286)
+- Keep the itinerary when RealtimeResolver cannot refetch it [#8337](https://github.com/opentripplanner/OpenTripPlanner/pull/8337)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
