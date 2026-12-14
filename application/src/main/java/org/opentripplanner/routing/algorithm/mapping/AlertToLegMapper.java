@@ -183,9 +183,10 @@ public class AlertToLegMapper {
   }
 
   /**
-   * Find alerts, which are for the stop, its parent(s) and siblings, using a provided function for
-   * finding alerts for those stops. This can be used to only find eg. alerts that are valid for
-   * only a specific route at that stop.
+   * Find the alerts for the stop, its parent station and the station's multimodal station, using
+   * the given function to look up the alerts of each. The function decides which alerts count, for
+   * example only those for a specific route at that stop. Alerts for sibling stops, the other
+   * platforms of the same station, are not included.
    */
   private Collection<TransitAlert> getAlertsForRelatedStops(
     RegularStop stop,
@@ -206,16 +207,6 @@ public class AlertToLegMapper {
       Collection<TransitAlert> parentStopAlerts = getAlertsForStop.apply(parentStation.getId());
       if (parentStopAlerts != null) {
         alertsForStop.addAll(parentStopAlerts);
-      }
-
-      // ...and siblings - platform may have been changed
-      for (var siblingStop : parentStation.getChildStops()) {
-        if (!stop.getId().equals(siblingStop.getId())) {
-          Collection<TransitAlert> siblingAlerts = getAlertsForStop.apply(parentStation.getId());
-          if (siblingAlerts != null) {
-            alertsForStop.addAll(siblingAlerts);
-          }
-        }
       }
 
       // Also check multimodal parent
