@@ -1,16 +1,12 @@
 package org.opentripplanner.transit.service;
 
 import static com.google.common.truth.Truth.assertThat;
-import static com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship.CANCELED;
-import static com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship.DELETED;
-import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertSuccess;
 
-import com.google.transit.realtime.GtfsRealtime.TripUpdate.StopTimeEvent;
-import com.google.transit.realtime.GtfsRealtime.TripUpdate.StopTimeUpdate;
-import com.google.transit.realtime.GtfsRealtime.TripUpdate.StopTimeUpdate.StopTimeProperties;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.LocalTimeParser;
 import org.opentripplanner.model.PickDrop;
@@ -23,7 +19,8 @@ import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.model.site.StopLocation;
-import org.opentripplanner.updater.trip.gtfs.GtfsRtTestHelper;
+import org.opentripplanner.transit.model.timetable.RealTimeTripTimesBuilder;
+import org.opentripplanner.transit.model.timetable.RealTimeTripUpdate;
 
 class StopCallSearchTest {
 
@@ -60,10 +57,7 @@ class StopCallSearchTest {
   @Test
   void usesRealTimeTimeAndSortsByIt() {
     build(TRIP_1, TRIP_2);
-    var rt = GtfsRtTestHelper.of(env);
-    assertSuccess(
-      rt.applyTripUpdate(rt.tripUpdateScheduled("T1").addDelayedStopTime(0, TEN_MINUTES).build())
-    );
+    updateTripTimes("T1", delay(0, TEN_MINUTES));
 
     assertThat(find(request(STOP_A, "12:00", "12:06"))).containsExactly("T2:A");
     assertThat(find(request(STOP_A, "12:00", "13:00")))
@@ -126,10 +120,7 @@ class StopCallSearchTest {
   @Test
   void limitsTheNumberOfCallsAfterSorting() {
     build(TRIP_1, TRIP_2);
-    var rt = GtfsRtTestHelper.of(env);
-    assertSuccess(
-      rt.applyTripUpdate(rt.tripUpdateScheduled("T1").addDelayedStopTime(0, TEN_MINUTES).build())
-    );
+    updateTripTimes("T1", delay(0, TEN_MINUTES));
 
     assertThat(find(request(STOP_A, "12:00", "13:00").withNumberOfCalls(1))).containsExactly(
       "T2:A"
@@ -148,8 +139,7 @@ class StopCallSearchTest {
   @Test
   void canceledTrips() {
     build(TRIP_1, TRIP_2);
-    var rt = GtfsRtTestHelper.of(env);
-    assertSuccess(rt.applyTripUpdate(rt.tripUpdate("T1", CANCELED).build()));
+    updateTripTimes("T1", RealTimeTripTimesBuilder::withCanceled);
 
     var request = request(STOP_A, "12:00", "13:00");
     assertThat(find(request)).containsExactly("T1:A", "T2:A").inOrder();
@@ -161,8 +151,7 @@ class StopCallSearchTest {
   @Test
   void skippedStops() {
     build(TRIP_1, TRIP_2);
-    var rt = GtfsRtTestHelper.of(env);
-    assertSuccess(rt.applyTripUpdate(rt.tripUpdateScheduled("T1").addSkippedStop(1).build()));
+    updateTripTimes("T1", tripTimes -> tripTimes.withCanceled(1));
 
     var request = request(STOP_B, "12:00", "13:00");
     assertThat(find(request)).containsExactly("T1:B", "T2:B").inOrder();
@@ -178,14 +167,7 @@ class StopCallSearchTest {
   @Test
   void movedCallIsFoundAtTheScheduledAndTheRealTimeStop() {
     build(TRIP_1, TRIP_2);
-    var rt = GtfsRtTestHelper.of(env);
-    var platformChange = rt
-      .tripUpdateScheduled("T1")
-      .addStopTime(0, "12:00")
-      .addAssignedStopTime(1, "12:11", STOP_B_OTHER_PLATFORM.getId().getId())
-      .addStopTime(2, "12:21")
-      .build();
-    assertSuccess(rt.applyTripUpdate(platformChange));
+    env.applyStopPatternUpdate("T1", STOP_A, STOP_B_OTHER_PLATFORM, STOP_C);
 
     assertThat(find(request(STOP_B, "12:00", "13:00")))
       .containsExactly("T1:B2", "T2:B")
@@ -199,24 +181,14 @@ class StopCallSearchTest {
   @Test
   void movedCallIsNotReturnedIfItIsNoLongerOfTheRequestedType() {
     build(TRIP_1);
-    var rt = GtfsRtTestHelper.of(env);
-    var platformChangeWithoutBoarding = StopTimeUpdate.newBuilder()
-      .setStopSequence(1)
-      .setArrival(StopTimeEvent.newBuilder().setTime(time.instant("12:10").getEpochSecond()))
-      .setDeparture(StopTimeEvent.newBuilder().setTime(time.instant("12:11").getEpochSecond()))
-      .setStopTimeProperties(
-        StopTimeProperties.newBuilder()
-          .setAssignedStopId(STOP_B_OTHER_PLATFORM.getId().getId())
-          .setPickupType(StopTimeProperties.DropOffPickupType.NONE)
-      )
+    var platformChangeWithoutBoarding = env
+      .tripData("T1")
+      .scheduledTripPattern()
+      .copyPlannedStopPattern()
+      .replaceStops(Map.of(1, STOP_B_OTHER_PLATFORM))
+      .updatePickups(Map.of(1, PickDrop.NONE))
       .build();
-    var update = rt
-      .tripUpdateScheduled("T1")
-      .addStopTime(0, "12:00")
-      .addRawStopTime(platformChangeWithoutBoarding)
-      .addStopTime(2, "12:21")
-      .build();
-    assertSuccess(rt.applyTripUpdate(update));
+    env.applyStopPatternUpdate("T1", platformChangeWithoutBoarding);
 
     var request = request(STOP_B, "12:00", "13:00");
     assertThat(find(request.withArrivalDeparture(ArrivalDeparture.DEPARTURES))).isEmpty();
@@ -226,8 +198,7 @@ class StopCallSearchTest {
   @Test
   void deletedTripsAreNeverReturned() {
     build(TRIP_1, TRIP_2);
-    var rt = GtfsRtTestHelper.of(env);
-    assertSuccess(rt.applyTripUpdate(rt.tripUpdate("T1", DELETED).build()));
+    updateTripTimes("T1", RealTimeTripTimesBuilder::withDeleted);
 
     assertThat(find(request(STOP_A, "12:00", "13:00"))).containsExactly("T2:A");
   }
@@ -243,12 +214,7 @@ class StopCallSearchTest {
     var midnightWindow = request(STOP_B, "00:00", "01:00");
     assertThat(find(midnightWindow)).isEmpty();
 
-    var rt = GtfsRtTestHelper.of(env);
-    var delay = rt
-      .tripUpdateScheduled("Late", SERVICE_DATE.minusDays(1))
-      .addDelayedStopTime(1, 30 * 60)
-      .build();
-    assertSuccess(rt.applyTripUpdate(delay));
+    updateTripTimes("Late", SERVICE_DATE.minusDays(1), delay(1, 30 * 60));
 
     assertThat(find(midnightWindow)).containsExactly("Late:B");
   }
@@ -272,6 +238,33 @@ class StopCallSearchTest {
     }
     env = envBuilder.build();
     time = env.localTimeParser();
+  }
+
+  private void updateTripTimes(String tripId, Consumer<RealTimeTripTimesBuilder> update) {
+    updateTripTimes(tripId, SERVICE_DATE, update);
+  }
+
+  /** Applies a real-time update to the times of a trip in its scheduled pattern. */
+  private void updateTripTimes(
+    String tripId,
+    LocalDate serviceDate,
+    Consumer<RealTimeTripTimesBuilder> update
+  ) {
+    var tripData = env.tripData(tripId, serviceDate);
+    var tripTimes = tripData.scheduledTripTimes().createRealTimeFromScheduledTimes();
+    update.accept(tripTimes);
+    env.applyUpdate(
+      RealTimeTripUpdate.of(tripData.scheduledTripPattern(), tripTimes.build(), serviceDate).build()
+    );
+  }
+
+  /** Delays the trip from the given stop position on, as a real-time delay propagates. */
+  private static Consumer<RealTimeTripTimesBuilder> delay(int fromStopPosition, int seconds) {
+    return tripTimes -> {
+      for (int i = fromStopPosition; i < tripTimes.numberOfStops(); i++) {
+        tripTimes.withArrivalDelay(i, seconds).withDepartureDelay(i, seconds);
+      }
+    };
   }
 
   private StopCallsRequestBuilder request(StopLocation stop, String start, String end) {
