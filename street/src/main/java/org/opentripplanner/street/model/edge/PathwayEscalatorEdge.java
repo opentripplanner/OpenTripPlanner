@@ -71,7 +71,6 @@ public class PathwayEscalatorEdge extends Edge {
     return EscalatorTraversal.toDuration(duration_s);
   }
 
-  /// The text on signage that directs passengers onto this escalator, if any.
   public Optional<I18NString> signpostedAs() {
     return Optional.ofNullable(signpostedAs);
   }
@@ -86,7 +85,6 @@ public class PathwayEscalatorEdge extends Edge {
     return true;
   }
 
-  /// The signposted name, or the generic escalator name if there is no signage.
   @Override
   public I18NString getName() {
     return Objects.requireNonNullElse(signpostedAs, EscalatorTraversal.NAME);
