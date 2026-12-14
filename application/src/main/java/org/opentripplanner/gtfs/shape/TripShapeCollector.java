@@ -143,6 +143,13 @@ public final class TripShapeCollector {
     return stopTimes.stream().map(StopTime::getShapeDistTraveled).toList();
   }
 
+  /**
+   * The inputs that determine the hop shapes of a trip, see
+   * {@link GeometryProcessor#createHopShapes(Trip)}. The shape id alone is not enough: the same
+   * GTFS shape can be shared by trips that stop at different stops or have different
+   * {@code shape_dist_traveled} values, and a trip without a shape id gets straight lines between
+   * its stops.
+   */
   private record TripShapeKey(
     @Nullable FeedScopedId shapeId,
     StopPattern stopPattern,
