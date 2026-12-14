@@ -25,7 +25,7 @@ record DefaultPreparedElevatorStatusUpdate(
   );
 
   @Override
-  public boolean apply(
+  public void apply(
     ElevatorStatusRepository elevatorStatus,
     Supplier<? extends RegularTransferRepository<?>> transfers
   ) {
@@ -33,9 +33,9 @@ record DefaultPreparedElevatorStatusUpdate(
     elevatorStatus.apply(elevatorChange);
     var outOfServiceIds = elevatorStatus.outOfServiceIds();
     if (outOfServiceIds.equals(before)) {
-      return false;
+      return;
     }
     LOG.info("{} elevators are out of service", outOfServiceIds.size());
-    return transfers.get().apply(transferChange, outOfServiceIds);
+    transfers.get().apply(transferChange, outOfServiceIds);
   }
 }

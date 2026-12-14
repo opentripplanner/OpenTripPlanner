@@ -17,6 +17,7 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySna
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 
 class TransitRouterTest {
 
@@ -85,6 +86,11 @@ class TransitRouterTest {
     @Override
     public RegularTransferCacheMetrics cacheMetrics() {
       return fail("Unexpected cache metrics");
+    }
+
+    @Override
+    public RegularTransferChangeMetrics changeMetrics() {
+      return fail("Unexpected change metrics");
     }
 
     @Override

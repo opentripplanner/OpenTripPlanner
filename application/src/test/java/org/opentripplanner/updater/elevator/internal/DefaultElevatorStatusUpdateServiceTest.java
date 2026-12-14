@@ -41,6 +41,7 @@ import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 
 class DefaultElevatorStatusUpdateServiceTest {
 
@@ -66,8 +67,6 @@ class DefaultElevatorStatusUpdateServiceTest {
     );
   /** Whether elevator A was out of service on the street when each transfer change was prepared. */
   private final List<Boolean> aOutOfServiceOnTheStreetAtPrepare = new ArrayList<>();
-  /** Whether the transfers were prepared again, for each applied update. */
-  private final List<Boolean> transfersPreparedAgain = new ArrayList<>();
   private final DefaultElevatorStatusUpdateService subject;
 
   /** Run on the writer thread, in the task of the next update, before it is applied. */
@@ -98,7 +97,6 @@ class DefaultElevatorStatusUpdateServiceTest {
     assertFalse(isOutOfService(B));
     assertEquals(Set.of(A), snapshot().outOfServiceIds());
     assertEquals(List.of(applied(A)), transferChanges());
-    assertEquals(List.of(false), transfersPreparedAgain);
   }
 
   @Test
@@ -208,7 +206,6 @@ class DefaultElevatorStatusUpdateServiceTest {
 
     assertEquals(Set.of(A, B), snapshot().outOfServiceIds());
     assertEquals(List.of(applied(Set.of(A), Set.of(A, B))), transferChanges());
-    assertEquals(List.of(true), transfersPreparedAgain);
   }
 
   private static String applied(String... closedFacilityIds) {
@@ -232,9 +229,7 @@ class DefaultElevatorStatusUpdateServiceTest {
       .submit(context -> {
         beforeNextApply.accept(context);
         beforeNextApply = c -> {};
-        transfersPreparedAgain.add(
-          update.apply(context.repository(handle), () -> context.repository(transfersHandle))
-        );
+        update.apply(context.repository(handle), () -> context.repository(transfersHandle));
       })
       .get();
   }
@@ -297,11 +292,8 @@ class DefaultElevatorStatusUpdateServiceTest {
     }
 
     @Override
-    public boolean apply(RegularTransferChange change, Set<String> closedFacilityIds) {
-      var prepared = ((ClosedFacilities) change).closedFacilityIds();
-      changes.add(applied(prepared, closedFacilityIds));
-      // The repository prepares the change again if it was prepared for other facilities
-      return !prepared.equals(closedFacilityIds);
+    public void apply(RegularTransferChange change, Set<String> closedFacilityIds) {
+      changes.add(applied(((ClosedFacilities) change).closedFacilityIds(), closedFacilityIds));
     }
 
     @Override
@@ -335,6 +327,11 @@ class DefaultElevatorStatusUpdateServiceTest {
 
     @Override
     public RegularTransferCacheMetrics cacheMetrics() {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public RegularTransferChangeMetrics changeMetrics() {
       throw new UnsupportedOperationException();
     }
   }

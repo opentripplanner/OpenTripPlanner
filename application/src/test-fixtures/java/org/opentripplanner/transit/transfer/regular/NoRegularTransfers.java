@@ -13,6 +13,7 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 
 /**
  * A regular-transfer snapshot without any transfers, for tests that route without regular
@@ -79,6 +80,11 @@ public final class NoRegularTransfers {
       @Override
       public RegularTransferCacheReport cacheReport() {
         return RegularTransferCacheReport.DISABLED;
+      }
+
+      @Override
+      public RegularTransferChangeMetrics changeMetrics() {
+        return () -> 0;
       }
 
       @Override

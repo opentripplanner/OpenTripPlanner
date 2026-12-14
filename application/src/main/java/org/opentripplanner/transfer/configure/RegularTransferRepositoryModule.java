@@ -18,6 +18,7 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -118,5 +119,23 @@ public class RegularTransferRepositoryModule {
     return regularTransferRepositoryHandle
       .repositorySnapshot(repositoryRegistry.scope())
       .cacheMetrics();
+  }
+
+  /**
+   * The counters of the changes of the transfers, for the monitoring. They are shared by all
+   * snapshots, so the counters of the first snapshot are the ones of every snapshot.
+   */
+  @Provides
+  @Singleton
+  public static RegularTransferChangeMetrics regularTransferChangeMetrics(
+    @TransitDomain RepositoryRegistry repositoryRegistry,
+    RepositoryHandle<
+      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
+      RegularTransferRepository<NearbyStop>
+    > regularTransferRepositoryHandle
+  ) {
+    return regularTransferRepositoryHandle
+      .repositorySnapshot(repositoryRegistry.scope())
+      .changeMetrics();
   }
 }

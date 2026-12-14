@@ -44,6 +44,7 @@ class DefaultRegularTransferRepositorySnapshot<
   private final TransferRequestMapper<R> mapper;
   private final ProfileMatcher matcher;
   private final RegularTransferCacheReporter reporter;
+  private final RegularTransferChangeCounters changeCounters;
 
   DefaultRegularTransferRepositorySnapshot(
     OpenTemplatePaths<P> openPaths,
@@ -51,9 +52,11 @@ class DefaultRegularTransferRepositorySnapshot<
     RaptorTransfersFactory<P, R> raptorTransfersFactory,
     TransferRequestMapper<R> mapper,
     ProfileMatcher matcher,
-    RegularTransferCacheReporter reporter
+    RegularTransferCacheReporter reporter,
+    RegularTransferChangeCounters changeCounters
   ) {
     this.openPaths = openPaths;
+    this.changeCounters = changeCounters;
     this.cache = cache;
     this.mapper = mapper;
     this.matcher = matcher;
@@ -97,6 +100,15 @@ class DefaultRegularTransferRepositorySnapshot<
   @Override
   public RegularTransferCacheMetrics cacheMetrics() {
     return cache.metrics();
+  }
+
+  /**
+   * The counters of the changes. The repositories continuing from this snapshot count their changes
+   * into them.
+   */
+  @Override
+  public RegularTransferChangeCounters changeMetrics() {
+    return changeCounters;
   }
 
   @Override

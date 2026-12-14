@@ -38,6 +38,7 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   @Nullable
   private final DefaultRegularTransferRepositorySnapshot<P, ?> base;
 
+  private final RegularTransferChangeCounters changeCounters;
   private final Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops = new HashMap<>();
   private Set<String> closedFacilityIds;
 
@@ -50,29 +51,43 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
 
   private boolean frozen = false;
 
-  /** Create the first repository, with the paths generated at graph build and no base. */
+  /**
+   * Create the first repository, with the paths generated at graph build and no base. It is frozen
+   * into the first snapshot before any change, so it has counters of its own that are never read.
+   */
   DefaultRegularTransferRepository(TemplatePathsByUserProfile<P> graphBuildPaths) {
-    this(new OverlaidTemplatePaths<>(graphBuildPaths), null, Set.of());
+    this(
+      new OverlaidTemplatePaths<>(graphBuildPaths),
+      null,
+      Set.of(),
+      new RegularTransferChangeCounters()
+    );
   }
 
   private DefaultRegularTransferRepository(
     OverlaidTemplatePaths<P> paths,
     @Nullable DefaultRegularTransferRepositorySnapshot<P, ?> base,
-    Set<String> closedFacilityIds
+    Set<String> closedFacilityIds,
+    RegularTransferChangeCounters changeCounters
   ) {
     this.paths = paths;
     this.base = base;
     this.closedFacilityIds = closedFacilityIds;
+    this.changeCounters = changeCounters;
   }
 
-  /** Create a repository continuing from {@code base}, with a copy of its paths. */
+  /**
+   * Create a repository continuing from {@code base}, with a copy of its paths. It counts its
+   * changes into the counters of {@code base}.
+   */
   static <P> DefaultRegularTransferRepository<P> continueFrom(
     DefaultRegularTransferRepositorySnapshot<P, ?> base
   ) {
     return new DefaultRegularTransferRepository<>(
       base.openPaths().paths().copy(),
       base,
-      base.openPaths().closedFacilityIds()
+      base.openPaths().closedFacilityIds(),
+      base.changeMetrics()
     );
   }
 
@@ -98,17 +113,17 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   }
 
   @Override
-  public boolean apply(RegularTransferChange change, Set<String> closedFacilityIds) {
+  public void apply(RegularTransferChange change, Set<String> closedFacilityIds) {
     assertNotFrozen();
     // the cast is safe: all changes are prepared by DefaultRegularTransferRepositorySnapshot
     DefaultRegularTransferChange<?> prepared = (DefaultRegularTransferChange<?>) change;
     var newClosed = Set.copyOf(closedFacilityIds);
-    boolean preparedAgain = !isCurrent(prepared, newClosed);
-    if (preparedAgain) {
+    if (!isCurrent(prepared, newClosed)) {
       LOG.debug(
         "The transfers or the closed facilities changed since the change was prepared, the " +
           "change is prepared again on the writer thread."
       );
+      changeCounters.preparedAgain();
       prepared = DefaultRegularTransferChange.prepare(
         base,
         paths,
@@ -118,7 +133,6 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
       );
     }
     install(prepared);
-    return preparedAgain;
   }
 
   /**

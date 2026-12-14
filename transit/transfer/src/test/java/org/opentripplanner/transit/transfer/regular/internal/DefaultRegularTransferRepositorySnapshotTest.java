@@ -512,7 +512,8 @@ class DefaultRegularTransferRepositorySnapshotTest {
     // Only the stop A is patched: 1 search, 2 paths
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
 
-    assertThat(repository.apply(change, Set.of("e1"))).isFalse();
+    repository.apply(change, Set.of("e1"));
+    assertThat(open.changeMetrics().preparedAgainCount()).isEqualTo(0);
     var closed = freeze();
 
     searches = provider.searches.get();
@@ -566,8 +567,10 @@ class DefaultRegularTransferRepositorySnapshotTest {
 
     closeFacilities(Set.of("unknown"));
     int searches = provider.searches.get();
-    assertThat(repository.apply(change, Set.of("e1"))).isTrue();
+    repository.apply(change, Set.of("e1"));
+    // Prepared again on apply
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
+    assertThat(open.changeMetrics().preparedAgainCount()).isEqualTo(1);
     var closed = freeze();
 
     var transfers = closed.forRequest(PROFILE).raptorTransfers();
@@ -585,8 +588,9 @@ class DefaultRegularTransferRepositorySnapshotTest {
     freeze();
 
     int searches = provider.searches.get();
-    assertThat(repository.apply(change, Set.of("e1"))).isTrue();
+    repository.apply(change, Set.of("e1"));
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
+    assertThat(open.changeMetrics().preparedAgainCount()).isEqualTo(1);
     var closed = freeze();
 
     assertSameAsCreatedFromScratch(closed, closed.forRequest(PROFILE).raptorTransfers(), PROFILE);
@@ -599,8 +603,9 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var change = open.prepareClosedFacilities(Set.of("e1"));
 
     int searches = provider.searches.get();
-    assertThat(repository.apply(change, Set.of("e1", "unknown"))).isTrue();
+    repository.apply(change, Set.of("e1", "unknown"));
     assertThat(provider.searches.get()).isEqualTo(searches + 1);
+    assertThat(open.changeMetrics().preparedAgainCount()).isEqualTo(1);
     var closed = freeze();
 
     assertThat(closedFacilityIds(closed)).containsExactly("e1", "unknown");

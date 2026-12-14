@@ -1,5 +1,6 @@
 package org.opentripplanner.standalone.server;
 
+import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.binder.jvm.ClassLoaderMetrics;
@@ -28,6 +29,7 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 
 /**
  * This class is responsible for wiring up various metrics to micrometer, which we use for
@@ -44,7 +46,8 @@ public class MetricsLogging {
     DataImportIssueSummary issueSummary,
     @TransitDomain UpdateManager transitUpdateManager,
     @StreetDomain UpdateManager streetUpdateManager,
-    RegularTransferCacheMetrics regularTransferCacheMetrics
+    RegularTransferCacheMetrics regularTransferCacheMetrics,
+    RegularTransferChangeMetrics regularTransferChangeMetrics
   ) {
     new ClassLoaderMetrics().bindTo(Metrics.globalRegistry);
     new FileDescriptorMetrics().bindTo(Metrics.globalRegistry);
@@ -66,6 +69,18 @@ public class MetricsLogging {
       "raptorTransfersCache",
       List.of(Tag.of("cache", "raptorTransfers"))
     ).bindTo(Metrics.globalRegistry);
+    // Micrometer only holds a weak reference to the counters, they are owned by the transfer
+    // repository for the life of the application
+    FunctionCounter.builder(
+      "transfers.changes.prepared.again",
+      regularTransferChangeMetrics,
+      RegularTransferChangeMetrics::preparedAgainCount
+    )
+      .description(
+        "Changes of the transfers prepared again on the writer thread, because the transfers or " +
+          "the closed facilities changed since they were prepared"
+      )
+      .register(Metrics.globalRegistry);
     new ExecutorServiceMetrics(
       ForkJoinPool.commonPool(),
       "commonPool",

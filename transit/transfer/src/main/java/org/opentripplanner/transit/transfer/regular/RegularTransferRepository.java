@@ -70,7 +70,6 @@ public interface RegularTransferRepository<P> {
    *
    * @param closedFacilityIds the ids of all closed facilities after the change. The set is copied,
    *                          not retained.
-   * @return whether the change was prepared again on the calling thread
    */
-  boolean apply(RegularTransferChange change, Set<String> closedFacilityIds);
+  void apply(RegularTransferChange change, Set<String> closedFacilityIds);
 }

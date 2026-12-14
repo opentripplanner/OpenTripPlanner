@@ -4,6 +4,7 @@ import java.util.Set;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 import org.opentripplanner.transit.transfer.regular.spi.TransferRequestMapper;
 
 /**
@@ -46,6 +47,12 @@ public interface RegularTransferRepositorySnapshot<P, R> {
    * the snapshots, so they keep counting when a new snapshot is published.
    */
   RegularTransferCacheMetrics cacheMetrics();
+
+  /**
+   * The counters of the changes of the transfers, for monitoring. The counters are shared by the
+   * snapshots, so they keep counting when a new snapshot is published.
+   */
+  RegularTransferChangeMetrics changeMetrics();
 
   /**
    * Prepare a change that closes the given facilities and opens all others, against this snapshot:

@@ -57,6 +57,7 @@ public class RegularTransferRepositoryLifecycle<
   private final int cacheMaxSize;
   private final Set<AbstractUserPreferences<?>> retainedKeys;
   private final RegularTransferCacheCounters cacheCounters = new RegularTransferCacheCounters();
+  private final RegularTransferChangeCounters changeCounters = new RegularTransferChangeCounters();
 
   /**
    * The statistics of the cache are not collected, and the cache has the default size, see
@@ -212,7 +213,8 @@ public class RegularTransferRepositoryLifecycle<
       raptorTransfersFactory,
       mapper,
       matcher,
-      reporter
+      reporter,
+      changeCounters
     );
   }
 
