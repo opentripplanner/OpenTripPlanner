@@ -25,11 +25,15 @@ import org.opentripplanner.apis.gtfs.model.CallSchedule;
 import org.opentripplanner.apis.gtfs.model.CallScheduledTime.ArrivalDepartureTime;
 import org.opentripplanner.apis.gtfs.model.CallScheduledTime.TimeWindow;
 import org.opentripplanner.apis.support.graphql.DataFetchingSupport;
+import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.i18n.TranslatedString;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.model.PickDrop;
 import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.shape.ShapeTestFactory;
+import org.opentripplanner.service.shape.model.TripShapeFactory;
+import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
@@ -220,6 +224,31 @@ class StopCallImplTest {
       realtimeEnv.shapeService()
     );
     assertNull(impl.geometryToNextCall().get(env));
+  }
+
+  @Test
+  void geometryToNextCallOfTripWithOwnShape() throws Exception {
+    var realtimeEnv = envBuilder.addTrip(TRIP_INPUT).build();
+    var tripData = realtimeEnv.tripData(TRIP_ID);
+    var pattern = tripData.tripPattern();
+    var shapeDataImport = ShapeTestFactory.shapeDataImport(List.of(pattern));
+    var tripShape = TripShapeFactory.fromLineStrings(
+      List.of(bentLine(STOP_A, STOP_B), bentLine(STOP_B, STOP_C)),
+      DeduplicatorService.NOOP
+    );
+    shapeDataImport.setTripShape(pattern, tripData.trip().getId(), tripShape);
+    var shapeService = TestServerContext.createShapeService(shapeDataImport);
+
+    var calls = realtimeEnv
+      .transitService()
+      .findTripTimesOnDate(tripData.trip(), SERVICE_DATE)
+      .orElseThrow();
+    var geometries = geometriesToNextCall(calls, realtimeEnv.transitService(), shapeService);
+
+    assertEquals(3, geometries.size());
+    assertTrue(geometries.get(0).equalsExact(tripShape.get(0), TOLERANCE));
+    assertTrue(geometries.get(1).equalsExact(tripShape.get(1), TOLERANCE));
+    assertNull(geometries.get(2));
   }
 
   /**
