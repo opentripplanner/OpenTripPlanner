@@ -111,6 +111,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Keep the itinerary when RealtimeResolver cannot refetch it [#8337](https://github.com/opentripplanner/OpenTripPlanner/pull/8337)
 - Accept GTFS direction_id as DirectionRef in SIRI-SX [#8334](https://github.com/opentripplanner/OpenTripPlanner/pull/8334)
 - Exclude ElevatorBoardEdge from walk steps [#8343](https://github.com/opentripplanner/OpenTripPlanner/pull/8343)
+- Pathway escalators [#8322](https://github.com/opentripplanner/OpenTripPlanner/pull/8322)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
