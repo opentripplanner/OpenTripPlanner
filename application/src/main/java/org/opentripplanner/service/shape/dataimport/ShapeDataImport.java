@@ -1,6 +1,5 @@
 package org.opentripplanner.service.shape.dataimport;
 
-import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -21,7 +20,7 @@ import org.opentripplanner.transit.model.network.TripPattern;
  * Converting the content freezes the data import: later modifications would not be reflected in the
  * converted data, so they fail.
  */
-public class ShapeDataImport implements Serializable {
+public class ShapeDataImport {
 
   private final Map<FeedScopedId, CompactLineStringSequence> shapesByTripPattern = new HashMap<>();
 
