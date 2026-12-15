@@ -212,7 +212,12 @@ public final class Trip extends AbstractTransitEntity<Trip, TripBuilder> impleme
    * Default alteration for a trip.
    * <p>
    * This is planned, by default (e.g. GTFS and if not set explicit).
+   *
+   * @deprecated Use {@link #isNetexCanceledOrReplaced(LocalDate)} to check if the trip is canceled
+   *             or replaced on a given service date. This method should be deleted when the
+   *             Transmodel field on ServiceJourney is removed.
    */
+  @Deprecated
   public TripAlteration getNetexAlteration() {
     return netexAlteration;
   }
