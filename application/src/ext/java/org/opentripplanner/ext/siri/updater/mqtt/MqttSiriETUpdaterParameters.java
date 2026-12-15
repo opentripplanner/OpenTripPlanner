@@ -14,7 +14,7 @@ public class MqttSiriETUpdaterParameters implements UrlUpdaterParameters {
   private final String password;
   private final String topic;
   private final int qos;
-  private final SiriFuzzyTripMatchingParameters fuzzyTripMatching;
+  private final SiriFuzzyTripMatchingParameters fuzzyMatching;
   private final int numberOfPrimingWorkers;
   private final Duration maxPrimingIdleTime;
   private final Duration connectionStartupTimeout;
@@ -28,7 +28,7 @@ public class MqttSiriETUpdaterParameters implements UrlUpdaterParameters {
     String password,
     String topic,
     int qos,
-    SiriFuzzyTripMatchingParameters fuzzyTripMatching,
+    SiriFuzzyTripMatchingParameters fuzzyMatching,
     int numberOfPrimingWorkers,
     Duration maxPrimingIdleTime,
     Duration connectionStartupTimeout
@@ -41,7 +41,7 @@ public class MqttSiriETUpdaterParameters implements UrlUpdaterParameters {
     this.password = password;
     this.topic = topic;
     this.qos = qos;
-    this.fuzzyTripMatching = fuzzyTripMatching;
+    this.fuzzyMatching = fuzzyMatching;
     this.numberOfPrimingWorkers = numberOfPrimingWorkers;
     this.maxPrimingIdleTime = maxPrimingIdleTime;
     this.connectionStartupTimeout = connectionStartupTimeout;
@@ -70,8 +70,8 @@ public class MqttSiriETUpdaterParameters implements UrlUpdaterParameters {
     return qos;
   }
 
-  public SiriFuzzyTripMatchingParameters fuzzyTripMatching() {
-    return fuzzyTripMatching;
+  public SiriFuzzyTripMatchingParameters fuzzyMatching() {
+    return fuzzyMatching;
   }
 
   public String user() {

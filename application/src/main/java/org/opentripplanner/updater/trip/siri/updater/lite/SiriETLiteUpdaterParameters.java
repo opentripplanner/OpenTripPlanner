@@ -12,7 +12,7 @@ public record SiriETLiteUpdaterParameters(
   URI uri,
   Duration frequency,
   Duration timeout,
-  SiriFuzzyTripMatchingParameters fuzzyTripMatching,
+  SiriFuzzyTripMatchingParameters fuzzyMatching,
   HttpHeaders httpRequestHeaders
 ) implements SiriETUpdaterParameters, SiriETLiteHttpTripUpdateSource.Parameters {
   @Override

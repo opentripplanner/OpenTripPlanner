@@ -49,7 +49,7 @@ public class SiriETMqttUpdaterConfig {
       .summary("The qos used for the MQTT subscription")
       .asInt();
 
-    var fuzzyTripMatching = SiriFuzzyTripMatchingConfig.map(siriMqttRoot);
+    var fuzzyMatching = SiriFuzzyTripMatchingConfig.map(siriMqttRoot);
 
     int numberOfPrimingWorkers = siriMqttRoot
       .of("numberOfPrimingWorkers")
@@ -106,7 +106,7 @@ public class SiriETMqttUpdaterConfig {
       password,
       topic,
       qos,
-      fuzzyTripMatching,
+      fuzzyMatching,
       numberOfPrimingWorkers,
       maxPrimingIdleTime,
       connectionStartupTimeout
