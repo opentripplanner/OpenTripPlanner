@@ -26,7 +26,7 @@ class StationTest {
   void linkTransitEntrance() {
     var entrance = env.transitEntrance(LAT, LON);
 
-    subject.linkTransitEntrance(entrance);
+    subject.linkTransitEntrance(entrance, null);
 
     assertThat(env.summarizeEdges()).containsExactly(
       "(0,0) → (0,0.001) PEDESTRIAN ♿✅",

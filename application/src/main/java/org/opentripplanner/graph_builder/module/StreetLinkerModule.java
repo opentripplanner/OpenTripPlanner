@@ -113,19 +113,9 @@ public class StreetLinkerModule implements GraphBuilderModule {
         (OTPFeature.FlexRouting.isOn() && stopLocationsUsedForFlexTrips.contains(stop)) ||
         stopLocationsUsedForCarsAllowedTrips.contains(stop)
       ) {
-        var level = stop.getLevelIndex();
-        if (level == null) {
-          linker.linkTransitStopForWalkAndCar(stopVertex);
-        } else {
-          linker.linkTransitStopForWalkAndCar(stopVertex, level);
-        }
+        linker.linkTransitStopForWalkAndCar(stopVertex, stop.getLevelIndex());
       } else {
-        var level = stop.getLevelIndex();
-        if (level == null) {
-          linker.linkTransitStop(stopVertex);
-        } else {
-          linker.linkTransitStop(stopVertex, level);
-        }
+        linker.linkTransitStop(stopVertex, stop.getLevelIndex());
       }
 
       //noinspection Convert2MethodRef
@@ -159,12 +149,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
     LOG.info("Linking transit entrances to graph...");
     for (var v : graph.findVertices(TransitEntranceVertex.class)) {
       var entrance = transitRepository.getSiteRepository().getEntrance(v.getId());
-      var level = entrance.getLevelIndex();
-      if (level == null) {
-        linker.linkTransitEntrance(v);
-      } else {
-        linker.linkTransitEntrance(v, level);
-      }
+      linker.linkTransitEntrance(v, entrance.getLevelIndex());
     }
   }
 

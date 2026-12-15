@@ -73,33 +73,29 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   }
 
   @Override
-  public void linkTransitStop(TransitStopVertex stop) {
-    linkTransitStopAt(stop, null);
+  public void linkTransitStop(TransitStopVertex stop, @Nullable Double level) {
+    link(stop, WALK, level, (v, streetVertex) -> transitStopLinks(stop, streetVertex));
   }
 
   @Override
-  public void linkTransitStop(TransitStopVertex stop, double level) {
-    linkTransitStopAt(stop, level);
+  public void linkTransitStopForWalkAndCar(TransitStopVertex stop, @Nullable Double level) {
+    link(stop, WALK, level, (v, streetVertex) -> {
+      var links = transitStopLinks(stop, streetVertex);
+      if (!streetVertex.isConnectedToDriveableEdge()) {
+        link(stop, CAR, level, (v2, drivable) -> transitStopLinks(stop, drivable));
+      }
+      return links;
+    });
   }
 
   @Override
-  public void linkTransitStopForWalkAndCar(TransitStopVertex stop) {
-    linkTransitStopForWalkAndCarAt(stop, null);
-  }
-
-  @Override
-  public void linkTransitStopForWalkAndCar(TransitStopVertex stop, double level) {
-    linkTransitStopForWalkAndCarAt(stop, level);
-  }
-
-  @Override
-  public void linkTransitEntrance(TransitEntranceVertex entrance) {
-    linkTransitEntranceAt(entrance, null);
-  }
-
-  @Override
-  public void linkTransitEntrance(TransitEntranceVertex entrance, double level) {
-    linkTransitEntranceAt(entrance, level);
+  public void linkTransitEntrance(TransitEntranceVertex entrance, @Nullable Double level) {
+    link(entrance, WALK, level, (v, streetVertex) ->
+      List.of(
+        StreetTransitEntranceLink.createStreetTransitEntranceLink(entrance, streetVertex),
+        StreetTransitEntranceLink.createStreetTransitEntranceLink(streetVertex, entrance)
+      )
+    );
   }
 
   @Override
@@ -154,29 +150,6 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
   @Override
   public void linkToPlatformArea(IntersectionVertex vertex, AreaGroup areaGroup) {
     linker.addPermanentAreaVertex(vertex, areaGroup);
-  }
-
-  private void linkTransitStopAt(TransitStopVertex stop, @Nullable Double level) {
-    link(stop, WALK, level, (v, streetVertex) -> transitStopLinks(stop, streetVertex));
-  }
-
-  private void linkTransitStopForWalkAndCarAt(TransitStopVertex stop, @Nullable Double level) {
-    link(stop, WALK, level, (v, streetVertex) -> {
-      var links = transitStopLinks(stop, streetVertex);
-      if (!streetVertex.isConnectedToDriveableEdge()) {
-        link(stop, CAR, level, (v2, drivable) -> transitStopLinks(stop, drivable));
-      }
-      return links;
-    });
-  }
-
-  private void linkTransitEntranceAt(TransitEntranceVertex entrance, @Nullable Double level) {
-    link(entrance, WALK, level, (v, streetVertex) ->
-      List.of(
-        StreetTransitEntranceLink.createStreetTransitEntranceLink(entrance, streetVertex),
-        StreetTransitEntranceLink.createStreetTransitEntranceLink(streetVertex, entrance)
-      )
-    );
   }
 
   /// Link the vertex to the nearby street edges on its level if there are any, otherwise to the

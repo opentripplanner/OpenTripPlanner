@@ -56,7 +56,7 @@ class LevelTest {
     // About 5 meters from the tunnel and 28 meters from the ground footway
     var stop = env.transitStop(1, -0.00025, LON);
 
-    subject.linkTransitStop(stop, 0);
+    subject.linkTransitStop(stop, 0.0);
 
     assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
       .that(env.summarizeLinks())
@@ -73,7 +73,7 @@ class LevelTest {
     // About 5 meters from the tunnel and 28 meters from the ground footway
     var stop = env.transitStop(1, -0.00025, LON);
 
-    subject.linkTransitStop(stop);
+    subject.linkTransitStop(stop, null);
 
     assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
       .that(env.summarizeLinks())
@@ -89,7 +89,7 @@ class LevelTest {
   void linkToNearestEdgeIfNoneIsOnTheSameLevel() {
     var stop = env.transitStop(1, LAT, LON);
 
-    subject.linkTransitStop(stop, 3);
+    subject.linkTransitStop(stop, 3.0);
 
     // Linked to the ground footway, the closest edge
     assertWithMessage("Inspect graph at %s", env.geoJsonUrl())
