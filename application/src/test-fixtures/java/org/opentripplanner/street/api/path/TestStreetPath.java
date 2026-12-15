@@ -82,6 +82,11 @@ public class TestStreetPath implements StreetPath {
   }
 
   @Override
+  public SerializableStreetPath toSerializable() {
+    throw new UnsupportedOperationException("A test path has no edges to store");
+  }
+
+  @Override
   public Vertex fromVertex() {
     return legs.getFirst().from().vertex();
   }

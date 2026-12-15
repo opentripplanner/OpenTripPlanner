@@ -21,13 +21,13 @@ import org.opentripplanner.graph_builder.model.GraphBuilderModule;
 import org.opentripplanner.graph_builder.module.cache.GraphBuildCacheManager;
 import org.opentripplanner.graph_builder.module.configure.DaggerGraphBuilderFactory;
 import org.opentripplanner.graph_builder.module.configure.GraphBuilderFactory;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
@@ -94,7 +94,7 @@ public class GraphBuilder implements Runnable {
     TimetableDataImport timetableDataImport,
     ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
-    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository,
     WorldEnvelopeRepository worldEnvelopeRepository,
     VehicleParkingRepository vehicleParkingService,
     @Nullable EmissionRepository emissionRepository,

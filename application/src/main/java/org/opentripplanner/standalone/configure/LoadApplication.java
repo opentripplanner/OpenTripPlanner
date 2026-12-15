@@ -8,7 +8,6 @@ import org.opentripplanner.ext.stopconsolidation.StopConsolidationRepository;
 import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.graph_builder.GraphBuilderDataSources;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.routing.graph.SerializedGraphObject;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
@@ -17,6 +16,7 @@ import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.CommandLineParameters;
 import org.opentripplanner.standalone.config.ConfigModel;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
@@ -126,7 +126,7 @@ public class LoadApplication {
     TimetableDataImport timetableDataImport,
     ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
-    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository,
     WorldEnvelopeRepository worldEnvelopeRepository,
     VehicleParkingRepository parkingRepository,
     DataImportIssueSummary issueSummary,

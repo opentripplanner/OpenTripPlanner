@@ -18,7 +18,6 @@ import org.opentripplanner.framework.application.OtpAppException;
 import org.opentripplanner.framework.transaction.TimetableSnapshotParameters;
 import org.opentripplanner.gbfs.network.GbfsNetworkOverrides;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TransitTuningParameters;
@@ -44,13 +43,12 @@ import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.standalone.config.OtpConfigLoader;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.standalone.config.routerconfig.RaptorEnvironmentFactory;
-import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transfer.configure.StreetTransferFactory;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
-import org.opentripplanner.transit.elevatorstatus.configure.ElevatorStatusFactory;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositoryLifecycle;
@@ -71,7 +69,6 @@ import org.opentripplanner.transit.speed_test.options.SpeedTestConfig;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters;
 import org.opentripplanner.updater.configure.UpdaterConfigurator;
-import org.opentripplanner.updater.elevator.internal.DefaultElevatorStatusUpdateService;
 
 /**
  * Test response times for a large batch of origin/destination points. Also demonstrates how to run
@@ -109,7 +106,7 @@ public class SpeedTest {
     ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
     TransferParameters<RouteRequest> transferProfiles,
-    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository
+    RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository
   ) {
     this.opts = opts;
     this.config = config;
@@ -172,7 +169,6 @@ public class SpeedTest {
       tuningParameters.transferCacheMaxSize(),
       false
     );
-    var elevatorStatusHandle = ElevatorStatusFactory.registerRepository(registry);
     var threadFactory = Executors.defaultThreadFactory();
     var transitUpdateManager = TransactionFactory.createUpdateManagerWithPeriodicCommits(
       "speedtest",
@@ -206,15 +202,6 @@ public class SpeedTest {
       streetUpdateManager,
       timetableHandle,
       shapeHandle,
-      elevatorStatusHandle,
-      () ->
-        new DefaultElevatorStatusUpdateService(
-          ElevatorEdgeIndex.of(graph),
-          registry,
-          elevatorStatusHandle,
-          regularTransferHandle
-        ),
-      regularTransferHandle,
       new DelegatingTransitAlertServiceImpl(),
       routerConfig.updaterConfig(),
       // The speed test does not use GBFS vehicle rental.

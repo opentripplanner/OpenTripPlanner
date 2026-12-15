@@ -165,6 +165,9 @@ public interface TransitService {
 
   StopLocation getStopLocation(FeedScopedId id);
 
+  /** The stop with the given index, see {@link StopLocation#getIndex()}. */
+  StopLocation getStopLocation(int stopIndex);
+
   /**
    * Return all stops associated with the given id. If a Station, a MultiModalStation, or a
    * GroupOfStations matches the id, then all child stops are returned. If the id matches a regular

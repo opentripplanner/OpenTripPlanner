@@ -9,6 +9,7 @@ import org.opentripplanner.ext.flex.FlexIndex;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
 import org.opentripplanner.transfer.streetadapter.ClosableFacilities;
@@ -71,7 +72,7 @@ public final class StreetTransferFactory {
     Graph graph,
     TransitRepository transitRepository,
     TransferParameters<RouteRequest> parameters,
-    RegularTransferBuildRepository<NearbyStop> buildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository,
     StopsVisitedByPatterns stopPatterns,
     AllowedModesLookup allowedModes,
     @Nullable FlexIndex flexIndex
@@ -111,11 +112,11 @@ public final class StreetTransferFactory {
    *                               the Raptor transfers, for the report of the cache
    */
   public static RepositoryHandle<
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-    RegularTransferRepository<NearbyStop>
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+    RegularTransferRepository<SerializableStreetPath>
   > registerRepository(
     RepositoryRegistry repositoryRegistry,
-    RegularTransferBuildRepository<NearbyStop> buildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository,
     TransferParameters<RouteRequest> parameters,
     Graph graph,
     TransitRepository transitRepository,

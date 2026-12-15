@@ -17,7 +17,6 @@ import org.opentripplanner.ext.stopconsolidation.configure.StopConsolidationRepo
 import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.ext.taxi.configure.TaxiRepositoryModule;
 import org.opentripplanner.graph_builder.GraphBuilderDataSources;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.service.shape.configure.ShapeDataImportModule;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
@@ -30,6 +29,7 @@ import org.opentripplanner.standalone.config.ConfigModel;
 import org.opentripplanner.standalone.config.configure.DeduplicatorServiceModule;
 import org.opentripplanner.standalone.config.configure.LoadConfigModule;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.configure.StreetRepositoryModule;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
@@ -98,7 +98,7 @@ public interface LoadApplicationFactory {
   TransferRepository emptyTransferRepository();
 
   @Singleton
-  RegularTransferBuildRepository<NearbyStop> emptyRegularTransferBuildRepository();
+  RegularTransferBuildRepository<SerializableStreetPath> emptyRegularTransferBuildRepository();
 
   @Singleton
   WorldEnvelopeRepository emptyWorldEnvelopeRepository();

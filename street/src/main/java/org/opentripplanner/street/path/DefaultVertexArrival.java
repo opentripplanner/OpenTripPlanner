@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
@@ -19,10 +20,10 @@ import org.opentripplanner.street.search.state.StateEditor;
 
 /// A [VertexArrival] backed by the state in which a street search arrived at the vertex.
 ///
-/// Everything except [#toPath()] is cheap, because it is read from the state. The back-state chain
-/// of the state runs in search order, which for arriveBy searches is backward along the path, so
-/// building the chronological path means reversing it, which re-traverses every edge.
-/// [#toPath()] is the only place that does so.
+/// Everything except [#toPath()] is cheap, because it is read from the state or found by walking
+/// the back-state chain once. The back-state chain of the state runs in search order, which for
+/// arriveBy searches is backward along the path, so building the chronological path means
+/// reversing it, which re-traverses every edge. [#toPath()] is the only place that does so.
 ///
 /// It holds the search states and is deliberately not serializable.
 public final class DefaultVertexArrival implements VertexArrival {
@@ -78,19 +79,6 @@ public final class DefaultVertexArrival implements VertexArrival {
     return state.containsOnlyWalkMode();
   }
 
-  @Override
-  public boolean isRentingVehicleFromStation() {
-    return state.isRentingVehicleFromStation();
-  }
-
-  /// Build the chronological path. For arriveBy searches this reverses the state chain, which is
-  /// expensive, so only call it for arrivals which are actually used, like when mapping the legs
-  /// of an itinerary. Every call builds a new path.
-  @Override
-  public StreetPath toPath() {
-    return new DefaultStreetPath(state);
-  }
-
   /// Continue the street search along the edges of `other`, after a gap which is not part of the
   /// street network, like a ride on a flexible trip. The search is restarted with the same request
   /// at the start of `other`, `gap` after this arrival ends. For arriveBy searches it is restarted
@@ -100,34 +88,27 @@ public final class DefaultVertexArrival implements VertexArrival {
   /// The returned arrival contains only the edges of `other`. Use
   /// [StreetPath#concat(VertexArrival...)] to combine it with this arrival and the gap.
   ///
-  /// @param other another [DefaultVertexArrival]; its states are not reversed, only its edges are
-  ///              used
+  /// @param other a path with at least one edge
   /// @return Empty if the edges can't be traversed
-  public Optional<VertexArrival> continueSearchAfter(Duration gap, VertexArrival other) {
-    if (other instanceof DefaultVertexArrival arrival) {
-      return continueSearchAfter(gap, arrival.segment());
+  public Optional<VertexArrival> continueSearchAfter(Duration gap, SerializableStreetPath other) {
+    if (!(other instanceof DefaultSerializableStreetPath path)) {
+      throw new IllegalArgumentException("A search can't continue along " + other);
     }
-    throw new IllegalArgumentException("A search can't continue along " + other);
-  }
-
-  /// Continue the street search along the given edges, like the edges of a transfer, see
-  /// [#continueSearchAfter(Duration, VertexArrival)]
-  ///
-  /// @param edges at least one edge, in chronological order
-  /// @return Empty if the edges can't be traversed
-  ///
-  /// @deprecated This method should not operate on the list of edges but this will come in the future.
-  @Deprecated
-  public Optional<VertexArrival> continueSearchAfter(Duration gap, List<Edge> edges) {
-    if (edges.isEmpty()) {
+    if (path.isEmpty()) {
       throw new IllegalArgumentException("A search can't continue along no edges");
     }
-    var segment = new Segment(
-      edges.getFirst().getFromVertex(),
-      edges.getLast().getToVertex(),
-      edges
-    );
-    return continueSearchAfter(gap, segment);
+    return continueSearchAfter(gap, new Segment(path.fromVertex(), path.toVertex(), path.edges()));
+  }
+
+  /// Like [#continueSearchAfter(Duration, SerializableStreetPath)], but along the edges of another
+  /// arrival. Its states are not reversed, only its edges are used.
+  ///
+  /// @return Empty if the edges can't be traversed
+  public Optional<VertexArrival> continueSearchAfter(Duration gap, VertexArrival other) {
+    return switch (other) {
+      case DefaultVertexArrival arrival -> continueSearchAfter(gap, arrival.segment());
+      default -> continueSearchAfter(gap, other.toSerializable());
+    };
   }
 
   private Optional<VertexArrival> continueSearchAfter(Duration gap, Segment segment) {
@@ -139,6 +120,41 @@ public final class DefaultVertexArrival implements VertexArrival {
     return EdgeTraverser.traverseEdges(startState, edgesInSearchOrder).map(
       DefaultVertexArrival::of
     );
+  }
+
+  /// Build the chronological path. For arriveBy searches this reverses the state chain, which is
+  /// expensive, so only call it for arrivals which are actually used, like when mapping the legs
+  /// of an itinerary. Every call builds a new path.
+  @Override
+  public StreetPath toPath() {
+    var chronologicalState = isArriveBy() ? state.reverse() : state;
+    var states = new ArrayList<State>();
+    for (State s : chronologicalState.listBackStates()) {
+      states.add(s);
+    }
+    Collections.reverse(states);
+    var edges = new ArrayList<Edge>(states.size() - 1);
+    for (int i = 1; i < states.size(); i++) {
+      edges.add(states.get(i).getBackEdge());
+    }
+    return new DefaultStreetPath(states, edges);
+  }
+
+  /// The chronological edges, found by walking the back-state chain once without reversing it.
+  @Override
+  public SerializableStreetPath toSerializable() {
+    return new DefaultSerializableStreetPath(segment().edges());
+  }
+
+  /// Two arrivals are equal if they wrap the same state of a search.
+  @Override
+  public boolean equals(Object o) {
+    return o instanceof DefaultVertexArrival other && state == other.state;
+  }
+
+  @Override
+  public int hashCode() {
+    return System.identityHashCode(state);
   }
 
   @Override
@@ -176,6 +192,6 @@ public final class DefaultVertexArrival implements VertexArrival {
     return new Segment(origin.getVertex(), state.getVertex(), edges);
   }
 
-  /// The chronological edges of an arrival and the vertices where it starts and ends.
+  /// Chronological edges and the vertices where they start and end.
   private record Segment(Vertex from, Vertex to, List<Edge> edges) {}
 }

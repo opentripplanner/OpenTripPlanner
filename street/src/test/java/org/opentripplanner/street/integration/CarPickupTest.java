@@ -13,7 +13,7 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.StreetPathForTest;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -211,7 +211,7 @@ public class CarPickupTest extends GraphRoutingTest {
     var state = tree.getState(arriveBy ? fromVertex : toVertex);
 
     return state != null
-      ? new DefaultStreetPath(state)
+      ? StreetPathForTest.path(state)
           .states()
           .stream()
           .map(s ->

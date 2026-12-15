@@ -11,7 +11,6 @@ import org.opentripplanner.ext.emission.internal.DefaultEmissionRepository;
 import org.opentripplanner.ext.emission.internal.DefaultEmissionService;
 import org.opentripplanner.ext.emission.internal.itinerary.EmissionItineraryDecorator;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.filterchain.framework.spi.ItineraryDecorator;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
@@ -43,6 +42,7 @@ import org.opentripplanner.service.worldenvelope.internal.DefaultWorldEnvelopeSe
 import org.opentripplanner.service.worldenvelope.model.WorldEnvelope;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.standalone.config.routerconfig.RaptorEnvironmentFactory;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.internal.DefaultStreetRepository;
 import org.opentripplanner.street.linking.VertexLinker;
@@ -147,7 +147,10 @@ public class TestServerContext {
    * builds, register them on a new transaction registry, and return the current snapshot. The
    * transit repository must be indexed first, see {@link #createTransitService}.
    */
-  public static RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> createRegularTransfers(
+  public static RegularTransferRepositorySnapshot<
+    SerializableStreetPath,
+    RouteRequest
+  > createRegularTransfers(
     Graph graph,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport
@@ -170,12 +173,12 @@ public class TestServerContext {
    * pipeline, mirroring production graph builds. The transit repository must be indexed first, see
    * {@link #createTransitService}.
    */
-  public static RegularTransferBuildRepository<NearbyStop> createRegularTransferBuildRepository(
+  public static RegularTransferBuildRepository<SerializableStreetPath> createRegularTransferBuildRepository(
     Graph graph,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport
   ) {
-    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository =
+    RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository =
       RegularTransferFactory.createBuildRepository();
     var stopsVisitedByPatterns = new StopsVisitedByPatterns(timetableDataImport);
     var transferGenerator = StreetTransferFactory.createGenerator(
@@ -206,7 +209,7 @@ public class TestServerContext {
     TransitService transitService,
     ShapeService shapeService,
     TransferRepository transferRepository,
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest> regularTransfers
   ) {
     var routerConfig = RouterConfig.DEFAULT;
     var raptorServiceFactory = createRaptorServiceFactory();

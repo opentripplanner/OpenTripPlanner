@@ -20,6 +20,7 @@ import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
@@ -41,9 +42,6 @@ import org.opentripplanner.utils.lang.StringUtils;
  * </ol>
  * The itinerary is not shifted to the passenger's requested time: the driver is on a committed
  * schedule and cannot wait.
- * <p>
- * The carpool leg's geometry is the passenger's own ride, not the driver's route, which may pass
- * other passengers' stops. Its times and distance are those of the driver's route.
  * <p>
  * The places of the itinerary are named:
  * <ol>
@@ -94,14 +92,13 @@ public class CarpoolItineraryMapper {
     EndpointLabel endLabel
   ) {
     var pathsWithNewPassenger = candidate.getPathsWithNewPassenger();
-    var passengerRide = candidate.passengerRide().path();
     var walkToPickup = candidate.walkToPickup();
     var walkFromDropoff = candidate.walkFromDropoff();
     var carpoolStart = candidate.pickupTime();
     var carpoolEnd = candidate.dropoffTime();
 
-    Vertex pickupVertex = StreetPathUtils.firstVertex(pathsWithNewPassenger.getFirst());
-    Vertex dropoffVertex = StreetPathUtils.lastVertex(pathsWithNewPassenger.getLast());
+    Vertex pickupVertex = pathsWithNewPassenger.getFirst().fromVertex();
+    Vertex dropoffVertex = pathsWithNewPassenger.getLast().toVertex();
     Place pickupPlace = makePlace(pickupVertex);
     Place dropoffPlace = makePlace(dropoffVertex);
 
@@ -126,7 +123,6 @@ public class CarpoolItineraryMapper {
     legs.add(
       buildCarpoolLeg(
         pathsWithNewPassenger,
-        passengerRide,
         carpoolStart,
         carpoolEnd,
         rideWeight,
@@ -146,7 +142,6 @@ public class CarpoolItineraryMapper {
 
   private static CarpoolLeg buildCarpoolLeg(
     List<StreetPath> pathsWithNewPassenger,
-    StreetPath passengerRide,
     ZonedDateTime startTime,
     ZonedDateTime endTime,
     double rideWeight,
@@ -159,8 +154,12 @@ public class CarpoolItineraryMapper {
       .withEndTime(endTime)
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(StreetPathUtils.geometry(List.of(passengerRide)))
-      .withDistanceMeters(StreetPathUtils.distanceMeters(pathsWithNewPassenger))
+      .withGeometry(
+        GeometryUtils.concatenateLineStrings(pathsWithNewPassenger, StreetPath::geometry)
+      )
+      .withDistanceMeters(
+        pathsWithNewPassenger.stream().mapToDouble(StreetPathUtils::distanceMeters).sum()
+      )
       .withGeneralizedCost((int) rideWeight)
       .withPickupBookingInfo(bookingInfo)
       .build();
@@ -179,9 +178,9 @@ public class CarpoolItineraryMapper {
       .withEndTime(endTime)
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(StreetPathUtils.geometry(List.of(walkPath)))
-      .withDistanceMeters(StreetPathUtils.distanceMeters(List.of(walkPath)))
-      .withGeneralizedCost((int) StreetPathUtils.weightOrZero(walkPath))
+      .withGeometry(walkPath.geometry())
+      .withDistanceMeters(StreetPathUtils.distanceMeters(walkPath))
+      .withGeneralizedCost(walkPath.generalizedCost().toSeconds())
       .build();
   }
 

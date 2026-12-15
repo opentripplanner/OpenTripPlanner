@@ -293,6 +293,11 @@ public class DefaultTransitService implements TransitService {
   }
 
   @Override
+  public StopLocation getStopLocation(int stopIndex) {
+    return transitRepository.getSiteRepository().stopByIndex(stopIndex);
+  }
+
+  @Override
   public Collection<StopLocation> findStopLocations(FindStopLocationsRequest request) {
     Matcher<StopLocation> matcher = StopLocationMatcherFactory.of(request);
     return listStopLocations().stream().filter(matcher::match).toList();

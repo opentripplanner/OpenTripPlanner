@@ -1,10 +1,8 @@
 package org.opentripplanner.street.path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -34,7 +32,7 @@ class DefaultVertexArrivalTest {
 
     assertEquals(Cost.costOfSeconds(25), subject.generalizedCost());
     assertEquals(Duration.ofSeconds(25), subject.duration());
-    var path = new DefaultStreetPath(state);
+    var path = StreetPathForTest.path(state);
     assertEquals(path.startTime(), subject.startTime());
     assertEquals(path.endTime(), subject.endTime());
     assertEquals(25.0, subject.traversalDistance(), 1e-9);
@@ -73,7 +71,7 @@ class DefaultVertexArrivalTest {
       .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
       .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
       .build();
-    var other = new DefaultStreetPath(otherState);
+    var other = StreetPathForTest.path(otherState);
 
     var continued = arrival
       .continueSearchAfter(Duration.ofSeconds(60), DefaultVertexArrival.of(otherState))
@@ -100,7 +98,10 @@ class DefaultVertexArrivalTest {
       Duration.ofSeconds(60),
       DefaultVertexArrival.of(otherState)
     );
-    var alongEdges = arrival.continueSearchAfter(Duration.ofSeconds(60), chronologicalEdges);
+    var alongEdges = arrival.continueSearchAfter(
+      Duration.ofSeconds(60),
+      DefaultVertexArrival.of(otherState).toSerializable()
+    );
 
     assertEquals(
       chronologicalEdges,
@@ -121,7 +122,10 @@ class DefaultVertexArrivalTest {
     var arrival = DefaultVertexArrival.of(search(false));
 
     assertThrows(IllegalArgumentException.class, () ->
-      arrival.continueSearchAfter(Duration.ofSeconds(60), List.of())
+      arrival.continueSearchAfter(
+        Duration.ofSeconds(60),
+        new DefaultSerializableStreetPath(List.of())
+      )
     );
   }
 
@@ -156,15 +160,6 @@ class DefaultVertexArrivalTest {
     assertEquals(unreversed.duration(), reversed.duration());
     assertEquals(unreversed.generalizedCost(), reversed.generalizedCost());
     assertEquals(unreversed.containsOnlyWalkMode(), reversed.containsOnlyWalkMode());
-  }
-
-  @Test
-  void isRentingVehicleFromStation() {
-    var walking = TestStateBuilder.ofWalking().streetEdge().build();
-    var renting = TestStateBuilder.ofCarRental().streetEdge().pickUpCarFromStation().build();
-
-    assertFalse(DefaultVertexArrival.of(walking).isRentingVehicleFromStation());
-    assertTrue(DefaultVertexArrival.of(renting).isRentingVehicleFromStation());
   }
 
   /// A search over three edges. An arriveBy search traverses the edges backward in time, so each

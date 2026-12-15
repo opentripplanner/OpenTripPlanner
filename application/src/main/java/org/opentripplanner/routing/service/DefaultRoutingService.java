@@ -14,7 +14,6 @@ import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.framework.time.ZoneIdFallback;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.raptor.api.request.RaptorTuningParameters;
 import org.opentripplanner.routing.algorithm.RequestPreProcessor;
@@ -34,6 +33,7 @@ import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -63,7 +63,10 @@ public class DefaultRoutingService implements RoutingService {
   private final VehicleRentalService vehicleRentalService;
   private final StreetDetailsService streetDetailsService;
   private final FlexTransferService transferService;
-  private final RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers;
+  private final RegularTransferRepositorySnapshot<
+    SerializableStreetPath,
+    RouteRequest
+  > regularTransfers;
   private final FlexParameters flexParameters;
   private final List<RideHailingService> rideHailingServices;
   private final ViaCoordinateTransferFactory viaTransferResolver;
@@ -106,7 +109,7 @@ public class DefaultRoutingService implements RoutingService {
     VehicleRentalService vehicleRentalService,
     StreetDetailsService streetDetailsService,
     FlexTransferService transferService,
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest> regularTransfers,
     TransitAlertService transitAlertService,
     FlexParameters flexParameters,
     List<RideHailingService> rideHailingServices,

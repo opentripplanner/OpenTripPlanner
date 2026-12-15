@@ -27,16 +27,6 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
 
   private final VertexArrival arrival;
 
-  public DefaultAccessEgress(int stop, VertexArrival arrival) {
-    this(
-      stop,
-      (int) arrival.duration().toSeconds(),
-      CostLimit.toRaptorCost(arrival.generalizedCost().toCentiSeconds() / 100.0),
-      TimeAndCost.ZERO,
-      arrival
-    );
-  }
-
   /**
    * Create an access/egress with the given duration and cost instead of the ones of the street
    * search. This is meant for subclasses which compute them differently, like in tests.
@@ -54,6 +44,16 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
     this.timePenalty = penalty.isZero() ? RaptorConstants.TIME_NOT_SET : penalty.timeInSeconds();
     this.penalty = penalty;
     this.arrival = Objects.requireNonNull(arrival);
+  }
+
+  public DefaultAccessEgress(int stop, VertexArrival arrival) {
+    this(
+      stop,
+      (int) arrival.duration().toSeconds(),
+      CostLimit.toRaptorCost(arrival.generalizedCost().toCentiSeconds() / 100.0),
+      TimeAndCost.ZERO,
+      arrival
+    );
   }
 
   /**
@@ -106,16 +106,12 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
   }
 
   /**
-   * The street path of this access/egress in chronological order. The path is built on every
-   * call, so only call this for paths which are actually used, like when mapping an itinerary.
+   * The street path of this access/egress in chronological order. For egress found by a street
+   * search this reverses the state chain, which is expensive, so only call it for access/egress
+   * which is used, like when mapping a winning itinerary.
    */
   public StreetPath streetPath() {
     return arrival.toPath();
-  }
-
-  @Override
-  public boolean isRentingVehicleFromStation() {
-    return arrival.isRentingVehicleFromStation();
   }
 
   /**

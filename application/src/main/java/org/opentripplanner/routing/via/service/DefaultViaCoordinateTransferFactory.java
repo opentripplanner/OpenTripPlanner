@@ -58,10 +58,11 @@ public class DefaultViaCoordinateTransferFactory implements ViaCoordinateTransfe
             coordinate,
             transitService.getStopLocation(from.stopId()).getIndex(),
             transitService.getStopLocation(to.stopId()).getIndex(),
-            from.edges(),
-            to.edges(),
-            (int) (from.state().getElapsedTimeSeconds() + to.state().getElapsedTimeSeconds()),
-            from.state().getWeight() + to.state().getWeight()
+            from.toSerializablePath(),
+            to.toSerializablePath(),
+            (int) (from.duration().toSeconds() + to.duration().toSeconds()),
+            from.arrival().generalizedCost().plus(to.arrival().generalizedCost()).toCentiSeconds() /
+              100.0
           )
         );
       }
