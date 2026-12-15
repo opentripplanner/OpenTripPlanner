@@ -58,7 +58,7 @@ config:
     ContactInfo: org.opentripplanner.transit.model.organization.ContactInfo
     Cluster: Object
     Coordinates: org.locationtech.jts.geom.Coordinate#Coordinate
-    StopCall: org.opentripplanner.model.TripTimeOnDate#TripTimeOnDate
+    StopCall: org.opentripplanner.transit.model.timetable.TripTimeOnDate#TripTimeOnDate
     StopCallOnTripOnServiceDate: org.opentripplanner.apis.gtfs.model.StopCallOnTripOnServiceDate#StopCallOnTripOnServiceDate
     TripOnServiceDate: org.opentripplanner.transit.model.timetable.TripOnServiceDate#TripOnServiceDate
     TripOnServiceDateConnection: org.opentripplanner.framework.graphql.CountedConnection#CountedConnection<TripOnServiceDate>
@@ -104,8 +104,8 @@ config:
     stopAtDistanceEdge: graphql.relay.Edge#Edge<NearbyStop>
     StopOnRoute: org.opentripplanner.apis.gtfs.model.StopOnRouteModel#StopOnRouteModel
     StopOnTrip: org.opentripplanner.apis.gtfs.model.StopOnTripModel#StopOnTripModel
-    Stoptime: org.opentripplanner.model.TripTimeOnDate#TripTimeOnDate
-    StoptimesInPattern: org.opentripplanner.model.StopTimesInPattern#StopTimesInPattern
+    Stoptime: org.opentripplanner.transit.model.timetable.TripTimeOnDate#TripTimeOnDate
+    StoptimesInPattern: org.opentripplanner.transit.model.timetable.StopTimesInPattern#StopTimesInPattern
     TicketType: org.opentripplanner.ext.fares.model.FareRuleSet#FareRuleSet
     TranslatedString: java.util.Map#Map.Entry<String, String>
     Trip: org.opentripplanner.transit.model.timetable.Trip#Trip

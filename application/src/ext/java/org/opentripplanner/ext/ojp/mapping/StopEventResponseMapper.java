@@ -16,7 +16,6 @@ import org.jspecify.annotations.Nullable;
 import org.opentripplanner.api.model.transit.FeedScopedIdMapper;
 import org.opentripplanner.ext.ojp.service.CallAtStop;
 import org.opentripplanner.model.PickDrop;
-import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.ojp.schema.ojp.CallAtNearStopStructure;
 import org.opentripplanner.ojp.schema.ojp.CallAtStopStructure;
 import org.opentripplanner.ojp.schema.ojp.OJP;
@@ -27,6 +26,7 @@ import org.opentripplanner.ojp.schema.ojp.ServiceDepartureStructure;
 import org.opentripplanner.ojp.schema.ojp.StopEventResultStructure;
 import org.opentripplanner.ojp.schema.ojp.StopEventStructure;
 import org.opentripplanner.ojp.time.XmlDateTime;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 /**
  * Maps the OTP-internal data types into OJP responses.

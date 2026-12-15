@@ -4,7 +4,7 @@ import graphql.Scalars;
 import graphql.schema.GraphQLFieldDefinition;
 import graphql.schema.GraphQLList;
 import graphql.schema.GraphQLObjectType;
-import org.opentripplanner.model.TripTimeOnDate;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public class DestinationDisplayType {
 

@@ -5,11 +5,12 @@ import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.transit.api.model.FilterValues;
 import org.opentripplanner.transit.model.basic.MainAndSubMode;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 /**
  * Represents a single selection criterion for filtering
- * {@link org.opentripplanner.model.TripTimeOnDate} objects. Criteria within a single request are
+ * {@link TripTimeOnDate} objects. Criteria within a single request are
  * combined with AND logic: all specified criteria must match for the request to match. Unset (null)
  * criteria are ignored (match everything).
  */

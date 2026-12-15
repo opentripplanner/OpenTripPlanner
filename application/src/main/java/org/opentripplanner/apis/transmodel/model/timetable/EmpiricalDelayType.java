@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.model.framework.TransmodelScalars;
 import org.opentripplanner.ext.empiricaldelay.model.EmpiricalDelay;
-import org.opentripplanner.model.TripTimeOnDate;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public class EmpiricalDelayType {
 

@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.api.model.transit.FeedScopedIdMapper;
-import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.ojp.schema.ojp.DatedJourneyStructure;
 import org.opentripplanner.ojp.schema.ojp.JourneyRefStructure;
 import org.opentripplanner.ojp.schema.ojp.ModeStructure;
@@ -17,6 +16,7 @@ import org.opentripplanner.ojp.schema.siri.OperatorRefStructure;
 import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.timetable.Trip;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 class DatedJourneyMapper {
 

@@ -4,8 +4,8 @@ import graphql.schema.DataFetcher;
 import graphql.schema.DataFetchingEnvironment;
 import org.opentripplanner.apis.gtfs.generated.GraphQLDataFetchers;
 import org.opentripplanner.apis.gtfs.model.StopCallOnTripOnServiceDate;
-import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.transit.model.timetable.TripOnServiceDate;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public class StopCallOnTripOnServiceDateImpl
   implements GraphQLDataFetchers.GraphQLStopCallOnTripOnServiceDate

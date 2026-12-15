@@ -3,9 +3,9 @@ package org.opentripplanner.apis.gtfs.datafetchers;
 import graphql.schema.DataFetcher;
 import graphql.schema.DataFetchingEnvironment;
 import org.opentripplanner.apis.gtfs.generated.GraphQLDataFetchers;
-import org.opentripplanner.model.StopTimesInPattern;
-import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.transit.model.network.TripPattern;
+import org.opentripplanner.transit.model.timetable.StopTimesInPattern;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public class StoptimesInPatternImpl implements GraphQLDataFetchers.GraphQLStoptimesInPattern {
 

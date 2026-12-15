@@ -3,7 +3,6 @@ package org.opentripplanner.transit.model.filter.transit;
 import java.time.Instant;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.time.TimePeriod;
-import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.model.modes.AllowTransitModeFilter;
 import org.opentripplanner.transit.api.request.TripTimeOnDateRequest;
 import org.opentripplanner.transit.model.basic.NarrowedTransitMode;
@@ -13,11 +12,12 @@ import org.opentripplanner.transit.model.filter.expr.ExpressionBuilder;
 import org.opentripplanner.transit.model.filter.expr.GenericUnaryMatcher;
 import org.opentripplanner.transit.model.filter.expr.Matcher;
 import org.opentripplanner.transit.model.filter.selector.SelectorBasedMatcherFactory;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 /**
  * A factory for creating matchers for TripOnServiceDates.
  * <p>
- * This factory is used to create matchers for {@link org.opentripplanner.model.TripTimeOnDate}
+ * This factory is used to create matchers for {@link TripTimeOnDate}
  * objects based on a request. The resulting matcher can be used to filter a list of
  * TripOnServiceDate objects.
  */

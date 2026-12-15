@@ -3,7 +3,7 @@ package org.opentripplanner.ext.ojp.service;
 import java.time.Duration;
 import java.util.Comparator;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.model.TripTimeOnDate;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public record CallAtStop(TripTimeOnDate tripTimeOnDate, @Nullable Duration walkTime) {
   public static CallAtStop noWalking(TripTimeOnDate tt) {

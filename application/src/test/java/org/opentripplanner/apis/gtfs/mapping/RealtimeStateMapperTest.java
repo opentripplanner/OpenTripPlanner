@@ -8,11 +8,11 @@ import static org.opentripplanner.apis.gtfs.generated.GraphQLTypes.GraphQLRealti
 import static org.opentripplanner.apis.gtfs.generated.GraphQLTypes.GraphQLRealtimeState.UPDATED;
 
 import org.junit.jupiter.api.Test;
-import org.opentripplanner.model.TripTimeOnDate;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model._data.TripTimesForTest;
 import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.timetable.RealTimeTripTimesBuilder;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 import org.opentripplanner.transit.model.timetable.TripTimes;
 
 class RealtimeStateMapperTest {

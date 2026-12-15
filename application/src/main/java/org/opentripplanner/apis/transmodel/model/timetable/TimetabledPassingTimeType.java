@@ -14,7 +14,7 @@ import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.model.PickDrop;
 import org.opentripplanner.model.StopTime;
-import org.opentripplanner.model.TripTimeOnDate;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public class TimetabledPassingTimeType {
 

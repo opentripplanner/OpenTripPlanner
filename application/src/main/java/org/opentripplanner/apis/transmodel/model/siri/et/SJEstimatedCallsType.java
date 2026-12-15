@@ -11,7 +11,7 @@ import graphql.schema.GraphQLTypeReference;
 import java.util.List;
 import org.opentripplanner.apis.support.InvalidInputException;
 import org.opentripplanner.apis.transmodel.support.GqlUtil;
-import org.opentripplanner.model.TripTimeOnDate;
+import org.opentripplanner.transit.model.timetable.TripTimeOnDate;
 
 public class SJEstimatedCallsType {
 
