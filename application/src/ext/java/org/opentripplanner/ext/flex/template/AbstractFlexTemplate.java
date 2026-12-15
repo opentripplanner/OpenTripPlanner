@@ -2,7 +2,6 @@ package org.opentripplanner.ext.flex.template;
 
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -14,9 +13,9 @@ import org.opentripplanner.ext.flex.flexpathcalculator.FlexPathCalculator;
 import org.opentripplanner.ext.flex.path.FlexStreetPath;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.transfer.regular.model.PathTransfer;
@@ -113,10 +112,10 @@ abstract class AbstractFlexTemplate {
         .filter(pathTransfer -> pathTransfer.getDistanceMeters() <= maxDistanceMeters)
         .filter(transfer -> getFinalStop(transfer) != null)
         .map(transfer -> {
-          var transferEdges = transfer.getEdges();
-          var flexVertex = getFlexVertex(transferEdges);
+          var transferPath = transfer.getPath();
+          var flexVertex = getFlexVertex(transferPath);
           var finalStop = getFinalStop(transfer);
-          return createFlexAccessEgress(transferEdges, flexVertex, finalStop);
+          return createFlexAccessEgress(transferPath, flexVertex, finalStop);
         })
         .filter(Objects::nonNull);
     }
@@ -153,7 +152,7 @@ abstract class AbstractFlexTemplate {
   /**
    * Get the {@Link Vertex} where the flex ride ends/begins for the access/egress.
    */
-  protected abstract Vertex getFlexVertex(List<Edge> transferEdges);
+  protected abstract Vertex getFlexVertex(SerializableStreetPath transferPath);
 
   /**
    * Break down the time spent on flex ride/path in access, trip and egress.
@@ -183,8 +182,8 @@ abstract class AbstractFlexTemplate {
    * continued after the flex ride.
    */
   protected static DefaultVertexArrival vertexArrival(NearbyStop nearbyStop) {
-    if (nearbyStop.state() != null) {
-      return DefaultVertexArrival.of(nearbyStop.state());
+    if (nearbyStop.arrival() instanceof DefaultVertexArrival arrival) {
+      return arrival;
     }
     throw new IllegalStateException(
       "The flex access/egress stop %s was not found by a street search.".formatted(
@@ -195,7 +194,7 @@ abstract class AbstractFlexTemplate {
 
   @Nullable
   private FlexAccessEgress createFlexAccessEgress(
-    @Nullable List<Edge> transferEdges,
+    @Nullable SerializableStreetPath transferPath,
     Vertex flexVertex,
     RegularStop stop
   ) {
@@ -207,10 +206,10 @@ abstract class AbstractFlexTemplate {
     }
 
     VertexArrival traversedTransferPath = null;
-    if (transferEdges != null) {
-      // The street search continues along the transfer edges after the flex ride
+    if (transferPath != null) {
+      // The street search continues along the transfer path after the flex ride
       traversedTransferPath = vertexArrival(accessEgress)
-        .continueSearchAfter(flexPath.duration(), transferEdges)
+        .continueSearchAfter(flexPath.duration(), transferPath)
         .orElse(null);
       if (traversedTransferPath == null) {
         return null;
@@ -225,7 +224,7 @@ abstract class AbstractFlexTemplate {
       alightStopPosition,
       trip,
       finalPath.toVertexArrival(),
-      transferEdges == null || transferEdges.isEmpty(),
+      transferPath == null || transferPath.isEmpty(),
       requestedBookingTime
     );
   }

@@ -361,7 +361,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   void findPathsFromReadsAllPathsFromTheStop() {
     var transfers = initial.forRequest(REQUEST);
 
-    assertThat(transfers.findPathsFrom(A)).containsExactly(path(A, B, 100), path(A, C, 200));
+    assertThat(transfers.findPathsFrom(A)).containsExactly(B, path(A, B, 100), C, path(A, C, 200));
     assertThat(transfers.findPathsFrom(C)).isEmpty();
   }
 
@@ -380,8 +380,8 @@ class DefaultRegularTransferRepositorySnapshotTest {
     repository.replaceTransfersFrom(PROFILE, A, Map.of(D, newPath));
     var next = freeze();
 
-    assertThat(next.forRequest(REQUEST).findPathsFrom(A)).containsExactly(newPath);
-    assertThat(initial.forRequest(REQUEST).findPathsFrom(A)).contains(path(A, B, 100));
+    assertThat(next.forRequest(REQUEST).findPathsFrom(A)).containsExactly(D, newPath);
+    assertThat(initial.forRequest(REQUEST).findPathsFrom(A)).containsEntry(B, path(A, B, 100));
   }
 
   @Test

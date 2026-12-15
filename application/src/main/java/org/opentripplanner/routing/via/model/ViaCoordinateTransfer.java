@@ -1,11 +1,10 @@
 package org.opentripplanner.routing.via.model;
 
-import java.util.List;
 import org.opentripplanner.raptor.api.model.RaptorValueType;
 import org.opentripplanner.raptor.spi.RaptorTransfer;
 import org.opentripplanner.routing.cost.CostLimit;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.geometry.WgsCoordinate;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.utils.time.DurationUtils;
 
 /**
@@ -22,38 +21,38 @@ public class ViaCoordinateTransfer implements RaptorTransfer {
   private final WgsCoordinate coordinate;
   private final int fromStopIndex;
   private final int toStopIndex;
-  private final List<Edge> fromEdges;
-  private final List<Edge> toEdges;
+  private final SerializableStreetPath fromPath;
+  private final SerializableStreetPath toPath;
   private final int durationInSeconds;
   private final int raptorCost;
 
   /**
-   * @param coordinate               the coordinate of given via point.
-   * @param fromStopIndex            The Raptor stop index to use for the arriving stop.
-   * @param toStopIndex              The Raptor stop index to use for the boarding stop.
-   * @param fromEdges                the street path FROM the alighting stop to the given via point.
-   * @param toEdges                  the street path TO the departing stop from the given via point.
-   * @param durationInSeconds        How long it takes the traverse the from and to edges, exclusive
-   *                                 via `minimum-wait-time`.
-   * @param generalizedCostInSeconds The total cost traversing the from and to edges in the OTP
-   *                                 domain generalized-cost. The unit is equivalent to seconds. The
-   *                                 cost will be converted to Raptor units and cached for optimal
-   *                                 performance.
+   * @param coordinate the coordinate of given via point.
+   * @param fromStopIndex The Raptor stop index to use for the arriving stop.
+   * @param toStopIndex The Raptor stop index to use for the boarding stop.
+   * @param fromPath the street path FROM the alighting stop to the given via point.
+   * @param toPath the street path TO the departing stop from the given via point.
+   * @param durationInSeconds How long it takes to traverse the from and to paths, exclusive
+   *                          via `minimum-wait-time`.
+   * @param generalizedCostInSeconds The total cost traversing the from and to paths in the OTP
+   *                                 domain generalized-cost. The unit is equivalent to seconds.
+   *                                 The cost will be converted to Raptor units and cached for
+   *                                 optimal performance.
    */
   public ViaCoordinateTransfer(
     WgsCoordinate coordinate,
     int fromStopIndex,
     int toStopIndex,
-    List<Edge> fromEdges,
-    List<Edge> toEdges,
+    SerializableStreetPath fromPath,
+    SerializableStreetPath toPath,
     int durationInSeconds,
     double generalizedCostInSeconds
   ) {
     this.coordinate = coordinate;
     this.fromStopIndex = fromStopIndex;
     this.toStopIndex = toStopIndex;
-    this.fromEdges = fromEdges;
-    this.toEdges = toEdges;
+    this.fromPath = fromPath;
+    this.toPath = toPath;
     this.durationInSeconds = durationInSeconds;
     this.raptorCost = CostLimit.toRaptorCost(generalizedCostInSeconds);
   }
@@ -66,12 +65,18 @@ public class ViaCoordinateTransfer implements RaptorTransfer {
     return fromStopIndex;
   }
 
-  public List<Edge> fromEdges() {
-    return fromEdges;
+  /**
+   * The street path from the from-stop to the via coordinate, without the states of the search.
+   */
+  public SerializableStreetPath fromPath() {
+    return fromPath;
   }
 
-  public List<Edge> toEdges() {
-    return toEdges;
+  /**
+   * The street path from the via coordinate to the to-stop, without the states of the search.
+   */
+  public SerializableStreetPath toPath() {
+    return toPath;
   }
 
   @Override

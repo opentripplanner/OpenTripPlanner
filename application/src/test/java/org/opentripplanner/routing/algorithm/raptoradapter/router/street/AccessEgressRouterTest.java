@@ -22,7 +22,6 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
-import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
 import org.opentripplanner.transit.service.DefaultTransitService;
@@ -229,23 +228,24 @@ class AccessEgressRouterTest extends GraphRoutingTest {
   }
 
   private String nearbyStopDescription(NearbyStop nearbyStop) {
-    if (nearbyStop.edges().isEmpty()) {
+    if (nearbyStop.arrival().toPath().isEmpty()) {
       return (
         "direct[" +
         transitRepository.getSiteRepository().getStopLocation(nearbyStop.stopId()).getName() +
         "]"
       );
     } else {
-      return "street[" + stateDescription(nearbyStop.state()) + "]";
+      return "street[" + pathDescription(nearbyStop) + "]";
     }
   }
 
-  private String stateDescription(State state) {
-    var last = state;
-    while (last.getBackState() != null) {
-      last = last.getBackState();
-    }
-    return last.getVertex().getName() + " -> " + state.getVertex().getName();
+  /**
+   * Describe the path in search order: from the search origin to the stop.
+   */
+  private String pathDescription(NearbyStop nearbyStop) {
+    var path = nearbyStop.arrival().toPath();
+    var origin = nearbyStop.vertex() == path.toVertex() ? path.fromVertex() : path.toVertex();
+    return origin.getName() + " -> " + nearbyStop.vertex().getName();
   }
 
   private void assertAcessEgresses(Set<String> expected, Collection<NearbyStop> actual) {

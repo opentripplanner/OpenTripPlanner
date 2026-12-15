@@ -495,16 +495,21 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
         .regularTransfers()
         .forRequest(context.defaultRouteRequest())
         .findPathsFrom(stop.getIndex())
-        .stream();
+        .entrySet()
+        .stream()
+        .map(e ->
+          new NearbyStop(
+            context.transitService().getStopLocation(e.getKey()).getId(),
+            e.getValue().distance()
+          )
+        );
     }
     return context
       .transferService()
       .findTransfersByStop(stop)
       .stream()
       .filter(transfer -> transfer.to instanceof RegularStop)
-      .map(transfer ->
-        new NearbyStop(transfer.to.getId(), transfer.getDistanceMeters(), transfer.getEdges(), null)
-      );
+      .map(transfer -> new NearbyStop(transfer.to.getId(), transfer.getDistanceMeters()));
   }
 
   @Override

@@ -32,7 +32,7 @@ import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.LabelledIntersectionVertex;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.StreetPathForTest;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.TraverseMode;
@@ -165,7 +165,7 @@ public class SimpleIntersectionTraversalCalculatorTest {
       .withFrom(from)
       .withTo(to)
       .getShortestPathTree();
-    var wentRightWay = new DefaultStreetPath(tree.getState(to))
+    var wentRightWay = StreetPathForTest.path(tree.getState(to))
       .states()
       .stream()
       .anyMatch(state -> state.getBackEdge() == roundabout.southToEast());

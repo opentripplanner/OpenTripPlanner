@@ -7,8 +7,8 @@ import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import java.util.EnumSet;
-import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.transfer.regular.internal.DefaultTransferRepository;
 import org.opentripplanner.transfer.regular.model.PathTransfer;
@@ -20,7 +20,13 @@ class FlexTransferIndexTest {
   public static final TestStopLocation S1 = new TestStopLocation(id("1"));
   public static final Multimap<StopLocation, PathTransfer> TRANSFERS = ImmutableMultimap.of(
     S1,
-    new PathTransfer(S1, S1, 100, List.of(), EnumSet.of(StreetMode.WALK))
+    new PathTransfer(
+      S1,
+      S1,
+      100,
+      SerializableStreetPath.straightLine(100),
+      EnumSet.of(StreetMode.WALK)
+    )
   );
 
   @Test

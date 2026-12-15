@@ -106,7 +106,7 @@ final class DefaultStreetLeg implements StreetLeg {
 
   @Override
   public Instant endTime() {
-    return path.endTime();
+    return path.lastState().getTime();
   }
 
   @Override

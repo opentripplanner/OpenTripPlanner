@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.List;
@@ -21,7 +20,6 @@ import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
-import org.opentripplanner.street.api.path.TestStreetPathHelper;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
@@ -272,9 +270,7 @@ class CarpoolTreeStreetRouterTest extends GraphRoutingTest {
     var segment = router.route(vertexA, vertexC);
 
     assertNotNull(segment);
-    var path = segment.path();
-    assertFalse(TestStreetPathHelper.states(path).isEmpty(), "Path states should not be empty");
-    assertTrue(TestStreetPathHelper.states(path).size() > 1, "Path should have at least one edge");
+    assertFalse(segment.path().isEmpty(), "Path should have at least one edge");
   }
 
   @Test
@@ -362,7 +358,7 @@ class CarpoolTreeStreetRouterTest extends GraphRoutingTest {
 
   private void assertGeometryRunsFromAToD(RoutedSegment segment) {
     assertThat(segment).isNotNull();
-    assertThat(List.of(StreetPathUtils.geometry(List.of(segment.path())).getCoordinates()))
+    assertThat(List.of(segment.path().geometry().getCoordinates()))
       .containsExactly(
         vertexA.getCoordinate(),
         vertexB.getCoordinate(),

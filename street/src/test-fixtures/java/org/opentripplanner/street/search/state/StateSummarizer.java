@@ -2,6 +2,7 @@ package org.opentripplanner.street.search.state;
 
 import java.util.List;
 import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 
 /// Converts the path that leads to a [State] into a list of strings, one for each traversed edge,
 /// so that tests can compare a whole path with a single assertion.
@@ -17,7 +18,7 @@ public class StateSummarizer {
   /// Returns one string for each edge on the path to `state`, in the order of travel. This is the
   /// case for both depart-at and arrive-by searches.
   public static List<String> summarize(State state) {
-    return new DefaultStreetPath(state)
+    return ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath())
       .states()
       .stream()
       .filter(s -> s.getBackEdge() != null)

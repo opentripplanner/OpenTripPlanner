@@ -43,7 +43,6 @@ import org.opentripplanner.graph_builder.module.osm.OsmModule;
 import org.opentripplanner.graph_builder.module.stopconnectivity.StopConnectivityModule;
 import org.opentripplanner.gtfs.graphbuilder.GtfsModule;
 import org.opentripplanner.netex.NetexModule;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.routing.linking.configure.GraphBuildLinkerModule;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
@@ -51,6 +50,7 @@ import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.configure.OsmInfoGraphBuildServiceModule;
@@ -148,7 +148,7 @@ public interface GraphBuilderFactory {
 
     @BindsInstance
     Builder regularTransferBuildRepository(
-      RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository
+      RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository
     );
 
     @BindsInstance

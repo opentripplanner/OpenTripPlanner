@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.api.path.ElevationChange;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
@@ -96,6 +97,13 @@ public final class CompositeStreetPath implements StreetPath {
   @Override
   public double traversalDistance() {
     return parts.stream().mapToDouble(VertexArrival::traversalDistance).sum();
+  }
+
+  @Override
+  public SerializableStreetPath toSerializable() {
+    throw new UnsupportedOperationException(
+      "A composite path is not the result of a single street search."
+    );
   }
 
   @Override

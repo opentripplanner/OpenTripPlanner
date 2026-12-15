@@ -1,8 +1,7 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
-import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorRegularTransferService;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorTransferStore;
@@ -59,9 +58,9 @@ final class DefaultRegularTransfersService<P> implements RegularTransfersService
   }
 
   @Override
-  public Collection<P> findPathsFrom(int fromStop) {
+  public Map<Integer, P> findPathsFrom(int fromStop) {
     return profile == null
-      ? List.of()
-      : Collections.unmodifiableCollection(paths.pathsFrom(profile, fromStop).values());
+      ? Map.of()
+      : Collections.unmodifiableMap(paths.pathsFrom(profile, fromStop));
   }
 }

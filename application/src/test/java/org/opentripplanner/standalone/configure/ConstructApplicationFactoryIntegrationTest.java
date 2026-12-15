@@ -23,7 +23,6 @@ import org.opentripplanner.ext.sorlandsbanen.SorlandsbanenNorwayService;
 import org.opentripplanner.ext.stopconsolidation.StopConsolidationRepository;
 import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.api.request.RouteRequest;
@@ -45,6 +44,7 @@ import org.opentripplanner.standalone.config.ConfigModel;
 import org.opentripplanner.standalone.configure.DaggerBindingKey.GenericType;
 import org.opentripplanner.standalone.server.MetricsLogging;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
@@ -86,12 +86,12 @@ class ConstructApplicationFactoryIntegrationTest {
     ),
     of(new GenericType<RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository>>() {}),
     of(new GenericType<RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository>>() {}),
-    of(new GenericType<RegularTransferBuildRepository<NearbyStop>>() {}),
+    of(new GenericType<RegularTransferBuildRepository<SerializableStreetPath>>() {}),
     of(
       new GenericType<
         RepositoryHandle<
-          RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-          RegularTransferRepository<NearbyStop>
+          RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+          RegularTransferRepository<SerializableStreetPath>
         >
       >() {}
     ),

@@ -9,7 +9,7 @@ import org.opentripplanner.astar.spi.SkipEdgeStrategy;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.utils.collection.Pair;
 import org.slf4j.Logger;
@@ -229,7 +229,7 @@ public class CarpoolTreeStreetRouter implements CarpoolRouter {
     @Override
     public StreetPath path() {
       if (path == null) {
-        path = new DefaultStreetPath(arrival);
+        path = DefaultVertexArrival.of(arrival).toPath();
       }
       return path;
     }
