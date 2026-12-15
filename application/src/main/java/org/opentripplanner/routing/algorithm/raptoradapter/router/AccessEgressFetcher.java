@@ -34,6 +34,7 @@ import org.opentripplanner.routing.linking.LinkingContext;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.streetadapter.RentalStreetSearchRules;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
@@ -164,20 +165,7 @@ class AccessEgressFetcher {
     var streetRequest = type.isAccess() ? request.journey().access() : request.journey().egress();
     StreetMode mode = streetRequest.mode();
 
-    // Prepare access/egress lists
-    var accessBuilder = request.copyOf();
-
-    if (type.isAccess()) {
-      accessBuilder.withPreferences(p -> {
-        p.withBike(b -> b.withRental(r -> r.withAllowArrivingInRentedVehicleAtDestination(false)));
-        p.withCar(c -> c.withRental(r -> r.withAllowArrivingInRentedVehicleAtDestination(false)));
-        p.withScooter(s ->
-          s.withRental(r -> r.withAllowArrivingInRentedVehicleAtDestination(false))
-        );
-      });
-    }
-
-    var accessRequest = accessBuilder.buildRequest();
+    var accessRequest = type.isAccess() ? RentalStreetSearchRules.accessRequest(request) : request;
 
     var accessEgressPreferences = accessRequest.preferences().street().accessEgress();
 
