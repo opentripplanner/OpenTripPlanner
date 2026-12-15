@@ -3,6 +3,7 @@ package org.opentripplanner.gbfs.v3;
 import static java.util.Objects.requireNonNullElse;
 
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -86,9 +87,9 @@ class GbfsVehicleStatusMapper {
         .withIsDisabled(vehicle.getIsDisabled() != null ? vehicle.getIsDisabled() : false)
         .withFuel(RentalVehicleFuel.of().withPercent(fuelRatio).withRange(rangeMeters).build());
 
-      String availableUntil = vehicle.getAvailableUntil();
-      if (StringUtils.hasValue(availableUntil)) {
-        builder.withAvailableUntil(Instant.parse(availableUntil));
+      var availableUntil = parseAvailableUntil(vehicle);
+      if (availableUntil != null) {
+        builder.withAvailableUntil(availableUntil);
       }
 
       GBFSRentalUris rentalUris = vehicle.getRentalUris();
@@ -104,6 +105,31 @@ class GbfsVehicleStatusMapper {
 
       return builder.build();
     } else {
+      return null;
+    }
+  }
+
+  /**
+   * Parse the optional {@code available_until} timestamp. An invalid value is logged and ignored,
+   * so that a single malformed field does not drop the vehicle or fail the whole update.
+   */
+  @Nullable
+  private static Instant parseAvailableUntil(GBFSVehicle vehicle) {
+    String availableUntil = vehicle.getAvailableUntil();
+    if (!StringUtils.hasValue(availableUntil)) {
+      return null;
+    }
+    try {
+      return Instant.parse(availableUntil);
+    } catch (DateTimeParseException e) {
+      LOG_THROTTLE.throttle(() ->
+        LOG.warn(
+          "'available_until' is not a valid timestamp: '{}' (vehicle {}). Details: {}",
+          availableUntil,
+          vehicle.getVehicleId(),
+          e.getMessage()
+        )
+      );
       return null;
     }
   }

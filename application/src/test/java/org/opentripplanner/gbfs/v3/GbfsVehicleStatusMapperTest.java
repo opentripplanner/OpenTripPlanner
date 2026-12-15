@@ -109,6 +109,25 @@ class GbfsVehicleStatusMapperTest {
   }
 
   @Test
+  void withAvailableUntilWithOffset() {
+    var vehicle = freeFloatingVehicle();
+    vehicle.setAvailableUntil("2026-12-10T16:00:00+01:00");
+    var mapped = MAPPER.mapVehicleStatus(vehicle);
+
+    assertEquals(Optional.of(Instant.parse("2026-12-10T15:00:00Z")), mapped.availableUntil());
+  }
+
+  @Test
+  void withInvalidAvailableUntil() {
+    var vehicle = freeFloatingVehicle();
+    vehicle.setAvailableUntil("not-a-timestamp");
+    var mapped = MAPPER.mapVehicleStatus(vehicle);
+
+    assertNotNull(mapped);
+    assertEquals(Optional.empty(), mapped.availableUntil());
+  }
+
+  @Test
   void withoutAvailableUntil() {
     var mapped = MAPPER.mapVehicleStatus(freeFloatingVehicle());
 
