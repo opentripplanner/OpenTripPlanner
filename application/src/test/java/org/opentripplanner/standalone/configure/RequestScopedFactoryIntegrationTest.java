@@ -15,13 +15,11 @@ import org.opentripplanner.apis.gtfs.configure.GtfsSchema;
 import org.opentripplanner.apis.transmodel.TransmodelAPIParameters;
 import org.opentripplanner.apis.transmodel.TransmodelGraphQLRequestContext;
 import org.opentripplanner.apis.transmodel.configure.TransmodelSchema;
-import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.transaction.TransactionScope;
 import org.opentripplanner.ext.empiricaldelay.EmpiricalDelayService;
 import org.opentripplanner.ext.geocoder.LuceneIndex;
 import org.opentripplanner.ext.ojp.parameters.OjpApiParameters;
 import org.opentripplanner.ext.ojp.parameters.TriasApiParameters;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.RoutingService;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.fares.FareService;
@@ -36,6 +34,7 @@ import org.opentripplanner.service.worldenvelope.WorldEnvelopeService;
 import org.opentripplanner.standalone.config.DebugUiConfig;
 import org.opentripplanner.standalone.config.routerconfig.VectorTileConfig;
 import org.opentripplanner.standalone.configure.DaggerBindingKey.GenericType;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -61,12 +60,7 @@ class RequestScopedFactoryIntegrationTest {
   private static final int AWAIT_COMMIT_POLL_INTERVAL_MS = 20;
   private static final int FROM_STOP = 0;
   private static final int TO_STOP = 1;
-  private static final NearbyStop PATH = new NearbyStop(
-    FeedScopedId.of("F", "B"),
-    100.0,
-    List.of(),
-    null
-  );
+  private static final SerializableStreetPath PATH = SerializableStreetPath.straightLine(100.0);
 
   /**
    * Application-wide singletons, just exposed through the request scope for convenience: the same
@@ -84,7 +78,9 @@ class RequestScopedFactoryIntegrationTest {
     of(GtfsApiParameters.class),
     of(FlexTransferService.class),
     // Without a commit in between, both requests read the same snapshot
-    of(new GenericType<RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>>() {}),
+    of(
+      new GenericType<RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>>() {}
+    ),
     of(RouteRequest.class),
     of(TransitAlertService.class),
     of(TransmodelAPIParameters.class),
@@ -167,7 +163,7 @@ class RequestScopedFactoryIntegrationTest {
    */
   @Test
   void requestsReadTheTransfersOfTheBuildRepository() {
-    RegularTransferBuildRepository<NearbyStop> buildRepository =
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository =
       RegularTransferFactory.createBuildRepository();
     buildRepository.setPaths(WALK, FROM_STOP, Map.of(TO_STOP, PATH));
     var factory = TestConstructApplicationFactoryBuilder.of()
@@ -189,7 +185,7 @@ class RequestScopedFactoryIntegrationTest {
   @Test
   void requestsReadTheRegularTransfersOfTheirSnapshot() throws Exception {
     // A path in the opposite direction, so the profile exists
-    RegularTransferBuildRepository<NearbyStop> buildRepository =
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository =
       RegularTransferFactory.createBuildRepository();
     buildRepository.setPaths(WALK, TO_STOP, Map.of(FROM_STOP, PATH));
     var factory = TestConstructApplicationFactoryBuilder.of()
@@ -216,7 +212,7 @@ class RequestScopedFactoryIntegrationTest {
   }
 
   @Nullable
-  private static NearbyStop findPath(RequestScopedFactory requestFactory) {
+  private static SerializableStreetPath findPath(RequestScopedFactory requestFactory) {
     return requestFactory
       .regularTransfers()
       .forRequest(RouteRequest.defaultValue())
@@ -226,7 +222,7 @@ class RequestScopedFactoryIntegrationTest {
   /** The transit domain commits periodically, so poll until a new request sees the update. */
   private static RequestScopedFactory awaitRequestSeeing(
     ConstructApplicationFactory factory,
-    NearbyStop expected
+    SerializableStreetPath expected
   ) throws InterruptedException {
     long timeout = System.currentTimeMillis() + AWAIT_COMMIT_TIMEOUT_MS;
     while (true) {

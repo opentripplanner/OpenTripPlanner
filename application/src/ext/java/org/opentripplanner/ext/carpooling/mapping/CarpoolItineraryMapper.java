@@ -20,6 +20,7 @@ import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
@@ -96,8 +97,8 @@ public class CarpoolItineraryMapper {
     var carpoolStart = candidate.pickupTime();
     var carpoolEnd = candidate.dropoffTime();
 
-    Vertex pickupVertex = StreetPathUtils.firstVertex(pathsWithNewPassenger.getFirst());
-    Vertex dropoffVertex = StreetPathUtils.lastVertex(pathsWithNewPassenger.getLast());
+    Vertex pickupVertex = pathsWithNewPassenger.getFirst().fromVertex();
+    Vertex dropoffVertex = pathsWithNewPassenger.getLast().toVertex();
     Place pickupPlace = makePlace(pickupVertex);
     Place dropoffPlace = makePlace(dropoffVertex);
 
@@ -153,8 +154,12 @@ public class CarpoolItineraryMapper {
       .withEndTime(endTime)
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(StreetPathUtils.geometry(pathsWithNewPassenger))
-      .withDistanceMeters(StreetPathUtils.distanceMeters(pathsWithNewPassenger))
+      .withGeometry(
+        GeometryUtils.concatenateLineStrings(pathsWithNewPassenger, StreetPath::geometry)
+      )
+      .withDistanceMeters(
+        pathsWithNewPassenger.stream().mapToDouble(StreetPathUtils::distanceMeters).sum()
+      )
       .withGeneralizedCost((int) rideWeight)
       .withPickupBookingInfo(bookingInfo)
       .build();
@@ -173,9 +178,9 @@ public class CarpoolItineraryMapper {
       .withEndTime(endTime)
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(StreetPathUtils.geometry(List.of(walkPath)))
-      .withDistanceMeters(StreetPathUtils.distanceMeters(List.of(walkPath)))
-      .withGeneralizedCost((int) StreetPathUtils.weightOrZero(walkPath))
+      .withGeometry(walkPath.geometry())
+      .withDistanceMeters(StreetPathUtils.distanceMeters(walkPath))
+      .withGeneralizedCost(walkPath.generalizedCost().toSeconds())
       .build();
   }
 

@@ -16,7 +16,6 @@ import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
-import org.opentripplanner.street.api.path.TestStreetPathHelper;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
@@ -132,8 +131,8 @@ class CarReachableVertexSnapperTest extends GraphRoutingTest {
     assertEquals(C, result.vertex());
     assertNotNull(result.walkPath());
     // Walk path must be chronological: starts at C (the car-reachable vertex) and ends at A.
-    assertEquals(C, TestStreetPathHelper.states(result.walkPath()).getFirst().getVertex());
-    assertEquals(A, TestStreetPathHelper.states(result.walkPath()).getLast().getVertex());
+    assertEquals(C, result.walkPath().fromVertex());
+    assertEquals(A, result.walkPath().toVertex());
     assertTrue(result.walkPath().duration().isPositive());
   }
 

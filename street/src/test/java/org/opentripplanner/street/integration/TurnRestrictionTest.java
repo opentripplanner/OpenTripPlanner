@@ -21,6 +21,7 @@ import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.intersection_model.ConstantIntersectionTraversalCalculator;
 import org.opentripplanner.street.search.state.State;
@@ -100,7 +101,7 @@ public class TurnRestrictionTest {
     // the shortest path is 1st to Main, Main to 2nd, 2nd to Broad and Broad until the
     // corner of Broad and 3rd.
 
-    List<State> states = new DefaultStreetPath(state).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -129,7 +130,7 @@ public class TurnRestrictionTest {
     // the shortest path is 1st to Main, Main to 2nd, 2nd to Broad and Broad until the
     // corner of Broad and 3rd.
 
-    List<State> states = new DefaultStreetPath(state).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -170,7 +171,7 @@ public class TurnRestrictionTest {
     // However, most of these turns are not allowed. Instead, the shortest allowed
     // path is 1st to Broad, Broad to 3rd.
 
-    List<State> states = new DefaultStreetPath(state).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));

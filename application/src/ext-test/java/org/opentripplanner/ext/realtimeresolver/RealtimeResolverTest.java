@@ -20,7 +20,6 @@ import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.leg.StreetLeg;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.alertpatch.AlertCalendar;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
@@ -32,6 +31,7 @@ import org.opentripplanner.routing.refetch.RefetchItineraryService;
 import org.opentripplanner.routing.refetch.RefetchItineraryServiceTest;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.linking.VisibilityMode;
@@ -131,7 +131,7 @@ class RealtimeResolverTest {
 
   // Setup transfers
   private static final RegularTransferRepositorySnapshot<
-    NearbyStop,
+    SerializableStreetPath,
     RouteRequest
   > REGULAR_TRANSFERS = createRegularTransfers(STOP_B, STOP_C, GRAPH);
 

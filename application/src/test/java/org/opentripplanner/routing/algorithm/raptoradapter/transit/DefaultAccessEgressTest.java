@@ -91,20 +91,13 @@ class DefaultAccessEgressTest {
   }
 
   @Test
-  void isRentingVehicleFromStation() {
-    assertFalse(subject.isRentingVehicleFromStation());
-    var rental = TestVertexArrival.ofCarRental().build();
-    assertTrue(new DefaultAccessEgress(0, rental).isRentingVehicleFromStation());
-  }
-
-  @Test
   void containsModeWalkOnly() {
     var walk = TestVertexArrival.ofWalking().build();
     var subject = new DefaultAccessEgress(0, walk);
     assertTrue(subject.isWalkOnly());
 
-    var carRental = TestVertexArrival.ofCarRental().build();
-    subject = new DefaultAccessEgress(0, carRental);
+    var car = TestVertexArrival.ofDriving().build();
+    subject = new DefaultAccessEgress(0, car);
     assertFalse(subject.isWalkOnly());
   }
 

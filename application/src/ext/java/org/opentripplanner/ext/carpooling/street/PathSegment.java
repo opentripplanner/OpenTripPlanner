@@ -29,9 +29,9 @@ final class PathSegment implements RoutedSegment {
   public String toString() {
     return (
       "PathSegment{" +
-      StreetPathUtils.firstVertex(path) +
+      path.fromVertex() +
       " -> " +
-      StreetPathUtils.lastVertex(path) +
+      path.toVertex() +
       ", " +
       durationSeconds() +
       "s}"

@@ -1,11 +1,12 @@
 package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
+import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
 
 /// A [VertexArrival] for tests with the given values, instead of one from a street search.
 ///
-/// The arrival has no path: [#toPath()] throws. Use the arrival of a real search, like
+/// The arrival has no street path: [#toPath()] returns [StreetPath#EMPTY]. Use the arrival of a real search, like
 /// `DefaultVertexArrival.of(state)`, if the test needs the path.
 public final class TestVertexArrival implements VertexArrival {
 
@@ -13,14 +14,12 @@ public final class TestVertexArrival implements VertexArrival {
   private final Cost generalizedCost;
   private final boolean containsModeCar;
   private final boolean containsOnlyWalkMode;
-  private final boolean rentingVehicleFromStation;
 
   private TestVertexArrival(Builder builder) {
     this.duration = builder.duration;
     this.generalizedCost = builder.generalizedCost;
     this.containsModeCar = builder.containsModeCar;
     this.containsOnlyWalkMode = builder.containsOnlyWalkMode;
-    this.rentingVehicleFromStation = builder.rentingVehicleFromStation;
   }
 
   /// A builder for an arrival on foot.
@@ -36,11 +35,9 @@ public final class TestVertexArrival implements VertexArrival {
     return builder;
   }
 
-  /// A builder for an arrival with a car rented from a station.
+  /// A builder for an arrival with a rented car. It is the same as [#ofDriving()].
   public static Builder ofCarRental() {
-    var builder = ofDriving();
-    builder.rentingVehicleFromStation = true;
-    return builder;
+    return ofDriving();
   }
 
   @Override
@@ -64,13 +61,28 @@ public final class TestVertexArrival implements VertexArrival {
   }
 
   @Override
-  public boolean isRentingVehicleFromStation() {
-    return rentingVehicleFromStation;
+  public Instant startTime() {
+    return Instant.EPOCH;
+  }
+
+  @Override
+  public Instant endTime() {
+    return startTime().plus(duration);
+  }
+
+  @Override
+  public double traversalDistance() {
+    return 0;
   }
 
   @Override
   public StreetPath toPath() {
-    throw new UnsupportedOperationException("A test arrival has no path");
+    return StreetPath.EMPTY;
+  }
+
+  @Override
+  public SerializableStreetPath toSerializable() {
+    return StreetPath.EMPTY.toSerializable();
   }
 
   @Override
@@ -84,7 +96,6 @@ public final class TestVertexArrival implements VertexArrival {
     private Cost generalizedCost = Cost.ZERO;
     private boolean containsModeCar = false;
     private boolean containsOnlyWalkMode = true;
-    private boolean rentingVehicleFromStation = false;
 
     private Builder() {}
 

@@ -18,7 +18,6 @@ import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
@@ -26,6 +25,7 @@ import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
@@ -34,7 +34,6 @@ import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
-import org.opentripplanner.street.search.state.EdgeTraverser;
 import org.opentripplanner.street.search.strategy.DominanceFunctions;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -46,7 +45,6 @@ import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
-import org.opentripplanner.utils.collection.CollectionUtils;
 
 public class RefetchItineraryService {
 
@@ -54,7 +52,10 @@ public class RefetchItineraryService {
   private final ShapeService shapeService;
   private final TransitAlertService transitAlertService;
   private final ConstrainedTransferService constrainedTransferService;
-  private final RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers;
+  private final RegularTransferRepositorySnapshot<
+    SerializableStreetPath,
+    RouteRequest
+  > regularTransfers;
   private final Graph graph;
   private final LinkingContextFactory linkingContextFactory;
   private final StreetLegMapper streetLegMapper;
@@ -65,7 +66,7 @@ public class RefetchItineraryService {
     TransitService transitService,
     ShapeService shapeService,
     TransitAlertService transitAlertService,
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest> regularTransfers,
     StreetDetailsService streetDetailsService,
     LinkingContextFactory linkingContextFactory,
     StreetLimitationParametersService streetLimitationParametersService
@@ -363,17 +364,17 @@ public class RefetchItineraryService {
   /// The transfer is read from the regular transfers of the request, the same path that the
   /// router uses for the itinerary.
   private Optional<List<Leg>> transfer(
-    RegularTransfersService<NearbyStop> transfers,
+    RegularTransfersService<SerializableStreetPath> transfers,
     StopLocation from,
     StopLocation to,
     StreetSearchRequest transferRequest
   ) {
-    var path = transfers.findPath(from.getIndex(), to.getIndex());
-    if (path == null || CollectionUtils.isEmpty(path.edges())) {
+    var transfer = transfers.findPath(from.getIndex(), to.getIndex());
+    if (transfer == null || transfer.isEmpty()) {
       // We don't support straight line transfers currently.
       return Optional.empty();
     }
-    return EdgeTraverser.createPath(path.edges(), transferRequest).map(this::streetPathToLegs);
+    return transfer.reTraverse(transferRequest).map(this::streetPathToLegs);
   }
 
   private List<Leg> streetPathToLegs(StreetPath path) {

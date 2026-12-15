@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.model.GenericLocation;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
@@ -62,11 +62,11 @@ class TransitRouterTest {
 
   /** Regular transfers that fail the test if they are used. */
   private static class FailingRegularTransfers
-    implements RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>
+    implements RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>
   {
 
     @Override
-    public RegularTransfersService<NearbyStop> forRequest(RouteRequest request) {
+    public RegularTransfersService<SerializableStreetPath> forRequest(RouteRequest request) {
       return fail("The regular transfers of a request without transit are resolved");
     }
 
