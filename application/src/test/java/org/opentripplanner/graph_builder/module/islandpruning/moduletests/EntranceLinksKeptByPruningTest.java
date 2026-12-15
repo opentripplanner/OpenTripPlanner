@@ -11,17 +11,19 @@ import static org.opentripplanner.street.model.StreetModelForTest.transitEntranc
 import static org.opentripplanner.street.model.StreetTraversalPermission.PEDESTRIAN;
 
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningParameters;
+import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
- * Island pruning must not change how entrances and stops are linked, except for entrances that
- * lost every walkable link (see {@link StrandedEntranceRelinkedTest}).
+ * Cases where island pruning must leave the entrance links as they were. Stops and entrances on a
+ * pruned island are unlinked and linked again (see {@link StrandedEntranceRelinkedTest}).
  */
 class EntranceLinksKeptByPruningTest {
 
@@ -56,6 +58,10 @@ class EntranceLinksKeptByPruningTest {
       env.add(vertex);
     }
     return env;
+  }
+
+  private static List<Edge> edgesOf(Vertex vertex) {
+    return Stream.concat(vertex.getOutgoing().stream(), vertex.getIncoming().stream()).toList();
   }
 
   private static void assertEdgesUnchanged(
@@ -98,6 +104,30 @@ class EntranceLinksKeptByPruningTest {
   }
 
   @Test
+  void linkedEntranceIsNotLinkedAgainWhenAnotherIsRelinked() {
+    var ring = mainRing();
+    var i0 = v(6, 1);
+    var i1 = v(6, 3);
+    bidirectional(i0, i1);
+    var mainEntrance = transitEntranceVertex("main-entrance", 3.8 * U, 2 * U);
+    var islandEntrance = transitEntranceVertex("island-entrance", 5.8 * U, 2 * U);
+    var env = env(ring, i0, i1, mainEntrance, islandEntrance);
+    env.addPathwayPlatform("platform", 2 * U, 2 * U, mainEntrance);
+    env.addPathwayPlatform("island-platform", 7 * U, 2 * U, islandEntrance);
+    env.link();
+    var before = edgeSummary(edgesOf(mainEntrance));
+
+    env.prune(PRUNE_BELOW_6);
+
+    assertWithMessage("Precondition: the entrance on the island is relinked")
+      .that(linkTargets(islandEntrance))
+      .containsExactly(ring.get(5));
+    assertWithMessage("Entrance next to the main network must not get duplicate links")
+      .that(edgeSummary(edgesOf(mainEntrance)))
+      .containsExactlyElementsIn(before);
+  }
+
+  @Test
   void entranceThatWasNeverLinkedStaysUnlinked() {
     var ring = mainRing();
     // about 330 m away from any street, outside the linking radius
@@ -117,7 +147,7 @@ class EntranceLinksKeptByPruningTest {
   }
 
   @Test
-  void entranceOnDeadEndConvertedToNoThruIsUntouched() {
+  void entranceOnDeadEndConvertedToNoThruKeepsItsLinks() {
     var ring = mainRing();
     // Dead end reachable from the ring only through a destination-only connector: it is not
     // removed, its edges become no-thru-traffic instead. Walking there is still allowed.

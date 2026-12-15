@@ -5,7 +5,9 @@ import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
+import org.opentripplanner.graph_builder.issue.service.DefaultDataImportIssueStore;
 import org.opentripplanner.graph_builder.module.StreetLinkerModule;
 import org.opentripplanner.routing.linking.GraphBuildLinkerTestFactory;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
@@ -34,6 +36,7 @@ public class IslandPruningLinkingEnvironment {
 
   private final Graph graph = new Graph();
   private final SiteRepositoryBuilder siteRepository = SiteRepository.of();
+  private final DataImportIssueStore issueStore = new DefaultDataImportIssueStore();
   private TransitRepository transitRepository;
   private StreetLinkerModule streetLinkerModule;
 
@@ -49,6 +52,11 @@ public class IslandPruningLinkingEnvironment {
 
   public Graph graph() {
     return graph;
+  }
+
+  /** The issues reported by island pruning. */
+  public List<DataImportIssue> issues() {
+    return issueStore.listIssues();
   }
 
   public IslandPruningLinkingEnvironment add(Vertex vertex) {
@@ -111,7 +119,7 @@ public class IslandPruningLinkingEnvironment {
     new IslandPruningModule(
       graph,
       transitRepository,
-      DataImportIssueStore.NOOP,
+      issueStore,
       streetLinkerModule,
       parameters
     ).buildGraph();

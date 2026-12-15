@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningParameters;
+import org.opentripplanner.graph_builder.module.islandpruning.PrunedEntranceIsland;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 
@@ -101,6 +102,16 @@ class StrandedEntranceRelinkedTest {
     )
       .that(!targets.isEmpty() && targets.stream().allMatch(t -> hasWalkableStreetEdge(t)))
       .isTrue();
+    assertWithMessage("The unlinked entrance is reported as an issue")
+      .that(
+        env
+          .issues()
+          .stream()
+          .filter(PrunedEntranceIsland.class::isInstance)
+          .map(i -> ((PrunedEntranceIsland) i).entranceLabels())
+          .toList()
+      )
+      .containsExactly(entrance.getLabel().toString());
     assertWithMessage("Entrance must not stay linked to the vertices of the pruned island")
       .that(
         targets.stream().anyMatch(t -> initialTargets.contains(t) || islandVertices.contains(t))
