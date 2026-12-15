@@ -67,9 +67,10 @@ public final class DefaultStreetPath implements StreetPath {
     }
   }
 
+  /// The generalized cost, capped so that it fits into a [Cost], see [WeightMapper#MAX_WEIGHT].
   @Override
   public Cost generalizedCost() {
-    return Cost.costOfSeconds(weight());
+    return WeightMapper.toCost(weight());
   }
 
   /// The duration is computed from the millisecond precision times of the first and last state

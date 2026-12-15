@@ -5,6 +5,7 @@ package org.opentripplanner.apis.vectortiles;
  */
 public enum Group {
   EDGES("Edges"),
+  PATHWAYS("Pathways"),
   ELEVATION("Elevation"),
   WALK_SAFETY("Walk safety"),
   BICYCLE_SAFETY("Bicycle safety"),

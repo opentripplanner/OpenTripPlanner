@@ -22,19 +22,16 @@ import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.TestVertexArrival;
+import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.state.TestStateBuilder;
 
 class RideHailingAccessShifterTest {
 
   private static final Instant TIME = OffsetDateTime.parse("2023-03-23T17:00:00+01:00").toInstant();
   private static final GenericLocation FROM = GenericLocation.fromCoordinate(0d, 0d);
   private static final GenericLocation TO = GenericLocation.fromCoordinate(1d, 1d);
-  private static final State DRIVING_STATE = TestStateBuilder.ofDriving()
-    .streetEdge()
-    .streetEdge()
-    .build();
+  private static final VertexArrival DRIVING = TestVertexArrival.ofDriving().build();
 
   RideHailingService service = new TestRideHailingService(
     TestRideHailingService.DEFAULT_ARRIVAL_TIMES,
@@ -88,8 +85,7 @@ class RideHailingAccessShifterTest {
   @ParameterizedTest
   @MethodSource("accessShiftCases")
   void shiftAccesses(Instant startTime, Instant expectedStartTime) {
-    var drivingState = TestStateBuilder.ofDriving().streetEdge().streetEdge().build();
-    var access = new DefaultAccessEgress(0, drivingState);
+    var access = new DefaultAccessEgress(0, DRIVING);
 
     RouteRequest req = routeRequest(startTime);
 
@@ -114,7 +110,7 @@ class RideHailingAccessShifterTest {
 
   @Test
   void failingService() {
-    var access = new DefaultAccessEgress(0, DRIVING_STATE);
+    var access = new DefaultAccessEgress(0, DRIVING);
     RouteRequest req = routeRequest(TIME);
 
     var shifted = RideHailingAccessShifter.shiftAccesses(

@@ -76,6 +76,15 @@ public final class Pathway extends AbstractTransitEntity<Pathway, PathwayBuilder
     return length;
   }
 
+  /**
+   * The length of the pathway in meters. The GTFS spec allows a pathway which has neither
+   * traversal time, length nor stairs, which would make it free to traverse. If the length is not
+   * set, the straight-line distance between the two station elements is used instead.
+   */
+  public double getLengthWithFallback() {
+    return length > 0 ? length : fromStop.getCoordinate().distanceTo(toStop.getCoordinate());
+  }
+
   public boolean isBidirectional() {
     return isBidirectional;
   }

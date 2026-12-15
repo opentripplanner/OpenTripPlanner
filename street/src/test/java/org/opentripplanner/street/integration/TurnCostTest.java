@@ -2,7 +2,7 @@ package org.opentripplanner.street.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.opentripplanner.street.integration.TurnRestrictionTest.getParentLabelString;
+import static org.opentripplanner.street.model.TurnRestrictionHelper.disallowCarTurn;
 
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,32 +10,21 @@ import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.astar.model.ShortestPathTree;
-import org.opentripplanner.graph_builder.module.TurnRestrictionModule;
-import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.api.path.TestStreetPathHelper;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.StreetModelForTest;
+import org.opentripplanner.street.model.StreetModelFactory;
 import org.opentripplanner.street.model.StreetTraversalPermission;
-import org.opentripplanner.street.model.TurnRestriction;
-import org.opentripplanner.street.model.TurnRestrictionType;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.path.DefaultStreetPath;
-import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
-import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.TraverseModeSet;
 import org.opentripplanner.street.search.intersection_model.ConstantIntersectionTraversalCalculator;
 import org.opentripplanner.street.search.intersection_model.IntersectionTraversalCalculator;
 import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
-import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 
 public class TurnCostTest {
 
@@ -80,25 +69,17 @@ public class TurnCostTest {
     edge(maple3, main3, 100.0, false);
     edge(main3, broad3, 100.0, false);
 
-    var osmInfoGraphBuildRepository = new DefaultOsmInfoGraphBuildRepository();
     // Turn restrictions are only for driving modes.
     // - can't turn from 1st onto Main.
     // - can't turn from 2nd onto Main.
     // - can't turn from 2nd onto Broad.
-    DisallowTurn(osmInfoGraphBuildRepository, maple_main1, main1_2);
-    DisallowTurn(osmInfoGraphBuildRepository, maple_main2, main2_3);
-    DisallowTurn(osmInfoGraphBuildRepository, main_broad2, broad2_3);
+    disallowCarTurn(maple_main1, main1_2);
+    disallowCarTurn(maple_main2, main2_3);
+    disallowCarTurn(main_broad2, broad2_3);
 
     // Hold onto some vertices for the tests
     topRight = maple1;
     bottomLeft = broad3;
-
-    Graph graph = StreetModelForTest.makeGraph(topRight);
-    TurnRestrictionModule turnRestrictionModule = new TurnRestrictionModule(
-      graph,
-      osmInfoGraphBuildRepository
-    );
-    turnRestrictionModule.buildGraph();
 
     // Turn costs are all 0 by default.
     calculator = new ConstantIntersectionTraversalCalculator(0.0);
@@ -116,11 +97,10 @@ public class TurnCostTest {
 
     // Without turn costs, this path costs 2x100 + 2x50 = 300.
     // Since we traverse 3 intersections, the total cost should be 330.
-    StreetPath path = checkForwardRouteDuration(StreetMode.WALK, topRight, bottomLeft, 330);
+    List<State> states = checkForwardRouteDuration(StreetMode.WALK, topRight, bottomLeft, 330);
 
     // The intersection traversal cost should be applied to the state *after*
     // the intersection itself.
-    List<State> states = TestStreetPathHelper.states(path);
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -143,9 +123,8 @@ public class TurnCostTest {
   @Test
   public void testForwardCarNoTurnCosts() {
     // Without turn costs, this path costs 3x100 + 1x50 = 300.
-    StreetPath path = checkForwardRouteDuration(StreetMode.CAR, topRight, bottomLeft, 350);
+    List<State> states = checkForwardRouteDuration(StreetMode.CAR, topRight, bottomLeft, 350);
 
-    List<State> states = TestStreetPathHelper.states(path);
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));
@@ -161,9 +140,8 @@ public class TurnCostTest {
 
     // Without turn costs, this path costs 3x100 + 1x50 = 350.
     // Since there are 3 turns, the total cost should be 380.
-    StreetPath path = checkForwardRouteDuration(StreetMode.CAR, topRight, bottomLeft, 380);
+    List<State> states = checkForwardRouteDuration(StreetMode.CAR, topRight, bottomLeft, 380);
 
-    List<State> states = TestStreetPathHelper.states(path);
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));
@@ -183,7 +161,7 @@ public class TurnCostTest {
     assertEquals(380, states.get(4).getElapsedTimeSeconds());
   }
 
-  private StreetPath checkForwardRouteDuration(
+  private List<State> checkForwardRouteDuration(
     StreetMode streetMode,
     Vertex from,
     Vertex to,
@@ -200,15 +178,13 @@ public class TurnCostTest {
       .build();
 
     ShortestPathTree<State, Edge, Vertex> tree = StreetSearchBuilder.of()
-      .withHeuristic(new EuclideanRemainingWeightHeuristic())
       .withRequest(request)
       .withFrom(from)
       .withTo(to)
       .getShortestPathTree();
     State state = tree.getState(bottomLeft);
     assertNotNull(state);
-    StreetPath path = new DefaultStreetPath(state);
-    List<State> states = TestStreetPathHelper.states(path);
+    List<State> states = new DefaultStreetPath(state).states();
 
     // Without turn costs, this path costs 2x100 + 2x50 = 300.
     assertEquals(expectedDuration, states.getLast().getElapsedTimeSeconds());
@@ -220,7 +196,7 @@ public class TurnCostTest {
       assertEquals(s.getElapsedTimeSeconds(), (int) s.getWeight());
     }
 
-    return path;
+    return states;
   }
 
   /****
@@ -228,7 +204,7 @@ public class TurnCostTest {
    ****/
 
   private StreetVertex vertex(String label, double lat, double lon) {
-    return StreetModelForTest.intersectionVertex(label, lat, lon);
+    return StreetModelFactory.intersectionVertex(label, lat, lon);
   }
 
   /**
@@ -258,14 +234,7 @@ public class TurnCostTest {
       .buildAndConnect();
   }
 
-  private void DisallowTurn(
-    OsmInfoGraphBuildRepository osmInfoGraphBuildRepository,
-    StreetEdge from,
-    StreetEdge to
-  ) {
-    TurnRestrictionType rType = TurnRestrictionType.NO_TURN;
-    TraverseModeSet restrictedModes = new TraverseModeSet(TraverseMode.CAR);
-    TurnRestriction restrict = new TurnRestriction(from, to, rType, restrictedModes);
-    osmInfoGraphBuildRepository.addTurnRestriction(restrict);
+  private static String getParentLabelString(Vertex vertex) {
+    return vertex.getParent().getLabelString();
   }
 }
