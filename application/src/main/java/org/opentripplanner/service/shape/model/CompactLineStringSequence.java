@@ -3,7 +3,6 @@ package org.opentripplanner.service.shape.model;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.PackedLineStringCodec;
@@ -156,6 +155,6 @@ public final class CompactLineStringSequence implements Serializable {
 
   @Override
   public int hashCode() {
-    return Objects.hash(Arrays.hashCode(geometries), Arrays.hashCode(cumulativeDistanceMeters));
+    return 31 * Arrays.hashCode(geometries) + Arrays.hashCode(cumulativeDistanceMeters);
   }
 }
