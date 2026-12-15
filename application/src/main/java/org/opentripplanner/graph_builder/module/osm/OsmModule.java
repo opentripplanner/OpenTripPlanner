@@ -392,8 +392,6 @@ public class OsmModule implements GraphBuilderModule {
       OsmNode osmStartNode = null;
 
       var platformOptional = getPlatform(osmdb, way);
-      // Ways spanning several levels, such as stairs or ramps, have no single level and get 0.
-      double level = osmdb.findSingleLevelForEntity(way).level();
       var inclinedEdgeLevelInfoOptional = inclinedEdgeLevelInfoProcessor.findInclinedEdgeLevelInfo(
         way
       );
@@ -520,11 +518,11 @@ public class OsmModule implements GraphBuilderModule {
               osmInfoGraphBuildRepository.addPlatform(s, plat);
             }
           });
-          if (level != 0) {
+          way.level().ifPresent(l -> {
             for (var s : streets.asIterable()) {
-              osmInfoGraphBuildRepository.addLevel(s, level);
+              osmInfoGraphBuildRepository.addLevel(s, l);
             }
-          }
+          });
 
           if (way.isStairs() && inclinedEdgeLevelInfoOptional.isPresent()) {
             inclinedEdgeLevelInfoProcessor.storeLevelInfoForEdge(

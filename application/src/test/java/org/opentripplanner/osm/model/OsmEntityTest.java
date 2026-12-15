@@ -14,13 +14,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.osm.WayTestData;
 
@@ -483,5 +486,23 @@ public class OsmEntityTest {
     var way = new OsmTestEntity(key, value);
     var duration = way.getTagValueAsDuration(key, i -> {});
     assertEquals(expected, duration);
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "0, 0", "-1, -1", "1.5, 1.5", "' 2 ', 2" })
+  void level(String tag, double expected) {
+    assertEquals(OptionalDouble.of(expected), new OsmTestEntity("level", tag).level());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "", "0;1", "0-2", "ground", "NaN", "Infinity" })
+  void noSingleLevel(String tag) {
+    assertEquals(OptionalDouble.empty(), new OsmTestEntity("level", tag).level());
+  }
+
+  @Test
+  void noLevelTag() {
+    assertEquals(OptionalDouble.empty(), new OsmTestEntity().level());
+    assertEquals(OptionalDouble.empty(), new OsmTestEntity("layer", "-1").level());
   }
 }

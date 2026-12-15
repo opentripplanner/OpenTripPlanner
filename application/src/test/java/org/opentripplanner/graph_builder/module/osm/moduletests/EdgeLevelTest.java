@@ -26,7 +26,8 @@ class EdgeLevelTest {
       Arguments.of(Map.of(), 0),
       Arguments.of(Map.of("level", "-1"), -1),
       Arguments.of(Map.of("level", "0"), 0),
-      Arguments.of(Map.of("layer", "1"), 1),
+      // The layer is intentionally not used as the level
+      Arguments.of(Map.of("layer", "1"), 0),
       Arguments.of(Map.of("level", "-1", "layer", "1"), -1),
       // A way spanning several levels has no single level
       Arguments.of(Map.of("level", "0;1"), 0)
@@ -61,7 +62,8 @@ class EdgeLevelTest {
       Arguments.of(Map.of(), true, 0),
       Arguments.of(Map.of("level", "-1"), true, -1),
       Arguments.of(Map.of("level", "-1"), false, -1),
-      Arguments.of(Map.of("layer", "1"), true, 1)
+      // The layer is intentionally not used as the level
+      Arguments.of(Map.of("layer", "1"), true, 0)
     );
   }
 

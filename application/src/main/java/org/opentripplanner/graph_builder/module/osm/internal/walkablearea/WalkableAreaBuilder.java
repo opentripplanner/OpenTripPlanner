@@ -602,8 +602,10 @@ public class WalkableAreaBuilder {
    * the level of the first one applies to all of them.
    */
   private void recordLevel(AreaGroup areaGroup, OsmAreaGroup group) {
-    double level = osmdb.findSingleLevelForEntity(group.parent()).level();
-    osmInfoGraphBuildRepository.addLevel(areaGroup, level);
+    group
+      .parent()
+      .level()
+      .ifPresent(l -> osmInfoGraphBuildRepository.addLevel(areaGroup, l));
   }
 
   private AreaGroup.Builder createAreaGroupBuilder(

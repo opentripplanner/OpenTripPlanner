@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -255,6 +256,29 @@ public abstract class OsmEntity {
    */
   final boolean isTagless() {
     return this.tags == null;
+  }
+
+  /**
+   * The level of the entity, if its {@code level} tag is a single number. It is empty if there is no
+   * such tag, or if the entity spans several levels, like stairs or ramps.
+   * <p>
+   * This is intentionally simplified and doesn't deal with many modelling complexities. If you
+   * want the full details use {@link OsmLevelFactory}.
+   */
+  public OptionalDouble level() {
+    if (isTagless()) {
+      return OptionalDouble.empty();
+    }
+    var tag = getTag("level");
+    if (tag == null) {
+      return OptionalDouble.empty();
+    }
+    try {
+      double level = Double.parseDouble(tag);
+      return Double.isFinite(level) ? OptionalDouble.of(level) : OptionalDouble.empty();
+    } catch (NumberFormatException e) {
+      return OptionalDouble.empty();
+    }
   }
 
   /**
