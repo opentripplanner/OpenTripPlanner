@@ -44,9 +44,8 @@ The driver trips are read from a SIRI-ET feed. Add an updater for it to `router-
 ```
 
 The updater takes the parameters of the `siri-et-updater`, see
-[SIRI configuration](../SIRI-Config.md), except that `fuzzyTripMatching`, `fuzzyMatching` and
-`producerMetrics` have no effect. To read several feeds, add one updater per feed, each with its own
-`feedId`.
+[SIRI configuration](../SIRI-Config.md), except that `fuzzyMatching` and `producerMetrics` have no
+effect. To read several feeds, add one updater per feed, each with its own `feedId`.
 
 Routing settings go in the `carpooling` section of `router-config.json`:
 

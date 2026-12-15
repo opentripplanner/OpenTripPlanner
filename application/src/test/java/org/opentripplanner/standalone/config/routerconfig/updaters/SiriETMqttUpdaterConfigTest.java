@@ -23,7 +23,7 @@ class SiriETMqttUpdaterConfigTest {
   }
 
   @Test
-  void fuzzyMatchingWithoutDeprecatedParameter() {
+  void fuzzyMatching() {
     var parameters = SiriETMqttUpdaterConfig.create(
       "test",
       newNodeAdapterForTest(

@@ -51,14 +51,6 @@ public record SiriFuzzyTripMatchingParameters(boolean enabled, Duration timeTole
     return new SiriFuzzyTripMatchingParameters(true, timeTolerance);
   }
 
-  /**
-   * Map the legacy boolean configuration: {@code true} is fuzzy matching with zero tolerance,
-   * {@code false} is no fuzzy matching.
-   */
-  public static SiriFuzzyTripMatchingParameters of(boolean enabled) {
-    return enabled ? EXACT : DISABLED;
-  }
-
   @Override
   public String toString() {
     if (!enabled) {

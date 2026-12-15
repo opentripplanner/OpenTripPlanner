@@ -30,10 +30,7 @@ public class SiriAzureETUpdaterParameters
     this.fromDateTime = fromDateTime;
   }
 
-  /**
-   * The fuzzy trip matching configuration, based on both {@code fuzzyMatching} and the deprecated
-   * {@link #isFuzzyTripMatching()}.
-   */
+  /** The fuzzy trip matching configuration, parsed from {@code fuzzyMatching}. */
   public SiriFuzzyTripMatchingParameters getFuzzyMatching() {
     return fuzzyMatching;
   }
