@@ -3,6 +3,8 @@ package org.opentripplanner.ext.carpooling.routing;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.opentripplanner.ext.carpooling.CarpoolTripTestData.createSimpleTrip;
+import static org.opentripplanner.ext.carpooling.CarpoolTripTestData.createStopAt;
+import static org.opentripplanner.ext.carpooling.CarpoolTripTestData.createTripWithStops;
 import static org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType.ACCESS;
 import static org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType.EGRESS;
 
@@ -123,10 +125,42 @@ class PassengerTreesRouterTest extends GraphRoutingTest {
   }
 
   @Test
+  void thePassengersRideReachesPastTheTripsNextStop() {
+    // The driver starts where the passenger is and stops at a1 on the way to afterEnd. Each leg
+    // takes six minutes with no detour budget, but the ride to afterEnd takes twelve.
+    var onward = List.of(sixMinuteLegs(passenger, a1, afterEnd));
+
+    var access = PassengerTrees.accessEgressRouter(passenger, onward, ACCESS, AN_HOUR, AN_HOUR);
+    assertNotNull(access.route(passenger, afterEnd));
+
+    var direct = PassengerTrees.directRouter(passenger, afterEnd, onward, AN_HOUR);
+    assertNotNull(direct.route(passenger, afterEnd));
+
+    // The other way: the driver stops at a0 on the way from beforeStart to the passenger.
+    var inward = List.of(sixMinuteLegs(beforeStart, a0, passenger));
+
+    var egress = PassengerTrees.accessEgressRouter(passenger, inward, EGRESS, AN_HOUR, AN_HOUR);
+    assertNotNull(egress.route(beforeStart, passenger));
+  }
+
+  @Test
   void aDirectPickupsOutwardTreeReachesTheDropoff() {
     // The trip's only waypoint after the pickup is its last stop, which a pickup never needs: the
     // dropoff is the outward tree's one target.
     var direct = PassengerTrees.directRouter(passenger, afterEnd, trips, AN_HOUR);
     assertNotNull(direct.route(passenger, afterEnd));
+  }
+
+  /** A trip of two six-minute legs with no detour budget. */
+  private static RoutableCarpoolTrip sixMinuteLegs(Vertex start, Vertex stop, Vertex end) {
+    var legs = List.of(Duration.ofMinutes(6), Duration.ofMinutes(6));
+    return new RoutableCarpoolTrip(
+      createTripWithStops(
+        start.toWgsCoordinate(),
+        List.of(createStopAt(stop.toWgsCoordinate())),
+        end.toWgsCoordinate()
+      ),
+      new CarpoolCorridor(legs, legs, List.of(), List.of(start, stop, end), MAX_SPEED)
+    );
   }
 }

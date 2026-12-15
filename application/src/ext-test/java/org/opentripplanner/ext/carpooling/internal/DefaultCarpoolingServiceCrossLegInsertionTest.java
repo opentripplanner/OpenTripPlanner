@@ -11,6 +11,9 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.ext.carpooling.mapping.CarpoolAccessEgress;
+import org.opentripplanner.ext.carpooling.mapping.CarpoolItineraryMapper;
+import org.opentripplanner.ext.carpooling.model.CarpoolLeg;
 import org.opentripplanner.ext.carpooling.model.CarpoolStop;
 import org.opentripplanner.ext.carpooling.model.CarpoolTrip;
 import org.opentripplanner.ext.carpooling.model.CarpoolTripBuilder;
@@ -19,6 +22,7 @@ import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.request.StreetRequest;
+import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetTraversalPermission;
@@ -29,7 +33,7 @@ import org.opentripplanner.transit.service.TransitServiceResolver;
  * Tests {@link DefaultCarpoolingService#routeAccessEgress} on a cross-leg insertion — pickup on one
  * leg of a multi-stop driver trip, dropoff on a later leg — whose {@code passenger → next waypoint}
  * drive is 70 minutes. Only the passenger's outward tree answers that drive, so the insertion is
- * found only if the tree reaches as far as the leg's limit allows.
+ * found only if the tree reaches that far.
  *
  * <pre>
  *   Right = EAST. The two legs run opposite ways over the same ground, so they are
@@ -61,13 +65,10 @@ import org.opentripplanner.transit.service.TransitServiceResolver;
  * M → D, giving A → P → M → S → D. Dropping S on the first leg instead (A → P → S → M) would reach
  * M at ~90 min against a 70-min schedule, blowing the 10-min budget.
  * <p>
- * That makes the P → M ride a 70-min drive, answered only by the passenger's outward tree. Its
- * limit comes from the first leg: 70 + 10 (budget) = 80 min, less the beeline drive from A to P.
- * <p>
  * X is what makes a too-small tree actually fail here: {@code DurationSkipEdgeStrategy} prunes
  * an edge by the elapsed time at its start, so a single 42-km A → M edge would be crossed in one
  * step from ~0 elapsed and defeat any limit. Splitting it at X (61.7 min) lets a 60-min tree reach
- * X but prune X → M, while the 80-min tree spans the whole leg.
+ * X but prune X → M.
  */
 class DefaultCarpoolingServiceCrossLegInsertionTest extends GraphRoutingTest {
 
@@ -144,9 +145,45 @@ class DefaultCarpoolingServiceCrossLegInsertionTest extends GraphRoutingTest {
     var tripStart = SEARCH_TIME.plusMinutes(30);
     context.upsertTrip(trip(tripStart));
 
+    var results = routeAccess();
+
+    assertFalse(
+      results.isEmpty(),
+      "A budget-feasible cross-leg insertion should produce access candidates"
+    );
+
+    int stopSIndex = transitServiceResolver.getStop(stopS.getId()).getIndex();
+    assertTrue(
+      results.stream().anyMatch(r -> r.stop() == stopSIndex),
+      "Access results should include stop S on the trip's second leg"
+    );
+  }
+
+  @Test
+  void theCarpoolLegShowsTheRideStraightToSButTakesTheDriveViaM() {
+    context.upsertTrip(trip(SEARCH_TIME.plusMinutes(30)));
+
+    var itinerary = new CarpoolItineraryMapper().toItinerary(routeAccess().getFirst());
+    var leg = itinerary
+      .legs()
+      .stream()
+      .filter(CarpoolLeg.class::isInstance)
+      .findFirst()
+      .orElseThrow();
+
+    for (var point : leg.legGeometry().getCoordinates()) {
+      assertTrue(
+        SphericalDistanceLibrary.distance(point, coordM.asJtsCoordinate()) > 30_000,
+        "The ride shown must not pass M"
+      );
+    }
+    assertTrue(leg.duration().compareTo(Duration.ofMinutes(130)) >= 0, "P -> M -> S takes 130 min");
+  }
+
+  private List<CarpoolAccessEgress> routeAccess() {
     var request = RouteRequest.of()
       .withFrom(GenericLocation.fromCoordinate(coordP.latitude(), coordP.longitude()))
-      .withTo(GenericLocation.fromCoordinate(coordM.latitude(), coordM.longitude()))
+      .withTo(GenericLocation.fromCoordinate(coordD.latitude(), coordD.longitude()))
       .withDateTime(SEARCH_TIME.toInstant())
       .withJourney(j -> j.withAccess(new StreetRequest(StreetMode.CARPOOL)))
       .withPreferences(p ->
@@ -158,22 +195,11 @@ class DefaultCarpoolingServiceCrossLegInsertionTest extends GraphRoutingTest {
       )
       .buildRequest();
 
-    var results = service.routeAccessEgress(
+    return service.routeAccessEgress(
       request,
       AccessEgressType.ACCESS,
       transitServiceResolver,
       SEARCH_TIME
-    );
-
-    assertFalse(
-      results.isEmpty(),
-      "A budget-feasible cross-leg insertion should produce access candidates"
-    );
-
-    int stopSIndex = transitServiceResolver.getStop(stopS.getId()).getIndex();
-    assertTrue(
-      results.stream().anyMatch(r -> r.stop() == stopSIndex),
-      "Access results should include stop S on the trip's second leg"
     );
   }
 
