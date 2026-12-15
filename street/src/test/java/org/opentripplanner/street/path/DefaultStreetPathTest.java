@@ -36,6 +36,16 @@ class DefaultStreetPathTest {
   }
 
   @Test
+  void generalizedCostOfAHugeWeightIsCapped() {
+    var state = startState()
+      .testEdge(b -> b.withWeight(1e12))
+      .build();
+    var path = new DefaultStreetPath(state);
+
+    assertEquals(Integer.MAX_VALUE, path.generalizedCost().toCentiSeconds());
+  }
+
+  @Test
   void distanceMeters() {
     var state = startState()
       .testEdge(b -> b.withDistanceMeters(10))

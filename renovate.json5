@@ -270,6 +270,23 @@
       ]
     },
     {
+      // Netty is pinned through its BOM so that all Netty modules use one version (see #8275).
+      // Netty releases very often, so we batch the updates once a month.
+      "description": "Update the Netty BOM monthly and automerge patch releases (see #8275)",
+      "matchPackageNames": [
+        "io.netty:netty-bom"
+      ],
+      "schedule": "on the 20th day of the month",
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "matchPackageNames": [
+        "io.netty:netty-bom"
+      ],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true
+    },
+    {
       "groupName": "Hive MQTT client",
       "matchPackageNames": [
         "com.hivemq:hivemq-mqtt-client"
