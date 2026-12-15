@@ -419,11 +419,11 @@ public class AtlantaFareService extends DefaultFareService {
     for (ATLTransfer transfer : transfers) {
       cost = cost.plus(transfer.getTotal());
     }
-    var fareProduct = FareProduct.of(
-      new FeedScopedId(FEED_ID, fareType.name()),
-      fareType.name(),
-      cost
-    ).build();
+    var productId = new FeedScopedId(
+      FEED_ID,
+      fareType.name() + ":" + cost.currency().getCurrencyCode() + ":" + cost.minorUnitAmount()
+    );
+    var fareProduct = FareProduct.of(productId, fareType.name(), cost).build();
     var fare = ItineraryFare.empty();
     fare.addItineraryProducts(List.of(fareProduct));
     return fare;
