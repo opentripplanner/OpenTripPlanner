@@ -13,7 +13,7 @@ import org.opentripplanner.datastore.api.DataSource;
 import org.opentripplanner.datastore.api.FileType;
 
 /**
- * This is a an adapter to to simulate a file directory on a GCS. Files created using an instance of
+ * This is an adapter to simulate a file directory on a GCS. Files created using an instance of
  * this class wil have a common namespace. It does only support creating new output sources, it can
  * not be used to list files with the common namespace (directory path).
  */
