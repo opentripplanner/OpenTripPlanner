@@ -109,10 +109,6 @@ class GbfsVehicleStatusMapper {
     }
   }
 
-  /**
-   * Parse the optional {@code available_until} timestamp. An invalid value is logged and ignored,
-   * so that a single malformed field does not drop the vehicle or fail the whole update.
-   */
   @Nullable
   private static Instant parseAvailableUntil(GBFSVehicle vehicle) {
     String availableUntil = vehicle.getAvailableUntil();
