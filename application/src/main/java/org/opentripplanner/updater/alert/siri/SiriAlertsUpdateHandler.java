@@ -105,6 +105,10 @@ public class SiriAlertsUpdateHandler {
             }
             if (alert != null) {
               updatedAlerts.add(alert);
+            } else {
+              // The situation could not be mapped, e.g. because it has no text at all. Drop any
+              // previous version of it instead of keeping a stale alert around.
+              expiredAlertIds.add(id);
             }
           }
         }

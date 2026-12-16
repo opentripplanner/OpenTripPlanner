@@ -700,6 +700,33 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
   }
 
   @Test
+  public void testSiriSxUpdateWithoutTextRemovesPreviousVersion() {
+    final FeedScopedId lineRef = new FeedScopedId(FEED_ID, "route0");
+    final String situationNumber = "TST:SituationNumber:1234";
+    final ZonedDateTime startTime = ZonedDateTime.parse("2014-01-01T00:00:00+01:00");
+    final ZonedDateTime endTime = ZonedDateTime.parse("2014-01-01T23:59:59+01:00");
+    PtSituationElement ptSituation = createPtSituationElement(
+      situationNumber,
+      startTime,
+      endTime,
+      createAffectsLine(lineRef.getId())
+    );
+    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    assertEquals(1, transitAlertService().getRouteAlerts(lineRef).size());
+    // A new version without any text cannot be mapped to an alert
+    ptSituation = createPtSituationElement(
+      situationNumber,
+      startTime,
+      endTime,
+      createAffectsLine(lineRef.getId())
+    );
+    ptSituation.getDescriptions().clear();
+    ptSituation.getSummaries().clear();
+    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    assertTrue(transitAlertService().getAllAlerts().isEmpty());
+  }
+
+  @Test
   public void testSiriSxUpdateForTripAndStop() {
     final FeedScopedId tripId = new FeedScopedId(FEED_ID, "route0-trip1");
 
