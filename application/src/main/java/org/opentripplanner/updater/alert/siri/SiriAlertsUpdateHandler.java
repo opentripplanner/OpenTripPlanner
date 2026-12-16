@@ -20,6 +20,7 @@ import org.opentripplanner.service.transitalert.TransitAlertRepository;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
 import org.opentripplanner.updater.alert.siri.mapping.AffectsMapper;
 import org.opentripplanner.updater.alert.siri.mapping.SiriSeverityMapper;
+import org.opentripplanner.updater.trip.UpdateIncrementality;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.org.siri.siri21.DefaultedTextStructure;
@@ -66,10 +67,17 @@ public class SiriAlertsUpdateHandler {
    * Apply a SIRI-SX service delivery to the alert repository of the current transaction.
    * <p>
    * The handler is stateless: the repository carries the alerts committed by previous updates
-   * forward. The mapped situations are merged into the existing ones and situations with progress
-   * {@code CLOSED} are removed.
+   * forward. For a {@link UpdateIncrementality#DIFFERENTIAL} feed the mapped situations are merged
+   * into the existing ones and situations with progress {@code CLOSED} are removed. For a
+   * {@link UpdateIncrementality#FULL_DATASET} feed the delivery contains every situation that is
+   * still active, so the previous alerts of this feed are all replaced, which also expires
+   * situations that silently disappeared from the feed.
    */
-  public void update(ServiceDelivery delivery, TransitRealTimeUpdateContext context) {
+  public void update(
+    ServiceDelivery delivery,
+    UpdateIncrementality incrementality,
+    TransitRealTimeUpdateContext context
+  ) {
     TransitAlertRepository repository = context.transitAlertRepository();
 
     for (SituationExchangeDeliveryStructure sxDelivery : delivery.getSituationExchangeDeliveries()) {
@@ -113,8 +121,12 @@ public class SiriAlertsUpdateHandler {
           }
         }
 
-        repository.addOrUpdateAlerts(feedId, updatedAlerts);
-        repository.removeAlerts(feedId, expiredAlertIds);
+        if (incrementality == UpdateIncrementality.FULL_DATASET) {
+          repository.replaceAlerts(feedId, updatedAlerts);
+        } else {
+          repository.addOrUpdateAlerts(feedId, updatedAlerts);
+          repository.removeAlerts(feedId, expiredAlertIds);
+        }
 
         LOG.info(
           "Added {} alerts, expired {} alerts based on {} situations, current alert-count: {}, elapsed time {}ms",

@@ -46,6 +46,7 @@ import org.opentripplanner.transit.service.DefaultTransitService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.updater.DefaultTransitRealTimeUpdateContext;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
+import org.opentripplanner.updater.trip.UpdateIncrementality;
 import uk.org.ifopt.siri21.StopPlaceRef;
 import uk.org.siri.siri21.AffectedLineStructure;
 import uk.org.siri.siri21.AffectedRouteStructure;
@@ -165,7 +166,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     ptSituation.setSeverity(SeverityEnumeration.SEVERE);
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -276,7 +281,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     ptSituation.setSeverity(SeverityEnumeration.SEVERE);
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -316,7 +325,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     ptSituation.setSeverity(severity);
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -394,7 +407,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       createAffectsFramedVehicleJourney(tripId.getId(), "2014-01-01")
     );
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -444,7 +461,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       createAffectsFramedVehicleJourney(tripId.getId(), null)
     );
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -503,7 +524,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       createAffectsVehicleJourney(tripId.getId(), startTime)
     );
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -542,7 +567,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       createAffectsVehicleJourney(tripId.getId(), startTime, stopId0.getId(), stopId1.getId())
     );
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -587,7 +616,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       createAffectsDatedVehicleJourney(tripId.getId())
     );
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -624,7 +657,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -669,7 +706,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       createAffectsLine(lineRef.getId())
     );
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -691,7 +732,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
 
     ptSituation.setProgress(WorkflowStatusEnumeration.CLOSED);
 
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     tripPatches = transitAlertService().getRouteAlerts(lineRef);
 
@@ -711,7 +756,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       endTime,
       createAffectsLine(lineRef.getId())
     );
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
     assertEquals(1, transitAlertService().getRouteAlerts(lineRef).size());
     // A new version without any text cannot be mapped to an alert
     ptSituation = createPtSituationElement(
@@ -722,8 +771,41 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
     ptSituation.getDescriptions().clear();
     ptSituation.getSummaries().clear();
-    alertsUpdateHandler.update(createServiceDelivery(ptSituation), realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      createServiceDelivery(ptSituation),
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
     assertTrue(transitAlertService().getAllAlerts().isEmpty());
+  }
+
+  @Test
+  public void testSiriSxFullDatasetReplacesPreviousAlerts() {
+    final FeedScopedId lineRef = new FeedScopedId(FEED_ID, "route0");
+    final ZonedDateTime startTime = ZonedDateTime.parse("2014-01-01T00:00:00+01:00");
+    final ZonedDateTime endTime = ZonedDateTime.parse("2014-01-01T23:59:59+01:00");
+    alertsUpdateHandler.update(
+      createServiceDelivery(
+        List.of(
+          createPtSituationElement("TST:1", startTime, endTime, createAffectsLine(lineRef.getId())),
+          createPtSituationElement("TST:2", startTime, endTime, createAffectsLine(lineRef.getId()))
+        )
+      ),
+      UpdateIncrementality.FULL_DATASET,
+      realTimeUpdateContext
+    );
+    assertEquals(2, transitAlertService().getAllAlerts().size());
+    // Situation TST:1 is no longer part of the full data set
+    alertsUpdateHandler.update(
+      createServiceDelivery(
+        createPtSituationElement("TST:2", startTime, endTime, createAffectsLine(lineRef.getId()))
+      ),
+      UpdateIncrementality.FULL_DATASET,
+      realTimeUpdateContext
+    );
+    var alerts = transitAlertService().getAllAlerts();
+    assertEquals(1, alerts.size());
+    assertEquals("TST:2", alerts.iterator().next().getId().getId());
   }
 
   @Test
@@ -749,7 +831,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -799,7 +885,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -827,7 +917,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -859,8 +953,8 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       )
     );
 
-    alertsUpdateHandler.update(outbound, realTimeUpdateContext);
-    alertsUpdateHandler.update(inbound, realTimeUpdateContext);
+    alertsUpdateHandler.update(outbound, UpdateIncrementality.DIFFERENTIAL, realTimeUpdateContext);
+    alertsUpdateHandler.update(inbound, UpdateIncrementality.DIFFERENTIAL, realTimeUpdateContext);
 
     // Line and stop-alerts should result in several TransitAlerts. One for each routeId/stop combination
     var feedRouteId = new FeedScopedId(FEED_ID, routeId);
@@ -910,7 +1004,7 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       )
     );
 
-    alertsUpdateHandler.update(unknown, realTimeUpdateContext);
+    alertsUpdateHandler.update(unknown, UpdateIncrementality.DIFFERENTIAL, realTimeUpdateContext);
 
     var feedRouteId = new FeedScopedId(FEED_ID, routeId);
     var feedStop_0_id = new FeedScopedId(FEED_ID, stopId0);
@@ -963,7 +1057,7 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
       )
     );
 
-    alertsUpdateHandler.update(delivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(delivery, UpdateIncrementality.DIFFERENTIAL, realTimeUpdateContext);
 
     var alert = transitAlertService().getAllAlerts().iterator().next();
     assertEquals(situationNumber, alert.getId().getId());
@@ -987,6 +1081,7 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
               createAffectsLineAndDirection("route0", List.of("2"))
             )
           ),
+          UpdateIncrementality.DIFFERENTIAL,
           realTimeUpdateContext
         )
       );
@@ -1032,7 +1127,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     ptSituation.getValidityPeriods().add(period_2);
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
 
@@ -1069,7 +1168,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     assertFalse(transitAlertService().getAllAlerts().isEmpty());
     assertSeparateLineAndStopAlerts(situationNumber, routeId, stopId0, stopId1);
@@ -1088,7 +1191,11 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
     );
 
     final ServiceDelivery serviceDelivery = createServiceDelivery(ptSituation);
-    alertsUpdateHandler.update(serviceDelivery, realTimeUpdateContext);
+    alertsUpdateHandler.update(
+      serviceDelivery,
+      UpdateIncrementality.DIFFERENTIAL,
+      realTimeUpdateContext
+    );
 
     Collection<TransitAlert> alerts = transitAlertService().getAllAlerts();
     assertEquals(1, alerts.size());

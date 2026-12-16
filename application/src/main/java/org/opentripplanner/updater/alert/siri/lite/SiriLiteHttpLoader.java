@@ -8,6 +8,7 @@ import org.opentripplanner.framework.io.OtpHttpClient;
 import org.opentripplanner.framework.io.OtpHttpClientFactory;
 import org.opentripplanner.updater.support.siri.SiriHelper;
 import org.opentripplanner.updater.support.siri.SiriLoader;
+import org.opentripplanner.updater.trip.UpdateIncrementality;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.org.siri.siri21.Siri;
@@ -45,6 +46,15 @@ public class SiriLiteHttpLoader implements SiriLoader {
   @Override
   public Optional<Siri> fetchETFeed(String ignored) {
     return fetchFeed();
+  }
+
+  /**
+   * Every request returns the complete data set, so alerts that are no longer present have been
+   * removed at the source.
+   */
+  @Override
+  public UpdateIncrementality incrementality() {
+    return UpdateIncrementality.FULL_DATASET;
   }
 
   private Optional<Siri> fetchFeed() {
