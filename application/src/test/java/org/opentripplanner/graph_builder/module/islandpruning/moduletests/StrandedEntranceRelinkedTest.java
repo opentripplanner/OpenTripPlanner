@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningParameters;
-import org.opentripplanner.graph_builder.module.islandpruning.PrunedEntranceIsland;
+import org.opentripplanner.graph_builder.module.islandpruning.PrunedStopIsland;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 
@@ -102,16 +102,13 @@ class StrandedEntranceRelinkedTest {
     )
       .that(!targets.isEmpty() && targets.stream().allMatch(t -> hasWalkableStreetEdge(t)))
       .isTrue();
+    var issue = onlyPrunedStopIsland(env);
+    assertWithMessage("The platform connected by pathways must not be reported as unlinked")
+      .that(issue.stopLabels())
+      .isEmpty();
     assertWithMessage("The unlinked entrance is reported as an issue")
-      .that(
-        env
-          .issues()
-          .stream()
-          .filter(PrunedEntranceIsland.class::isInstance)
-          .map(i -> ((PrunedEntranceIsland) i).entranceLabels())
-          .toList()
-      )
-      .containsExactly(entrance.getLabel().toString());
+      .that(issue.entranceLabels())
+      .isEqualTo(entrance.getLabel().toString());
     assertWithMessage("Entrance must not stay linked to the vertices of the pruned island")
       .that(
         targets.stream().anyMatch(t -> initialTargets.contains(t) || islandVertices.contains(t))
@@ -158,6 +155,45 @@ class StrandedEntranceRelinkedTest {
           initialTargets.stream().anyMatch(env.graph()::containsVertex)
       )
       .isFalse();
+  }
+
+  @Test
+  void stopAndEntranceOnSameIslandAreReportedTogether() {
+    var ring = mainRing();
+    var i0 = v(6, 1);
+    var i1 = v(6, 3);
+    bidirectional(i0, i1);
+    var entrance = transitEntranceVertex("entrance", 6 * U, U);
+    var env = IslandPruningLinkingEnvironment.of(ring.toArray(new Vertex[0]));
+    env.add(i0).add(i1).add(entrance);
+    var stop = env.addStop("stop", 6 * U, 3 * U, false);
+    env.link();
+
+    env.prune(PRUNE_BELOW_6);
+
+    var issue = onlyPrunedStopIsland(env);
+    assertWithMessage("The issue must list the unlinked stop")
+      .that(issue.stopLabels())
+      .isEqualTo(stop.getLabel().toString());
+    assertWithMessage("The same issue must list the unlinked entrance")
+      .that(issue.entranceLabels())
+      .isEqualTo(entrance.getLabel().toString());
+    assertWithMessage("The message must identify both the stop and the entrance")
+      .that(issue.getMessage())
+      .contains("stops " + stop.getLabel() + ". Entrances: " + entrance.getLabel());
+  }
+
+  private static PrunedStopIsland onlyPrunedStopIsland(IslandPruningLinkingEnvironment env) {
+    var issues = env
+      .issues()
+      .stream()
+      .filter(PrunedStopIsland.class::isInstance)
+      .map(PrunedStopIsland.class::cast)
+      .toList();
+    assertWithMessage("The pruned island must produce exactly one PrunedStopIsland issue")
+      .that(issues)
+      .hasSize(1);
+    return issues.getFirst();
   }
 
   /** A ring of eight intersections, about 44 x 44 m, never pruned. */

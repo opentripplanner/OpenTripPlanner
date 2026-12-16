@@ -117,6 +117,5 @@ and hence are frequently used. Pruned stop island issues should be studied frequ
 OSM errors fixed, especially if the island has many stops and edges (i.e it is most likely a public
 transit station, see station island example above).
 
-A `PrunedEntranceIsland` issue is added for every pruned graph island which has transit entrances
-linked to it. The entrances are unlinked from the island, and OTP then tries to link them to the
-remaining street network again, like stops.
+The same issue lists any linked transit entrances, even if the island has no stops. OTP unlinks
+stops and entrances from the island and tries to relink them to the remaining street network.

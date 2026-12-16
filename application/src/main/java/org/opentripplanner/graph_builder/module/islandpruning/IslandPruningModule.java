@@ -435,18 +435,6 @@ public class IslandPruningModule implements GraphBuilderModule {
           graph.removeEdge(e);
         }
       }
-      if (island.stopSize() > 0) {
-        // issue about stops that got unlinked in pruning
-        issueStore.add(
-          new PrunedStopIsland(
-            island,
-            nothru,
-            restricted,
-            removed,
-            stopLabels.stream().map(Object::toString).collect(Collectors.joining(","))
-          )
-        );
-      }
       // entrances are street vertices of the island, unlink them the same way as stops
       List<VertexLabel> entranceLabels = new ArrayList<>();
       for (Vertex v : island.streetVertices()) {
@@ -461,15 +449,16 @@ public class IslandPruningModule implements GraphBuilderModule {
           }
         }
       }
-      if (!entranceLabels.isEmpty()) {
-        unlinkedEntrances += entranceLabels.size();
-        // issue about entrances that got unlinked in pruning
+      unlinkedEntrances += entranceLabels.size();
+      if (!stopLabels.isEmpty() || !entranceLabels.isEmpty()) {
+        // issue about stops and entrances that got unlinked in pruning
         issueStore.add(
-          new PrunedEntranceIsland(
+          new PrunedStopIsland(
             island,
             nothru,
             restricted,
             removed,
+            stopLabels.stream().map(Object::toString).collect(Collectors.joining(",")),
             entranceLabels.stream().map(Object::toString).collect(Collectors.joining(","))
           )
         );
