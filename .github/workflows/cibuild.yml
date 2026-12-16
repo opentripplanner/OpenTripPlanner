@@ -122,7 +122,9 @@ jobs:
         if: github.event_name != 'push'
 
       - name: Install Python dependencies
-        run: pip install -r doc/user/requirements.txt
+        run: | 
+          pip install -r doc/user/requirements.txt
+          pip install --upgrade "pygments>=2.20.0"
         
 
       - name: Build main documentation
