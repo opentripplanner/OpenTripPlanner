@@ -45,7 +45,6 @@ import org.opentripplanner.transit.model.basic.SubMode;
 import org.opentripplanner.transit.model.network.RoutingTripPattern;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
-import org.opentripplanner.utils.collection.ListUtils;
 import org.opentripplanner.utils.lang.OtpNumberFormat;
 import org.opentripplanner.utils.logging.ProgressTracker;
 import org.slf4j.Logger;
@@ -61,11 +60,21 @@ import org.slf4j.LoggerFactory;
  * need the serializer to know that vertices referenced by the edges are the same vertices stored in
  * the graph itself. The easiest way to do this is to make only one serialization call, serializing
  * a single object that contains both the graph and the edge collection.
+ * <p>
+ * The order of the edges decides the memory layout of the loaded graph. Kryo sorts fields by name,
+ * so {@code edges} is written before {@code graph}, and each vertex is written inline the first
+ * time an edge references it. When the graph is loaded, the objects are allocated in stream order,
+ * so objects next to each other in the stream end up next to each other in the heap. We write the
+ * edges in the spatial order given by {@link Graph#listEdgesInSpatialOrder()}, so neighbouring
+ * vertices and edges are close in memory. This makes the street search much faster. Renaming the
+ * {@code edges} field so it sorts after {@code graph}, or changing the edge order, can lose this
+ * effect.
  */
 public class SerializedGraphObject implements Serializable {
 
   private static final Logger LOG = LoggerFactory.getLogger(SerializedGraphObject.class);
 
+  private final Collection<Edge> edges;
   public final Graph graph;
 
   @Nullable
@@ -77,7 +86,6 @@ public class SerializedGraphObject implements Serializable {
   public final TransferRepository transferRepository;
   public final RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository;
   public final WorldEnvelopeRepository worldEnvelopeRepository;
-  private final Collection<Edge> edges;
 
   /**
    * The config JSON used to build this graph. Allows checking whether the configuration has
@@ -124,8 +132,8 @@ public class SerializedGraphObject implements Serializable {
     StopConsolidationRepository stopConsolidationRepository,
     FareServiceFactory fareServiceFactory
   ) {
+    this.edges = graph.listEdgesInSpatialOrder();
     this.graph = graph;
-    this.edges = ListUtils.ofIterable(graph.listEdges());
     this.osmInfoGraphBuildRepository = osmInfoGraphBuildRepository;
     this.streetDetailsRepository = streetDetailsRepository;
     this.streetRepository = streetRepository;
