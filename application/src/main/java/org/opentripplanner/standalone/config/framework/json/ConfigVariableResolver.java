@@ -15,9 +15,10 @@ import tools.jackson.databind.node.StringNode;
  * <p>
  * A config file read at startup fails if a variable does not exist, see {@link #FAIL_ON_MISSING}.
  * A config embedded in the graph may be loaded in another environment than the one it was built
- * in. Then a missing variable is kept as is and logged, see {@link #KEEP_MISSING}. A parameter
- * which is used and needs the value then fails, for example when OTP connects to a service with a
- * missing credential.
+ * in. Then a missing variable is kept as is and logged, see {@link #KEEP_MISSING}. A string
+ * parameter which is used and needs the value then fails, for example when OTP connects to a
+ * service with a missing credential. An optional parameter of another type, like a number or a
+ * duration, cannot hold the placeholder, so it gets its default value.
  */
 public final class ConfigVariableResolver {
 
@@ -70,6 +71,18 @@ public final class ConfigVariableResolver {
       EnvironmentVariableReplacer.insertVariables(text, lookup, name ->
         missingValue(name, context, paramName)
       )
+    );
+  }
+
+  /**
+   * Return {@code true} if the given value has a variable which does not exist, and is kept as is.
+   * This is only possible with {@link #KEEP_MISSING}.
+   */
+  boolean keepsMissingVariable(JsonNode node) {
+    return (
+      !failOnMissing &&
+      node.isString() &&
+      EnvironmentVariableReplacer.containsMissingVariable(node.asString(), lookup)
     );
   }
 

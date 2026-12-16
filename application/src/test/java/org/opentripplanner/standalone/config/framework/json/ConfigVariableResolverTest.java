@@ -103,6 +103,44 @@ class ConfigVariableResolverTest {
     assertEquals("x-${NONE_EXISTING_ENV_VARIABLE}", subject.of("a").asString());
   }
 
+  /**
+   * A config loaded from the graph keeps a missing variable. An optional parameter which is not a
+   * string cannot hold the placeholder, so the default value is used.
+   */
+  @Test
+  void missingVariableInOptionalTypedParameterGivesDefault() {
+    var subject = new NodeAdapter(
+      jsonNodeForTest(
+        "{ i : '${NONE_EXISTING_ENV_VARIABLE}', d : 'PT${NONE_EXISTING_ENV_VARIABLE}' }"
+      ),
+      "Test",
+      ConfigVariableResolver.KEEP_MISSING
+    );
+    assertEquals(7, subject.of("i").asInt(7));
+    assertEquals(Duration.ofMinutes(3), subject.of("d").asDuration(Duration.ofMinutes(3)));
+  }
+
+  @Test
+  void missingVariableInRequiredTypedParameterFails() {
+    var subject = new NodeAdapter(
+      jsonNodeForTest("{ i : '${NONE_EXISTING_ENV_VARIABLE}' }"),
+      "Test",
+      ConfigVariableResolver.KEEP_MISSING
+    );
+    assertThrows(OtpAppException.class, () -> subject.of("i").asInt());
+  }
+
+  /** A wrong value is still an error, also when the variables are kept. */
+  @Test
+  void wrongTypeFailsWhenTheVariableExists() {
+    var subject = new NodeAdapter(
+      jsonNodeForTest("{ i : 'x-${maven.version}' }"),
+      "Test",
+      ConfigVariableResolver.KEEP_MISSING
+    );
+    assertThrows(OtpAppException.class, () -> subject.of("i").asInt(7));
+  }
+
   /** The error message has the value before the variables are resolved, not the secret. */
   @Test
   void wrongTypeDoesNotReportTheValue() {

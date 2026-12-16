@@ -91,7 +91,9 @@ OTP is deployed is injected into the config. Also, the OTP serialization version
 are stored in the graph. A variable is stored as `${VAR_NAME}`, so the graph does not hold its
 value, and it is substituted again when the graph is loaded, in the environment where it is loaded.
 If the variable does not exist there, a warning is logged and the `${VAR_NAME}` text is kept as the
-value. A directive is substituted before the config is parsed, so its value is stored in the graph.
+value. A parameter which is not a string, like a number or a duration, cannot hold the text, so it
+gets its default value. A directive is substituted before the config is parsed, so its value is
+stored in the graph.
 
 When OTP reads a configuration file, a missing variable or directive is an error.
 

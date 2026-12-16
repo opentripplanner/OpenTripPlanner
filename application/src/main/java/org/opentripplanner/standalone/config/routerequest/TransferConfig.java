@@ -47,7 +47,7 @@ class TransferConfig {
             close to zero for everyday commuters and short distance searches in high-frequency transit areas.
             """
           )
-          .asDurationOrSeconds(dft.slack())
+          .asDuration(dft.slack())
       )
       .withWaitReluctance(
         c

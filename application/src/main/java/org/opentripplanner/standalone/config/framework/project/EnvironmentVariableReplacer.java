@@ -89,6 +89,20 @@ public class EnvironmentVariableReplacer {
   }
 
   /**
+   * Return {@code true} if the text contains a variable like '${NAME}' for which the given
+   * {@code lookup} returns {@code null}.
+   */
+  public static boolean containsMissingVariable(String text, Function<String, String> lookup) {
+    var matcher = VARIABLE.matcher(text);
+    while (matcher.find()) {
+      if (lookup.apply(matcher.group(1)) == null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Replace each variable like '${NAME}' in the given text. The text is only scanned once; a
    * placeholder in an inserted value is not replaced.
    *

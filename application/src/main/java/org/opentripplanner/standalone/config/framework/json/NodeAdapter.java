@@ -248,6 +248,14 @@ public class NodeAdapter {
     return variableResolver.resolve(value, this, paramName);
   }
 
+  /**
+   * Return {@code true} if the given value has a variable which does not exist, and is kept as is.
+   * See {@link ConfigVariableResolver#keepsMissingVariable(JsonNode)}.
+   */
+  boolean keepsMissingVariable(JsonNode value) {
+    return variableResolver.keepsMissingVariable(value);
+  }
+
   NodeAdapter path(String paramName, JsonNode node) {
     if (childrenByName.containsKey(paramName)) {
       return childrenByName.get(paramName);

@@ -57,4 +57,19 @@ class BuildConfigSerializerTest {
 
     assertEquals("${NONE_EXISTING_ENV_VARIABLE}", read.configVersion);
   }
+
+  /** A typed parameter cannot hold the placeholder, the default value is used. */
+  @Test
+  void missingVariableInTypedParameterGivesDefault() {
+    var json = "{ maxStopToShapeSnapDistance: \"${NONE_EXISTING_ENV_VARIABLE}\" }";
+    var node = ConfigFileLoader.nodeFromString(json, "test");
+    var original = new BuildConfig(
+      new NodeAdapter(node, "test", ConfigVariableResolver.KEEP_MISSING),
+      false
+    );
+
+    BuildConfig read = writeAndRead(original);
+
+    assertEquals(BuildConfig.DEFAULT.maxStopToShapeSnapDistance, read.maxStopToShapeSnapDistance);
+  }
 }

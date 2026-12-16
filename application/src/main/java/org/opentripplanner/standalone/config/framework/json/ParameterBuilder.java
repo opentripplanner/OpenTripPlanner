@@ -34,6 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import org.opentripplanner.core.model.basic.CostLinearFunction;
 import org.opentripplanner.core.model.id.FeedScopedId;
@@ -42,6 +43,8 @@ import org.opentripplanner.framework.application.OtpAppException;
 import org.opentripplanner.framework.model.Gram;
 import org.opentripplanner.utils.time.DurationUtils;
 import org.opentripplanner.utils.time.LocalDateUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.exc.JsonNodeException;
 
@@ -51,6 +54,8 @@ import tools.jackson.databind.exc.JsonNodeException;
  * server startup, or both.
  */
 public class ParameterBuilder {
+
+  private static final Logger LOG = LoggerFactory.getLogger(ParameterBuilder.class);
 
   private static final Object UNDEFINED = new Object();
 
@@ -396,22 +401,6 @@ public class ParameterBuilder {
     return ofRequired(DURATION, node -> parseDuration(node.asString()));
   }
 
-  /**
-   * Accepts both a string-formatted duration or a number of seconds as a number. In the
-   * documentation it will claim that it only accepts durations as the number is only for backwards
-   * compatibility.
-   */
-  public Duration asDurationOrSeconds(Duration defaultValue) {
-    info.withType(DURATION);
-    setInfoOptional(defaultValue.toString());
-    var node = build();
-    if (node.isString()) {
-      return asDuration(defaultValue);
-    } else {
-      return Duration.ofSeconds((long) asDouble(defaultValue.toSeconds()));
-    }
-  }
-
   public List<Duration> asDurations(List<Duration> defaultValues) {
     return ofArrayAsList(DURATION, defaultValues, node -> parseDuration(node.asString()));
   }
@@ -495,7 +484,7 @@ public class ParameterBuilder {
     info.withType(type);
     // Do not inline the build() call, if not called the metadata is not saved.
     var node = build();
-    return exist() ? convert(node, body) : defaultValue;
+    return exist() ? convertOrDefault(node, body, () -> defaultValue) : defaultValue;
   }
 
   private <T> T ofOptional(ConfigType type, T defaultValue, Function<JsonNode, T> body) {
@@ -511,11 +500,14 @@ public class ParameterBuilder {
     info.withType(type);
     // Do not inline the build() call, if not called the metadata is not saved.
     var node = build();
-    return exist()
-      ? mapper.apply(convert(node, JsonNode::asString))
-      : defaultValueAsString == null
-        ? null
-        : mapper.apply(defaultValueAsString);
+    if (!exist()) {
+      return defaultValueAsString == null ? null : mapper.apply(defaultValueAsString);
+    }
+    return convertOrDefault(
+      node,
+      n -> mapper.apply(n.asString()),
+      () -> defaultValueAsString == null ? null : mapper.apply(defaultValueAsString)
+    );
   }
 
   private <T> List<T> ofArrayAsList(
@@ -643,6 +635,35 @@ public class ParameterBuilder {
       return body.apply(value);
     } catch (JsonNodeException e) {
       throw error("The parameter value '%s' has the wrong type.".formatted(node), node, value, e);
+    }
+  }
+
+  /**
+   * Same as {@link #convert(JsonNode, Function)}, but return the default value if the value has a
+   * missing variable which is kept as is. This happens when a config is loaded from the graph in
+   * another environment than it was built in. A string parameter keeps the placeholder, but a
+   * parameter of another type cannot hold it.
+   */
+  private <T> T convertOrDefault(
+    JsonNode node,
+    Function<JsonNode, T> body,
+    Supplier<T> defaultValueSupplier
+  ) {
+    try {
+      return convert(node, body);
+    } catch (RuntimeException e) {
+      if (!target.keepsMissingVariable(node)) {
+        throw e;
+      }
+      var defaultValue = defaultValueSupplier.get();
+      LOG.warn(
+        "The parameter value {} has a missing variable, the default value '{}' is used. Parameter: {}. Source: {}.",
+        node,
+        defaultValue,
+        target.fullPath(paramName()),
+        target.source()
+      );
+      return defaultValue;
     }
   }
 
