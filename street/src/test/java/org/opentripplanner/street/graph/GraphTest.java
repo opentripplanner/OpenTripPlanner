@@ -86,26 +86,6 @@ class GraphTest {
   }
 
   @Test
-  void listEdgesInSpatialOrder() {
-    Graph g = new Graph();
-    var lowerLeft = intersectionVertex("LL", 60, 10);
-    var upperLeft = intersectionVertex("UL", 61, 10);
-    var upperRight = intersectionVertex("UR", 61, 11);
-    var lowerRight = intersectionVertex("LR", 60, 11);
-    for (var v : List.of(upperRight, lowerRight, upperLeft, lowerLeft)) {
-      g.addVertex(v);
-    }
-
-    var e1 = FreeEdge.createFreeEdge(upperRight, upperLeft);
-    var e2 = FreeEdge.createFreeEdge(upperLeft, lowerLeft);
-    var e3 = FreeEdge.createFreeEdge(lowerLeft, upperRight);
-    var e4 = FreeEdge.createFreeEdge(upperLeft, lowerRight);
-
-    // Vertices in Hilbert-curve order, the outgoing edges of each vertex in insertion order
-    assertEquals(List.of(e3, e2, e4, e1), g.listEdgesInSpatialOrder());
-  }
-
-  @Test
   void testListEdgesCanBeIteratedMoreThanOnce() {
     Graph g = new Graph();
     var a = intersectionVertex("A", 5, 5);

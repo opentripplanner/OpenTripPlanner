@@ -3,7 +3,6 @@ package org.opentripplanner.street.graph;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.inject.Inject;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +20,6 @@ import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
 import org.opentripplanner.street.Scope;
 import org.opentripplanner.street.geometry.CompactElevationProfile;
 import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.HilbertCurve;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.openinghours.OpeningHoursCalendarService;
@@ -233,24 +231,6 @@ public class Graph implements Serializable {
         .stream()
         .flatMap(v -> v.getOutgoing().stream())
         .iterator();
-  }
-
-  /**
-   * List all edges in the graph, grouped by from-vertex, with the vertices sorted along a Hilbert
-   * curve of their coordinate. The outgoing edges of each vertex keep their current order.
-   * <p>
-   * Vertices that are close in space are, in most cases, also close in this list. The graph is
-   * serialized in this order, which gives a memory layout where an A* expansion reads memory that
-   * is close together. See {@code SerializedGraphObject}.
-   * <p>
-   * THREAD SAFETY - This method does not support concurrent use. The behavior is undefined.
-   */
-  public List<Edge> listEdgesInSpatialOrder() {
-    var result = new ArrayList<Edge>();
-    for (Vertex v : HilbertCurve.sort(vertices.values(), Vertex::getLon, Vertex::getLat)) {
-      result.addAll(v.getOutgoing());
-    }
-    return result;
   }
 
   /**
