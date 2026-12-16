@@ -24,7 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-
           # Profiles
           #
           # The profile variable is used to filter out some locations when the speed test is run
@@ -33,38 +32,38 @@ jobs:
           #  - locations with the 'core' profile are always run (even when on a branch)
           #  - locations with the 'extended' profile are only run after merging to dev-2.x
 
-#          - location: germany # all of Germany (500k stops, 200k patterns) but no OSM
-#            iterations: 1
-#            jfr-delay: "50s"
-#            profile: core
+          #          - location: germany # all of Germany (500k stops, 200k patterns) but no OSM
+          #            iterations: 1
+          #            jfr-delay: "50s"
+          #            profile: core
 
-#          - location: norway
-#            iterations: 4
-#            jfr-delay: "35s"
-#            profile: core
+          #          - location: norway
+          #            iterations: 4
+          #            jfr-delay: "35s"
+          #            profile: core
 
-#          - location: skanetrafiken
-#            iterations: 1
-#            jfr-delay: "50s"
-#            profile: core
+          #          - location: skanetrafiken
+          #            iterations: 1
+          #            jfr-delay: "50s"
+          #            profile: core
 
           # extended locations that are run only after merging to dev-2.x
 
-#          - location: baden-wuerttemberg # German state of Baden-Württemberg: https://en.wikipedia.org/wiki/Baden-W%C3%BCrttemberg
-#            iterations: 1
-#            jfr-delay: "50s"
-#            profile: extended
-#
-#          - location: switzerland
-#            iterations: 1
-#            jfr-delay: "50s"
-#            profile: extended
-#
-#          - location: washington-state
-#            iterations: 1
-#            jfr-delay: "20s"
-#            profile: extended
-#
+          #          - location: baden-wuerttemberg # German state of Baden-Württemberg: https://en.wikipedia.org/wiki/Baden-W%C3%BCrttemberg
+          #            iterations: 1
+          #            jfr-delay: "50s"
+          #            profile: extended
+          #
+          #          - location: switzerland
+          #            iterations: 1
+          #            jfr-delay: "50s"
+          #            profile: extended
+          #
+          #          - location: washington-state
+          #            iterations: 1
+          #            jfr-delay: "20s"
+          #            profile: extended
+          #
           - location: helsinki
             iterations: 1
             jfr-delay: "50s"
@@ -107,8 +106,8 @@ jobs:
           end=$(date +%s)
           duration=$((end - start))
           echo "Graph build for ${SPEEDTEST_LOCATION} took ${duration}s"
-          
-          if [ -n "$PERFORMANCE_INFLUX_DB_PASSWORD ]; then
+
+          if [ -n "$PERFORMANCE_INFLUX_DB_PASSWORD" ]; then
             curl -sSf -XPOST "https://db.otp-performance.leonard.io/write?db=performance&precision=s" \
               --user "performance:${PERFORMANCE_INFLUX_DB_PASSWORD}" \
               --data-raw "graph_build_duration,git_commit=${{ github.sha }},git_branch=${{ github.ref_name }},location=${SPEEDTEST_LOCATION} value=${duration} ${end}"
@@ -117,7 +116,7 @@ jobs:
       - name: Run RAPTOR speed test
         if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
         env:
-#          PERFORMANCE_INFLUX_DB_PASSWORD: ${{ secrets.PERFORMANCE_INFLUX_DB_PASSWORD }}
+          #          PERFORMANCE_INFLUX_DB_PASSWORD: ${{ secrets.PERFORMANCE_INFLUX_DB_PASSWORD }}
           SPEEDTEST_LOCATION: ${{ matrix.location }}
           MAVEN_OPTS: "-Xmx6g -XX:StartFlightRecording=delay=${{ matrix.jfr-delay }},duration=30m,filename=${{ matrix.location}}-speed-test.jfr -XX:+UseCompactObjectHeaders"
         run: |
@@ -129,7 +128,7 @@ jobs:
         with:
           name: ${{ matrix.location }}-travelSearch-results.csv
           path: test/performance/${{ matrix.location }}/travelSearch-results-md.csv
-          if-no-files-found: 'ignore'
+          if-no-files-found: "ignore"
 
       - name: Archive Flight Recorder instrumentation file
         if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
@@ -137,12 +136,12 @@ jobs:
         with:
           name: ${{ matrix.location }}-flight-recorder
           path: ${{ matrix.location }}-speed-test.jfr
-          if-no-files-found: 'ignore'
+          if-no-files-found: "ignore"
 
       - name: Run transfer cache speed test
         if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
         env:
-#          PERFORMANCE_INFLUX_DB_PASSWORD: ${{ secrets.PERFORMANCE_INFLUX_DB_PASSWORD }}
+          #          PERFORMANCE_INFLUX_DB_PASSWORD: ${{ secrets.PERFORMANCE_INFLUX_DB_PASSWORD }}
           SPEEDTEST_LOCATION: ${{ matrix.location }}
           MAVEN_OPTS: "-Xmx6g"
         run: |
