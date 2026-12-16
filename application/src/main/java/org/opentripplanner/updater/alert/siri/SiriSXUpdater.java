@@ -12,6 +12,7 @@ import org.opentripplanner.updater.spi.PollingGraphUpdater;
 import org.opentripplanner.updater.spi.PollingGraphUpdaterParameters;
 import org.opentripplanner.updater.spi.WriteDomain;
 import org.opentripplanner.updater.support.siri.SiriLoader;
+import org.opentripplanner.updater.trip.UpdateIncrementality;
 import org.opentripplanner.updater.trip.UrlUpdaterParameters;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 import org.slf4j.Logger;
@@ -92,6 +93,7 @@ public class SiriSXUpdater extends PollingGraphUpdater<TransitRealTimeUpdateCont
    */
   private void updateSiri() {
     boolean moreData = false;
+    boolean firstPage = true;
     do {
       var updates = getUpdates();
       if (updates.isPresent()) {
@@ -100,9 +102,15 @@ public class SiriSXUpdater extends PollingGraphUpdater<TransitRealTimeUpdateCont
         // Mark this updater as primed after last page of updates. Copy moreData into a final
         // primitive, because the object moreData persists across iterations.
         final boolean markPrimed = !moreData;
+        // Only the first page of a full data set may replace the previously stored alerts; the
+        // remaining pages have to be merged into it.
+        var incrementality = firstPage
+          ? siriHttpLoader.incrementality()
+          : UpdateIncrementality.DIFFERENTIAL;
+        firstPage = false;
         if (serviceDelivery.getSituationExchangeDeliveries() != null) {
           updateGraph(context -> {
-            updateHandler.update(serviceDelivery, context);
+            updateHandler.update(serviceDelivery, incrementality, context);
             if (markPrimed) {
               primed = true;
             }
