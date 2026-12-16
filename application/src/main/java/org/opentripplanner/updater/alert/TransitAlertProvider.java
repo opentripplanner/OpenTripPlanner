@@ -1,6 +1,6 @@
 package org.opentripplanner.updater.alert;
 
-import org.opentripplanner.routing.services.TransitAlertService;
+import org.opentripplanner.service.transitalert.TransitAlertService;
 
 /**
  * Interface for things that maintain their own individual index associating TransitAlerts with the
