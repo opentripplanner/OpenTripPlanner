@@ -1005,6 +1005,25 @@ public abstract class OsmEntity {
     StreetTraversalPermission def,
     TraverseDirection direction
   ) {
+    return overridePermissions(def, direction, true);
+  }
+
+  /**
+   * Same as {@link #overridePermissions(StreetTraversalPermission, TraverseDirection)}, but
+   * ignores one-way restrictions.
+   */
+  public StreetTraversalPermission overrideBasePermissions(
+    StreetTraversalPermission def,
+    TraverseDirection direction
+  ) {
+    return overridePermissions(def, direction, false);
+  }
+
+  private StreetTraversalPermission overridePermissions(
+    StreetTraversalPermission def,
+    TraverseDirection direction,
+    boolean applyOneWay
+  ) {
     StreetTraversalPermission permission = def;
 
     permission = permission.intersection(getBarrierPermission());
@@ -1023,6 +1042,7 @@ public abstract class OsmEntity {
         };
       }
       if (
+        applyOneWay &&
         isOneWay(entry.getValue())
           .map(wayDirection -> wayDirection != direction)
           .orElse(false)
