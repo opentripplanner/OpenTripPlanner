@@ -92,7 +92,7 @@ public class IslandPruningModule implements GraphBuilderModule {
     // reconnect stops and entrances that got disconnected
     if (streetLinkerModule != null) {
       LOG.info("Reconnecting stops");
-      streetLinkerModule.linkTransitStops(graph, transitRepository);
+      streetLinkerModule.linkTransitStops(transitRepository);
       if (unlinkedEntrances > 0) {
         LOG.info("Reconnecting {} transit entrances", unlinkedEntrances);
         streetLinkerModule.linkTransitEntrances();

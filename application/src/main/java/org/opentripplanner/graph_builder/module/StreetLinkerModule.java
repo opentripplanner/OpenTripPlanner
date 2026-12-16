@@ -68,7 +68,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
     graph.requestIndex();
 
     if (graph.hasStreets) {
-      linkTransitStops(graph, transitRepository);
+      linkTransitStops(transitRepository);
       linkTransitEntrances();
       linkStationCentroids(graph);
       linkVehicleParks(graph, issueStore);
@@ -78,7 +78,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
     graph.calculateConvexHull();
   }
 
-  public void linkTransitStops(Graph graph, TransitRepository transitRepository) {
+  public void linkTransitStops(TransitRepository transitRepository) {
     var vertices = graph.findVertices(TransitStopVertex.class);
     var progress = ProgressTracker.track(
       "Linking transit stops to graph",
