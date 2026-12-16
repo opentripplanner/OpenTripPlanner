@@ -68,21 +68,36 @@ documentation below we will refer to the following types:
 ## System environment and project information substitution
 
 OTP supports injecting system environment variables and project information parameters into the
-configuration. A pattern like `${VAR_NAME}` in a configuration file is substituted with an
-environment variable with name `VAR_NAME`. The substitution is done BEFORE the JSON is parsed, so
-both json keys and values are subject to substitution. This is useful if you want OTPs version
-number to be part of the _graph-file-name_, or you want to inject credentials in a cloud based
-deployment.
+configuration. There are two forms:
+
+- **Variable** `${VAR_NAME}` is substituted with the environment variable `VAR_NAME` when OTP reads
+  the parameter value. It can only be used inside a JSON string value. A quoted value used as a
+  number or boolean, like `"port": "${PORT}"`, is converted after the substitution.
+- **Directive** `${env:VAR_NAME}` is substituted in the configuration text BEFORE the JSON is
+  parsed, so it can be used anywhere: in keys, outside quotes, or to insert a JSON object or array.
 
 ```JSON
 {
     "gsCredentials": "${GCS_SERVICE_CREDENTIALS}",
-    "graph": "file:///var/otp/graph-${otp.serialization.version.id}.obj"
+    "graph": "file:///var/otp/graph-${otp.serialization.version.id}.obj",
+    "maxDataImportIssuesPerFile": ${env:MAX_ISSUES}
 }
 ```
 
 In the example above the environment variable `GCS_SERVICE_CREDENTIALS` on the local machine where
 OTP is deployed is injected into the config. Also, the OTP serialization version id is injected.
+
+**Use the variable form for credentials and other secrets.** The build config and the router config
+are stored in the graph. A variable is stored as `${VAR_NAME}`, so the graph does not hold its
+value, and it is substituted again when the graph is loaded, in the environment where it is loaded.
+If the variable does not exist there, a warning is logged and the `${VAR_NAME}` text is kept as the
+value. A directive is substituted before the config is parsed, so its value is stored in the graph.
+
+When OTP reads a configuration file, a missing variable or directive is an error.
+
+> **Note!** Before OTP 2.11 all variables were substituted in the configuration text, before the
+> JSON was parsed. A variable in a key or outside quotes, like `"port": ${PORT}`, must now use the
+> directive form `${env:PORT}`. OTP fails at startup with a message saying so.
 
 The project information variables available are:
 
@@ -136,23 +151,23 @@ log start-up messages and all OTP APIs can be used to get the OTP Serialization 
 
 It is possible to inject the contents of another file into a configuration file. This makes it
 possible to keep parts of the configuration in separate files. To include the contents of a file,
-use `${includeFile:FILE_NAME}`. The `FILE_NAME` must be the name of a file in the configuration
-directory. Relative paths are not supported.
+use `${file:FILE_NAME}`. The old form `${includeFile:FILE_NAME}` is still supported. The `FILE_NAME`
+must be the name of a file in the configuration directory. Relative paths are not supported.
 
 To allow both files (the configuration file and the injected file) to be valid JSON files, a special
 case is supported. If the include file directive is quoted, then the quotes are removed, if the text
 inserted is valid JSON object (starts with `{` and ends with `}`) or valid JSON array (starts with
 `[` and ends with `]`).
 
-Variable substitution is performed on configuration file after the include file directive; Hence
-variable substitution is also performed on the text in the injected file.
+The file is included before the `${env:VAR_NAME}` directives are substituted, hence directives and
+variables can be used in the injected file as well.
 
 Here is an example including variable substitution, assuming version 2.8.0 of OTP:
 
 ```JSON
 // build-config.json
 {
-  "transitFeeds" : "${includeFile:transit.json}"
+  "transitFeeds" : "${file:transit.json}"
 }
 ```
 
@@ -165,7 +180,7 @@ Here is an example including variable substitution, assuming version 2.8.0 of OT
 ]
 ```
 
-The result will look like this:
+The result, when the variable is substituted, will look like this:
 
 ```JSON
 {

@@ -631,30 +631,44 @@ public class ParameterBuilder {
   /* parse/map from string to a specific type, handle parse error */
 
   /**
-   * Apply the given {@code body} to the node. Jackson throws a {@link JsonNodeException} if the
-   * node can not be converted to the requested type, for example if {@code asInt()} is called on a
-   * text node. This is mapped to an {@link OtpAppException} with a user-friendly message.
+   * Resolve variables like {@code ${NAME}} in the node value, and apply the given {@code body} to
+   * the result. Jackson throws a {@link JsonNodeException} if the node can not be converted to the
+   * requested type, for example if {@code asInt()} is called on a text node. This is mapped to an
+   * {@link OtpAppException} with a user-friendly message. The message has the value before the
+   * variables are resolved, to avoid logging secrets.
    */
   private <T> T convert(JsonNode node, Function<JsonNode, T> body) {
+    var value = target.resolveVariables(node, paramName());
     try {
-      return body.apply(node);
+      return body.apply(value);
     } catch (JsonNodeException e) {
-      throw error("The parameter value '%s' has the wrong type.".formatted(node), e);
+      throw error("The parameter value '%s' has the wrong type.".formatted(node), node, value, e);
     }
   }
 
   private <T> T parseConfigType(ConfigType elementType, JsonNode child) {
+    var value = target.resolveVariables(child, paramName());
     try {
-      return elementType.valueOf(child);
+      return elementType.valueOf(value);
     } catch (Exception e) {
       throw error(
         "The parameter value '%s' is not of type %s.".formatted(
           child.asString(),
           elementType.docName()
         ),
+        child,
+        value,
         e
       );
     }
+  }
+
+  /**
+   * The details of the cause may hold the value. If variables were resolved, the value may be a
+   * secret, so the details are not included.
+   */
+  private OtpAppException error(String message, JsonNode node, JsonNode value, Exception e) {
+    return node == value ? error(message, e) : error(message);
   }
 
   private <E extends Enum<E>> E parseRequiredEnum(String value, Class<E> ofType) {

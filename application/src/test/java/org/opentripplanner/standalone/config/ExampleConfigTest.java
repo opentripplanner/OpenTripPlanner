@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.opentest4j.AssertionFailedError;
 import org.opentripplanner.generate.doc.framework.GeneratesDocumentation;
+import org.opentripplanner.standalone.config.framework.json.ConfigVariableResolver;
 import org.opentripplanner.standalone.config.framework.json.JsonSupport;
 import org.opentripplanner.standalone.config.framework.json.NodeAdapter;
-import org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer;
 import org.opentripplanner.test.support.FilePatternSource;
 import org.opentripplanner.transit.speed_test.options.SpeedTestConfig;
 
@@ -77,14 +77,10 @@ public class ExampleConfigTest {
 
   private void testConfig(Path path, Consumer<NodeAdapter> buildConfig) {
     try {
-      var json = Files.readString(path);
-      var replaced = EnvironmentVariableReplacer.insertVariables(
-        json,
-        json,
-        ignored -> "some-value"
-      );
-      var node = JsonSupport.jsonNodeFromString(replaced);
-      var a = new NodeAdapter(node, path.toString());
+      // The environment directives are replaced in the text, the variables when a value is read
+      var json = Files.readString(path).replaceAll("\\$\\{env:[.\\w]+}", "some-value");
+      var node = JsonSupport.jsonNodeFromString(json);
+      var a = new NodeAdapter(node, path.toString(), ConfigVariableResolver.of(n -> "some-value"));
       buildConfig.accept(a);
 
       // Test for unused parameters

@@ -3,7 +3,9 @@ package org.opentripplanner.standalone.config.framework.file;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.opentripplanner.model.projectinfo.OtpProjectInfo.projectInfo;
 
 import java.io.File;
 import java.io.IOException;
@@ -45,8 +47,8 @@ class ConfigFileLoaderTest {
   void loadFromFile() {}
 
   /**
-   * Test replacing environment variables in JSON config. The {@link OtpConfigLoader} should replace
-   * placeholders like '${ENV_NAME}' when converting a JSON string to a node tree.
+   * Test replacing environment directives in JSON config. The {@link OtpConfigLoader} should replace
+   * directives like '${env:ENV_NAME}' when converting a JSON string to a node tree.
    * <p>
    * This test pick a random system environment variable and insert it into the JSON string to be
    * able to test the replace functionality. This is necessary to avoid changing the system
@@ -73,7 +75,7 @@ class ConfigFileLoaderTest {
     String expectedValue = envVar.getValue();
 
     // Create JSON with the environment variable inserted
-    String json = json("{  'key': '${" + eName + "}', 'key2':'${" + eName + "}' }");
+    String json = json("{  'key': '${env:" + eName + "}', 'key2':'${env:" + eName + "}' }");
 
     // When: parse JSON
     JsonNode node = ConfigFileLoader.nodeFromString(json, "test");
@@ -85,13 +87,58 @@ class ConfigFileLoaderTest {
   }
 
   /**
-   * Test replacing environment variables in config fails on a unknown environment variable.
+   * Test replacing environment directives in config fails on a unknown environment variable.
    */
   @Test
   public void testMissingEnvironmentVariable() {
     assertThrows(OtpAppException.class, () ->
-      ConfigFileLoader.nodeFromString(json("{ key: '${none_existing_env_variable}' }"), "test")
+      ConfigFileLoader.nodeFromString(json("{ key: '${env:none_existing_env_variable}' }"), "test")
     );
+  }
+
+  /** Variables are resolved when a value is read, not when the config is loaded. */
+  @Test
+  public void variablesAreKeptInTheTree() {
+    JsonNode node = ConfigFileLoader.nodeFromString(
+      json("{ key: 'a-${none_existing_env_variable}' }"),
+      "test"
+    );
+    assertEquals("a-${none_existing_env_variable}", node.path("key").asString());
+  }
+
+  @Test
+  public void variableInKeyFails() {
+    var ex = assertThrows(OtpAppException.class, () ->
+      ConfigFileLoader.nodeFromString(json("{ a: { '${maven.version}': 1 } }"), "test")
+    );
+    assertTrue(ex.getMessage().contains("${env:NAME}"), ex.getMessage());
+  }
+
+  @Test
+  public void variableOutsideQuotesFailsWithHint() {
+    var ex = assertThrows(OtpAppException.class, () ->
+      ConfigFileLoader.nodeFromString(json("{ port: ${maven.version.major} }"), "test")
+    );
+    assertTrue(ex.getMessage().contains("${env:NAME}"), ex.getMessage());
+  }
+
+  @Test
+  public void environmentDirectiveOutsideQuotes() {
+    JsonNode node = ConfigFileLoader.nodeFromString(
+      json("{ port: ${env:maven.version.major} }"),
+      "test"
+    );
+    assertEquals(projectInfo().version.major, node.path("port").asInt());
+  }
+
+  /** The directives are replaced when the config is first loaded, not again from the graph. */
+  @Test
+  public void nodeFromSerializedStringDoesNotReplaceDirectives() {
+    JsonNode node = ConfigFileLoader.nodeFromSerializedString(
+      json("{ key: '${env:none_existing_env_variable}' }"),
+      "test"
+    );
+    assertEquals("${env:none_existing_env_variable}", node.path("key").asString());
   }
 
   @Test

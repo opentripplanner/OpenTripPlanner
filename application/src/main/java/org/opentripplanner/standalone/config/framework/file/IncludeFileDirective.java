@@ -16,24 +16,25 @@ import org.opentripplanner.framework.application.OtpAppException;
  * Replaces a file include directive with the text content of the file "as is". For example:
  * <pre>
  * {
- *   "my-config" : "${includeFile:myConfig.json}"
+ *   "my-config" : "${file:myConfig.json}"
  * }
  * </pre>
- * The {@code ${includeFile:myConfig.json}} will tell the config parser to find the
+ * The {@code ${file:myConfig.json}} will tell the config parser to find the
  * <em>myConfig.json</em> in the local config directory and insert the content into the
- * configuration. This is done before the environment variables are resolved, enabling environment
- * variable replacement in the included file as well as the config file.
+ * configuration. The old name {@code ${includeFile:myConfig.json}} is also supported. This is done
+ * before the environment directives ({@code ${env:NAME}}) are replaced, enabling environment
+ * variables in the included file as well as the config file.
  */
 public class IncludeFileDirective {
 
   public static final String QUOTE = "\"";
   /**
-   * A pattern matching a placeholder like '${includeFile:my-own-config.json}'. The placeholder must
-   * start with '${includeFile:' and end with '}'. The file name must consist of only alphanumerical
-   * characters(a-z, A-Z, 0-9), dot '.', dash '-', and underscore '_'.
+   * A pattern matching a placeholder like '${file:my-own-config.json}'. The placeholder must
+   * start with '${file:' or '${includeFile:' and end with '}'. The file name must consist of only
+   * alphanumerical characters(a-z, A-Z, 0-9), dot '.', dash '-', and underscore '_'.
    */
   private static final Pattern INCLUDE_FILE_PATTERN = Pattern.compile(
-    "\"?\\$\\{includeFile:([-.\\w]+)}\"?"
+    "\"?\\$\\{(?:file|includeFile):([-.\\w]+)}\"?"
   );
   private final File configDir;
 

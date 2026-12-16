@@ -8,6 +8,7 @@ import static org.opentripplanner.generate.doc.framework.DocsTestConstants.TEMPL
 import static org.opentripplanner.generate.doc.framework.DocsTestConstants.USER_DOC_PATH;
 import static org.opentripplanner.generate.doc.framework.TemplateUtil.replaceSection;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeFromResource;
+import static org.opentripplanner.standalone.config.framework.json.JsonSupport.newNodeAdapterForExample;
 import static org.opentripplanner.utils.text.MarkdownFormatter.HEADER_4;
 
 import java.io.File;
@@ -67,7 +68,7 @@ public class GtfsRtUpdaterConfigDocTest {
 
   private NodeAdapter readBuildConfig() {
     var json = jsonNodeFromResource(ROUTER_CONFIG_PATH);
-    var conf = new RouterConfig(json, ROUTER_CONFIG_PATH, false);
+    var conf = new RouterConfig(newNodeAdapterForExample(json, ROUTER_CONFIG_PATH), false);
     return conf.asNodeAdapter().child("updaters");
   }
 

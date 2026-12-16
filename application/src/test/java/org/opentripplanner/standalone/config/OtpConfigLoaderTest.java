@@ -99,7 +99,7 @@ public class OtpConfigLoaderTest {
     String expectedValue = envVar.getValue();
 
     // Create JSON with the environment variable inserted
-    String json = json("{  'key': '${" + eName + "}', 'key2':'${" + eName + "}' }");
+    String json = json("{  'key': '${env:" + eName + "}', 'key2':'${env:" + eName + "}' }");
 
     // When: parse JSON
     JsonNode node = ConfigFileLoader.nodeFromString(json, "test");
