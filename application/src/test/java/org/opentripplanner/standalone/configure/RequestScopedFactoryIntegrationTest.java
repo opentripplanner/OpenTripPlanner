@@ -86,7 +86,6 @@ class RequestScopedFactoryIntegrationTest {
     // Without a commit in between, both requests read the same snapshot
     of(new GenericType<RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>>() {}),
     of(RouteRequest.class),
-    of(TransitAlertService.class),
     of(TransmodelAPIParameters.class),
     of(VectorTileConfig.class),
     of(VehicleParkingService.class),
@@ -113,6 +112,7 @@ class RequestScopedFactoryIntegrationTest {
     of(TransactionScope.class),
     of(TransitService.class),
     of(ShapeService.class),
+    of(TransitAlertService.class),
     of(TransmodelGraphQLRequestContext.class)
   );
 

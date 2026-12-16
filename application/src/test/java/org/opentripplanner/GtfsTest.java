@@ -37,11 +37,11 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.request.filter.SelectRequest;
 import org.opentripplanner.routing.api.request.request.filter.TransitFilterRequest;
 import org.opentripplanner.routing.api.response.RoutingResponse;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.shape.internal.DefaultShapeRepository;
 import org.opentripplanner.service.shape.internal.DefaultShapeService;
 import org.opentripplanner.service.shape.internal.ShapeRepositoryLifecycle;
+import org.opentripplanner.service.transitalert.internal.DefaultTransitAlertRepository;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.street.graph.Graph;
@@ -80,7 +80,6 @@ public abstract class GtfsTest {
 
   AlertsUpdateHandler alertsUpdateHandler;
   GtfsRealTimeTripUpdateAdapter tripUpdateAdapter;
-  TransitAlertServiceImpl alertPatchServiceImpl;
   public RoutingService routingService;
 
   public abstract String getFeedName();
@@ -256,8 +255,6 @@ public abstract class GtfsTest {
       new Deduplicator(),
       LocalDate::now
     );
-    alertPatchServiceImpl = new TransitAlertServiceImpl();
-    alertsUpdateHandler.setTransitAlertService(alertPatchServiceImpl);
     alertsUpdateHandler.setFeedId(FEED_ID);
 
     try {
@@ -283,7 +280,7 @@ public abstract class GtfsTest {
             );
         })
         .get();
-      alertsUpdateHandler.update(feedMessage, null);
+      alertsUpdateHandler.update(feedMessage, null, new DefaultTransitAlertRepository());
     } catch (FileNotFoundException _) {
     } catch (Exception e) {
       throw new RuntimeException(e);

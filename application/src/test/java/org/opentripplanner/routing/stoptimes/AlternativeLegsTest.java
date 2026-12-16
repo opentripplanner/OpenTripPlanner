@@ -15,10 +15,10 @@ import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.routing.alternativelegs.AlternativeLegs;
 import org.opentripplanner.routing.alternativelegs.AlternativeLegsFilter;
 import org.opentripplanner.routing.alternativelegs.NavigationDirection;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.service.shape.ShapeTestFactory;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.timetable.Trip;
@@ -59,7 +59,7 @@ class AlternativeLegsTest extends GtfsTest {
       STOP_ID_B,
       STOP_ID_C,
       null
-    ).getLeg(transitService, shapeService, new TransitAlertServiceImpl());
+    ).getLeg(transitService, shapeService, TransitAlertServiceTestFactory.empty());
 
     final List<ScheduledTransitLeg> alternativeLegs = AlternativeLegs.getAlternativeLegs(
       originalLeg,
@@ -105,7 +105,7 @@ class AlternativeLegsTest extends GtfsTest {
       STOP_ID_B,
       STOP_ID_C,
       null
-    ).getLeg(transitService, shapeService, new TransitAlertServiceImpl());
+    ).getLeg(transitService, shapeService, TransitAlertServiceTestFactory.empty());
 
     final List<ScheduledTransitLeg> alternativeLegs = AlternativeLegs.getAlternativeLegs(
       originalLeg,
@@ -147,7 +147,7 @@ class AlternativeLegsTest extends GtfsTest {
       STOP_ID_X,
       STOP_ID_Y,
       null
-    ).getLeg(transitService, shapeService, new TransitAlertServiceImpl());
+    ).getLeg(transitService, shapeService, TransitAlertServiceTestFactory.empty());
 
     final List<ScheduledTransitLeg> alternativeLegs = AlternativeLegs.getAlternativeLegs(
       originalLeg,
@@ -181,7 +181,7 @@ class AlternativeLegsTest extends GtfsTest {
       STOP_ID_X,
       STOP_ID_B,
       null
-    ).getLeg(transitService, shapeService, new TransitAlertServiceImpl());
+    ).getLeg(transitService, shapeService, TransitAlertServiceTestFactory.empty());
 
     final List<ScheduledTransitLeg> alternativeLegs = AlternativeLegs.getAlternativeLegs(
       originalLeg,

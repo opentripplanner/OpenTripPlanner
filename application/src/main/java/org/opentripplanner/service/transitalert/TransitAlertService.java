@@ -30,8 +30,6 @@ import org.opentripplanner.transit.model.timetable.Direction;
  * careful indexing to ensure their presence or absence on each object can be determined quickly.
  */
 public interface TransitAlertService {
-  void setAlerts(Collection<TransitAlert> alerts);
-
   Collection<TransitAlert> getAllAlerts();
 
   /**

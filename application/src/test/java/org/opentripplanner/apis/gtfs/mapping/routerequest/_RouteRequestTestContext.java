@@ -20,7 +20,6 @@ import org.opentripplanner.ext.fares.service.gtfs.v1.DefaultFareService;
 import org.opentripplanner.place.nearbystopfinder.StreetNearbyStopFinder;
 import org.opentripplanner.place.placefinder.StreetNearbyPlaceFinder;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
@@ -30,6 +29,7 @@ import org.opentripplanner.service.realtimevehicles.internal.RealtimeVehicleRepo
 import org.opentripplanner.service.shape.ScheduledShapeData;
 import org.opentripplanner.service.shape.internal.DefaultShapeRepository;
 import org.opentripplanner.service.shape.internal.DefaultShapeService;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingService;
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalRepository;
@@ -87,7 +87,7 @@ class _RouteRequestTestContext {
       new TestRoutingService(List.of()),
       transitService,
       new DefaultShapeService(DefaultShapeRepository.scheduledOnly(ScheduledShapeData.empty())),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       TransferServiceTestFactory.defaultTransferService(),
       NoRegularTransfers.snapshot(),
       new DefaultFareService(),

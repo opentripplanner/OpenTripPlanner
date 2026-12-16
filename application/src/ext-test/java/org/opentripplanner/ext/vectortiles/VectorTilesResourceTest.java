@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.glassfish.grizzly.http.server.Request;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.test.support.HttpForTest;
@@ -28,7 +28,7 @@ class VectorTilesResourceTest {
       TestServerContext.createWorldEnvelopeService(),
       TestServerContext.createVehicleRentalService(),
       TestServerContext.createVehicleParkingService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       grizzlyRequest,
       "default"
     );

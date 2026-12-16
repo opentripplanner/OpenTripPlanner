@@ -32,9 +32,7 @@ import org.opentripplanner.framework.io.OtpHttpClientFactory;
 import org.opentripplanner.framework.retry.OtpRetry;
 import org.opentripplanner.framework.retry.OtpRetryBuilder;
 import org.opentripplanner.framework.retry.OtpRetryException;
-import org.opentripplanner.service.transitalert.TransitAlertService;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
-import org.opentripplanner.updater.alert.TransitAlertProvider;
 import org.opentripplanner.updater.spi.GraphUpdater;
 import org.opentripplanner.updater.spi.WriteDomain;
 import org.opentripplanner.updater.spi.WriteToGraphCallback;
@@ -133,30 +131,7 @@ public class SiriAzureUpdater implements GraphUpdater<TransitRealTimeUpdateConte
 
   public static SiriAzureUpdater createSXUpdater(SiriAzureSXUpdaterParameters config) {
     var messageHandler = new SiriAzureSXUpdater(config);
-    return new SxWrapper(config, messageHandler);
-  }
-
-  /**
-   * This wrapper class is a SiriAzureUpdater that implements the TransitAlertProvider interface so
-   * it can be registered to handle SX messages. It delegates the actual SIRI-SX message processing
-   * to the contained SiriAzureSXUpdater.
-   */
-  public static class SxWrapper extends SiriAzureUpdater implements TransitAlertProvider {
-
-    SxWrapper(SiriAzureUpdaterParameters config, SiriAzureSXUpdater messageHandler) {
-      super(config, messageHandler);
-    }
-
-    /**
-     * Implements the TransitAlertProvider interface to allow this updater to be detected as a
-     * source of transit alerts. This method delegates to the internal SiriAzureSXUpdater
-     *
-     * @return TransitAlertService from the SiriAzureSXUpdater
-     */
-    @Override
-    public TransitAlertService getTransitAlertService() {
-      return ((SiriAzureSXUpdater) messageHandler).getTransitAlertService();
-    }
+    return new SiriAzureUpdater(config, messageHandler);
   }
 
   @Override

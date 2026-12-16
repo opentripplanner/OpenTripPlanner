@@ -21,9 +21,9 @@ import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
@@ -508,7 +508,7 @@ public class ItineraryRefetchServiceTest {
       GRAPH,
       transitEnv.transitService(),
       transitEnv.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       REGULAR_TRANSFERS,
       streetDetailsService,
       linkingContextFactory,

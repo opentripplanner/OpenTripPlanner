@@ -3,6 +3,7 @@ package org.opentripplanner.updater;
 import java.util.function.Supplier;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.updater.trip.gtfs.GtfsRealtimeFuzzyTripMatcher;
@@ -23,17 +24,20 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
    * Resolved lazily for the same reason as the realtime vehicle repository.
    */
   private final Supplier<ShapeRepository> shapeRepository;
+  private final Supplier<TransitAlertRepository> transitAlertRepository;
 
   public DefaultTransitRealTimeUpdateContext(
     TransitRepository transitRepository,
     TimetableRepository timetableRepository,
     Supplier<RealtimeVehicleRepository> realtimeVehicleRepository,
-    Supplier<ShapeRepository> shapeRepository
+    Supplier<ShapeRepository> shapeRepository,
+    Supplier<TransitAlertRepository> transitAlertRepository
   ) {
     this.transitRepository = transitRepository;
     this.timetableRepository = timetableRepository;
     this.realtimeVehicleRepository = realtimeVehicleRepository;
     this.shapeRepository = shapeRepository;
+    this.transitAlertRepository = transitAlertRepository;
   }
 
   @Override
@@ -54,6 +58,11 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
   @Override
   public ShapeRepository shapeRepository() {
     return shapeRepository.get();
+  }
+
+  @Override
+  public TransitAlertRepository transitAlertRepository() {
+    return transitAlertRepository.get();
   }
 
   @Override
