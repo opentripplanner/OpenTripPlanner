@@ -44,7 +44,10 @@ import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.shape.internal.DefaultShapeService;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepositorySnapshot;
 import org.opentripplanner.service.transitalert.TransitAlertService;
+import org.opentripplanner.service.transitalert.internal.DefaultTransitAlertService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.standalone.api.HttpRequestScoped;
 import org.opentripplanner.standalone.config.RouterConfig;
@@ -172,6 +175,15 @@ public class RequestScopedModule {
       linkingContextFactory,
       streetLimitationParametersService
     );
+  }
+
+  @Provides
+  @HttpRequestScoped
+  static TransitAlertService transitAlertService(
+    RepositoryHandle<TransitAlertRepositorySnapshot, TransitAlertRepository> handle,
+    TransactionScope transactionScope
+  ) {
+    return new DefaultTransitAlertService(handle.repositorySnapshot(transactionScope));
   }
 
   @Provides

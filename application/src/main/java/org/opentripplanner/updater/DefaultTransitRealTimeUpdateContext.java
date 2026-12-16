@@ -3,6 +3,7 @@ package org.opentripplanner.updater;
 import java.util.function.Supplier;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
@@ -25,6 +26,7 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
    * Resolved lazily for the same reason as the realtime vehicle repository.
    */
   private final Supplier<ShapeRepository> shapeRepository;
+  private final Supplier<TransitAlertRepository> transitAlertRepository;
 
   /** Resolved lazily, like the realtime vehicles. */
   private final Supplier<ElevatorStatusRepository> elevatorStatusRepository;
@@ -38,7 +40,8 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
     Supplier<RealtimeVehicleRepository> realtimeVehicleRepository,
     Supplier<ShapeRepository> shapeRepository,
     Supplier<ElevatorStatusRepository> elevatorStatusRepository,
-    Supplier<RegularTransferRepository<?>> regularTransferRepository
+    Supplier<RegularTransferRepository<?>> regularTransferRepository,
+    Supplier<TransitAlertRepository> transitAlertRepository
   ) {
     this.transitRepository = transitRepository;
     this.timetableRepository = timetableRepository;
@@ -46,6 +49,7 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
     this.shapeRepository = shapeRepository;
     this.elevatorStatusRepository = elevatorStatusRepository;
     this.regularTransferRepository = regularTransferRepository;
+    this.transitAlertRepository = transitAlertRepository;
   }
 
   @Override
@@ -66,6 +70,11 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
   @Override
   public ShapeRepository shapeRepository() {
     return shapeRepository.get();
+  }
+
+  @Override
+  public TransitAlertRepository transitAlertRepository() {
+    return transitAlertRepository.get();
   }
 
   @Override

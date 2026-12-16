@@ -21,12 +21,15 @@ import java.util.List;
 import java.util.concurrent.ForkJoinPool;
 import org.opentripplanner.core.framework.transaction.configure.StreetDomain;
 import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
+import org.opentripplanner.core.model.transaction.RepositoryHandle;
+import org.opentripplanner.core.model.transaction.RepositoryRegistry;
 import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
-import org.opentripplanner.service.transitalert.TransitAlertService;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepositorySnapshot;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
@@ -41,7 +44,11 @@ public class MetricsLogging {
   @Inject
   public MetricsLogging(
     TransitRepository transitRepository,
-    TransitAlertService transitAlertService,
+    RepositoryHandle<
+      TransitAlertRepositorySnapshot,
+      TransitAlertRepository
+    > transitAlertRepositoryHandle,
+    @TransitDomain RepositoryRegistry transitRepositoryRegistry,
     RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     DataImportIssueSummary issueSummary,
     @TransitDomain UpdateManager transitUpdateManager,
@@ -61,7 +68,9 @@ public class MetricsLogging {
     new ProcessorMetrics().bindTo(Metrics.globalRegistry);
     new UptimeMetrics().bindTo(Metrics.globalRegistry);
     if (OTPFeature.AlertMetrics.isOn()) {
-      new AlertMetrics(() -> transitAlertService).bindTo(Metrics.globalRegistry);
+      new AlertMetrics(transitRepositoryRegistry, transitAlertRepositoryHandle).bindTo(
+        Metrics.globalRegistry
+      );
     }
 
     new RegularTransferCacheMeterBinder(

@@ -12,8 +12,8 @@ import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.routing.alertpatch.AlertCalendar;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
-import org.opentripplanner.routing.alertpatch.TransitAlertBuilder;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
+import org.opentripplanner.service.transitalert.TransitAlertService;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 
 class DecorateTransitAlertTest implements PlanTestConstants {
 
@@ -21,11 +21,9 @@ class DecorateTransitAlertTest implements PlanTestConstants {
 
   @Test
   void testRoute() {
-    final var transitAlertService = buildService(
-      TransitAlert.of(ID).addEntity(new EntitySelector.Route(BUS_ROUTE.getId()))
-    );
+    var alertService = createAlertServiceFor(new EntitySelector.Route(BUS_ROUTE.getId()));
 
-    var decorator = new DecorateTransitAlert(transitAlertService, ignore -> null);
+    var decorator = new DecorateTransitAlert(alertService, ignore -> null);
 
     // Given a list with one itinerary
     var i1 = newItinerary(A).bus(31, 0, 30, E).build();
@@ -43,11 +41,9 @@ class DecorateTransitAlertTest implements PlanTestConstants {
 
   @Test
   void testStop() {
-    final var transitAlertService = buildService(
-      TransitAlert.of(ID).addEntity(new EntitySelector.Stop(E.stop.getId()))
-    );
+    var alertService = createAlertServiceFor(new EntitySelector.Stop(E.stop.getId()));
 
-    var decorator = new DecorateTransitAlert(transitAlertService, ignore -> null);
+    var decorator = new DecorateTransitAlert(alertService, ignore -> null);
 
     // Given a list with one itinerary
     var i1 = newItinerary(A).bus(31, 0, 30, E).build();
@@ -61,8 +57,8 @@ class DecorateTransitAlertTest implements PlanTestConstants {
   @Test
   void testSkipsLegRebuildWhenNoAlertsMatch() {
     // Alert service with no alerts at all — nothing can match.
-    var transitAlertService = new TransitAlertServiceImpl();
-    var decorator = new DecorateTransitAlert(transitAlertService, ignore -> null);
+    var alertService = TransitAlertServiceTestFactory.empty();
+    var decorator = new DecorateTransitAlert(alertService, ignore -> null);
 
     var i1 = newItinerary(A).bus(31, 0, 30, E).build();
     var originalLegs = i1.legs();
@@ -79,11 +75,11 @@ class DecorateTransitAlertTest implements PlanTestConstants {
     }
   }
 
-  private static TransitAlertServiceImpl buildService(TransitAlertBuilder builder) {
-    var transitAlertService = new TransitAlertServiceImpl();
-    transitAlertService.setAlerts(
-      List.of(builder.withCalendar(AlertCalendar.ofAlwaysActive()).build())
+  private static TransitAlertService createAlertServiceFor(EntitySelector selector) {
+    return TransitAlertServiceTestFactory.of(
+      List.of(
+        TransitAlert.of(ID).addEntity(selector).withCalendar(AlertCalendar.ofAlwaysActive()).build()
+      )
     );
-    return transitAlertService;
   }
 }

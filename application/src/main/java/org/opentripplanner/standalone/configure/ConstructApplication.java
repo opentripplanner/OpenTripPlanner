@@ -31,6 +31,8 @@ import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
 import org.opentripplanner.service.shape.ScheduledShapeData;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepositorySnapshot;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalRepository;
@@ -312,7 +314,7 @@ public class ConstructApplication {
       factory.elevatorStatusRepositoryHandle(),
       factory::elevatorStatusUpdateService,
       factory.regularTransferRepositoryHandle(),
-      factory.transitAlertService(),
+      factory.transitAlertRepositoryHandle(),
       routerConfig().updaterConfig(),
       otpConfig().gbfsNetworks
     );
@@ -401,6 +403,13 @@ public class ConstructApplication {
     RealtimeVehicleRepository
   > realtimeVehicleRepositoryHandle() {
     return factory.realtimeVehicleRepositoryHandle();
+  }
+
+  public RepositoryHandle<
+    TransitAlertRepositorySnapshot,
+    TransitAlertRepository
+  > transitAlertRepositoryHandle() {
+    return factory.transitAlertRepositoryHandle();
   }
 
   public VehicleRentalRepository vehicleRentalRepository() {
