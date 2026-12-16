@@ -4,6 +4,9 @@ import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.opentripplanner.framework.io.OtpHttpClientException;
 import org.opentripplanner.framework.retry.OtpRetry;
 import org.opentripplanner.framework.retry.OtpRetryBuilder;
@@ -38,6 +41,11 @@ public class SiriSXUpdater extends PollingGraphUpdater<TransitRealTimeUpdateCont
    * Global retry counter used to create a new unique requestorRef after each retry.
    */
   private int retryCount = 0;
+  /**
+   * True after a failed delivery caused a resync, until a delivery is applied again. Used to avoid
+   * resyncing on every poll when the server keeps sending a delivery that OTP cannot apply.
+   */
+  private boolean resyncedAfterFailure = false;
   private final SiriLoader siriHttpLoader;
   private final OtpRetry retry;
 
@@ -101,15 +109,72 @@ public class SiriSXUpdater extends PollingGraphUpdater<TransitRealTimeUpdateCont
         // primitive, because the object moreData persists across iterations.
         final boolean markPrimed = !moreData;
         if (serviceDelivery.getSituationExchangeDeliveries() != null) {
-          updateGraph(context -> {
+          var applied = new AtomicBoolean(false);
+          var task = updateGraph(context -> {
             updateHandler.update(serviceDelivery, context);
+            applied.set(true);
             if (markPrimed) {
               primed = true;
             }
           });
+          if (!awaitAppliedOrResync(task, applied)) {
+            return;
+          }
         }
       }
     } while (moreData);
+  }
+
+  /**
+   * Wait for the write task to finish and check that it was applied.
+   * <p>
+   * The transit domain commits periodically and does not roll back, so a task that throws leaves
+   * the delivery only partially applied. The SIRI-SX server only sends the situations that changed
+   * since the previous request with the same requestorRef, so the situations that were not stored
+   * would be lost for good. Resetting the requestorRef makes the server send all available messages
+   * again on the next poll, which repairs the partially applied state.
+   * <p>
+   * The graph writer logs and swallows task errors, so the returned future always completes
+   * normally. The {@code applied} flag, set as the last step of the task, tells whether the task
+   * ran to completion.
+   * <p>
+   * If the delivery fails again after a resync, the server keeps sending something OTP cannot
+   * apply. Resyncing again would re-fetch all situations on every poll and block all updates, so
+   * the updater keeps the requestorRef and continues with the remaining pages instead.
+   *
+   * @return {@code true} if the remaining pages of this polling cycle should be fetched,
+   *         {@code false} if they should be abandoned.
+   */
+  private boolean awaitAppliedOrResync(Future<?> task, AtomicBoolean applied) {
+    try {
+      task.get();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return false;
+    } catch (ExecutionException e) {
+      LOG.warn("Unexpected failure while applying the SIRI-SX delivery from {}", url, e.getCause());
+    }
+    if (applied.get()) {
+      resyncedAfterFailure = false;
+      return true;
+    }
+    if (resyncedAfterFailure) {
+      LOG.error(
+        "Applying the SIRI-SX delivery from {} failed again after re-fetching all situations. " +
+          "Not resetting the requestorRef again, some situations may be missing until they are " +
+          "updated.",
+        url
+      );
+      return true;
+    }
+    LOG.warn(
+      "Applying the SIRI-SX delivery from {} failed. Resetting the requestorRef to re-fetch all " +
+        "situations on the next poll.",
+      url
+    );
+    resyncedAfterFailure = true;
+    updateRequestorRef();
+    return false;
   }
 
   private Optional<Siri> getUpdates() {
