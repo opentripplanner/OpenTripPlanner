@@ -168,9 +168,16 @@ public class DefaultGraphBuildLinker implements GraphBuildLinker {
     }
   }
 
-  /// The street edges on the given level.
+  /// The street edges on the given level. Multilevel edges have no level and never match.
   private Predicate<StreetEdge> onLevel(double level) {
-    return edge -> osmInfo.findLevel(edge) == level;
+    return edge -> {
+      var l = osmInfo.findSingleLevel(edge);
+      if (l.isPresent()) {
+        return l.getAsDouble() == level;
+      } else {
+        return false;
+      }
+    };
   }
 
   private static List<Edge> transitStopLinks(TransitStopVertex stop, StreetVertex streetVertex) {

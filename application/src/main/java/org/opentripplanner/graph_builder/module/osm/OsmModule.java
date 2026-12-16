@@ -518,11 +518,17 @@ public class OsmModule implements GraphBuilderModule {
               osmInfoGraphBuildRepository.addPlatform(s, plat);
             }
           });
-          way.level().ifPresent(l -> {
+          var wayLevels = way.levels();
+          if (wayLevels.size() == 1) {
+            double level = wayLevels.get(0);
             for (var s : streets.asIterable()) {
-              osmInfoGraphBuildRepository.addLevel(s, l);
+              osmInfoGraphBuildRepository.addLevel(s, level);
             }
-          });
+          } else if (wayLevels.size() > 1) {
+            for (var s : streets.asIterable()) {
+              osmInfoGraphBuildRepository.recordAsMultiLevel(s);
+            }
+          }
 
           if (way.isStairs() && inclinedEdgeLevelInfoOptional.isPresent()) {
             inclinedEdgeLevelInfoProcessor.storeLevelInfoForEdge(

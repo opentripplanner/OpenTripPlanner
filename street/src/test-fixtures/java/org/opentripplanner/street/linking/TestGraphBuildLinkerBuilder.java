@@ -51,6 +51,11 @@ public class TestGraphBuildLinkerBuilder {
     osmInfo.addLevel(areaGroup, level);
   }
 
+  /// Record that the edges span several levels, so they have no single level.
+  public void recordAsMultiLevel(Iterable<? extends Edge> edges) {
+    edges.forEach(osmInfo::recordAsMultiLevel);
+  }
+
   /// Index the graph and create a linker. Add all streets before calling this.
   public DefaultGraphBuildLinker linker(VisibilityMode visibilityMode) {
     graph.index();

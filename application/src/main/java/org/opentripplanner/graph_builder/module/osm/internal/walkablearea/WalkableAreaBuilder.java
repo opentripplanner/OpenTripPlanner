@@ -599,13 +599,16 @@ public class WalkableAreaBuilder {
 
   /**
    * Record the level of the area group for linking. The areas of a group share their levels, so
-   * the level of the first one applies to all of them.
+   * the level of the parent way applies to all of them. If it spans several levels, the group is
+   * recorded as multilevel instead.
    */
   private void recordLevel(AreaGroup areaGroup, OsmAreaGroup group) {
-    group
-      .parent()
-      .level()
-      .ifPresent(l -> osmInfoGraphBuildRepository.addLevel(areaGroup, l));
+    var levels = group.parent().levels();
+    if (levels.size() == 1) {
+      osmInfoGraphBuildRepository.addLevel(areaGroup, levels.getFirst());
+    } else if (levels.size() > 1) {
+      osmInfoGraphBuildRepository.recordAsMultiLevel(areaGroup);
+    }
   }
 
   private AreaGroup.Builder createAreaGroupBuilder(

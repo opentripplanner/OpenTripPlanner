@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.Area;
@@ -23,6 +24,7 @@ public class DefaultOsmInfoGraphBuildRepository
   implements OsmInfoGraphBuildRepository, Serializable
 {
 
+  private static final double MULTIPLE_LEVELS = Double.NaN;
   private final Map<Edge, Platform> platforms = new HashMap<>();
   private final Map<Area, Platform> areaPlatforms = new HashMap<>();
   private final Set<TurnRestriction> turnRestrictions = new HashSet<>();
@@ -63,20 +65,39 @@ public class DefaultOsmInfoGraphBuildRepository
   }
 
   @Override
-  public double findLevel(Edge edge) {
-    if (edge instanceof AreaEdge areaEdge) {
-      return areaGroupLevels.getOrDefault(areaEdge.getArea(), 0);
-    }
-    return levels.getOrDefault(edge, 0);
+  public void recordAsMultiLevel(AreaGroup areaGroup) {
+    Objects.requireNonNull(areaGroup);
+    this.areaGroupLevels.put(areaGroup, MULTIPLE_LEVELS);
+  }
+
+  @Override
+  public void recordAsMultiLevel(Edge edge) {
+    Objects.requireNonNull(edge);
+    this.levels.put(edge, MULTIPLE_LEVELS);
+  }
+
+  @Override
+  public OptionalDouble findSingleLevel(Edge edge) {
+    double level = rawLevel(edge);
+    // NaN marks an edge spanning several levels: it has no single level.
+    return Double.isNaN(level) ? OptionalDouble.empty() : OptionalDouble.of(level);
   }
 
   @Override
   public void splitEdge(Edge original, Iterable<? extends Edge> halves) {
-    double level = findLevel(original);
+    double level = rawLevel(original);
     levels.remove(original);
+    // NaN != 0, so the multilevel marker carries over to the halves as well.
     if (level != 0) {
       halves.forEach(half -> levels.put(half, level));
     }
+  }
+
+  private double rawLevel(Edge edge) {
+    if (edge instanceof AreaEdge areaEdge) {
+      return areaGroupLevels.getOrDefault(areaEdge.getArea(), 0);
+    }
+    return levels.getOrDefault(edge, 0);
   }
 
   @Override

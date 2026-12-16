@@ -10,6 +10,7 @@ import static org.opentripplanner.street.model.StreetTraversalPermission.PEDESTR
 
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -259,25 +259,31 @@ public abstract class OsmEntity {
   }
 
   /**
-   * The level of the entity, if its {@code level} tag is a single number. It is empty if there is no
-   * such tag, or if the entity spans several levels, like stairs or ramps.
+   * The levels of the entity, or an empty list if there is no {@code level} tag or it cannot be
+   * parsed. An entity spanning several levels, like stairs or ramps, has more than one level.
    * <p>
    * This is intentionally simplified and doesn't deal with many modelling complexities. If you
    * want the full details use {@link OsmLevelFactory}.
    */
-  public OptionalDouble level() {
+  public List<Double> levels() {
     if (isTagless()) {
-      return OptionalDouble.empty();
+      return List.of();
     }
     var tag = getTag("level");
     if (tag == null) {
-      return OptionalDouble.empty();
+      return List.of();
     }
     try {
-      double level = Double.parseDouble(tag);
-      return Double.isFinite(level) ? OptionalDouble.of(level) : OptionalDouble.empty();
+      var ret = new ArrayList<Double>(1);
+      for (var part : tag.split(";")) {
+        double level = Double.parseDouble(part);
+        if (Double.isFinite(level)) {
+          ret.add(level);
+        }
+      }
+      return ret;
     } catch (NumberFormatException e) {
-      return OptionalDouble.empty();
+      return List.of();
     }
   }
 

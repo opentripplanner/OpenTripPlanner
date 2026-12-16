@@ -5,6 +5,7 @@ import static org.opentripplanner.osm.model.NodeBuilder.node;
 
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -23,20 +24,20 @@ class EdgeLevelTest {
 
   static Stream<Arguments> levels() {
     return Stream.of(
-      Arguments.of(Map.of(), 0),
-      Arguments.of(Map.of("level", "-1"), -1),
-      Arguments.of(Map.of("level", "0"), 0),
+      Arguments.of(Map.of(), OptionalDouble.of(0)),
+      Arguments.of(Map.of("level", "-1"), OptionalDouble.of(-1)),
+      Arguments.of(Map.of("level", "0"), OptionalDouble.of(0)),
       // The layer is intentionally not used as the level
-      Arguments.of(Map.of("layer", "1"), 0),
-      Arguments.of(Map.of("level", "-1", "layer", "1"), -1),
+      Arguments.of(Map.of("layer", "1"), OptionalDouble.of(0)),
+      Arguments.of(Map.of("level", "-1", "layer", "1"), OptionalDouble.of(-1)),
       // A way spanning several levels has no single level
-      Arguments.of(Map.of("level", "0;1"), 0)
+      Arguments.of(Map.of("level", "0;1"), OptionalDouble.empty())
     );
   }
 
   @ParameterizedTest
   @MethodSource("levels")
-  void recordLevelOfStreetEdges(Map<String, String> tags, double expectedLevel) {
+  void recordLevelOfStreetEdges(Map<String, String> tags, OptionalDouble expectedLevel) {
     var way = OsmWay.of().withTag("highway", "footway");
     tags.forEach(way::withTag);
     var provider = TestOsmProvider.of().addWay(way.build()).build();
@@ -53,23 +54,29 @@ class EdgeLevelTest {
     var edges = ListUtils.ofIterable(graph.listEdges());
     assertThat(edges).hasSize(2);
     for (var edge : edges) {
-      assertThat(osmInfoRepository.findLevel(edge)).isEqualTo(expectedLevel);
+      assertThat(osmInfoRepository.findSingleLevel(edge)).isEqualTo(expectedLevel);
     }
   }
 
   static Stream<Arguments> areaLevels() {
     return Stream.of(
-      Arguments.of(Map.of(), true, 0),
-      Arguments.of(Map.of("level", "-1"), true, -1),
-      Arguments.of(Map.of("level", "-1"), false, -1),
+      Arguments.of(Map.of(), true, OptionalDouble.of(0)),
+      Arguments.of(Map.of("level", "-1"), true, OptionalDouble.of(-1)),
+      Arguments.of(Map.of("level", "-1"), false, OptionalDouble.of(-1)),
       // The layer is intentionally not used as the level
-      Arguments.of(Map.of("layer", "1"), true, 0)
+      Arguments.of(Map.of("layer", "1"), true, OptionalDouble.of(0)),
+      // An area spanning several levels has no single level
+      Arguments.of(Map.of("level", "0;1"), true, OptionalDouble.empty())
     );
   }
 
   @ParameterizedTest
   @MethodSource("areaLevels")
-  void recordLevelOfAreaEdges(Map<String, String> tags, boolean visibility, double expectedLevel) {
+  void recordLevelOfAreaEdges(
+    Map<String, String> tags,
+    boolean visibility,
+    OptionalDouble expectedLevel
+  ) {
     var corner = node(0, new WgsCoordinate(0, 0));
     var area = List.of(
       corner,
@@ -100,7 +107,7 @@ class EdgeLevelTest {
     var areaEdges = ListUtils.ofIterable(graph.findEdges(AreaEdge.class));
     assertThat(areaEdges).isNotEmpty();
     for (var edge : areaEdges) {
-      assertThat(osmInfoRepository.findLevel(edge)).isEqualTo(expectedLevel);
+      assertThat(osmInfoRepository.findSingleLevel(edge)).isEqualTo(expectedLevel);
     }
   }
 }

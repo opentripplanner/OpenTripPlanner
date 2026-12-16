@@ -3,6 +3,7 @@ package org.opentripplanner.street.service.osminfo;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import org.opentripplanner.street.model.TurnRestriction;
 import org.opentripplanner.street.model.edge.Area;
 import org.opentripplanner.street.model.edge.AreaEdge;
@@ -27,6 +28,17 @@ public interface OsmInfoGraphBuildRepository extends Serializable {
   void addPlatform(Area area, Platform platform);
 
   /**
+   * Record that an area group spans several levels, so it has no
+   * single level and its edges must not be considered when linking on a specific level.
+   */
+  void recordAsMultiLevel(AreaGroup areaGroup);
+
+  /**
+   * Record that an edge spans several levels, so it has no single level and must not be considered
+   * when linking on a specific level.
+   */
+  void recordAsMultiLevel(Edge edge);
+  /**
    * Record the vertical position of a street edge: the OSM {@code level} of its way, or the
    * {@code layer} if the way has no level. A level of 0 is the default and is not stored, so that
    * the large majority of edges at ground level don't take up memory.
@@ -42,9 +54,10 @@ public interface OsmInfoGraphBuildRepository extends Serializable {
 
   /**
    * The level of the edge, or of its area group if it is an {@link AreaEdge}. 0 if none has been
-   * recorded.
+   * recorded. Empty if the edge, or its area group, spans several levels
+   * because then it has no single level.
    */
-  double findLevel(Edge edge);
+  OptionalDouble findSingleLevel(Edge edge);
 
   /**
    * Carry the level of an edge that linking split over to its halves, and forget the original

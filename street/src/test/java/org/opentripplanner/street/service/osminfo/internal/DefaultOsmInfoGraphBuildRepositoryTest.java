@@ -25,19 +25,19 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
   void findLevel() {
     subject.addLevel(edge, -1);
 
-    assertThat(subject.findLevel(edge)).isEqualTo(-1);
+    assertThat(subject.findSingleLevel(edge)).hasValue(-1);
   }
 
   @Test
   void edgeWithoutLevelIsAtGroundLevel() {
-    assertThat(subject.findLevel(edge)).isEqualTo(0);
+    assertThat(subject.findSingleLevel(edge)).hasValue(0);
   }
 
   @Test
   void groundLevelIsNotStored() {
     subject.addLevel(edge, 0);
 
-    assertThat(subject.findLevel(edge)).isEqualTo(0);
+    assertThat(subject.findSingleLevel(edge)).hasValue(0);
     assertThat(subject.toString()).contains("Edges with a level: 0");
   }
 
@@ -49,8 +49,8 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
 
     subject.splitEdge(edge, List.of(head, tail));
 
-    assertThat(subject.findLevel(head)).isEqualTo(-1);
-    assertThat(subject.findLevel(tail)).isEqualTo(-1);
+    assertThat(subject.findSingleLevel(head)).hasValue(-1);
+    assertThat(subject.findSingleLevel(tail)).hasValue(-1);
     // The original edge is no longer part of the graph and is not kept
     assertThat(subject.toString()).contains("Edges with a level: 2");
   }
@@ -61,8 +61,28 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
 
     subject.splitEdge(edge, List.of(head));
 
-    assertThat(subject.findLevel(head)).isEqualTo(0);
+    assertThat(subject.findSingleLevel(head)).hasValue(0);
     assertThat(subject.toString()).contains("Edges with a level: 0");
+  }
+
+  @Test
+  void multiLevelEdgeHasNoLevel() {
+    subject.recordAsMultiLevel(edge);
+
+    assertThat(subject.findSingleLevel(edge)).isEmpty();
+    assertThat(subject.toString()).contains("Edges with a level: 1");
+  }
+
+  @Test
+  void halvesOfSplitMultiLevelEdgeAreMultiLevel() {
+    var head = streetEdge(intersectionVertex(0, 0), intersectionVertex(0, 0.5));
+    var tail = streetEdge(intersectionVertex(0, 0.5), intersectionVertex(0, 1));
+    subject.recordAsMultiLevel(edge);
+
+    subject.splitEdge(edge, List.of(head, tail));
+
+    assertThat(subject.findSingleLevel(head)).isEmpty();
+    assertThat(subject.findSingleLevel(tail)).isEmpty();
   }
 
   @Test
@@ -72,7 +92,28 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
 
     subject.addLevel(areaGroup, -1);
 
-    assertThat(subject.findLevel(areaEdge)).isEqualTo(-1);
+    assertThat(subject.findSingleLevel(areaEdge)).hasValue(-1);
+  }
+
+  @Test
+  void areaEdgeOfMultiLevelAreaGroupHasNoLevel() {
+    var areaGroup = AreaGroup.of(null).build();
+    var areaEdge = areaEdge(areaGroup);
+    subject.recordAsMultiLevel(areaGroup);
+
+    assertThat(subject.findSingleLevel(areaEdge)).isEmpty();
+    assertThat(subject.toString()).contains("Area groups with a level: 1");
+  }
+
+  @Test
+  void halvesOfSplitAreaEdgeOfMultiLevelAreaGroupAreMultiLevel() {
+    var areaGroup = AreaGroup.of(null).build();
+    var areaEdge = areaEdge(areaGroup);
+    subject.recordAsMultiLevel(areaGroup);
+
+    subject.splitEdge(areaEdge, List.of(edge));
+
+    assertThat(subject.findSingleLevel(edge)).isEmpty();
   }
 
   @Test
@@ -83,7 +124,7 @@ class DefaultOsmInfoGraphBuildRepositoryTest {
 
     subject.splitEdge(areaEdge, List.of(edge));
 
-    assertThat(subject.findLevel(edge)).isEqualTo(-1);
+    assertThat(subject.findSingleLevel(edge)).hasValue(-1);
   }
 
   @Test

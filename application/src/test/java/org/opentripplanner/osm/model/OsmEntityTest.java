@@ -14,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -491,18 +490,24 @@ public class OsmEntityTest {
   @ParameterizedTest
   @CsvSource({ "0, 0", "-1, -1", "1.5, 1.5", "' 2 ', 2" })
   void level(String tag, double expected) {
-    assertEquals(OptionalDouble.of(expected), new OsmTestEntity("level", tag).level());
+    assertEquals(List.of(expected), new OsmTestEntity("level", tag).levels());
+  }
+
+  @Test
+  void multipleLevels() {
+    assertEquals(List.of(0.0, 1.0), new OsmTestEntity("level", "0;1").levels());
+    assertEquals(List.of(-1.0, 0.0, 1.5), new OsmTestEntity("level", "-1;0;1.5").levels());
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "", "0;1", "0-2", "ground", "NaN", "Infinity" })
-  void noSingleLevel(String tag) {
-    assertEquals(OptionalDouble.empty(), new OsmTestEntity("level", tag).level());
+  @ValueSource(strings = { "", "0-2", "ground", "NaN", "Infinity" })
+  void noLevels(String tag) {
+    assertEquals(List.of(), new OsmTestEntity("level", tag).levels());
   }
 
   @Test
   void noLevelTag() {
-    assertEquals(OptionalDouble.empty(), new OsmTestEntity().level());
-    assertEquals(OptionalDouble.empty(), new OsmTestEntity("layer", "-1").level());
+    assertEquals(List.of(), new OsmTestEntity().levels());
+    assertEquals(List.of(), new OsmTestEntity("layer", "-1").levels());
   }
 }
