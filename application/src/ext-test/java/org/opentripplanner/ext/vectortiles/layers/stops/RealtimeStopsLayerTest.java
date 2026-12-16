@@ -18,7 +18,7 @@ import org.opentripplanner.routing.alertpatch.AlertEffect;
 import org.opentripplanner.routing.alertpatch.AlertSeverity;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
@@ -61,7 +61,6 @@ public class RealtimeStopsLayerTest {
       timetableRepository,
       DefaultTimetableRepository.scheduledOnly(timetableDataImport.toScheduledTimetableData())
     );
-    var transitAlertService = new TransitAlertServiceImpl();
 
     var startDate = ZonedDateTime.now(ZoneIds.HELSINKI).minusDays(1).toInstant();
     var endDate = ZonedDateTime.now(ZoneIds.HELSINKI).plusDays(1).toInstant();
@@ -95,7 +94,9 @@ public class RealtimeStopsLayerTest {
       .withSeverity(AlertSeverity.SEVERE)
       .build();
 
-    transitAlertService.setAlerts(List.of(alert, severeAlert, infoAlert, expiredAlert));
+    var transitAlertService = TransitAlertServiceTestFactory.of(
+      List.of(alert, severeAlert, infoAlert, expiredAlert)
+    );
 
     DigitransitRealtimeStopPropertyMapper mapper = new DigitransitRealtimeStopPropertyMapper(
       transitService,

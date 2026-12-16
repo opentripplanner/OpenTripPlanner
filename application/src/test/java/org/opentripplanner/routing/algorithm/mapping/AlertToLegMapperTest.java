@@ -17,8 +17,8 @@ import org.opentripplanner.model.plan.leg.ScheduledTransitLegBuilder;
 import org.opentripplanner.routing.alertpatch.AlertCalendar;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.service.shape.model.TripShapeFactory;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
@@ -155,8 +155,7 @@ class AlertToLegMapperTest {
   }
 
   private static AlertToLegMapper mapper(TransitAlert alert) {
-    var transitAlertService = new TransitAlertServiceImpl();
-    transitAlertService.setAlerts(List.of(alert));
+    var transitAlertService = TransitAlertServiceTestFactory.of(List.of(alert));
     return new AlertToLegMapper(transitAlertService, station -> null);
   }
 

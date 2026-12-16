@@ -42,10 +42,8 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransit
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.configure.LinkingServiceModule;
-import org.opentripplanner.routing.services.configure.TransitAlertServiceModule;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.routing.via.configure.ViaModule;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
@@ -55,6 +53,9 @@ import org.opentripplanner.service.shape.ScheduledShapeData;
 import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.shape.configure.ShapeModule;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepositorySnapshot;
+import org.opentripplanner.service.transitalert.configure.TransitAlertRepositoryModule;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehicleparking.configure.VehicleParkingServiceModule;
@@ -120,7 +121,7 @@ import org.opentripplanner.warmup.configure.WarmupModule;
     StreetLimitationParametersServiceModule.class,
     TransitModule.class,
     ShapeModule.class,
-    TransitAlertServiceModule.class,
+    TransitAlertRepositoryModule.class,
     TransferServiceModule.class,
     VehicleParkingServiceModule.class,
     VehicleRentalRepositoryModule.class,
@@ -153,6 +154,10 @@ public interface ConstructApplicationFactory {
     RealtimeVehicleRepositorySnapshot,
     RealtimeVehicleRepository
   > realtimeVehicleRepositoryHandle();
+  RepositoryHandle<
+    TransitAlertRepositorySnapshot,
+    TransitAlertRepository
+  > transitAlertRepositoryHandle();
   VehicleRentalRepository vehicleRentalRepository();
   VehicleRentalService vehicleRentalService();
   VehicleParkingRepository vehicleParkingRepository();
@@ -197,12 +202,6 @@ public interface ConstructApplicationFactory {
   TransitService transitService();
 
   RequestScopedFactory.Builder requestScopedFactoryBuilder();
-
-  /**
-   * The application-wide alert service aggregator. Exposed as the concrete type so that the updater
-   * configuration can register the per-updater alert services into it.
-   */
-  DelegatingTransitAlertServiceImpl transitAlertService();
 
   MetricsLogging metricsLogging();
 
