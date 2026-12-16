@@ -4,6 +4,9 @@ import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.opentripplanner.framework.io.OtpHttpClientException;
 import org.opentripplanner.framework.retry.OtpRetry;
 import org.opentripplanner.framework.retry.OtpRetryBuilder;
@@ -109,15 +112,57 @@ public class SiriSXUpdater extends PollingGraphUpdater<TransitRealTimeUpdateCont
           : UpdateIncrementality.DIFFERENTIAL;
         firstPage = false;
         if (serviceDelivery.getSituationExchangeDeliveries() != null) {
-          updateGraph(context -> {
+          var applied = new AtomicBoolean(false);
+          var task = updateGraph(context -> {
             updateHandler.update(serviceDelivery, incrementality, context);
+            applied.set(true);
             if (markPrimed) {
               primed = true;
             }
           });
+          if (!awaitAppliedOrResync(task, applied)) {
+            return;
+          }
         }
       }
     } while (moreData);
+  }
+
+  /**
+   * Wait for the write task to finish and check that it was applied.
+   * <p>
+   * The transit domain commits periodically and does not roll back, so a task that throws leaves
+   * the delivery only partially applied. The SIRI-SX server only sends the situations that changed
+   * since the previous request with the same requestorRef, so the situations that were not stored
+   * would be lost for good. Resetting the requestorRef makes the server send all available messages
+   * again on the next poll, which repairs the partially applied state.
+   * <p>
+   * The graph writer logs and swallows task errors, so the returned future always completes
+   * normally. The {@code applied} flag, set as the last step of the task, tells whether the task
+   * ran to completion.
+   *
+   * @return {@code true} if the delivery was applied, {@code false} if it failed and the remaining
+   *         pages of this polling cycle should be abandoned.
+   */
+  private boolean awaitAppliedOrResync(Future<?> task, AtomicBoolean applied) {
+    try {
+      task.get();
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      return false;
+    } catch (ExecutionException e) {
+      LOG.warn("Unexpected failure while applying the SIRI-SX delivery from {}", url, e.getCause());
+    }
+    if (applied.get()) {
+      return true;
+    }
+    LOG.warn(
+      "Applying the SIRI-SX delivery from {} failed. Resetting the requestorRef to re-fetch all " +
+        "situations on the next poll.",
+      url
+    );
+    updateRequestorRef();
+    return false;
   }
 
   private Optional<Siri> getUpdates() {
