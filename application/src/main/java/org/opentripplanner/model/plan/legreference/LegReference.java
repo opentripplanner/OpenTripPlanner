@@ -2,8 +2,8 @@ package org.opentripplanner.model.plan.legreference;
 
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.model.plan.Leg;
-import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.transitalert.TransitAlertService;
 import org.opentripplanner.transit.service.TransitService;
 
 /**

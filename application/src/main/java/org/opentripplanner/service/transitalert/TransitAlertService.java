@@ -1,4 +1,4 @@
-package org.opentripplanner.routing.services;
+package org.opentripplanner.service.transitalert;
 
 import java.time.LocalDate;
 import java.util.Collection;
