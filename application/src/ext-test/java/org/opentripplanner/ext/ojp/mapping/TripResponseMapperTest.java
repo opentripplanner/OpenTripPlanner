@@ -2,6 +2,7 @@ package org.opentripplanner.ext.ojp.mapping;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
 import static org.opentripplanner.framework.io.FileUtils.assertFileEquals;
 import static org.opentripplanner.framework.io.FileUtils.writeFile;
@@ -17,9 +18,11 @@ import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.api.model.transit.DefaultFeedIdMapper;
+import org.opentripplanner.core.model.id.FeedScopedIdForTestFactory;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.model.plan.TestItineraryBuilder;
@@ -29,12 +32,16 @@ import org.opentripplanner.ojp.schema.ojp.LegStructure;
 import org.opentripplanner.ojp.schema.ojp.LegTrackStructure;
 import org.opentripplanner.ojp.schema.ojp.OJP;
 import org.opentripplanner.ojp.schema.ojp.OJPTripDeliveryStructure;
+import org.opentripplanner.ojp.schema.ojp.ResponseContextStructure;
 import org.opentripplanner.ojp.schema.ojp.TripResultStructure;
 import org.opentripplanner.ojp.schema.ojp.TripStructure;
 import org.opentripplanner.ojp.schema.siri.LocationStructure;
 import org.opentripplanner.routing.api.response.RoutingResponse;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.test.support.ResourceLoader;
+import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
+import org.opentripplanner.transit.model.network.Route;
+import org.opentripplanner.transit.model.organization.Operator;
 
 class TripResponseMapperTest implements PlanTestConstants {
 
@@ -118,6 +125,108 @@ class TripResponseMapperTest implements PlanTestConstants {
     assertEquals(1, trip(map(itinerary, Set.of())).getTransfers());
   }
 
+  @Test
+  void responseContextContainsDistinctOperatorsOfTransitLegs() {
+    var op = operator("op1", "Bus Company");
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D2_m, B)
+      .transit(routeWithOperator("1", op), "1", T11_05, T11_15, 5, 7, C, null, null, null)
+      .walk(D2_m, D)
+      .transit(routeWithOperator("2", op), "2", T11_30, T11_50, 5, 7, E, null, null, null)
+      .walk(D2_m, F)
+      .build();
+
+    var operators = context(map(itinerary, Set.of())).getOperators().getOperator();
+
+    // both legs use the same operator, so it is only listed once
+    assertEquals(1, operators.size());
+    assertEquals("F:op1", operators.getFirst().getOperatorRef().getValue());
+    assertEquals("Bus Company", operators.getFirst().getOperatorName().getFirst().getValue());
+  }
+
+  @Test
+  void responseContextListsOperatorsOfDifferentLegs() {
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D2_m, B)
+      .transit(
+        routeWithOperator("1", operator("op1", "Bus Company")),
+        "1",
+        T11_05,
+        T11_15,
+        5,
+        7,
+        C,
+        null,
+        null,
+        null
+      )
+      .walk(D2_m, D)
+      .transit(
+        routeWithOperator("2", operator("op2", "Rail Company")),
+        "2",
+        T11_30,
+        T11_50,
+        5,
+        7,
+        E,
+        null,
+        null,
+        null
+      )
+      .walk(D2_m, F)
+      .build();
+
+    var operators = context(map(itinerary, Set.of())).getOperators().getOperator();
+
+    assertEquals(2, operators.size());
+    assertEquals(
+      Set.of("F:op1", "F:op2"),
+      operators
+        .stream()
+        .map(o -> o.getOperatorRef().getValue())
+        .collect(Collectors.toSet())
+    );
+  }
+
+  @Test
+  void responseContextOmitsLegsWithoutOperator() {
+    // the default test routes have no operator
+    var operators = context(map(itinerary(), Set.of())).getOperators().getOperator();
+
+    assertTrue(operators.isEmpty());
+  }
+
+  @Test
+  void datedJourneyContainsOperatorRef() {
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D3_m, B)
+      .transit(
+        routeWithOperator("1", operator("op1", "Bus Company")),
+        "1",
+        T11_05,
+        T11_15,
+        5,
+        7,
+        C,
+        null,
+        null,
+        null
+      )
+      .walk(D2_m, D)
+      .build();
+
+    var timedLeg = legs(map(itinerary, Set.of())).get(1).getTimedLeg();
+
+    assertEquals("F:op1", timedLeg.getService().getOperatorRef().getValue());
+  }
+
+  @Test
+  void datedJourneyWithoutOperatorHasNoOperatorRef() {
+    var timedLeg = legs(map(itinerary(), Set.of())).get(1).getTimedLeg();
+
+    assertNull(timedLeg.getService().getOperatorRef());
+  }
+
   private static void assertLegTrack(LineString expected, LegTrackStructure legTrack) {
     assertEquals(1, legTrack.getTrackSection().size());
     var positions = legTrack.getTrackSection().getFirst().getLinkProjection().getPosition();
@@ -169,13 +278,7 @@ class TripResponseMapperTest implements PlanTestConstants {
   }
 
   private static TripStructure trip(OJP ojp) {
-    var delivery = (OJPTripDeliveryStructure) ojp
-      .getOJPResponse()
-      .getServiceDelivery()
-      .getAbstractFunctionalServiceDelivery()
-      .getFirst()
-      .getValue();
-    return delivery
+    return delivery(ojp)
       .getRest()
       .stream()
       .map(JAXBElement::getValue)
@@ -184,6 +287,34 @@ class TripResponseMapperTest implements PlanTestConstants {
       .findFirst()
       .orElseThrow()
       .getTrip();
+  }
+
+  private static ResponseContextStructure context(OJP ojp) {
+    return delivery(ojp)
+      .getRest()
+      .stream()
+      .map(JAXBElement::getValue)
+      .filter(ResponseContextStructure.class::isInstance)
+      .map(ResponseContextStructure.class::cast)
+      .findFirst()
+      .orElseThrow();
+  }
+
+  private static OJPTripDeliveryStructure delivery(OJP ojp) {
+    return (OJPTripDeliveryStructure) ojp
+      .getOJPResponse()
+      .getServiceDelivery()
+      .getAbstractFunctionalServiceDelivery()
+      .getFirst()
+      .getValue();
+  }
+
+  private static Operator operator(String id, String name) {
+    return Operator.of(FeedScopedIdForTestFactory.id(id)).withName(name).build();
+  }
+
+  private static Route routeWithOperator(String id, Operator op) {
+    return TransitRepositoryForTest.route(id).withOperator(op).build();
   }
 
   private static String toXml(OJP ojp) throws JAXBException {
