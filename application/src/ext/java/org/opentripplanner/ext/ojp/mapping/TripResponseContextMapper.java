@@ -2,9 +2,8 @@ package org.opentripplanner.ext.ojp.mapping;
 
 import static org.opentripplanner.ext.ojp.mapping.TextMapper.internationalText;
 
+import java.util.Collection;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
@@ -36,14 +35,15 @@ class TripResponseContextMapper {
       .withOperators(new Operators_RelStructure().withOperator(operators(tripPlan)));
   }
 
-  private Set<AffectedOperatorStructure> operators(TripPlan tripPlan) {
+  private Collection<AffectedOperatorStructure> operators(TripPlan tripPlan) {
     return tripPlan.itineraries
       .stream()
       .flatMap(i -> i.listTransitLegs().stream())
       .map(l -> l.route().getOperator())
       .filter(Objects::nonNull)
+      .distinct()
       .map(operatorMapper::map)
-      .collect(Collectors.toUnmodifiableSet());
+      .toList();
   }
 
   private Stream<PlaceStructure> place(StopLocation stopLocation) {
