@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev-2.x
+      - speed-test-flex-street-path
 
 # There is only one performance-test runner, so runs queue up behind each other anyway.
 # Without this, GitHub picks the newest queued run first; `queue: max` makes it process
@@ -68,12 +69,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         with:
           fetch-depth: 0
 
       - name: Set up JDK
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         uses: actions/setup-java@v6
         with:
           java-version: 25
@@ -81,20 +82,20 @@ jobs:
         timeout-minutes: 5
 
       - name: Set up Maven
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         uses: stCarolas/setup-maven@v5.1
         with:
           maven-version: 3.10.0
 
       - name: Build jar
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         env:
           MAVEN_OPTS: "-Dmaven.repo.local=/home/lenni/.m2/repository/"
         # the benchmarks don't need the debug client
         run: mvn -DskipTests -Dplugin.frontend.skip=true --batch-mode install -P prettierSkip,checkstyleSkip
 
       - name: Build graph
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         env:
           PERFORMANCE_INFLUX_DB_PASSWORD: ${{ secrets.PERFORMANCE_INFLUX_DB_PASSWORD }}
           SPEEDTEST_LOCATION: ${{ matrix.location }}
@@ -109,7 +110,7 @@ jobs:
             --data-raw "graph_build_duration,git_commit=${{ github.sha }},git_branch=${{ github.ref_name }},location=${SPEEDTEST_LOCATION} value=${duration} ${end}"
 
       - name: Run RAPTOR speed test
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         env:
           PERFORMANCE_INFLUX_DB_PASSWORD: ${{ secrets.PERFORMANCE_INFLUX_DB_PASSWORD }}
           SPEEDTEST_LOCATION: ${{ matrix.location }}
@@ -118,14 +119,14 @@ jobs:
           mvn --projects application exec:java -Dexec.mainClass="org.opentripplanner.transit.speed_test.SpeedTest" -Dexec.classpathScope=test -Dexec.args="--dir=test/performance/${{ matrix.location }} -p md -n ${{ matrix.iterations }} -i 3 -0"
 
       - name: Archive travel results file
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.location }}-travelSearch-results.csv
           path: test/performance/${{ matrix.location }}/travelSearch-results-md.csv
 
       - name: Archive Flight Recorder instrumentation file
-        if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
+        if: true
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.location }}-flight-recorder
