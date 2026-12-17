@@ -12,6 +12,7 @@ class DefaultElevatorStatusRepositorySnapshot implements ElevatorStatusRepositor
   private final Set<String> outOfServiceIds;
 
   DefaultElevatorStatusRepositorySnapshot(Set<String> outOfServiceIds) {
+    // Ensure immutable; Set.copyOf returns the same instance if the set already is immutable
     this.outOfServiceIds = Set.copyOf(outOfServiceIds);
   }
 

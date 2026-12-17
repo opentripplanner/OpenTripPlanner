@@ -30,8 +30,8 @@ public interface NearbyStopFinder {
   );
 
   /**
-   * Same as {@link #findNearbyStops(Vertex, RouteRequest, StreetMode, boolean, Duration, int)},
-   * but the paths found do not use the elevators with an id in {@code avoidElevatorIds}.
+   * Find the shortest path to each stop that can be reached from the given vertex within
+   * {@code durationLimit}, skipping the elevators with an id in {@code avoidElevatorIds}.
    *
    * @throws UnsupportedOperationException if the finder can not avoid elevators and the set is not
    *                                       empty

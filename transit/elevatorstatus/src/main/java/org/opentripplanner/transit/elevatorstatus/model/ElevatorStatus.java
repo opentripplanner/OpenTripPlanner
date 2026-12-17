@@ -3,10 +3,10 @@ package org.opentripplanner.transit.elevatorstatus.model;
 import java.util.Objects;
 
 /**
- * Whether an elevator is in service. The status does not depend on the source of the data.
+ * Whether an elevator is in service.
  *
  * @param elevatorId the id of the elevator in the street graph, see
- *                   {@code ElevatorHopEdge#id()}. The ids are unique across all sources.
+ *                   {@code ElevatorHopEdge#id()}
  * @param inService  {@code false} if the elevator is out of service, and can not be used
  */
 public record ElevatorStatus(String elevatorId, boolean inService) {
