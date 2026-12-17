@@ -43,14 +43,15 @@ style document wins.
 3. **Do not describe the implementation.** No "loops over", "calls", "uses a map". If the how
    matters to a caller, state it as a guarantee. Do not describe what callers do with the element
    either ("used by the router to ..."). Say what the element is and guarantees; callers change, and
-   the doc goes stale.
+   the doc goes stale. Describe the current state, not how it got there ("previously", "now",
+   "changed to"); version control has the history.
 4. **`@param` / `@return` only when they add information.** Drop tags that restate the signature. Do
    not write `@param x the x`.
 5. **Use `{@link}` and `{@code}`** for related types, methods and literals. Link to the abstraction
    a reader should use instead, when one exists. Avoid using `{@link}` if the target is not
    imported.
-6. **Use `<p>` between paragraphs** and `<ul>` for lists. Keep the doc short; two or three
-   paragraphs is a ceiling for most elements.
+6. **Use `<p>` between paragraphs** and `<ul>` for lists. Keep the doc short; one short paragraph
+   is the default. Add more only when the element needs it.
 7. **Wrap at 100 characters**, matching the code. Fill each line up to the limit; do not break a
    line early when the next word still fits. Prettier does not reflow JavaDoc. Run `mvn
    spotless:apply -DjavadocFormattingSkip=false` to wrap JavaDoc at 100 characters (check the scope
