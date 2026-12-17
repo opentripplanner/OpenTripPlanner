@@ -90,6 +90,12 @@ leadership committee members. The reviewers should be from two different organiz
 validation rules ensuring that the code compiles and all tests pass before pull requests can be
 merged.
 
+Reviewers are designated by assigning them to the pull request. When a pull request without
+assignees is opened or marked ready for review, a GitHub workflow assigns up to two reviewers from
+different organizations. It picks people who usually review the code paths that make up a large
+share of the changed lines. The rules are in `.github/reviewer-assignment.json`. If no rule matches,
+nobody is assigned and reviewers are chosen as usual.
+
 ### Issues
 
 If no ticket exists for the feature or bug your code implements or fixes, you should
