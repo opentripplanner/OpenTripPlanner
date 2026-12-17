@@ -148,11 +148,10 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   private boolean isCurrent(DefaultRegularTransferChange<?> change, Set<String> closedFacilityIds) {
     return (
       base != null &&
-      change.base() == base &&
+      change.isPreparedFor(base, closedFacilityIds) &&
       changedFromStops.isEmpty() &&
       stores == null &&
-      this.closedFacilityIds.equals(base.paths().closedFacilityIds()) &&
-      change.closedFacilityIds().equals(closedFacilityIds)
+      this.closedFacilityIds.equals(base.paths().closedFacilityIds())
     );
   }
 

@@ -10,21 +10,41 @@ import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 
 /**
- * A change of the closed facilities, prepared against {@code base}.
- *
- * @param base              the snapshot the change is prepared against; {@code null} for the
- *                          paths generated at graph build
- * @param closedFacilityIds the ids of all closed facilities after the change
- * @param changedFromStops  the stops whose transfers the change changes, by profile
- * @param stores            the Raptor transfers after the change, by retained key of the cache;
- *                          {@code null} if no transfer changed
+ * A change of the closed facilities, prepared against a snapshot.
+ * <p>
+ * Equality is identity: a change is a one-off result of {@link #prepare}, not a value.
  */
-record DefaultRegularTransferChange<P>(
-  @Nullable DefaultRegularTransferRepositorySnapshot<P, ?> base,
-  Set<String> closedFacilityIds,
-  Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops,
-  @Nullable Map<AbstractUserPreferences<?>, RaptorTransferStore> stores
-) implements RegularTransferChange {
+final class DefaultRegularTransferChange<P> implements RegularTransferChange {
+
+  @Nullable
+  private final DefaultRegularTransferRepositorySnapshot<P, ?> base;
+
+  private final Set<String> closedFacilityIds;
+  private final Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops;
+
+  @Nullable
+  private final Map<AbstractUserPreferences<?>, RaptorTransferStore> stores;
+
+  /**
+   * @param base              the snapshot the change is prepared against; {@code null} for the
+   *                          paths generated at graph build
+   * @param closedFacilityIds the ids of all closed facilities after the change
+   * @param changedFromStops  the stops whose transfers the change changes, by profile
+   * @param stores            the Raptor transfers after the change, by retained key of the cache;
+   *                          {@code null} if no transfer changed
+   */
+  private DefaultRegularTransferChange(
+    @Nullable DefaultRegularTransferRepositorySnapshot<P, ?> base,
+    Set<String> closedFacilityIds,
+    Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops,
+    @Nullable Map<AbstractUserPreferences<?>, RaptorTransferStore> stores
+  ) {
+    this.base = base;
+    this.closedFacilityIds = closedFacilityIds;
+    this.changedFromStops = changedFromStops;
+    this.stores = stores;
+  }
+
   /**
    * Prepare the change of the closed facilities from {@code closedBefore} to {@code closedAfter}
    * on {@code paths}: find the stops with a path that depends on a facility that is opened or
@@ -53,6 +73,32 @@ record DefaultRegularTransferChange<P>(
       stopsToRecost
     );
     return new DefaultRegularTransferChange<>(base, closedAfter, changedFromStops, stores);
+  }
+
+  /**
+   * Whether the change is prepared against {@code base} for {@code closedFacilityIds}.
+   */
+  boolean isPreparedFor(
+    DefaultRegularTransferRepositorySnapshot<?, ?> base,
+    Set<String> closedFacilityIds
+  ) {
+    return this.base == base && this.closedFacilityIds.equals(closedFacilityIds);
+  }
+
+  /** The ids of all closed facilities after the change. */
+  Set<String> closedFacilityIds() {
+    return closedFacilityIds;
+  }
+
+  /** The stops whose transfers the change changes, by profile. */
+  Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops() {
+    return changedFromStops;
+  }
+
+  /** The Raptor transfers after the change, by retained key of the cache; {@code null} if none. */
+  @Nullable
+  Map<AbstractUserPreferences<?>, RaptorTransferStore> stores() {
+    return stores;
   }
 
   /**
