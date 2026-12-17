@@ -59,7 +59,7 @@ public final class FlexStreetLeg implements StreetLeg {
 
   @Override
   public double distanceMeters() {
-    return path.distanceMeters();
+    return path.traversalDistance();
   }
 
   @Override

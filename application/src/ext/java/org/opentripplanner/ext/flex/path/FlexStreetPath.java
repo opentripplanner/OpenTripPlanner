@@ -102,14 +102,6 @@ public final class FlexStreetPath implements StreetPath, Serializable {
     return serviceDate;
   }
 
-  public int durationSeconds() {
-    return flexPath.durationSeconds;
-  }
-
-  public double distanceMeters() {
-    return flexPath.distanceMeters;
-  }
-
   @Override
   public Cost generalizedCost() {
     return Cost.costOfSeconds(generalizedCost);

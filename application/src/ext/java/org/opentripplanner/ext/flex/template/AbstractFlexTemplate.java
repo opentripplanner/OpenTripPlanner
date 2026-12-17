@@ -1,5 +1,6 @@
 package org.opentripplanner.ext.flex.template;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -202,7 +203,7 @@ abstract class AbstractFlexTemplate {
     var flexPath = getFlexPath(flexVertex, transferStop.getId());
 
     // Drop non-routable and very short(<10s) trips
-    if (flexPath == null || flexPath.durationSeconds() < MIN_FLEX_TRIP_DURATION_SECONDS) {
+    if (flexPath == null || flexPath.duration().toSeconds() < MIN_FLEX_TRIP_DURATION_SECONDS) {
       return null;
     }
 
