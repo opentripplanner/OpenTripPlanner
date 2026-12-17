@@ -7,6 +7,7 @@
             <OJPTripDelivery>
                 <siri:ResponseTimestamp>2026-01-12T10:00:00Z</siri:ResponseTimestamp>
                 <TripResponseContext>
+                    <Operators/>
                     <Places>
                         <Place>
                             <StopPoint>
@@ -142,7 +143,6 @@
                                     <OriginText>
                                         <Text>B</Text>
                                     </OriginText>
-                                    <siri:OperatorRef>F:A1</siri:OperatorRef>
                                     <DestinationStopPointRef>F:C</DestinationStopPointRef>
                                     <DestinationText>
                                         <Text>Trip headsign 1</Text>

@@ -16,7 +16,6 @@ import org.opentripplanner.ojp.schema.siri.LineRefStructure;
 import org.opentripplanner.ojp.schema.siri.OperatorRefStructure;
 import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.network.TripPattern;
-import org.opentripplanner.transit.model.organization.Operator;
 import org.opentripplanner.transit.model.timetable.Trip;
 
 class DatedJourneyMapper {
@@ -64,27 +63,22 @@ class DatedJourneyMapper {
       .withDestinationText(
         internationalText(Objects.requireNonNullElse(trip.getHeadsign(), pattern.getTripHeadsign()))
       )
-      .withDirectionRef(new DirectionRefStructure().withValue(pattern.getDirection().toString()))
-      .withOperatorRef(operatorRef(trip.getRoute().getOperator()));
-  }
-
-  private OperatorRefStructure operatorRef(@Nullable Operator operator) {
-    if (operator == null) {
-      return null;
-    } else {
-      return new OperatorRefStructure().withValue(idMapper.mapToApi(operator.getId()));
-    }
+      .withDirectionRef(new DirectionRefStructure().withValue(pattern.getDirection().toString()));
   }
 
   private DatedJourneyStructure ofRoute(Route route, @Nullable String lang) {
-    return new DatedJourneyStructure()
+    var dsj = new DatedJourneyStructure()
       .withLineRef(new LineRefStructure().withValue(idMapper.mapToApi(route.getId())))
       .withPublicCode(route.getName())
       .withMode(new ModeStructure().withPtMode(PtModeMapper.map(route.getMode())))
       .withPublishedServiceName(internationalText(route.getName(), lang))
-      .withOperatorRef(
-        new OperatorRefStructure().withValue(idMapper.mapToApi(route.getAgency().getId()))
-      )
       .withRouteDescription(internationalText(route.getDescription(), lang));
+    var op = route.getOperator();
+    if (op != null) {
+      dsj.withOperatorRef(
+        new OperatorRefStructure().withValue(idMapper.mapToApi(route.getOperator().getId()))
+      );
+    }
+    return dsj;
   }
 }
