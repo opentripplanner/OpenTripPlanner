@@ -1,8 +1,8 @@
 package org.opentripplanner.standalone.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.opentripplanner.ext.fares.FaresConfig.FareServiceType.HIGHEST_FARE_IN_FREE_TRANSFER_WINDOW;
 import static org.opentripplanner.framework.application.OtpFileNames.BUILD_CONFIG_FILENAME;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.TRANSIT;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeForTest;
@@ -13,7 +13,6 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.osm.model.CompoundRefTagGroup;
 import org.opentripplanner.standalone.config.framework.json.NodeAdapter;
-import tools.jackson.databind.JsonNode;
 
 class BuildConfigTest {
 
@@ -74,7 +73,7 @@ class BuildConfigTest {
   public void fareService() {
     var node = jsonNodeForTest("{ 'fares' : \"highestFareInFreeTransferWindow\" }");
     var conf = new BuildConfig(node, "Test", false);
-    assertInstanceOf(JsonNode.class, conf.fareConfig);
+    assertEquals(HIGHEST_FARE_IN_FREE_TRANSFER_WINDOW, conf.fareConfig.type());
   }
 
   @Test
