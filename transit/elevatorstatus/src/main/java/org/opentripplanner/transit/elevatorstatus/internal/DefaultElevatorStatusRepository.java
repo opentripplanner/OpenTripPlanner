@@ -3,10 +3,10 @@ package org.opentripplanner.transit.elevatorstatus.internal;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
-import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusChange;
 
 /**
  * The mutable repository of the elevator status. A new instance is created for each transaction

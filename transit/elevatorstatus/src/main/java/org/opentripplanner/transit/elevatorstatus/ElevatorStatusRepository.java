@@ -1,6 +1,7 @@
 package org.opentripplanner.transit.elevatorstatus;
 
 import java.util.Set;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusChange;
 
 /**
  * The mutable repository of the status of the elevators: the transactional record of which

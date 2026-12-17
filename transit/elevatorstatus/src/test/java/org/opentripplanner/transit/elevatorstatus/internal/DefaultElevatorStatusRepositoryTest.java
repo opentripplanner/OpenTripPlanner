@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusChange;
 
 class DefaultElevatorStatusRepositoryTest {
 

@@ -5,8 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.opentripplanner.transit.elevatorstatus.ElevatorStatusChange;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusChange;
 
 /**
  * @param statuses        the status of each elevator, one per elevator, applied to the state of

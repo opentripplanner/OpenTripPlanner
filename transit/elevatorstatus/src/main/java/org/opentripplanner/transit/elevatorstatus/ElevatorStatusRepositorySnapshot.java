@@ -3,6 +3,7 @@ package org.opentripplanner.transit.elevatorstatus;
 import java.util.Collection;
 import java.util.Set;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
+import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusChange;
 
 /**
  * An immutable, read-only snapshot of the {@link ElevatorStatusRepository}. A new snapshot is
