@@ -68,6 +68,9 @@ The ride is a leg with the mode `carpool`. Its times are those of the driver's t
 moved to the requested time. Where the car cannot stop right at the origin, the destination or the
 transit stop, the passenger walks to or from a nearby place where it can.
 
+The leg shows the passenger's own ride from pickup to dropoff, not the driver's route past the stops
+of other passengers. Its times and distance do include those stops.
+
 These request parameters, named as in [`routingDefaults`](../RouteRequest.md), apply to carpooling:
 
 - `car.reluctance`: the cost of the time in the car. Carpooling has no reluctance of its own.

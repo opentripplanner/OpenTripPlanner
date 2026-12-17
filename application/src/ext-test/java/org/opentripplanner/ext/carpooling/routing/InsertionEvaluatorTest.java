@@ -461,7 +461,8 @@ class InsertionEvaluatorTest {
       drive(OSLO_SOUTH, OSLO_EAST, 6),
       drive(OSLO_EAST, OSLO_CENTER, 6),
       drive(OSLO_CENTER, OSLO_WEST, 6),
-      drive(OSLO_WEST, OSLO_NORTH, 6)
+      drive(OSLO_WEST, OSLO_NORTH, 6),
+      drive(OSLO_EAST, OSLO_WEST, 7)
     );
     var oneOnBoard = createTripWithCapacity(
       2,
@@ -524,6 +525,30 @@ class InsertionEvaluatorTest {
   }
 
   @Test
+  void aRideAcrossLegsIsTimedAlongTheDriversRouteNotTheStraightSegment() {
+    var result = insertAcrossLegs(Duration.ofMinutes(30), Duration.ofMinutes(30));
+
+    assertNotNull(result);
+    assertEquals(Duration.ofMinutes(7), result.passengerRide().duration());
+    assertEquals(Duration.ofMinutes(12), result.getPassengerRideDuration());
+  }
+
+  @Test
+  void anInsertionWithNoRouteStraightFromPickupToDropoffIsDropped() {
+    var trip = createTripWithStops(OSLO_SOUTH, List.of(createStopAt(OSLO_CENTER)), OSLO_NORTH);
+    var withoutTheRide = drives(
+      drive(OSLO_SOUTH, OSLO_CENTER, 10),
+      drive(OSLO_CENTER, OSLO_NORTH, 10),
+      drive(OSLO_SOUTH, OSLO_EAST, 6),
+      drive(OSLO_EAST, OSLO_CENTER, 6),
+      drive(OSLO_CENTER, OSLO_WEST, 6),
+      drive(OSLO_WEST, OSLO_NORTH, 6)
+    );
+
+    assertNull(findOptimalInsertion(trip, OSLO_EAST, OSLO_WEST, withoutTheRide));
+  }
+
+  @Test
   void theDwellAtThePickupAndTheDropoffCountsAgainstTheBudget() {
     // SOUTH -> NORTH in ten minutes, five minutes of budget. Picking the passenger up at EAST and
     // dropping them off at WEST adds four minutes of driving, and a dwell at each of the two stops.
@@ -582,7 +607,8 @@ class InsertionEvaluatorTest {
       drive(OSLO_SOUTH, OSLO_EAST, 6),
       drive(OSLO_EAST, OSLO_CENTER, 6),
       drive(OSLO_NORTHEAST, OSLO_WEST, 6),
-      drive(OSLO_WEST, OSLO_NORTH, 6)
+      drive(OSLO_WEST, OSLO_NORTH, 6),
+      drive(OSLO_EAST, OSLO_WEST, 7)
     );
 
     var result = findOptimalInsertion(trip, OSLO_EAST, OSLO_WEST, router);
@@ -595,7 +621,8 @@ class InsertionEvaluatorTest {
 
   /**
    * Trip SOUTH -> CENTER -> NORTH, ten minutes a leg. The passenger can only be picked up in the
-   * first leg and dropped off in the second, each detour adding two minutes.
+   * first leg and dropped off in the second, each detour adding two minutes. The passenger's own
+   * ride, EAST -> WEST, takes seven minutes.
    */
   @Nullable
   private InsertionCandidate insertAcrossLegs(Duration budgetAtCenter, Duration budgetAtNorth) {
@@ -621,7 +648,8 @@ class InsertionEvaluatorTest {
       drive(OSLO_SOUTH, OSLO_EAST, 6),
       drive(OSLO_EAST, OSLO_CENTER, 6),
       drive(OSLO_CENTER, OSLO_WEST, 6),
-      drive(OSLO_WEST, OSLO_NORTH, 6)
+      drive(OSLO_WEST, OSLO_NORTH, 6),
+      drive(OSLO_EAST, OSLO_WEST, 7)
     );
     return findOptimalInsertion(dwell, trip, OSLO_EAST, OSLO_WEST, router);
   }

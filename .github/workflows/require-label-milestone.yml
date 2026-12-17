@@ -37,10 +37,14 @@ jobs:
           gh api -X PATCH "repos/$GH_REPO/issues/$PR" -F milestone="$number" > /dev/null
 
   # All PRs: require at least one label starting with '!'. Mark this check as required for
-  # dev-2.x to block merging without it.
+  # dev-2.x to block merging without it. Skipped for PRs closed without merge, the label is not
+  # needed then.
   check-label:
     name: Require '!' label
-    if: github.repository_owner == 'opentripplanner' && github.event_name == 'pull_request_target'
+    if: >-
+      github.repository_owner == 'opentripplanner' &&
+      github.event_name == 'pull_request_target' &&
+      !(github.event.pull_request.state == 'closed' && !github.event.pull_request.merged)
     runs-on: ubuntu-latest
     # Labels are often added in quick succession, only the latest run counts.
     concurrency:
