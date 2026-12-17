@@ -300,7 +300,7 @@ class DefaultRegularTransferGeneratorAlternativesTest {
         String,
         WalkPreferences
       >) TestLifecycles.initialSnapshot(copy);
-      assertEquals(paths, snapshot.openPaths().paths().alternativePaths(FIRST, A_INDEX, B_INDEX));
+      assertEquals(paths, snapshot.paths().paths().alternativePaths(FIRST, A_INDEX, B_INDEX));
     }
   }
 
@@ -326,7 +326,7 @@ class DefaultRegularTransferGeneratorAlternativesTest {
       FakePath,
       WalkPreferences
     >) TestLifecycles.initialSnapshot(buildRepository);
-    return new Generated(snapshot.openPaths().paths(), provider, buildRepository);
+    return new Generated(snapshot.paths().paths(), provider, buildRepository);
   }
 
   private static AlternativePath<FakePath> alternative(FakePath path, String... ids) {

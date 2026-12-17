@@ -635,7 +635,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     RegularTransferRepositorySnapshot<FakePath, WalkPreferences> snapshot
   ) {
     return ((DefaultRegularTransferRepositorySnapshot<FakePath, WalkPreferences>) snapshot)
-      .openPaths()
+      .paths()
       .closedFacilityIds();
   }
 
@@ -700,7 +700,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   ) {
     var paths = (
       (DefaultRegularTransferRepositorySnapshot<FakePath, WalkPreferences>) snapshot
-    ).openPaths();
+    ).paths();
     var expected = new RaptorTransfersFactory<>(
       N_STOPS,
       provider,

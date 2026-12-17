@@ -37,7 +37,7 @@ class DefaultRegularTransferRepositorySnapshot<
     DefaultRegularTransferRepositorySnapshot.class
   );
 
-  private final OpenTemplatePaths<P> openPaths;
+  private final OpenTemplatePaths<P> paths;
   private final RegularTransferServiceCache<RaptorTransferStore> cache;
   private final CacheFactory cacheFactory;
   private final RaptorTransfersFactory<P, R> raptorTransfersFactory;
@@ -47,7 +47,7 @@ class DefaultRegularTransferRepositorySnapshot<
   private final RegularTransferChangeCounters changeCounters;
 
   DefaultRegularTransferRepositorySnapshot(
-    OpenTemplatePaths<P> openPaths,
+    OpenTemplatePaths<P> paths,
     RegularTransferServiceCache<RaptorTransferStore> cache,
     RaptorTransfersFactory<P, R> raptorTransfersFactory,
     TransferRequestMapper<R> mapper,
@@ -55,7 +55,7 @@ class DefaultRegularTransferRepositorySnapshot<
     RegularTransferCacheReporter reporter,
     RegularTransferChangeCounters changeCounters
   ) {
-    this.openPaths = openPaths;
+    this.paths = paths;
     this.changeCounters = changeCounters;
     this.cache = cache;
     this.mapper = mapper;
@@ -84,7 +84,7 @@ class DefaultRegularTransferRepositorySnapshot<
     var profile = matcher.closestProfile(userPreferences);
     reporter.record(userPreferences);
     return new DefaultRegularTransfersService<>(
-      openPaths,
+      paths,
       cache,
       cacheFactory,
       userPreferences,
@@ -113,7 +113,7 @@ class DefaultRegularTransferRepositorySnapshot<
 
   @Override
   public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
-    var basePaths = openPaths();
+    var basePaths = paths();
     return DefaultRegularTransferChange.prepare(
       this,
       basePaths.paths(),
@@ -165,8 +165,8 @@ class DefaultRegularTransferRepositorySnapshot<
   }
 
   /** The paths of this snapshot and its closed facilities. */
-  OpenTemplatePaths<P> openPaths() {
-    return openPaths;
+  OpenTemplatePaths<P> paths() {
+    return paths;
   }
 
   /** The cache of the Raptor transfers of this snapshot, for the lifecycle. */
@@ -188,7 +188,7 @@ class DefaultRegularTransferRepositorySnapshot<
     @Override
     public RaptorTransferStore create(AbstractUserPreferences<?> userPreferences) {
       return raptorTransfersFactory.create(
-        openPaths,
+        paths,
         userPreferences,
         matcher.closestProfile(userPreferences)
       );
@@ -201,7 +201,7 @@ class DefaultRegularTransferRepositorySnapshot<
       Set<Integer> changedFromStops
     ) {
       return raptorTransfersFactory.patch(
-        openPaths,
+        paths,
         userPreferences,
         matcher.closestProfile(userPreferences),
         previous,

@@ -9,8 +9,6 @@ import org.opentripplanner.raptor.data.transfers.regular.RaptorTransferStore;
 import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Default {@link RegularTransferRepository}: the mutable paths of one transaction, only accessed
@@ -30,8 +28,6 @@ import org.slf4j.LoggerFactory;
  * @param <P> the street path type
  */
 class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P> {
-
-  private static final Logger LOG = LoggerFactory.getLogger(DefaultRegularTransferRepository.class);
 
   private final OverlaidTemplatePaths<P> paths;
 
@@ -84,9 +80,9 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
     DefaultRegularTransferRepositorySnapshot<P, ?> base
   ) {
     return new DefaultRegularTransferRepository<>(
-      base.openPaths().paths().copy(),
+      base.paths().paths().copy(),
       base,
-      base.openPaths().closedFacilityIds(),
+      base.paths().closedFacilityIds(),
       base.changeMetrics()
     );
   }
@@ -119,10 +115,6 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
     DefaultRegularTransferChange<?> prepared = (DefaultRegularTransferChange<?>) change;
     var newClosed = Set.copyOf(closedFacilityIds);
     if (!isCurrent(prepared, newClosed)) {
-      LOG.debug(
-        "The transfers or the closed facilities changed since the change was prepared, the " +
-          "change is prepared again on the writer thread."
-      );
       changeCounters.preparedAgain();
       prepared = DefaultRegularTransferChange.prepare(
         base,
@@ -159,7 +151,7 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
       change.base() == base &&
       changedFromStops.isEmpty() &&
       stores == null &&
-      this.closedFacilityIds.equals(base.openPaths().closedFacilityIds()) &&
+      this.closedFacilityIds.equals(base.paths().closedFacilityIds()) &&
       change.closedFacilityIds().equals(closedFacilityIds)
     );
   }

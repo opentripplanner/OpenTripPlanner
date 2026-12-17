@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatus;
 import org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusChange;
+import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 /**
  * @param statuses        the status of each elevator, one per elevator, applied to the state of
@@ -18,6 +19,8 @@ record DefaultElevatorStatusChange(
   Set<String> outOfServiceIds,
   boolean outOfServiceChanged
 ) implements ElevatorStatusChange {
+  private static final int MAX_TO_STRING_ELEMENTS = 10;
+
   /**
    * Prepare the change of {@code statuses} against the elevators out of service of a snapshot. An
    * elevator with more than one status is out of service if one of them is.
@@ -45,5 +48,15 @@ record DefaultElevatorStatusChange(
       outOfServiceIds,
       !outOfServiceIds.equals(baseOutOfServiceIds)
     );
+  }
+
+  /** Show at most {@value #MAX_TO_STRING_ELEMENTS} statuses and ids, a delivery can be long. */
+  @Override
+  public String toString() {
+    return ToStringBuilder.of(DefaultElevatorStatusChange.class)
+      .addCollection("statuses", statuses, MAX_TO_STRING_ELEMENTS)
+      .addCollection("outOfServiceIds", outOfServiceIds, MAX_TO_STRING_ELEMENTS)
+      .addBool("outOfServiceChanged", outOfServiceChanged)
+      .toString();
   }
 }
