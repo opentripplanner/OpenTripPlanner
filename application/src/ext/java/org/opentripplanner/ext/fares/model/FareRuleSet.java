@@ -160,5 +160,9 @@ public class FareRuleSet implements Serializable {
     this.agency = agency;
   }
 
+  public boolean appliesToAgency(FeedScopedId agencyId) {
+    return !hasAgencyDefined() || agency.equals(agencyId);
+  }
+
   record OriginDestination(String origin, String destination) {}
 }

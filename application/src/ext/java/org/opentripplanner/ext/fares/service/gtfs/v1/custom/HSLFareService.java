@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.fares.model.FareAttribute;
 import org.opentripplanner.ext.fares.model.FareRuleSet;
 import org.opentripplanner.ext.fares.model.RouteOriginDestination;
@@ -52,7 +53,7 @@ public class HSLFareService extends DefaultFareService {
     Money specialRouteFare = MAX_PRICE;
     FareAttribute specialFareAttribute = null;
 
-    String agency = null;
+    FeedScopedId agency = null;
     boolean singleAgency = true;
 
     // Do not consider fares for legs that do not have fare rules in the same feed
@@ -71,8 +72,8 @@ public class HSLFareService extends DefaultFareService {
     for (Leg leg : legs) {
       lastRideStartTime = leg.startTime();
       if (agency == null) {
-        agency = leg.agency().getId().getId().toString();
-      } else if (agency != leg.agency().getId().getId().toString()) {
+        agency = leg.agency().getId();
+      } else if (!agency.equals(leg.agency().getId())) {
         singleAgency = false;
       }
 
@@ -82,9 +83,7 @@ public class HSLFareService extends DefaultFareService {
 
       Set<String> ruleZones = null;
       for (FareRuleSet ruleSet : fareRules) {
-        if (
-          ruleSet.hasAgencyDefined() && leg.agency().getId().getId() != ruleSet.getAgency().getId()
-        ) {
+        if (!ruleSet.appliesToAgency(leg.agency().getId())) {
           continue;
         }
         RouteOriginDestination routeOriginDestination = new RouteOriginDestination(
@@ -160,9 +159,7 @@ public class HSLFareService extends DefaultFareService {
       // find the best fare that matches this set of rides
       for (FareRuleSet ruleSet : fareRules) {
         // make sure the rule is applicable by agency requirements
-        if (
-          ruleSet.hasAgencyDefined() && (!singleAgency || agency != ruleSet.getAgency().getId())
-        ) {
+        if (ruleSet.hasAgencyDefined() && (!singleAgency || !ruleSet.appliesToAgency(agency))) {
           continue;
         }
         // another HSL specific change: We do not set rules for every possible zone combination,
