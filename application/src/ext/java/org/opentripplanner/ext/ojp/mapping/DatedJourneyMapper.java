@@ -16,6 +16,7 @@ import org.opentripplanner.ojp.schema.siri.LineRefStructure;
 import org.opentripplanner.ojp.schema.siri.OperatorRefStructure;
 import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.network.TripPattern;
+import org.opentripplanner.transit.model.organization.Operator;
 import org.opentripplanner.transit.model.timetable.Trip;
 
 class DatedJourneyMapper {
@@ -63,7 +64,16 @@ class DatedJourneyMapper {
       .withDestinationText(
         internationalText(Objects.requireNonNullElse(trip.getHeadsign(), pattern.getTripHeadsign()))
       )
-      .withDirectionRef(new DirectionRefStructure().withValue(pattern.getDirection().toString()));
+      .withDirectionRef(new DirectionRefStructure().withValue(pattern.getDirection().toString()))
+      .withOperatorRef(operatorRef(trip.getRoute().getOperator()));
+  }
+
+  private OperatorRefStructure operatorRef(@Nullable Operator operator) {
+    if (operator == null) {
+      return null;
+    } else {
+      return new OperatorRefStructure().withValue(idMapper.mapToApi(operator.getId()));
+    }
   }
 
   private DatedJourneyStructure ofRoute(Route route, @Nullable String lang) {
