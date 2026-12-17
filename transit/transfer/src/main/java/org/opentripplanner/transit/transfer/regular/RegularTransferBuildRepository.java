@@ -31,7 +31,7 @@ public interface RegularTransferBuildRepository<P> extends Serializable {
 
   /**
    * Store the path templates for all transfers from {@code fromStop}, keyed by {@code toStop}.
-   * Existing paths to other stops are kept. The given map is copied, not retained.
+   * Existing paths to other stops are kept. The given map is copied, not retained. Thread-safe.
    *
    * @throws IllegalStateException if the repository is sealed
    */
@@ -49,7 +49,7 @@ public interface RegularTransferBuildRepository<P> extends Serializable {
    * them. The best path is also stored with
    * {@link #setPaths}, the paths here are an addition, used to choose another path when a facility
    * is unavailable. Existing entries for other stops are kept. The given map is copied, not
-   * retained.
+   * retained. Thread-safe.
    *
    * @throws IllegalStateException if the repository is sealed
    */

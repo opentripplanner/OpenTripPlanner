@@ -41,7 +41,9 @@ public class DefaultRegularTransferBuildRepository<P> implements RegularTransfer
     Map<Integer, P> pathsByToStop
   ) {
     assertNotSealed();
-    paths.setPaths(userPreferences, fromStop, pathsByToStop);
+    synchronized (paths) {
+      paths.setPaths(userPreferences, fromStop, pathsByToStop);
+    }
   }
 
   @Override
@@ -51,7 +53,9 @@ public class DefaultRegularTransferBuildRepository<P> implements RegularTransfer
     Map<Integer, List<AlternativePath<P>>> pathsByToStop
   ) {
     assertNotSealed();
-    paths.setAlternativePaths(userPreferences, fromStop, pathsByToStop);
+    synchronized (paths) {
+      paths.setAlternativePaths(userPreferences, fromStop, pathsByToStop);
+    }
   }
 
   @Override

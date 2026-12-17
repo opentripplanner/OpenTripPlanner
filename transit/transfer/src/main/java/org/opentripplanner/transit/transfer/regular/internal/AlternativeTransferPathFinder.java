@@ -162,10 +162,7 @@ class AlternativeTransferPathFinder<P, R> {
       stored.put(toStop, List.copyOf(paths));
       alternativePaths.add(paths.size());
     }
-    // Stops are generated in parallel, the build repository is not thread-safe
-    synchronized (buildRepository) {
-      buildRepository.setAlternativePaths(profile.userPreferences(), fromStop, stored);
-    }
+    buildRepository.setAlternativePaths(profile.userPreferences(), fromStop, stored);
   }
 
   /** Log the number of searches and paths, and warn about the transfers with many ids. */

@@ -202,10 +202,7 @@ public class DefaultRegularTransferGenerator<P, R> implements RegularTransferGen
     }
     var templates = new HashMap<Integer, P>();
     pathsByToStop.forEach((toStop, alternative) -> templates.put(toStop, alternative.path()));
-    // Stops are generated in parallel, the build repository is not thread-safe
-    synchronized (buildRepository) {
-      buildRepository.setPaths(profile.userPreferences(), fromStop, templates);
-    }
+    buildRepository.setPaths(profile.userPreferences(), fromStop, templates);
     if (alternatives != null) {
       alternatives.findAndStore(profile, fromStopId, fromStop, pathsByToStop);
     }
