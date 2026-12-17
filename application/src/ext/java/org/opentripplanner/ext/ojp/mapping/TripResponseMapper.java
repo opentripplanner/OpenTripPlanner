@@ -63,7 +63,10 @@ public class TripResponseMapper {
   public TripResponseMapper(FeedScopedIdMapper idMapper, Set<OptionalFeature> optionalFeatures) {
     this.stopPointRefMapper = new StopRefMapper(idMapper);
     this.optionalFeatures = optionalFeatures;
-    this.contextMapper = new TripResponseContextMapper(stopPointRefMapper);
+    this.contextMapper = new TripResponseContextMapper(
+      stopPointRefMapper,
+      new OperatorMapper(idMapper)
+    );
     this.journeyMapper = new DatedJourneyMapper(idMapper);
   }
 
