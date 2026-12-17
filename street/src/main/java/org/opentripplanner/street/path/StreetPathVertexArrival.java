@@ -62,7 +62,6 @@ public final class StreetPathVertexArrival implements VertexArrival {
     return path.arrivesWithRentedVehicleFromStation();
   }
 
-  /// Two arrivals are equal if they are at the end of the same path.
   @Override
   public boolean equals(Object o) {
     return o instanceof StreetPathVertexArrival other && path.equals(other.path);
