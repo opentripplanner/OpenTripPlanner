@@ -52,8 +52,9 @@ class GermanyMapper extends OsmTagMapper {
     props.setProperties("highway=track", withModes(PEDESTRIAN_AND_BICYCLE));
     props.setProperties("highway=track;surface=*", withModes(PEDESTRIAN_AND_BICYCLE));
 
-    // No walking on roundabouts of major roads, unless a foot tag says otherwise. A mixin, so the
-    // road class's safety values are kept.
+    // No walking on roundabouts of major roads, unless a foot tag explicitly allows it. Values such
+    // as foot=use_sidepath, the usual German tagging for "use the separate sidewalk", therefore
+    // also remove pedestrian access. A mixin, so the road class's safety values are kept.
     props.setMixinProperties(
       new ExactMatchSpecifier(
         new Condition.Equals("junction", "roundabout"),
@@ -71,7 +72,19 @@ class GermanyMapper extends OsmTagMapper {
           "trunk_link",
           "unclassified"
         ),
-        new Condition.Absent("foot")
+        new Condition.Not(
+          new Condition.OneOf(
+            "foot",
+            // the values OsmEntity treats as explicitly allowed
+            "1",
+            "designated",
+            "official",
+            "permissive",
+            "true",
+            "unknown",
+            "yes"
+          )
+        )
       ),
       new MixinPropertiesBuilder().removePermission(PEDESTRIAN)
     );

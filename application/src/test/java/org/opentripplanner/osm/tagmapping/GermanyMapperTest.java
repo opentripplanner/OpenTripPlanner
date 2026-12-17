@@ -322,6 +322,30 @@ public class GermanyMapperTest {
     assertEquals(ALL, WPS.getDataForWay(roundabout).forward().getPermission());
   }
 
+  /**
+   * foot=use_sidepath means pedestrians must use the separate sidewalk, so the roundabout itself
+   * must not be walkable.
+   */
+  @Test
+  void roundaboutWithFootUseSidepathForbidsPedestrians() {
+    var roundabout = OsmWay.of()
+      .withTag("highway", "tertiary")
+      .withTag("junction", "roundabout")
+      .withTag("foot", "use_sidepath")
+      .withTag("sidewalk:right", "separate")
+      .build();
+    assertEquals(BICYCLE_AND_CAR, WPS.getDataForWay(roundabout).forward().getPermission());
+  }
+
+  @Test
+  void roundaboutWithoutFootTagForbidsPedestrians() {
+    var roundabout = OsmWay.of()
+      .withTag("highway", "tertiary")
+      .withTag("junction", "roundabout")
+      .build();
+    assertEquals(BICYCLE_AND_CAR, WPS.getDataForWay(roundabout).forward().getPermission());
+  }
+
   @Test
   void footwayRoundaboutAllowsPedestrians() {
     var roundabout = OsmWay.of()
