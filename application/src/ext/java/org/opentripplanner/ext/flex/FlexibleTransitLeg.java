@@ -137,7 +137,7 @@ public class FlexibleTransitLeg implements TransitLeg {
 
   @Override
   public double distanceMeters() {
-    return DoubleUtils.roundTo2Decimals(flexPath.distanceMeters());
+    return DoubleUtils.roundTo2Decimals(flexPath.traversalDistance());
   }
 
   @Override

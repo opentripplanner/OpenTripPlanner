@@ -58,7 +58,7 @@ class FlexAccessTemplate extends AbstractFlexTemplate {
 
   protected FlexPathDurations calculateFlexPathDurations(FlexStreetPath flexPath, StreetPath path) {
     int preFlexTime = (int) accessEgress.duration().toSeconds();
-    int flexTimeInSeconds = flexPath.durationSeconds();
+    int flexTimeInSeconds = (int) flexPath.duration().toSeconds();
     int postFlexTime = (int) path.duration().toSeconds() - preFlexTime - flexTimeInSeconds;
     return new FlexPathDurations(
       preFlexTime,
