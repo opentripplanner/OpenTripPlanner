@@ -42,15 +42,9 @@
             <groupId>com.carrotsearch</groupId>
             <artifactId>hppc</artifactId>
         </dependency>
-        <!--
-             GEOTOOLS AND JTS TOPOLOGY: geometry, rasters and projections.
-             GEOTOOLS includes JTS as a transitive dependency. It also includes Eclipse ImageN as a
-             transitive dependency, but its use should be limited to input/output for geotools
-             usage.
-            -->
         <dependency>
-            <groupId>org.geotools</groupId>
-            <artifactId>gt-geojson-core</artifactId>
+            <groupId>org.locationtech.jts</groupId>
+            <artifactId>jts-core</artifactId>
         </dependency>
         <dependency>
             <groupId>org.jspecify</groupId>
@@ -63,6 +57,12 @@
         </dependency>
 
         <!-- test dependencies -->
+        <!-- GeoTools is only used to verify distance calculations against GeodeticCalculator. -->
+        <dependency>
+            <groupId>org.geotools</groupId>
+            <artifactId>gt-geojson-core</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.google.truth</groupId>
             <artifactId>truth</artifactId>
