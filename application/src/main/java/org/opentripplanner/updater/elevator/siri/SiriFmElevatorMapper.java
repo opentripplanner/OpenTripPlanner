@@ -1,6 +1,5 @@
 package org.opentripplanner.updater.elevator.siri;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -43,16 +42,17 @@ class SiriFmElevatorMapper {
     if (!isValidSnapshot(siri)) {
       return Optional.empty();
     }
-    var result = new ArrayList<ElevatorStatus>();
-    conditions(siri)
-      .filter(SiriFmElevatorMapper::isElevator)
-      .forEach(condition -> {
-        var id = condition.getFacilityRef().getValue();
-        inService(condition)
-          .or(this::inServiceIfUnknown)
-          .ifPresent(inService -> result.add(new ElevatorStatus(id, inService)));
-      });
-    return Optional.of(result);
+    return Optional.of(
+      conditions(siri)
+        .filter(SiriFmElevatorMapper::isElevator)
+        .flatMap(condition ->
+          inService(condition)
+            .or(this::inServiceIfUnknown)
+            .map(inService -> new ElevatorStatus(condition.getFacilityRef().getValue(), inService))
+            .stream()
+        )
+        .toList()
+    );
   }
 
   private static boolean isValidSnapshot(Siri siri) {

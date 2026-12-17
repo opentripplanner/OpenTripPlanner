@@ -93,17 +93,16 @@ final class TemplatePathsByStop<P> implements Serializable {
 
   private Map<String, Set<Integer>> buildIndex() {
     var index = new HashMap<String, Set<Integer>>();
-    alternativePaths.forEach((fromStop, byToStop) ->
-      byToStop
-        .values()
-        .forEach(alternatives ->
-          alternatives.forEach(alternative ->
-            alternative
-              .closableFacilityIds()
-              .forEach(id -> index.computeIfAbsent(id, k -> new HashSet<>()).add(fromStop))
-          )
-        )
-    );
+    for (var entry : alternativePaths.entrySet()) {
+      int fromStop = entry.getKey();
+      for (var alternatives : entry.getValue().values()) {
+        for (var alternative : alternatives) {
+          for (var id : alternative.closableFacilityIds()) {
+            index.computeIfAbsent(id, k -> new HashSet<>()).add(fromStop);
+          }
+        }
+      }
+    }
     return index;
   }
 

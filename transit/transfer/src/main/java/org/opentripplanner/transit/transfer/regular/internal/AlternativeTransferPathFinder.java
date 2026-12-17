@@ -104,19 +104,23 @@ class AlternativeTransferPathFinder<P, R> {
     var bestByToStop = new HashMap<Integer, AlternativePath<P>>();
     var foundByToStop = new HashMap<Integer, Map<FoundPathKey, FoundPath<P>>>();
     var toStopsByAvoidedIds = new HashMap<Set<String>, List<Integer>>();
-    bestPaths.forEach((toStop, best) -> {
+    for (var entry : bestPaths.entrySet()) {
+      int toStop = entry.getKey();
+      var best = entry.getValue();
       var ids = best.closableFacilityIds();
       if (ids.isEmpty()) {
-        return;
+        continue;
       }
       bestByToStop.put(toStop, best);
       foundByToStop.put(toStop, new HashMap<>());
       for (var subset : idsToAvoid(fromStopId, ids)) {
         toStopsByAvoidedIds.computeIfAbsent(subset, k -> new ArrayList<>()).add(toStop);
       }
-    });
+    }
 
-    toStopsByAvoidedIds.forEach((avoidedIds, toStops) -> {
+    for (var entry : toStopsByAvoidedIds.entrySet()) {
+      var avoidedIds = entry.getKey();
+      var toStops = entry.getValue();
       alternativeSearches.increment();
       var found = CheapestPathPerStop.find(
         stopIndex,
@@ -136,13 +140,12 @@ class AlternativeTransferPathFinder<P, R> {
             );
         }
       }
-    });
+    }
 
     var stored = new HashMap<Integer, List<AlternativePath<P>>>();
-    bestByToStop.forEach((toStop, best) -> {
-      var paths = new ArrayList<AlternativePath<P>>();
-      paths.add(best);
-      foundByToStop
+    for (var entry : bestByToStop.entrySet()) {
+      int toStop = entry.getKey();
+      var sortedAlternatives = foundByToStop
         .get(toStop)
         .values()
         .stream()
@@ -151,10 +154,14 @@ class AlternativeTransferPathFinder<P, R> {
             idsKey(f.path())
           )
         )
-        .forEach(f -> paths.add(f.path()));
+        .map(FoundPath::path)
+        .toList();
+      var paths = new ArrayList<AlternativePath<P>>();
+      paths.add(entry.getValue());
+      paths.addAll(sortedAlternatives);
       stored.put(toStop, List.copyOf(paths));
       alternativePaths.add(paths.size());
-    });
+    }
     // Stops are generated in parallel, the build repository is not thread-safe
     synchronized (buildRepository) {
       buildRepository.setAlternativePaths(profile.userPreferences(), fromStop, stored);
@@ -184,15 +191,6 @@ class AlternativeTransferPathFinder<P, R> {
       );
     }
   }
-
-  /**
-   * What an alternative path is chosen and ordered by. The path itself is not part of it: the same
-   * street path found by two searches may not be equal.
-   */
-  private record FoundPathKey(Set<String> closableFacilityIds, PathCriteria criteria) {}
-
-  /** An alternative path and the criteria the search of the profile found it with. */
-  private record FoundPath<P>(AlternativePath<P> path, PathCriteria criteria) {}
 
   /** The sorted closable facility ids, a stable key to order paths that cost the same. */
   private static String idsKey(AlternativePath<?> path) {
@@ -227,4 +225,13 @@ class AlternativeTransferPathFinder<P, R> {
     }
     return subsets;
   }
+
+  /**
+   * What an alternative path is chosen and ordered by. The path itself is not part of it: the same
+   * street path found by two searches may not be equal.
+   */
+  private record FoundPathKey(Set<String> closableFacilityIds, PathCriteria criteria) {}
+
+  /** An alternative path and the criteria the search of the profile found it with. */
+  private record FoundPath<P>(AlternativePath<P> path, PathCriteria criteria) {}
 }
