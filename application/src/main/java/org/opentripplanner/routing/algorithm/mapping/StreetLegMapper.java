@@ -21,6 +21,7 @@ import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalTr
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
+import org.opentripplanner.street.api.path.ElevationChange;
 import org.opentripplanner.street.api.path.ExternalEdgeLeg;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetLegPlace;
@@ -89,6 +90,46 @@ public class StreetLegMapper {
       viaLocations,
       startTime
     );
+  }
+
+  /**
+   * Generates an {@link Itinerary} consisting only of the legs of a {@link StreetPath}.
+   *
+   * @param startTime See {@link #map(StreetPath, RouteRequest, ZonedDateTime)}
+   * @return Empty if the path has no legs
+   */
+  public Optional<Itinerary> mapToItinerary(
+    List<StreetPath> paths,
+    RouteRequest request,
+    @Nullable ZonedDateTime startTime
+  ) {
+    var legs = paths
+      .stream()
+      .flatMap(path -> map(path, request, startTime).stream())
+      .toList();
+    if (legs.isEmpty()) {
+      return Optional.empty();
+    }
+    var cost = Cost.costOfSeconds(legs.stream().mapToDouble(Leg::generalizedCost).sum());
+    var builder = Itinerary.ofDirect(legs)
+      .withGeneralizedCost(cost)
+      .withArrivedAtDestinationWithRentedVehicle(
+        paths.getLast().arrivesWithRentedVehicleFromStation()
+      );
+    var elevationProfile = new ElevationChange(
+      paths
+        .stream()
+        .map(StreetPath::elevationChange)
+        .mapToDouble(ElevationChange::elevationGainedMeters)
+        .sum(),
+      paths
+        .stream()
+        .map(StreetPath::elevationChange)
+        .mapToDouble(ElevationChange::elevationLostMeters)
+        .sum()
+    );
+    builder.addElevationChange(elevationProfile);
+    return Optional.of(builder.build());
   }
 
   /**

@@ -101,8 +101,14 @@ public final class DefaultStreetPath implements StreetPath {
     return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
   }
 
+  @Override
+  public Instant startTime() {
+    return states.getFirst().getTime();
+  }
+
   /// The end of the path in seconds
-  Instant endTime() {
+  @Override
+  public Instant endTime() {
     return states.getLast().getTime();
   }
 

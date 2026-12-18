@@ -1,6 +1,7 @@
 package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -15,6 +16,12 @@ public interface StreetPath {
 
   /// The time it takes to traverse the path, rounded up to whole seconds.
   Duration duration();
+
+  /// The start time of the path.
+  Instant startTime();
+
+  /// The end time of the path.
+  Instant endTime();
 
   /// The total elevation gained and lost along the path.
   ElevationChange elevationChange();
