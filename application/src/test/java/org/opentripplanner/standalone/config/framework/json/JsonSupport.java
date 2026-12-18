@@ -121,6 +121,15 @@ public class JsonSupport {
     }
   }
 
+  /**
+   * Create an adapter for an example config. The examples show how to inject variables like
+   * credentials, and these do not exist in the test environment. A missing variable is kept as is,
+   * the same way as when a config is loaded from the graph.
+   */
+  public static NodeAdapter newNodeAdapterForExample(JsonNode config, String source) {
+    return new NodeAdapter(config, source, ConfigVariableResolver.KEEP_MISSING);
+  }
+
   public static NodeAdapter newNodeAdapterForTest(String configText) {
     JsonNode config = jsonNodeForTest(configText);
     return new NodeAdapter(config, "Test");

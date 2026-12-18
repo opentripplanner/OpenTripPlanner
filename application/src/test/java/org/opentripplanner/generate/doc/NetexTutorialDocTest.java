@@ -9,6 +9,7 @@ import static org.opentripplanner.generate.doc.framework.DocsTestConstants.TEMPL
 import static org.opentripplanner.generate.doc.framework.DocsTestConstants.USER_DOC_PATH;
 import static org.opentripplanner.generate.doc.framework.TemplateUtil.replaceSection;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeFromResource;
+import static org.opentripplanner.standalone.config.framework.json.JsonSupport.newNodeAdapterForExample;
 
 import java.io.File;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class NetexTutorialDocTest {
 
   private static NodeAdapter loadBuildConfig(String buildConfigPath) {
     var json = jsonNodeFromResource(buildConfigPath);
-    var conf = new RouterConfig(json, buildConfigPath, false);
+    var conf = new RouterConfig(newNodeAdapterForExample(json, buildConfigPath), false);
     return conf.asNodeAdapter();
   }
 }
