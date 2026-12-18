@@ -10,8 +10,8 @@ import java.time.format.DateTimeParseException;
 
 public class LocalTimeScalarFactory {
 
-  private static final String EXAMPLE_TIME = "18:25:SS";
-  private static final String TIME_PATTERN = "HH:mm:SS";
+  private static final String EXAMPLE_TIME = "18:25:43";
+  private static final String TIME_PATTERN = "HH:mm:ss";
   private static final String DATE_SCALAR_DESCRIPTION =
     "Time using the format: " + TIME_PATTERN + ". Example: " + EXAMPLE_TIME;
   private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern(TIME_PATTERN);
