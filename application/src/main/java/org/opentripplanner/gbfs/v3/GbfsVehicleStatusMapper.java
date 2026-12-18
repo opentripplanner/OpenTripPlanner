@@ -2,9 +2,12 @@ package org.opentripplanner.gbfs.v3;
 
 import static java.util.Objects.requireNonNullElse;
 
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.mobilitydata.gbfs.v3_0.vehicle_status.GBFSRentalUris;
 import org.mobilitydata.gbfs.v3_0.vehicle_status.GBFSVehicle;
 import org.opentripplanner.core.model.basic.Distance;
 import org.opentripplanner.core.model.basic.Ratio;
@@ -12,8 +15,10 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleFuel;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
+import org.opentripplanner.service.vehiclerental.model.VehicleRentalStationUris;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalSystem;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
+import org.opentripplanner.utils.lang.StringUtils;
 import org.opentripplanner.utils.logging.Throttle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,8 +87,45 @@ class GbfsVehicleStatusMapper {
         .withIsDisabled(vehicle.getIsDisabled() != null ? vehicle.getIsDisabled() : false)
         .withFuel(RentalVehicleFuel.of().withPercent(fuelRatio).withRange(rangeMeters).build());
 
+      var availableUntil = parseAvailableUntil(vehicle);
+      if (availableUntil != null) {
+        builder.withAvailableUntil(availableUntil);
+      }
+
+      GBFSRentalUris rentalUris = vehicle.getRentalUris();
+      if (rentalUris != null) {
+        builder.withRentalUris(
+          VehicleRentalStationUris.of()
+            .withAndroid(rentalUris.getAndroid())
+            .withIos(rentalUris.getIos())
+            .withWeb(rentalUris.getWeb())
+            .build()
+        );
+      }
+
       return builder.build();
     } else {
+      return null;
+    }
+  }
+
+  @Nullable
+  private static Instant parseAvailableUntil(GBFSVehicle vehicle) {
+    String availableUntil = vehicle.getAvailableUntil();
+    if (!StringUtils.hasValue(availableUntil)) {
+      return null;
+    }
+    try {
+      return Instant.parse(availableUntil);
+    } catch (DateTimeParseException e) {
+      LOG_THROTTLE.throttle(() ->
+        LOG.warn(
+          "'available_until' is not a valid timestamp: '{}' (vehicle {}). Details: {}",
+          availableUntil,
+          vehicle.getVehicleId(),
+          e.getMessage()
+        )
+      );
       return null;
     }
   }
