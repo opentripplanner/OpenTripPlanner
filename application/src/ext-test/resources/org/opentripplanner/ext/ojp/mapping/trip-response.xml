@@ -130,7 +130,6 @@
                                 <Service>
                                     <OperatingDayRef>2020-02-02</OperatingDayRef>
                                     <JourneyRef>F:1</JourneyRef>
-                                    <PublicCode>1</PublicCode>
                                     <siri:LineRef>F:1</siri:LineRef>
                                     <siri:DirectionRef>UNKNOWN</siri:DirectionRef>
                                     <Mode>
