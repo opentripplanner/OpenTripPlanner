@@ -170,7 +170,12 @@ public class StreetNearbyStopFinder implements NearbyStopFinder {
     }
     stopsFound = new ArrayList<>(stopsFound);
 
-    var visitor = new NearbyStopFinderVisitor(originVertices, ignoreStops, reverseDirection);
+    var visitor = new NearbyStopFinderVisitor(
+      originVertices,
+      ignoreStops,
+      reverseDirection,
+      streetMode
+    );
 
     var streetSearch = StreetSearchBuilder.of()
       .withPreStartHook(OTPRequestTimeoutException::checkForTimeout)
