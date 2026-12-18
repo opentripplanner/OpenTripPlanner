@@ -1,7 +1,7 @@
 package org.opentripplanner.warmup.api;
 
 import java.util.List;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 
 /**

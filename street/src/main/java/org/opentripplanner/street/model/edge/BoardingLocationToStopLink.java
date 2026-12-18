@@ -1,7 +1,7 @@
 package org.opentripplanner.street.model.edge;
 
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 

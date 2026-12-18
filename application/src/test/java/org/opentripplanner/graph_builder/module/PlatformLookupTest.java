@@ -6,8 +6,8 @@ import static org.opentripplanner.street.model.StreetModelForTest.streetEdge;
 
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.core.model.i18n.I18NString;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;

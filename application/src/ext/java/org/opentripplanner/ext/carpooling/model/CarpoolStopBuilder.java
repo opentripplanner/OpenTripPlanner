@@ -3,8 +3,8 @@ package org.opentripplanner.ext.carpooling.model;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.Objects;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.id.FeedScopedId;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.model.framework.AbstractEntityBuilder;
 
 /**

@@ -6,15 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
 
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.LineString;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.framework.Deduplicator;
 import org.opentripplanner.transit.model.site.RegularStop;

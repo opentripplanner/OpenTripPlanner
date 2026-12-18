@@ -4,7 +4,7 @@ import net.opengis.gml._3.DirectPositionType;
 import org.entur.netex2.model.LocationStructure;
 import org.entur.netex2.model.SimplePoint_VersionStructure;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 
 class WgsCoordinateMapper {
 

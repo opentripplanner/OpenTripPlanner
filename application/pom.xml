@@ -60,6 +60,11 @@
         </dependency>
         <dependency>
             <groupId>org.opentripplanner.core</groupId>
+            <artifactId>geometry</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.opentripplanner.core</groupId>
             <artifactId>utils</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -256,6 +261,10 @@
             <groupId>org.entur</groupId>
             <artifactId>siri-java-model</artifactId>
             <version>${siri-java-model.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.locationtech.jts</groupId>
+            <artifactId>jts-core</artifactId>
         </dependency>
         <!-- GeoTools raster/coverage support, used for elevation (NED/GeoTIFF) processing. -->
         <dependency>

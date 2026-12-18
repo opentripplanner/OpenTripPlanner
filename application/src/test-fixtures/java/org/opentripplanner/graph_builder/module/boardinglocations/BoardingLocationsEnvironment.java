@@ -5,13 +5,13 @@ import static org.opentripplanner.routing.linking.TransitStopVertexBuilderFactor
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.graph_builder.issue.service.DefaultDataImportIssueStore;
 import org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource;
 import org.opentripplanner.graph_builder.module.OsmBoardingLocationsModule;
 import org.opentripplanner.graph_builder.module.osm.OsmModuleTestFactory;
 import org.opentripplanner.osm.OsmProvider;
 import org.opentripplanner.routing.linking.GraphBuildLinkerTestFactory;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildService;

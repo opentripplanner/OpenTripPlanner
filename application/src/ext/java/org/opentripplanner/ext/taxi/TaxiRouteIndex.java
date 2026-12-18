@@ -10,9 +10,9 @@ import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.prep.PreparedGeometry;
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.locationtech.jts.index.strtree.STRtree;
+import org.opentripplanner.core.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.ext.taxi.model.TaxiRoute;
-import org.opentripplanner.street.geometry.GeometryUtils;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * Spatial index over taxi routes that also caches a {@link PreparedGeometry} per route, since

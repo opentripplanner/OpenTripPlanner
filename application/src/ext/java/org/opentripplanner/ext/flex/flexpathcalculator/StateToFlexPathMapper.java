@@ -3,7 +3,7 @@ package org.opentripplanner.ext.flex.flexpathcalculator;
 import com.google.common.collect.Iterables;
 import java.util.function.Supplier;
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.search.state.State;
 

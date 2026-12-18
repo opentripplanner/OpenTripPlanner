@@ -7,9 +7,9 @@ import static org.opentripplanner.street.api.path.step.AbsoluteDirection.SOUTHWE
 
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.street.api.path.step.RelativeDirection;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 public class WalkStepTest {
 

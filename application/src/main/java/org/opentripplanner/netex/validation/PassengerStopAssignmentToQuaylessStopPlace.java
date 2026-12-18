@@ -8,9 +8,9 @@ import org.entur.netex2.model.Quays_RelStructure;
 import org.entur.netex2.model.SimplePoint_VersionStructure;
 import org.entur.netex2.model.StopPlace;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
 import org.opentripplanner.graph_builder.issue.api.Issue;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * Ensure stop place exists for PassengerStopAssignment.

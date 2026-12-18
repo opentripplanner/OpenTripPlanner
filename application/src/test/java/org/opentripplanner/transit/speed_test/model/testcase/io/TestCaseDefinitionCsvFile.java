@@ -4,10 +4,10 @@ import java.io.File;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.api.parameter.QualifiedModeSet;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.routing.api.request.via.VisitViaLocation;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.speed_test.model.testcase.TestCaseDefinition;
 
 public class TestCaseDefinitionCsvFile extends AbstractCsvFile<TestCaseDefinition> {

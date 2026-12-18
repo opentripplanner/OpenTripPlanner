@@ -3,9 +3,9 @@ package org.opentripplanner.ext.carpooling.routing;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * The parts of a {@link RouteRequest} that carpooling uses, created by the {@link #of} methods.

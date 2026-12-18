@@ -1,16 +1,16 @@
 package org.opentripplanner.updater.trip.shape;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.core.geometry.WgsCoordinate;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 import org.opentripplanner.service.shape.model.TripShapeFactory;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.network.TripPattern;

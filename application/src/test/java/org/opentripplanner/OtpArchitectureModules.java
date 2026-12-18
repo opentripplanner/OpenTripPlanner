@@ -19,6 +19,7 @@ public interface OtpArchitectureModules {
   Package CORE = OTP_ROOT.subPackage("core");
   Package CORE_MODEL = CORE.subPackage("model");
   Package CORE_MODEL_ALL = CORE.subPackage("model..");
+  Package GEOMETRY = CORE.subPackage("geometry");
   Package UTILS_PACKAGE = OTP_ROOT.subPackage("utils");
 
   Package DATASTORE = OTP_ROOT.subPackage("datastore");
@@ -30,7 +31,6 @@ public interface OtpArchitectureModules {
   Package RAPTOR_ADAPTER_API = RAPTOR_ADAPTER.subPackage("api");
   Package TRANSIT = OTP_ROOT.subPackage("transit");
   Package TRANSIT_MODEL = TRANSIT.subPackage("model");
-  Package GEOMETRY = OTP_ROOT.subPackage("street.geometry");
 
   /* The Raptor module */
   Package RAPTOR_ROOT = OTP_ROOT.subPackage("raptor");

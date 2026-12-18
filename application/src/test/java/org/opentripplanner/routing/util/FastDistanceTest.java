@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.core.geometry.SphericalDistanceLibrary;
 
 public class FastDistanceTest {
 

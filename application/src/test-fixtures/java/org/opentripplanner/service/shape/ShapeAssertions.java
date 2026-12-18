@@ -2,7 +2,7 @@ package org.opentripplanner.service.shape;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentripplanner.street.geometry.GeometryUtils.makeLineString;
+import static org.opentripplanner.core.geometry.GeometryUtils.makeLineString;
 
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 import org.opentripplanner.transit.model.network.TripPattern;

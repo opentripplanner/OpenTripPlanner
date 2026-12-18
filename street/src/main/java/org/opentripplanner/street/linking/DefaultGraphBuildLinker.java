@@ -4,10 +4,10 @@ import static org.opentripplanner.street.linking.LinkingDirection.BIDIRECTIONAL;
 
 import java.util.List;
 import java.util.Set;
+import org.opentripplanner.core.geometry.GeometryUtils;
 import org.opentripplanner.core.model.i18n.LocalizedString;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.api.linking.GraphBuildLinker;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.AreaGroup;
