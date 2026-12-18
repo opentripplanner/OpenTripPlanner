@@ -3,20 +3,15 @@ package org.opentripplanner.netex.mapping;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.entur.netex2.model.LimitedUseTypeEnumeration;
 import org.entur.netex2.model.LocaleStructure;
-import org.entur.netex2.model.NameTypeEnumeration;
 import org.entur.netex2.model.Quay;
 import org.entur.netex2.model.StopPlace;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
-import org.opentripplanner.core.model.i18n.TranslatedString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.netex.mapping.WgsCoordinateMapper.InvalidCoordinateException;
@@ -28,6 +23,7 @@ import org.opentripplanner.transit.service.SiteRepositoryBuilder;
 
 class StationMapper {
 
+  public static final NonLocalizedString N_A = new NonLocalizedString("N/A");
   private final DataImportIssueStore issueStore;
 
   private final FeedScopedIdFactory idFactory;
@@ -79,7 +75,7 @@ class StationMapper {
     }
 
     var builder = Station.of(id)
-      .withName(resolveName(stopPlace))
+      .withName(SiteNameMapper.map(stopPlace).orElse(N_A))
       .withCoordinate(coordinate)
       .withShouldRouteToCentroid(shouldRouteToCentroid(id))
       .withDescription(
@@ -120,28 +116,6 @@ class StationMapper {
       );
     }
     return null;
-  }
-
-  private I18NString resolveName(StopPlace stopPlace) {
-    final I18NString name;
-    if (stopPlace.getName() == null) {
-      name = new NonLocalizedString("N/A");
-    } else if (stopPlace.getAlternativeNames() != null) {
-      Map<String, String> translations = new HashMap<>();
-      translations.put(null, MultilingualStringMapper.getStringValue(stopPlace.getName()));
-      for (var translation : stopPlace.getAlternativeNames().getAlternativeName()) {
-        if (translation.getNameType() == NameTypeEnumeration.TRANSLATION) {
-          String lang =
-            translation.getLang() != null ? translation.getLang() : translation.getName().getLang();
-          translations.put(lang, MultilingualStringMapper.getStringValue(translation.getName()));
-        }
-      }
-
-      name = TranslatedString.getDeduplicatedI18NString(translations, false);
-    } else {
-      name = new NonLocalizedString(MultilingualStringMapper.getStringValue(stopPlace.getName()));
-    }
-    return name;
   }
 
   /**

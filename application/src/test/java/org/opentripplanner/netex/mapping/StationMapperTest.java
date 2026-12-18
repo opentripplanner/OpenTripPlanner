@@ -9,12 +9,18 @@ import static org.opentripplanner.netex.NetexTestDataSupport.createStopPlace;
 import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import org.entur.netex2.model.AlternativeName;
+import org.entur.netex2.model.AlternativeNames_RelStructure;
+import org.entur.netex2.model.MultilingualString;
+import org.entur.netex2.model.NameTypeEnumeration;
 import org.entur.netex2.model.ObjectFactory;
 import org.entur.netex2.model.Quay;
 import org.entur.netex2.model.StopPlace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.model.i18n.TranslatedString;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.issue.service.DefaultDataImportIssueStore;
@@ -107,6 +113,38 @@ class StationMapperTest {
       "StationWithoutCoordinates",
       "StationWithoutValidCoordinates"
     );
+  }
+
+  @Test
+  void testStationNameIsMappedFromStopPlace() {
+    StopPlace stopPlace = createStopPlace();
+    Station station = stationMapper.map(stopPlace);
+    assertEquals(NetexTestDataSupport.STOP_PLACE_NAME, station.getName().toString());
+  }
+
+  @Test
+  void testStationWithoutNameGetsNA() {
+    StopPlace stopPlace = createStopPlace();
+    stopPlace.withName(null);
+    Station station = stationMapper.map(stopPlace);
+    assertEquals(StationMapper.N_A, station.getName());
+  }
+
+  @Test
+  void testStationNameWithTranslations() {
+    StopPlace stopPlace = createStopPlace();
+    stopPlace.withAlternativeNames(
+      new AlternativeNames_RelStructure().withAlternativeName(
+        new AlternativeName()
+          .withNameType(NameTypeEnumeration.TRANSLATION)
+          .withLang("no")
+          .withName(new MultilingualString().withContent("Sentralstasjon"))
+      )
+    );
+    Station station = stationMapper.map(stopPlace);
+    assertThat(station.getName()).isInstanceOf(TranslatedString.class);
+    assertEquals(NetexTestDataSupport.STOP_PLACE_NAME, station.getName().toString());
+    assertEquals("Sentralstasjon", station.getName().toString(Locale.forLanguageTag("no")));
   }
 
   private List<String> issueTypes() {

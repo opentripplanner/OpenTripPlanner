@@ -106,7 +106,7 @@ class QuayMapper {
     var builder = siteRepositoryBuilder
       .regularStop(id)
       .withParentStation(parentStation)
-      .withName(parentStation.getName())
+      .withName(SiteNameMapper.map(quay).orElse(parentStation.getName()))
       .withPlatformCode(quay.getPublicCode() != null ? quay.getPublicCode().getValue() : null)
       .withDescription(
         NonLocalizedString.ofNullable(
