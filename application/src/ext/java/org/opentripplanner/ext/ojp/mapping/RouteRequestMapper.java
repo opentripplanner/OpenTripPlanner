@@ -5,6 +5,7 @@ import static java.lang.Boolean.TRUE;
 import static java.time.ZoneOffset.UTC;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.INTERMEDIATE_STOPS;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_RESTRICTIONS;
 
 import com.google.common.collect.ImmutableSet;
 import java.time.Duration;
@@ -179,6 +180,9 @@ public class RouteRequestMapper {
     }
     if (optionalFeature(tr, TripParamStructure::isIncludeLegProjection)) {
       builder.add(LEG_PROJECTIONS);
+    }
+    if (optionalFeature(tr, TripParamStructure::isIncludeTurnDescription)) {
+      builder.add(TURN_RESTRICTIONS);
     }
     return builder.build();
   }
