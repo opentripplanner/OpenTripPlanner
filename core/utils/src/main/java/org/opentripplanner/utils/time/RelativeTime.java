@@ -52,16 +52,10 @@ class RelativeTime {
    * @param secondsPastMidnight can be negative.
    */
   static RelativeTime ofSeconds(int secondsPastMidnight) {
-    boolean negative = secondsPastMidnight < 0;
-    int days = secondsPastMidnight / TimeUtils.ONE_DAY_SECONDS;
-    int secondsOfDay = secondsPastMidnight % TimeUtils.ONE_DAY_SECONDS;
-
-    if (negative) {
-      // The days and secondsOfDay are both negative numbers
-      return new RelativeTime(days - 1, LocalTime.MIDNIGHT.plusSeconds(secondsOfDay));
-    } else {
-      return new RelativeTime(days, LocalTime.ofSecondOfDay(secondsOfDay));
-    }
+    return new RelativeTime(
+      TimeUtils.dayOffset(secondsPastMidnight),
+      TimeUtils.timeOfDay(secondsPastMidnight)
+    );
   }
 
   static RelativeTime from(ZonedDateTime time) {

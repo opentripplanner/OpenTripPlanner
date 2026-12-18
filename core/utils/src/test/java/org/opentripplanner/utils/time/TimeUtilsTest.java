@@ -40,6 +40,7 @@ public class TimeUtilsTest {
     assertEquals("23:59:59-1d", TimeUtils.timeToStrCompact(-T00_00_01));
     assertEquals("23:59-1d", TimeUtils.timeToStrCompact(-T00_01_00));
     assertEquals("23:00-1d", TimeUtils.timeToStrCompact(-T01_00_00));
+    assertEquals("0:00-1d", TimeUtils.timeToStrCompact(-86400));
 
     assertEquals("9:31", TimeUtils.timeToStrCompact(T09_31_00));
     assertEquals("13:33:57", TimeUtils.timeToStrCompact(T13_33_57));
@@ -180,6 +181,8 @@ public class TimeUtilsTest {
     // One hour
     assertEquals("2020-01-15T01:00Z", TimeUtils.zonedDateTime(date, 3600, UTC).toString());
     assertEquals("2020-01-14T23:00Z", TimeUtils.zonedDateTime(date, -3600, UTC).toString());
+
+    assertEquals("2020-01-13T00:00Z", TimeUtils.zonedDateTime(date, -172800, UTC).toString());
 
     // 26h3m15s
     assertEquals("2020-01-16T02:03:15Z", TimeUtils.zonedDateTime(date, T26_03_15, UTC).toString());
