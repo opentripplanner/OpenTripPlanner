@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.INTERMEDIATE_STOPS;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_RESTRICTIONS;
 
 import java.time.Duration;
 import java.util.List;
@@ -368,6 +369,10 @@ class RouteRequestMapperTest {
       Arguments.of(
         new TripParamStructure().withIncludeIntermediateStops(true).withIncludeLegProjection(true),
         Set.of(INTERMEDIATE_STOPS, LEG_PROJECTIONS)
+      ),
+      Arguments.of(
+        new TripParamStructure().withIncludeTurnDescription(true),
+        Set.of(TURN_RESTRICTIONS)
       )
     );
   }

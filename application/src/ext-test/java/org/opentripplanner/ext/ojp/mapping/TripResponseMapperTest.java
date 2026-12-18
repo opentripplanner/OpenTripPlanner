@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_RESTRICTIONS;
 import static org.opentripplanner.framework.io.FileUtils.assertFileEquals;
 import static org.opentripplanner.framework.io.FileUtils.writeFile;
 
@@ -22,12 +23,15 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.api.model.transit.DefaultFeedIdMapper;
+import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.id.FeedScopedIdForTestFactory;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.model.plan.TestItineraryBuilder;
 import org.opentripplanner.model.plan.TripPlan;
 import org.opentripplanner.model.plan.leg.StreetLeg;
+import org.opentripplanner.model.plan.walkstep.WalkStep;
+import org.opentripplanner.ojp.schema.ojp.GuidanceAdviceEnumeration;
 import org.opentripplanner.ojp.schema.ojp.LegStructure;
 import org.opentripplanner.ojp.schema.ojp.LegTrackStructure;
 import org.opentripplanner.ojp.schema.ojp.OJP;
@@ -35,9 +39,13 @@ import org.opentripplanner.ojp.schema.ojp.OJPTripDeliveryStructure;
 import org.opentripplanner.ojp.schema.ojp.ResponseContextStructure;
 import org.opentripplanner.ojp.schema.ojp.TripResultStructure;
 import org.opentripplanner.ojp.schema.ojp.TripStructure;
+import org.opentripplanner.ojp.schema.ojp.TurnActionEnumeration;
 import org.opentripplanner.ojp.schema.siri.LocationStructure;
 import org.opentripplanner.routing.api.response.RoutingResponse;
+import org.opentripplanner.street.api.path.step.AbsoluteDirection;
+import org.opentripplanner.street.api.path.step.RelativeDirection;
 import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.test.support.ResourceLoader;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.network.Route;
@@ -104,6 +112,106 @@ class TripResponseMapperTest implements PlanTestConstants {
     var legs = legs(map(itinerary(), Set.of(LEG_PROJECTIONS)));
 
     assertNull(legs.getFirst().getContinuousLeg().getLegTrack());
+  }
+
+  @Test
+  void streetLegWithWalkStepsHasPathGuidanceSections() {
+    var steps = List.of(
+      WalkStep.builder()
+        .withStartLocation(new WgsCoordinate(5.0, 8.0))
+        .withRelativeDirection(RelativeDirection.DEPART)
+        .withAbsoluteDirection(AbsoluteDirection.EAST)
+        .withDirectionText(new NonLocalizedString("Main Street"))
+        .addDistance(100)
+        .build(),
+      WalkStep.builder()
+        .withStartLocation(new WgsCoordinate(5.0, 8.2))
+        .withRelativeDirection(RelativeDirection.LEFT)
+        .withDirectionText(new NonLocalizedString("Side Street"))
+        .addDistance(50)
+        .build()
+    );
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D3_m, B, steps)
+      .bus(1, T11_05, T11_15, C)
+      .walk(D2_m, D)
+      .build();
+
+    var sections = legs(map(itinerary, Set.of(TURN_RESTRICTIONS)))
+      .getFirst()
+      .getContinuousLeg()
+      .getPathGuidance()
+      .getPathGuidanceSection();
+
+    assertEquals(2, sections.size());
+
+    var first = sections.get(0);
+    assertEquals(TurnActionEnumeration.STRAIGHT___ON, first.getTurnAction());
+    assertEquals(GuidanceAdviceEnumeration.ORIGIN, first.getGuidanceAdvice());
+    assertEquals(90f, first.getAbsoluteBearing());
+    assertEquals("Main Street", first.getTurnDescription().getText().getFirst().getValue());
+    assertEquals(100, first.getTrackSection().getLength());
+
+    var second = sections.get(1);
+    assertEquals(TurnActionEnumeration.LEFT, second.getTurnAction());
+    assertEquals(GuidanceAdviceEnumeration.TURN, second.getGuidanceAdvice());
+    assertNull(second.getAbsoluteBearing());
+    assertEquals(50, second.getTrackSection().getLength());
+  }
+
+  @Test
+  void streetLegWithoutWalkStepsHasNoPathGuidance() {
+    var legs = legs(map(itinerary(), Set.of(TURN_RESTRICTIONS)));
+
+    assertNull(legs.getFirst().getContinuousLeg().getPathGuidance());
+  }
+
+  @Test
+  void roundaboutStepHasStayInRoundaboutGuidance() {
+    var steps = List.of(
+      WalkStep.builder()
+        .withStartLocation(new WgsCoordinate(5.0, 8.0))
+        .withRelativeDirection(RelativeDirection.CIRCLE_COUNTERCLOCKWISE)
+        .withDirectionText(new NonLocalizedString("Roundabout"))
+        .addDistance(30)
+        .build()
+    );
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D3_m, B, steps)
+      .bus(1, T11_05, T11_15, C)
+      .walk(D2_m, D)
+      .build();
+
+    var section = legs(map(itinerary, Set.of(TURN_RESTRICTIONS)))
+      .getFirst()
+      .getContinuousLeg()
+      .getPathGuidance()
+      .getPathGuidanceSection()
+      .getFirst();
+
+    assertEquals(GuidanceAdviceEnumeration.STAY___IN___ROUNDABOUT, section.getGuidanceAdvice());
+    assertNull(section.getTurnAction());
+  }
+
+  @Test
+  void noPathGuidanceWithoutTurnRestrictionsFeature() {
+    var steps = List.of(
+      WalkStep.builder()
+        .withStartLocation(new WgsCoordinate(5.0, 8.0))
+        .withRelativeDirection(RelativeDirection.DEPART)
+        .withDirectionText(new NonLocalizedString("Main Street"))
+        .addDistance(100)
+        .build()
+    );
+    var itinerary = TestItineraryBuilder.newItinerary(A, T11_00)
+      .walk(D3_m, B, steps)
+      .bus(1, T11_05, T11_15, C)
+      .walk(D2_m, D)
+      .build();
+
+    var legs = legs(map(itinerary, Set.of()));
+
+    assertNull(legs.getFirst().getContinuousLeg().getPathGuidance());
   }
 
   @Test
