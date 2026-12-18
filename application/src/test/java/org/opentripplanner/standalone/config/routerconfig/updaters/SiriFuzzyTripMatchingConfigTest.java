@@ -19,51 +19,38 @@ class SiriFuzzyTripMatchingConfigTest {
     SiriFuzzyTripMatchingParameters.ofTimeTolerance(Duration.ofSeconds(59));
 
   @Test
-  void missingUsesDeprecatedParameter() {
-    assertEquals(SiriFuzzyTripMatchingParameters.DISABLED, map("{}", false));
-    assertEquals(SiriFuzzyTripMatchingParameters.EXACT, map("{}", true));
+  void missingDisablesFuzzyMatching() {
+    assertEquals(SiriFuzzyTripMatchingParameters.DISABLED, map("{}"));
   }
 
   @Test
   void emptyObjectEnablesExactMatching() {
-    assertEquals(SiriFuzzyTripMatchingParameters.EXACT, map("{ fuzzyMatching : {} }", false));
+    assertEquals(SiriFuzzyTripMatchingParameters.EXACT, map("{ fuzzyMatching : {} }"));
   }
 
   @Test
   void timeTolerance() {
-    assertEquals(
-      TIME_TOLERANCE_59_SECONDS,
-      map("{ fuzzyMatching : { timeTolerance : '59s' } }", false)
-    );
-  }
-
-  @Test
-  void fuzzyMatchingOverridesDeprecatedParameter() {
-    assertEquals(
-      TIME_TOLERANCE_59_SECONDS,
-      map("{ fuzzyMatching : { timeTolerance : '59s' } }", true)
-    );
+    assertEquals(TIME_TOLERANCE_59_SECONDS, map("{ fuzzyMatching : { timeTolerance : '59s' } }"));
   }
 
   @ParameterizedTest
   @ValueSource(strings = { "false", "true", "'yes'", "1", "[]", "[{}]", "null" })
   void nonObjectValueIsRejected(String value) {
-    assertThrows(OtpAppException.class, () -> map("{ fuzzyMatching : " + value + " }", false));
-    assertThrows(OtpAppException.class, () -> map("{ fuzzyMatching : " + value + " }", true));
+    assertThrows(OtpAppException.class, () -> map("{ fuzzyMatching : " + value + " }"));
   }
 
   @ParameterizedTest
   @ValueSource(strings = { "-1s", "30m", "PT0.5S", "PT59.5S" })
   void invalidTimeTolerance(String value) {
     assertThrows(OtpAppException.class, () ->
-      map("{ fuzzyMatching : { timeTolerance : '" + value + "' } }", false)
+      map("{ fuzzyMatching : { timeTolerance : '" + value + "' } }")
     );
   }
 
   @Test
   void noUnusedParameterWarnings() {
     var root = newNodeAdapterForTest("{ fuzzyMatching : { timeTolerance : '59s' } }");
-    SiriFuzzyTripMatchingConfig.map(root, false);
+    SiriFuzzyTripMatchingConfig.map(root);
     var warnings = new ArrayList<String>();
     root.logAllWarnings(warnings::add);
     assertEquals(List.of(), warnings);
@@ -72,13 +59,13 @@ class SiriFuzzyTripMatchingConfigTest {
   @Test
   void unknownParameterInObjectIsReported() {
     var root = newNodeAdapterForTest("{ fuzzyMatching : { tolerance : '59s' } }");
-    SiriFuzzyTripMatchingConfig.map(root, false);
+    SiriFuzzyTripMatchingConfig.map(root);
     var warnings = new ArrayList<String>();
     root.logAllWarnings(warnings::add);
     assertEquals(1, warnings.size(), warnings.toString());
   }
 
-  private static SiriFuzzyTripMatchingParameters map(String json, boolean fuzzyTripMatching) {
-    return SiriFuzzyTripMatchingConfig.map(newNodeAdapterForTest(json), fuzzyTripMatching);
+  private static SiriFuzzyTripMatchingParameters map(String json) {
+    return SiriFuzzyTripMatchingConfig.map(newNodeAdapterForTest(json));
   }
 }

@@ -76,15 +76,7 @@ public class SiriETGooglePubsubUpdaterConfig {
           """
         )
         .asDuration(INITIAL_GET_DATA_TIMEOUT),
-      SiriFuzzyTripMatchingConfig.map(
-        c,
-        c
-          .of("fuzzyTripMatching")
-          .since(V2_1)
-          .summary(SiriFuzzyTripMatchingConfig.FUZZY_TRIP_MATCHING_SUMMARY)
-          .description(SiriFuzzyTripMatchingConfig.FUZZY_TRIP_MATCHING_DESCRIPTION)
-          .asBoolean(false)
-      ),
+      SiriFuzzyTripMatchingConfig.map(c),
       c
         .of("producerMetrics")
         .since(V2_7)

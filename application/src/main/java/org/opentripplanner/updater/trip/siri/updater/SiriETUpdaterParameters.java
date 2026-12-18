@@ -12,5 +12,5 @@ public interface SiriETUpdaterParameters
   boolean blockReadinessUntilInitialized();
 
   /** The fuzzy trip matching configuration of this updater. */
-  SiriFuzzyTripMatchingParameters fuzzyTripMatching();
+  SiriFuzzyTripMatchingParameters fuzzyMatching();
 }

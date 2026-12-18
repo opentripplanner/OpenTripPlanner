@@ -14,16 +14,16 @@ class SiriETMqttUpdaterConfigTest {
   """;
 
   @Test
-  void fuzzyTripMatchingIsOptional() {
+  void fuzzyMatchingIsOptional() {
     var parameters = SiriETMqttUpdaterConfig.create(
       "test",
       newNodeAdapterForTest("{ " + REQUIRED_PARAMETERS + " }")
     );
-    assertEquals(SiriFuzzyTripMatchingParameters.DISABLED, parameters.fuzzyTripMatching());
+    assertEquals(SiriFuzzyTripMatchingParameters.DISABLED, parameters.fuzzyMatching());
   }
 
   @Test
-  void fuzzyMatchingWithoutDeprecatedParameter() {
+  void fuzzyMatching() {
     var parameters = SiriETMqttUpdaterConfig.create(
       "test",
       newNodeAdapterForTest(
@@ -32,7 +32,7 @@ class SiriETMqttUpdaterConfigTest {
     );
     assertEquals(
       SiriFuzzyTripMatchingParameters.ofTimeTolerance(Duration.ofSeconds(59)),
-      parameters.fuzzyTripMatching()
+      parameters.fuzzyMatching()
     );
   }
 }

@@ -1059,7 +1059,6 @@ Ordered list of `StreetMode` values used as egress modes. Each entry is paired w
       "subscriptionProjectName" : "google_pubsub_subscription_project_name",
       "topicName" : "estimated_timetables",
       "dataInitializationUrl" : "https://example.com/some/path",
-      "fuzzyTripMatching" : true,
       "fuzzyMatching" : {
         "timeTolerance" : "59s"
       }
@@ -1080,7 +1079,6 @@ Ordered list of `StreetMode` values used as egress modes. Each entry is paired w
       "type" : "siri-et-lite",
       "feedId" : "sta",
       "url" : "https://example.com/siri-lite/estimated-timetable/xml",
-      "fuzzyTripMatching" : true,
       "fuzzyMatching" : {
         "timeTolerance" : "59s"
       }
@@ -1099,7 +1097,6 @@ Ordered list of `StreetMode` values used as egress modes. Each entry is paired w
       "feedId" : "1",
       "topic" : "trip/updates/#",
       "qos" : 1,
-      "fuzzyTripMatching" : true,
       "fuzzyMatching" : {
         "timeTolerance" : "59s"
       },
