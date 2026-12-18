@@ -35,7 +35,8 @@ public class ParkAPIUpdaterTest {
       HttpHeaders.empty(),
       List.of(),
       null,
-      timeZone
+      timeZone,
+      Duration.ofSeconds(5)
     );
     var openingHoursCalendarService = new OpeningHoursCalendarService(
       new Deduplicator(),
@@ -78,7 +79,8 @@ public class ParkAPIUpdaterTest {
       HttpHeaders.empty(),
       List.of(),
       null,
-      timeZone
+      timeZone,
+      Duration.ofSeconds(5)
     );
     var openingHoursCalendarService = new OpeningHoursCalendarService(
       new Deduplicator(),
@@ -109,7 +111,8 @@ public class ParkAPIUpdaterTest {
       HttpHeaders.empty(),
       List.of(),
       null,
-      ZoneIds.BERLIN
+      ZoneIds.BERLIN,
+      Duration.ofSeconds(5)
     );
     var openingHoursCalendarService = new OpeningHoursCalendarService(
       new Deduplicator(),

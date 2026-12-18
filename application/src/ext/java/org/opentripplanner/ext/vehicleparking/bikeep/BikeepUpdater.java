@@ -25,7 +25,12 @@ public class BikeepUpdater extends GenericJsonDataSource<VehicleParking> {
   private final BikeepUpdaterParameters params;
 
   public BikeepUpdater(BikeepUpdaterParameters parameters) {
-    super(parameters.url().toString(), JSON_PARSE_PATH, parameters.httpHeaders());
+    super(
+      parameters.url().toString(),
+      JSON_PARSE_PATH,
+      parameters.httpHeaders(),
+      parameters.timeout()
+    );
     this.params = parameters;
   }
 

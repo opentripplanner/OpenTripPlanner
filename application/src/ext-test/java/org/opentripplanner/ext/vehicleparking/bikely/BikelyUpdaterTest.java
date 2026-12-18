@@ -22,7 +22,8 @@ public class BikelyUpdaterTest {
       uri,
       "bikely",
       Duration.ofSeconds(30),
-      HttpHeaders.empty()
+      HttpHeaders.empty(),
+      Duration.ofSeconds(30)
     );
     var updater = new BikelyUpdater(parameters);
 

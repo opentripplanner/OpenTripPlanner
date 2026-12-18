@@ -43,7 +43,7 @@ abstract class ParkAPIUpdater extends GenericJsonDataSource<VehicleParking> {
     ParkAPIUpdaterParameters parameters,
     OpeningHoursCalendarService openingHoursCalendarService
   ) {
-    super(parameters.url(), JSON_PARSE_PATH, parameters.httpHeaders());
+    super(parameters.url(), JSON_PARSE_PATH, parameters.httpHeaders(), parameters.timeout());
     this.feedId = parameters.feedId();
     this.staticTags = parameters.tags();
     this.osmOpeningHoursParser = new OsmOpeningHoursParser(

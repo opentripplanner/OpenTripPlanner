@@ -1,5 +1,6 @@
 package org.opentripplanner.updater.spi;
 
+import java.time.Duration;
 import java.util.List;
 import org.opentripplanner.framework.io.HttpHeaders;
 import org.opentripplanner.framework.io.JsonDataListDownloader;
@@ -34,6 +35,15 @@ public abstract class GenericJsonDataSource<T> implements DataSource<T> {
       headers,
       otpHttpClient
     );
+  }
+
+  protected GenericJsonDataSource(
+    String url,
+    String jsonParsePath,
+    HttpHeaders headers,
+    Duration timeout
+  ) {
+    this(url, jsonParsePath, headers, new OtpHttpClientFactory(timeout).create(LOG));
   }
 
   @Override

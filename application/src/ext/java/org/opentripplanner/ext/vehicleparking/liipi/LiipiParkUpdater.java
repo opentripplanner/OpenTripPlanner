@@ -51,7 +51,7 @@ public class LiipiParkUpdater implements DataSource<VehicleParking> {
     );
     vehicleParkingGroupMapper = new LiipiHubToVehicleParkingGroupMapper(feedId);
     parkPatchMapper = new LiipiParkUtilizationToPatchMapper(feedId);
-    var otpHttpClientFactory = new OtpHttpClientFactory();
+    var otpHttpClientFactory = new OtpHttpClientFactory(parameters.timeout());
     facilitiesDownloader = new LiipiFacilitiesDownloader(
       parameters.facilitiesUrl(),
       JSON_PARSE_PATH,

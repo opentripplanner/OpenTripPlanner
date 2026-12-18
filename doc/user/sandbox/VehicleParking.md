@@ -42,6 +42,7 @@ All updaters have the following parameters in common:
 | hubsUrl                         |   `string`  | Hubs URL                                                                     | *Optional* |               |  2.2  |
 | [sourceType](#u__2__sourceType) |    `enum`   | The source of the vehicle updates.                                           | *Required* |               |  2.2  |
 | [timeZone](#u__2__timeZone)     | `time-zone` | The time zone of the feed.                                                   | *Optional* |               |  2.2  |
+| [timeout](#u__2__timeout)       |  `duration` | The HTTP timeout for downloading parking data.                               | *Optional* | `"PT5S"`      |  2.11 |
 | utilizationsFrequencySec        |  `integer`  | How often the utilization should be updated.                                 | *Optional* | `600`         |  2.2  |
 | utilizationsUrl                 |   `string`  | URL of the utilization data.                                                 | *Optional* |               |  2.2  |
 
@@ -73,6 +74,15 @@ The source of the vehicle updates.
 The time zone of the feed.
 
 Used for converting abstract opening hours into concrete points in time.
+
+<h4 id="u__2__timeout">timeout</h4>
+
+**Since version:** `2.11` ∙ **Type:** `duration` ∙ **Cardinality:** `Optional` ∙ **Default value:** `"PT5S"`   
+**Path:** /updaters/[2] 
+
+The HTTP timeout for downloading parking data.
+
+The default timeout is 5 seconds, except for Bikely, where it is 30 seconds. For Bikely, this parameter controls the response and connection request timeouts, while the connect timeout remains 5 seconds. This parameter does not represent a total download deadline.
 
 
 
@@ -111,6 +121,7 @@ Used for converting abstract opening hours into concrete points in time.
 | frequency                       |    `duration`   | How often to update the source.                                              | *Optional* | `"PT1M"`      |  2.2  |
 | [sourceType](#u__3__sourceType) |      `enum`     | The source of the vehicle updates.                                           | *Required* |               |  2.2  |
 | [timeZone](#u__3__timeZone)     |   `time-zone`   | The time zone of the feed.                                                   | *Optional* |               |  2.2  |
+| [timeout](#u__3__timeout)       |    `duration`   | The HTTP timeout for downloading parking data.                               | *Optional* | `"PT5S"`      |  2.11 |
 | url                             |     `string`    | URL of the resource.                                                         | *Required* |               |  2.2  |
 | [headers](#u__3__headers)       | `map of string` | HTTP headers to add to the request. Any header key, value can be inserted.   | *Optional* |               |  2.2  |
 | [tags](#u__3__tags)             |    `string[]`   | Tags to add to the parking lots.                                             | *Optional* |               |  2.2  |
@@ -143,6 +154,15 @@ The source of the vehicle updates.
 The time zone of the feed.
 
 Used for converting abstract opening hours into concrete points in time.
+
+<h4 id="u__3__timeout">timeout</h4>
+
+**Since version:** `2.11` ∙ **Type:** `duration` ∙ **Cardinality:** `Optional` ∙ **Default value:** `"PT5S"`   
+**Path:** /updaters/[3] 
+
+The HTTP timeout for downloading parking data.
+
+The default timeout is 5 seconds, except for Bikely, where it is 30 seconds. For Bikely, this parameter controls the response and connection request timeouts, while the connect timeout remains 5 seconds. This parameter does not represent a total download deadline.
 
 <h4 id="u__3__headers">headers</h4>
 
@@ -197,6 +217,7 @@ Tags to add to the parking lots.
 | [feedId](#u__4__feedId)         |     `string`    | The id of the data source, which will be the prefix of the parking lot's id. | *Required* |               |  2.2  |
 | frequency                       |    `duration`   | How often to update the source.                                              | *Optional* | `"PT1M"`      |  2.3  |
 | [sourceType](#u__4__sourceType) |      `enum`     | The source of the vehicle updates.                                           | *Required* |               |  2.2  |
+| [timeout](#u__4__timeout)       |    `duration`   | The HTTP timeout for downloading parking data.                               | *Optional* | `"PT30S"`     |  2.11 |
 | url                             |      `uri`      | URL of the locations endpoint.                                               | *Required* |               |  2.3  |
 | [headers](#u__4__headers)       | `map of string` | HTTP headers to add to the request. Any header key, value can be inserted.   | *Optional* |               |  2.3  |
 
@@ -219,6 +240,15 @@ This will end up in the API responses as the feed id of the parking lot.
 **Enum values:** `park-api` | `bicycle-park-api` | `liipi` | `bikely` | `bikeep` | `siri-fm`
 
 The source of the vehicle updates.
+
+<h4 id="u__4__timeout">timeout</h4>
+
+**Since version:** `2.11` ∙ **Type:** `duration` ∙ **Cardinality:** `Optional` ∙ **Default value:** `"PT30S"`   
+**Path:** /updaters/[4] 
+
+The HTTP timeout for downloading parking data.
+
+The default timeout is 5 seconds, except for Bikely, where it is 30 seconds. For Bikely, this parameter controls the response and connection request timeouts, while the connect timeout remains 5 seconds. This parameter does not represent a total download deadline.
 
 <h4 id="u__4__headers">headers</h4>
 
@@ -262,6 +292,7 @@ HTTP headers to add to the request. Any header key, value can be inserted.
 | [feedId](#u__13__feedId)         |     `string`    | The id of the data source, which will be the prefix of the parking lot's id. | *Required* |               |  2.2  |
 | frequency                        |    `duration`   | How often to update the source.                                              | *Optional* | `"PT1M"`      |  2.6  |
 | [sourceType](#u__13__sourceType) |      `enum`     | The source of the vehicle updates.                                           | *Required* |               |  2.2  |
+| [timeout](#u__13__timeout)       |    `duration`   | The HTTP timeout for downloading parking data.                               | *Optional* | `"PT5S"`      |  2.11 |
 | url                              |      `uri`      | URL of the locations endpoint.                                               | *Required* |               |  2.6  |
 | [headers](#u__13__headers)       | `map of string` | HTTP headers to add to the request. Any header key, value can be inserted.   | *Optional* |               |  2.6  |
 
@@ -284,6 +315,15 @@ This will end up in the API responses as the feed id of the parking lot.
 **Enum values:** `park-api` | `bicycle-park-api` | `liipi` | `bikely` | `bikeep` | `siri-fm`
 
 The source of the vehicle updates.
+
+<h4 id="u__13__timeout">timeout</h4>
+
+**Since version:** `2.11` ∙ **Type:** `duration` ∙ **Cardinality:** `Optional` ∙ **Default value:** `"PT5S"`   
+**Path:** /updaters/[13] 
+
+The HTTP timeout for downloading parking data.
+
+The default timeout is 5 seconds, except for Bikely, where it is 30 seconds. For Bikely, this parameter controls the response and connection request timeouts, while the connect timeout remains 5 seconds. This parameter does not represent a total download deadline.
 
 <h4 id="u__13__headers">headers</h4>
 
@@ -329,6 +369,7 @@ profile which requires SIRI 2.1.
 | [feedId](#u__14__feedId)         |     `string`    | The id of the data source, which will be the prefix of the parking lot's id. | *Required* |               |  2.2  |
 | frequency                        |    `duration`   | How often to update the source.                                              | *Optional* | `"PT1M"`      |  2.6  |
 | [sourceType](#u__14__sourceType) |      `enum`     | The source of the vehicle updates.                                           | *Required* |               |  2.2  |
+| [timeout](#u__14__timeout)       |    `duration`   | The HTTP timeout for downloading parking data.                               | *Optional* | `"PT5S"`      |  2.11 |
 | [url](#u__14__url)               |      `uri`      | URL of the SIRI-FM Light endpoint.                                           | *Required* |               |  2.6  |
 | [headers](#u__14__headers)       | `map of string` | HTTP headers to add to the request. Any header key, value can be inserted.   | *Optional* |               |  2.6  |
 
@@ -351,6 +392,15 @@ This will end up in the API responses as the feed id of the parking lot.
 **Enum values:** `park-api` | `bicycle-park-api` | `liipi` | `bikely` | `bikeep` | `siri-fm`
 
 The source of the vehicle updates.
+
+<h4 id="u__14__timeout">timeout</h4>
+
+**Since version:** `2.11` ∙ **Type:** `duration` ∙ **Cardinality:** `Optional` ∙ **Default value:** `"PT5S"`   
+**Path:** /updaters/[14] 
+
+The HTTP timeout for downloading parking data.
+
+The default timeout is 5 seconds, except for Bikely, where it is 30 seconds. For Bikely, this parameter controls the response and connection request timeouts, while the connect timeout remains 5 seconds. This parameter does not represent a total download deadline.
 
 <h4 id="u__14__url">url</h4>
 

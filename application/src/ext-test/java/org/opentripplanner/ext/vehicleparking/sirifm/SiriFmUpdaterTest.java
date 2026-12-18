@@ -17,7 +17,8 @@ class SiriFmUpdaterTest {
       uri,
       "noi",
       Duration.ofSeconds(30),
-      HttpHeaders.empty()
+      HttpHeaders.empty(),
+      Duration.ofSeconds(5)
     );
     var updater = new SiriFmDataSource(parameters);
     updater.update();
