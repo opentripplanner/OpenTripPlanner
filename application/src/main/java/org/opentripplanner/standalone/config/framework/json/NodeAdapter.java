@@ -96,6 +96,16 @@ public class NodeAdapter {
     return json.isObject() && json.size() > 0;
   }
 
+  /** Whether the named parameter is a JSON string. */
+  public boolean isString(String paramName) {
+    return json.path(paramName).isString();
+  }
+
+  /** Whether this object explicitly sets the named parameter to JSON null. */
+  public boolean isNull(String paramName) {
+    return json.path(paramName).isNull();
+  }
+
   public List<NodeInfo> parametersSorted() {
     return parameters.values().stream().sorted().toList();
   }

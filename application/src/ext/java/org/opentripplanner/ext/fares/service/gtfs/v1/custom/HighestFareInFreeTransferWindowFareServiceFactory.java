@@ -1,7 +1,5 @@
 package org.opentripplanner.ext.fares.service.gtfs.v1.custom;
 
-import static org.opentripplanner.standalone.config.framework.json.OtpVersion.NA;
-
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -10,8 +8,6 @@ import org.opentripplanner.ext.fares.model.FareRuleSet;
 import org.opentripplanner.ext.fares.model.FareRulesData;
 import org.opentripplanner.ext.fares.service.gtfs.v1.GtfsFareServiceFactory;
 import org.opentripplanner.routing.fares.FareService;
-import org.opentripplanner.standalone.config.framework.json.NodeAdapter;
-import tools.jackson.databind.JsonNode;
 
 /**
  * This fare service allows transfers between operators and, if the route transferred to is run by
@@ -30,10 +26,23 @@ public class HighestFareInFreeTransferWindowFareServiceFactory extends GtfsFareS
 
   protected Map<FeedScopedId, FareRuleSet> regularFareRules = new HashMap<>();
 
-  // default to 150 minutes to preserve compatibility with legacy pdx fares
-  private Duration freeTransferWindow = Duration.ofMinutes(150);
-  // If true, will also analyze more than just the first trip of an interlined transfer and will use the highest fare
-  private boolean analyzeInterlinedTransfers = false;
+  /** Preserve the legacy Portland free transfer window. */
+  public static final Duration DEFAULT_FREE_TRANSFER_WINDOW = Duration.ofMinutes(150);
+
+  private Duration freeTransferWindow;
+  private boolean analyzeInterlinedTransfers;
+
+  public HighestFareInFreeTransferWindowFareServiceFactory() {
+    this(DEFAULT_FREE_TRANSFER_WINDOW, false);
+  }
+
+  public HighestFareInFreeTransferWindowFareServiceFactory(
+    Duration freeTransferWindow,
+    boolean analyzeInterlinedTransfers
+  ) {
+    this.freeTransferWindow = freeTransferWindow;
+    this.analyzeInterlinedTransfers = analyzeInterlinedTransfers;
+  }
 
   public FareService makeFareService() {
     return new HighestFareInFreeTransferWindowFareService(
@@ -49,21 +58,5 @@ public class HighestFareInFreeTransferWindowFareServiceFactory extends GtfsFareS
   @Override
   public void processGtfs(FareRulesData fareRulesData) {
     fillFareRules(fareRulesData.fareAttributes(), fareRulesData.fareRules(), regularFareRules);
-  }
-
-  @Override
-  public void configure(JsonNode config) {
-    var adapter = new NodeAdapter(config, null);
-    freeTransferWindow = adapter
-      .of("freeTransferWindow")
-      .since(NA)
-      .summary("TODO")
-      .asDuration(freeTransferWindow);
-
-    analyzeInterlinedTransfers = adapter
-      .of("analyzeInterlinedTransfers")
-      .since(NA)
-      .summary("TODO")
-      .asBoolean(analyzeInterlinedTransfers);
   }
 }

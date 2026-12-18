@@ -23,7 +23,6 @@ import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.transit.model.network.Route;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tools.jackson.databind.JsonNode;
 
 /**
  * Implements the default GTFS fare rules as described in
@@ -64,10 +63,6 @@ public class GtfsFareServiceFactory implements FareServiceFactory {
     this.fareLegRules.addAll(fareRulesData.fareLegRules());
     this.fareTransferRules.addAll(fareRulesData.fareTransferRules());
     this.stopAreas.putAll(fareRulesData.stopAreas());
-  }
-
-  public void configure(JsonNode config) {
-    // No configuration for the moment
   }
 
   @Override

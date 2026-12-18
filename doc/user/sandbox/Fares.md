@@ -65,18 +65,18 @@ For more complex scenarios, it is necessary to manually configure fares using th
 ```JSON
 // build-config.json
 {
-  // Select the custom fare "seattle"
-  "fares": "seattle"
+  // Select the custom fare "orca"
+  "fares": "orca"
 }
 ```
 
-Or this alternative form that could allow additional configuration
+The object form accepts options for the selected calculator. OTP reports unknown options in its build configuration warnings.
 
 ```JSON
 // build-config.json
 {
   "fares": {
-	"type": "seattle"
+	"type": "orca"
   }
 }
 ```

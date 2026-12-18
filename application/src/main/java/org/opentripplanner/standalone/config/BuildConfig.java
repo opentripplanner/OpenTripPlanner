@@ -28,6 +28,7 @@ import org.opentripplanner.ext.emission.config.EmissionConfig;
 import org.opentripplanner.ext.emission.parameters.EmissionParameters;
 import org.opentripplanner.ext.empiricaldelay.config.EmpiricalDelayConfig;
 import org.opentripplanner.ext.empiricaldelay.parameters.EmpiricalDelayParameters;
+import org.opentripplanner.ext.fares.FaresConfig;
 import org.opentripplanner.ext.fares.FaresConfiguration;
 import org.opentripplanner.ext.vehiclerentalgeofencing.config.VehicleRentalGeofencingConfig;
 import org.opentripplanner.ext.vehiclerentalgeofencing.parameters.VehicleRentalGeofencingParameters;
@@ -143,7 +144,7 @@ public class BuildConfig implements OtpDataStoreConfig {
   /**
    * A specific fares service to use.
    */
-  public final JsonNode fareConfig;
+  public final FaresConfig fareConfig;
 
   private final Pattern netexLocalFilePattern;
 

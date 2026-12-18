@@ -21,7 +21,6 @@ import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.configure.RegularTransferFactory;
-import tools.jackson.databind.JsonNode;
 
 /**
  * Builds the real production {@link ConstructApplicationFactory} — the same Dagger component
@@ -90,9 +89,6 @@ public final class TestConstructApplicationFactoryBuilder {
 
           @Override
           public void processGtfs(FareRulesData fareRuleService) {}
-
-          @Override
-          public void configure(JsonNode config) {}
         }
       )
       .build();
