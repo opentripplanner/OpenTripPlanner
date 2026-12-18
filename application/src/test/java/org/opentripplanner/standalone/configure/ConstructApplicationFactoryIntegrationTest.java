@@ -50,6 +50,8 @@ import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transit.configure.StaticTransitService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.TransitRepository;
@@ -57,6 +59,7 @@ import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
+import org.opentripplanner.updater.elevator.ElevatorStatusUpdateService;
 import org.opentripplanner.warmup.WarmupLauncher;
 
 /**
@@ -74,6 +77,7 @@ class ConstructApplicationFactoryIntegrationTest {
     of(DeduplicatorService.class),
     of(DelegatingTransitAlertServiceImpl.class),
     of(FareServiceFactory.class),
+    of(ElevatorStatusUpdateService.class),
     of(Graph.class),
     of(GraphQLSchema.class, GtfsSchema.class),
     of(GraphQLSchema.class, TransmodelSchema.class),
@@ -86,6 +90,11 @@ class ConstructApplicationFactoryIntegrationTest {
     ),
     of(new GenericType<RepositoryHandle<TimetableRepositorySnapshot, TimetableRepository>>() {}),
     of(new GenericType<RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository>>() {}),
+    of(
+      new GenericType<
+        RepositoryHandle<ElevatorStatusRepositorySnapshot, ElevatorStatusRepository>
+      >() {}
+    ),
     of(new GenericType<RegularTransferBuildRepository<NearbyStop>>() {}),
     of(
       new GenericType<

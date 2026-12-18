@@ -3,8 +3,10 @@ package org.opentripplanner.updater;
 import java.util.function.Supplier;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.updater.trip.gtfs.GtfsRealtimeFuzzyTripMatcher;
 import org.opentripplanner.updater.trip.siri.EntityResolver;
 
@@ -24,16 +26,26 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
    */
   private final Supplier<ShapeRepository> shapeRepository;
 
+  /** Resolved lazily, like the realtime vehicles. */
+  private final Supplier<ElevatorStatusRepository> elevatorStatusRepository;
+
+  /** Resolved lazily, like the realtime vehicles. */
+  private final Supplier<RegularTransferRepository<?>> regularTransferRepository;
+
   public DefaultTransitRealTimeUpdateContext(
     TransitRepository transitRepository,
     TimetableRepository timetableRepository,
     Supplier<RealtimeVehicleRepository> realtimeVehicleRepository,
-    Supplier<ShapeRepository> shapeRepository
+    Supplier<ShapeRepository> shapeRepository,
+    Supplier<ElevatorStatusRepository> elevatorStatusRepository,
+    Supplier<RegularTransferRepository<?>> regularTransferRepository
   ) {
     this.transitRepository = transitRepository;
     this.timetableRepository = timetableRepository;
     this.realtimeVehicleRepository = realtimeVehicleRepository;
     this.shapeRepository = shapeRepository;
+    this.elevatorStatusRepository = elevatorStatusRepository;
+    this.regularTransferRepository = regularTransferRepository;
   }
 
   @Override
@@ -64,5 +76,15 @@ public class DefaultTransitRealTimeUpdateContext implements TransitRealTimeUpdat
   @Override
   public EntityResolver entityResolver(String feedId) {
     return new EntityResolver(timetableRepository, transitRepository, feedId);
+  }
+
+  @Override
+  public ElevatorStatusRepository elevatorStatusRepository() {
+    return elevatorStatusRepository.get();
+  }
+
+  @Override
+  public RegularTransferRepository<?> regularTransferRepository() {
+    return regularTransferRepository.get();
   }
 }

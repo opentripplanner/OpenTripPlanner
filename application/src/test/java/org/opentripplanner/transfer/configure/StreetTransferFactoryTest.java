@@ -5,14 +5,20 @@ import static org.opentripplanner.transit.model._data.TransitRepositoryForTest.s
 import static org.opentripplanner.transit.model._data.TransitRepositoryForTest.tripPattern;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.framework.application.OTPFeature;
+import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.model.timetable.Trip;
 import org.opentripplanner.transit.service.SiteRepository;
+import org.opentripplanner.transit.transfer.regular.api.maxduration.MaxDurationsPreference;
+import org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters;
+import org.opentripplanner.transit.transfer.regular.api.parameters.TransferProfileType;
 
 class StreetTransferFactoryTest {
 
@@ -79,6 +85,28 @@ class StreetTransferFactoryTest {
     );
     OTPFeature.ConsiderPatternsForDirectTransfers.testOn(() ->
       assertThat(isSource(NO_TRANSFERS)).isFalse()
+    );
+  }
+
+  @Test
+  void thePatternFilterKeepsOnlyTheClosestStopWithoutAlternativePaths() {
+    assertThat(StreetTransferFactory.mayBeClosed(parameters(false))).isNull();
+  }
+
+  @Test
+  void thePatternFilterKnowsThePathsThatMayBeClosedWithAlternativePaths() {
+    var mayBeClosed = StreetTransferFactory.mayBeClosed(parameters(true));
+
+    assertThat(mayBeClosed).isNotNull();
+    assertThat(mayBeClosed.test(new NearbyStop(SCHEDULED.getId(), 0, List.of(), null))).isFalse();
+  }
+
+  private static TransferParameters<RouteRequest> parameters(boolean pathAlternatives) {
+    return new TransferParameters<>(
+      List.of(StreetTransferFactory.defaultWalkProfile()),
+      Map.of(TransferProfileType.WALK, MaxDurationsPreference.DEFAULT),
+      List.of(),
+      pathAlternatives
     );
   }
 

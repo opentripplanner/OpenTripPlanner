@@ -1,6 +1,7 @@
 package org.opentripplanner.transit.transfer.regular;
 
 import java.util.Map;
+import java.util.Set;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 
 /**
@@ -42,4 +43,18 @@ public interface RegularTransferRepository<P> {
    * @throws IllegalArgumentException if no paths were generated for {@code profile} at graph build
    */
   void resetTransfersFrom(AbstractUserPreferences<?> profile, int fromStop);
+
+  /**
+   * Set the closed facilities, with a change prepared by
+   * {@link RegularTransferRepositorySnapshot#prepareClosedFacilities}. A transfer does not use a
+   * path that depends on a closed facility, see "Closable facilities" in {@code package.md}. The
+   * paths set with {@link #replaceTransfersFrom} are used whatever is closed.
+   * <p>
+   * The set is the complete state: every facility not in it is open, and an empty set opens all of
+   * them. Ids that no path depends on are ignored. If the repository changed since the change was
+   * prepared, the change is prepared again on the calling thread, which can be slow.
+   *
+   * @param closedFacilityIds the ids of all closed facilities after the change. The set is copied.
+   */
+  void apply(RegularTransferChange change, Set<String> closedFacilityIds);
 }
