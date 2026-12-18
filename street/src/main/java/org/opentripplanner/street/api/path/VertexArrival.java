@@ -1,6 +1,7 @@
 package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
+import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
 
 /// The arrival of a street search at a vertex, like at a stop found by an access or egress search.
@@ -25,6 +26,15 @@ public interface VertexArrival {
   /// The time it takes to get between the vertex where the search started and this vertex, rounded
   /// up to whole seconds.
   Duration duration();
+
+  /// The time the path starts, in whole seconds.
+  Instant startTime();
+
+  /// The time the path ends, in whole seconds.
+  Instant endTime();
+
+  /// The distance traversed along the path in meters.
+  double traversalDistance();
 
   /// True if any part of the way to the vertex is traversed by car.
   boolean containsModeCar();

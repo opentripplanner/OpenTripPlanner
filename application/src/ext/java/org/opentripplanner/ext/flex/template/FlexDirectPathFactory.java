@@ -13,8 +13,6 @@ import org.opentripplanner.ext.flex.FlexParameters;
 import org.opentripplanner.ext.flex.flexpathcalculator.FlexPathCalculator;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.state.EdgeTraverser;
-import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.transit.model.filter.expr.Matcher;
 import org.opentripplanner.transit.model.timetable.Trip;
 import org.opentripplanner.transit.model.timetable.booking.RoutingBookingInfo;
@@ -111,22 +109,24 @@ public class FlexDirectPathFactory {
       return Optional.empty();
     }
 
-    var flexEdge = accessTemplate.getFlexEdge(flexToVertex, egress.stopId());
+    var flexPath = accessTemplate.getFlexPath(flexToVertex, egress.stopId());
 
-    if (flexEdge == null) {
+    if (flexPath == null) {
       return Optional.empty();
     }
 
-    final State[] afterFlexState = flexEdge.traverse(accessNearbyStop.state());
+    // The street search continues along the egress path after the flex ride
+    var egressPath = AbstractFlexTemplate.vertexArrival(accessNearbyStop).continueSearchAfter(
+      flexPath.duration(),
+      AbstractFlexTemplate.vertexArrival(egress)
+    );
 
-    var finalStateOpt = EdgeTraverser.traverseEdges(afterFlexState[0], egress.edges());
-
-    if (finalStateOpt.isEmpty()) {
+    if (egressPath.isEmpty()) {
       return Optional.empty();
     }
 
-    var finalState = finalStateOpt.get();
-    var flexDurations = accessTemplate.calculateFlexPathDurations(flexEdge, finalState);
+    var finalPath = accessTemplate.combinePaths(flexPath, egressPath.get());
+    var flexDurations = accessTemplate.calculateFlexPathDurations(flexPath, finalPath);
 
     int timeShift;
 
@@ -179,7 +179,7 @@ public class FlexDirectPathFactory {
       timeShift = flexDurations.mapToRouterDepartureTime(earliestDepartureTime);
     }
 
-    return Optional.of(new DirectFlexPath(timeShift, finalState));
+    return Optional.of(new DirectFlexPath(timeShift, finalPath));
   }
 
   protected boolean isRouteable(FlexAccessTemplate accessTemplate, Vertex flexVertex) {
