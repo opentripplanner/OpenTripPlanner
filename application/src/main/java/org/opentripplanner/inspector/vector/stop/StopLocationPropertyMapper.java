@@ -26,6 +26,7 @@ public class StopLocationPropertyMapper extends PropertyMapper<StopLocation> {
     return List.of(
       kv("name", i18NStringMapper.mapToApi(stop.getName())),
       kv("id", stop.getId().toString()),
+      kv("platformCode", stop.getPlatformCode()),
       kv("parentId", stop.isPartOfStation() ? stop.getParentStation().getId().toString() : null)
     );
   }
