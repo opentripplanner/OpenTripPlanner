@@ -59,6 +59,7 @@ class DatedJourneyMapper {
       .withOperatingDayRef(new OperatingDayRefStructure().withValue(serviceDate.toString()))
       .withOriginStopPointRef(stopPointRefMapper.stopPointRef(firstStop))
       .withOriginText(internationalText(firstStop.getName()))
+      .withPublicCode(trip.getShortName())
       .withDestinationStopPointRef(stopPointRefMapper.stopPointRef(lastStop))
       .withDestinationText(
         internationalText(Objects.requireNonNullElse(trip.getHeadsign(), pattern.getTripHeadsign()))
@@ -69,7 +70,6 @@ class DatedJourneyMapper {
   private DatedJourneyStructure ofRoute(Route route, @Nullable String lang) {
     var dsj = new DatedJourneyStructure()
       .withLineRef(new LineRefStructure().withValue(idMapper.mapToApi(route.getId())))
-      .withPublicCode(route.getName())
       .withMode(new ModeStructure().withPtMode(PtModeMapper.map(route.getMode())))
       .withPublishedServiceName(internationalText(route.getName(), lang))
       .withRouteDescription(internationalText(route.getDescription(), lang));
