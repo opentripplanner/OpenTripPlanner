@@ -89,15 +89,13 @@ final class TemplatePathsByUserProfile<P> implements Serializable {
   /**
    * The profile closest to the given user preferences: the preferences themselves if paths are
    * stored under them, otherwise the profile of the same type with the smallest
-   * {@link AbstractUserPreferences#normalizedDistance}. {@code null} if no paths are stored.
+   * {@link AbstractUserPreferences#normalizedDistance}. {@code null} if no paths are stored for
+   * the type of the preferences.
    * <p>
    * If profiles have the same distance, the first is chosen in the order given by
    * {@code declarationOrder}, the order the profiles are declared in the configuration. The result
    * does not depend on the order the paths were stored in. Profiles that have the same position are
    * ordered by their values, so the result is always the same.
-   *
-   * @throws IllegalArgumentException if paths are stored, but not for the type of the preferences.
-   *                                  A request can only use the transfers of a configured type.
    */
   @Nullable
   AbstractUserPreferences<?> closestProfile(
@@ -116,13 +114,6 @@ final class TemplatePathsByUserProfile<P> implements Serializable {
       .filter(profile -> profile.type() == userPreferences.type())
       .sorted(declarationOrder.thenComparing(AbstractUserPreferences::toString))
       .toList();
-    if (candidates.isEmpty()) {
-      throw new IllegalArgumentException(
-        "There is no transfer profile of the type " +
-          userPreferences.type() +
-          ", the transfers of that type are not configured."
-      );
-    }
     AbstractUserPreferences<?> best = null;
     double bestDistance = Double.MAX_VALUE;
     for (var candidate : candidates) {

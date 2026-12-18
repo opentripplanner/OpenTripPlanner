@@ -68,6 +68,14 @@ class DefaultRegularTransferRepositorySnapshot<
 
   @Override
   public void warmUp() {
+    for (var type : matcher.configuredTypesWithoutPaths(paths)) {
+      LOG.warn(
+        "Transfers of the type {} are configured, but none were generated at graph build. " +
+          "Searches that use {} transfers get no transfers.",
+        type,
+        type
+      );
+    }
     var totalStopWatch = startStopWatch();
     // The cache is thread-safe, the entries are independent
     warmup.parallelStream().forEach(entry -> {

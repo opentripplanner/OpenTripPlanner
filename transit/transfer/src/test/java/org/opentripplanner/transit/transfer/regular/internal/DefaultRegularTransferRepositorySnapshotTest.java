@@ -28,6 +28,7 @@ import org.opentripplanner.transit.transfer.regular.api.parameters.TransferProfi
 import org.opentripplanner.transit.transfer.regular.api.parameters.WarmupParameters;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 import org.opentripplanner.transit.transfer.regular.api.preferences.WalkPreferences;
+import org.opentripplanner.transit.transfer.regular.api.preferences.WheelchairPreferences;
 import org.opentripplanner.transit.transfer.regular.api.report.UserPreferenceSource;
 import org.opentripplanner.transit.transfer.regular.spi.PathCriteria;
 import org.opentripplanner.transit.transfer.regular.spi.TransferPath;
@@ -194,6 +195,30 @@ class DefaultRegularTransferRepositorySnapshotTest {
     assertThat(provider.searches).isEqualTo(2);
     assertThat(from(near, A)).containsExactly(tx(B, 100));
     assertThat(from(far, A)).containsExactly(tx(C, 2000));
+  }
+
+  @Test
+  void warmUpSucceedsWhenAConfiguredProfileTypeHasNoTransfers() {
+    var wheelchair = WheelchairPreferences.of().withReluctance(Reluctance.of(1.0)).build();
+    var buildRepository = new DefaultRegularTransferBuildRepository<FakePath>();
+    buildRepository.setPaths(PROFILE, A, Map.of(B, path(A, B, 100)));
+    var lifecycle = new RegularTransferRepositoryLifecycle<>(
+      provider,
+      FakeRequestMapper.INSTANCE,
+      new TransferParameters<>(
+        List.of(
+          new TransferProfile<>("walk", TransferProfileType.WALK, PROFILE, PROFILE),
+          new TransferProfile<>("wheelchair", TransferProfileType.WHEELCHAIR, wheelchair, PROFILE)
+        )
+      ),
+      stopIndex().size()
+    );
+    var snapshot = lifecycle.freeze(buildRepository.createRuntimeRepository());
+
+    snapshot.warmUp();
+
+    var transfers = snapshot.forRequest(PROFILE).raptorTransfers();
+    assertThat(from(transfers, A)).containsExactly(tx(B, 100));
   }
 
   @Test

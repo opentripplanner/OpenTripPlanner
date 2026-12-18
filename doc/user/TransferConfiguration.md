@@ -107,7 +107,9 @@ The `walk` profile is only the default if no profile type is configured, which i
 a `transfers` section that only has `flex` or `via`. Then only walking is supported: a request for
 another profile type, like wheelchair or bicycle, has no transfers to use and fails. This is the
 same if a profile type is configured: a request for a type that is not configured fails, so
-configure all the types the clients ask for.
+configure all the types the clients ask for. A type that is configured, but for which the graph
+build found no transfers, for example `car` in a graph where no stop can be reached from another by
+car, does not fail: requests of that type get no transfers, and OTP logs a warning at start up.
 
 A routing request is matched to a type by its transfer street mode, and for walking by the
 wheelchair flag: a request for a wheelchair accessible trip uses the `wheelchair` profiles, any
