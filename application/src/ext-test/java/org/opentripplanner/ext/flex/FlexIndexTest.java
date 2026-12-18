@@ -17,9 +17,11 @@ import org.opentripplanner.ext.flex.trip.UnscheduledTrip;
 import org.opentripplanner.model.calendar.CalendarServiceData;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.site.GroupStop;
 import org.opentripplanner.transit.model.timetable.Trip;
+import org.opentripplanner.transit.model.timetable.TripAlteration;
 
 class FlexIndexTest {
 
@@ -95,6 +97,68 @@ class FlexIndexTest {
     Collection<FlexTripForDate> tripsOnNextDay = index.getFlexTripsForRunningDate(nextDay);
     assertEquals(1, tripsOnNextDay.size(), "Should have 1 trip on next day");
     assertEquals(serviceDate, tripsOnNextDay.iterator().next().serviceDate());
+  }
+
+  @Test
+  void testFlexTripOnCanceledServiceDate() {
+    TimetableDataImport dataImport = new TimetableDataImport();
+    FeedScopedId serviceId = id("S3");
+    LocalDate canceledDate = LocalDate.of(2025, 2, 27);
+    LocalDate runningDate = LocalDate.of(2025, 2, 28);
+    Trip trip = trip("T3")
+      .withServiceId(serviceId)
+      .withNetexCanceledOrReplacedDates(ServiceDateSet.of(List.of(canceledDate)))
+      .build();
+
+    UnscheduledTrip flexTrip = UnscheduledTrip.of(id("FT3"))
+      .withTrip(trip)
+      .withStopTimes(List.of(area("10:00", "12:00"), area("10:00", "12:00")))
+      .build();
+
+    dataImport.addFlexTrip(flexTrip.getId(), flexTrip);
+
+    CalendarServiceData calendarData = new CalendarServiceData();
+    calendarData.putServiceDatesForServiceId(serviceId, List.of(canceledDate, runningDate));
+    dataImport.updateCalendarServiceData(calendarData);
+
+    FlexIndex index = new FlexIndex(dataImport.getAllFlexTrips(), dataImport.getTripCalendars());
+
+    assertTrue(
+      index.getFlexTripsForRunningDate(canceledDate).isEmpty(),
+      "Should have no trips on canceled service date"
+    );
+    Collection<FlexTripForDate> tripsOnRunningDate = index.getFlexTripsForRunningDate(runningDate);
+    assertEquals(1, tripsOnRunningDate.size(), "Should have 1 trip on running date");
+    assertEquals(runningDate, tripsOnRunningDate.iterator().next().serviceDate());
+  }
+
+  @Test
+  void testFlexTripCanceledAsAWhole() {
+    TimetableDataImport dataImport = new TimetableDataImport();
+    FeedScopedId serviceId = id("S4");
+    Trip trip = trip("T4")
+      .withServiceId(serviceId)
+      .withNetexAlteration(TripAlteration.CANCELLATION)
+      .build();
+
+    UnscheduledTrip flexTrip = UnscheduledTrip.of(id("FT4"))
+      .withTrip(trip)
+      .withStopTimes(List.of(area("10:00", "12:00"), area("10:00", "12:00")))
+      .build();
+
+    dataImport.addFlexTrip(flexTrip.getId(), flexTrip);
+
+    LocalDate serviceDate = LocalDate.of(2025, 2, 28);
+    CalendarServiceData calendarData = new CalendarServiceData();
+    calendarData.putServiceDatesForServiceId(serviceId, List.of(serviceDate));
+    dataImport.updateCalendarServiceData(calendarData);
+
+    FlexIndex index = new FlexIndex(dataImport.getAllFlexTrips(), dataImport.getTripCalendars());
+
+    assertTrue(
+      index.getFlexTripsForRunningDate(serviceDate).isEmpty(),
+      "Should have no trips on service date"
+    );
   }
 
   @Test

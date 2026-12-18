@@ -1,25 +1,35 @@
 package org.opentripplanner.netex.mapping;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.opentripplanner.netex.NetexTestDataSupport.createDatedServiceJourney;
+import static org.opentripplanner.netex.NetexTestDataSupport.createOperatingDay;
 import static org.opentripplanner.netex.mapping.MappingSupport.ID_FACTORY;
 import static org.opentripplanner.netex.mapping.MappingSupport.createWrappedRef;
 
+import com.google.common.collect.ArrayListMultimap;
+import com.google.common.collect.Multimap;
 import jakarta.xml.bind.JAXBElement;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.entur.netex2.model.AccessibilityAssessment;
 import org.entur.netex2.model.AccessibilityLimitation;
 import org.entur.netex2.model.AccessibilityLimitations_RelStructure;
+import org.entur.netex2.model.DatedServiceJourney;
 import org.entur.netex2.model.DirectionTypeEnumeration;
 import org.entur.netex2.model.JourneyPattern;
 import org.entur.netex2.model.JourneyPatternRefStructure;
 import org.entur.netex2.model.JourneyPattern_VersionStructure;
 import org.entur.netex2.model.LimitationStatusEnumeration;
 import org.entur.netex2.model.LineRefStructure;
+import org.entur.netex2.model.OperatingDay;
 import org.entur.netex2.model.Route;
 import org.entur.netex2.model.RouteRefStructure;
+import org.entur.netex2.model.ServiceAlterationEnumeration;
 import org.entur.netex2.model.ServiceJourney;
 import org.entur.netex2.model.VehicleTypeRefStructure;
 import org.junit.jupiter.api.Test;
@@ -70,7 +80,9 @@ class TripMapperTest {
       transitBuilder.getRoutes(),
       new HierarchicalMapById<>(),
       new HierarchicalMap<>(),
-      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID)
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      ArrayListMultimap.create(),
+      new HierarchicalMapById<>()
     );
 
     limitation.withWheelchairAccess(wheelchairLimitation);
@@ -102,7 +114,9 @@ class TripMapperTest {
       transitBuilder.getRoutes(),
       new HierarchicalMapById<>(),
       new HierarchicalMap<>(),
-      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID)
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      ArrayListMultimap.create(),
+      new HierarchicalMapById<>()
     );
 
     ServiceJourney serviceJourney = createExampleServiceJourney();
@@ -113,6 +127,52 @@ class TripMapperTest {
 
     assertEquals(trip.getId(), ID_FACTORY.createId(SERVICE_JOURNEY_ID));
     assertNull(trip.getVehicleAssignment());
+  }
+
+  @Test
+  void mapTripWithCanceledServiceDates() {
+    var transitBuilder = new TransitDataImportBuilder(new SiteRepository(), ISSUE_STORE);
+    transitBuilder.getRoutes().add(TransitRepositoryForTest.route(ROUTE_ID).build());
+
+    var cancelledDay = LocalDate.of(2026, 12, 2);
+    var plannedDay = cancelledDay.plusDays(1);
+    var operatingDayById = new HierarchicalMapById<OperatingDay>();
+    operatingDayById.add(createOperatingDay("OD-1", cancelledDay));
+    operatingDayById.add(createOperatingDay("OD-2", plannedDay));
+    Multimap<String, DatedServiceJourney> datedServiceJourneysBySJId = ArrayListMultimap.create();
+    datedServiceJourneysBySJId.put(
+      SERVICE_JOURNEY_ID,
+      createDatedServiceJourney(
+        "DSJ-1",
+        "OD-1",
+        SERVICE_JOURNEY_ID,
+        ServiceAlterationEnumeration.CANCELLATION
+      )
+    );
+    datedServiceJourneysBySJId.put(
+      SERVICE_JOURNEY_ID,
+      createDatedServiceJourney("DSJ-2", "OD-2", SERVICE_JOURNEY_ID)
+    );
+
+    var tripMapper = new TripMapper(
+      ID_FACTORY,
+      ISSUE_STORE,
+      transitBuilder.getOperatorsById(),
+      transitBuilder.getRoutes(),
+      new HierarchicalMapById<>(),
+      new HierarchicalMap<>(),
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      datedServiceJourneysBySJId,
+      operatingDayById
+    );
+
+    var serviceJourney = createExampleServiceJourney();
+    serviceJourney.setLineRef(LINE_REF);
+
+    var trip = tripMapper.mapServiceJourney(serviceJourney, this::headsign);
+
+    assertTrue(trip.isNetexCanceledOrReplaced(cancelledDay));
+    assertFalse(trip.isNetexCanceledOrReplaced(plannedDay));
   }
 
   @Test
@@ -130,7 +190,9 @@ class TripMapperTest {
       transitBuilder.getRoutes(),
       new HierarchicalMapById<>(),
       new HierarchicalMap<>(),
-      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID)
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      ArrayListMultimap.create(),
+      new HierarchicalMapById<>()
     );
 
     ServiceJourney serviceJourney = createExampleServiceJourney();
@@ -177,7 +239,9 @@ class TripMapperTest {
       transitBuilder.getRoutes(),
       routeById,
       journeyPatternById,
-      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID)
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      ArrayListMultimap.create(),
+      new HierarchicalMapById<>()
     );
 
     Trip trip = tripMapper.mapServiceJourney(serviceJourney, this::headsign);
@@ -197,7 +261,9 @@ class TripMapperTest {
       transitBuilder.getRoutes(),
       new HierarchicalMapById<>(),
       new HierarchicalMap<>(),
-      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID)
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      ArrayListMultimap.create(),
+      new HierarchicalMapById<>()
     );
 
     ServiceJourney serviceJourney = createExampleServiceJourney();
@@ -277,7 +343,9 @@ class TripMapperTest {
       transitBuilder.getRoutes(),
       routeById,
       journeyPatternById,
-      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID)
+      Map.of(SERVICE_JOURNEY_ID, SERVICE_ID),
+      ArrayListMultimap.create(),
+      new HierarchicalMapById<>()
     );
 
     var serviceJourney = createExampleServiceJourney().withDirectionType(serviceJourneyDirection);

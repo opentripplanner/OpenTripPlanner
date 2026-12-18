@@ -1,5 +1,6 @@
 package org.opentripplanner.routing.algorithm.raptoradapter.transit.request;
 
+import java.time.LocalDate;
 import java.util.BitSet;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -70,18 +71,22 @@ public class DefaultTransitDataProviderFilter implements TransitDataProviderFilt
 
   @Override
   @Nullable
-  public Predicate<TripTimes<?>> createTripFilter(TripPattern tripPattern) {
+  public Predicate<TripTimes<?>> createTripFilter(TripPattern tripPattern, LocalDate serviceDate) {
     for (TransitFilter filter : filters) {
       if (filter.matchTripPattern(tripPattern)) {
         var applyTripTimesFilters =
           hasTripLevelModeFilters && tripPattern.getContainsMultipleModes();
-        return tripTimes -> tripTimesPredicate(tripTimes, applyTripTimesFilters);
+        return tripTimes -> tripTimesPredicate(tripTimes, serviceDate, applyTripTimesFilters);
       }
     }
     return null;
   }
 
-  private boolean tripTimesPredicate(TripTimes<?> tripTimes, boolean applyTripTimesFilters) {
+  private boolean tripTimesPredicate(
+    TripTimes<?> tripTimes,
+    LocalDate serviceDate,
+    boolean applyTripTimesFilters
+  ) {
     final Trip trip = tripTimes.getTrip();
 
     if (requireBikesAllowed && bikeAccessForTrip(trip) != BikeAccess.ALLOWED) {
@@ -100,7 +105,7 @@ public class DefaultTransitDataProviderFilter implements TransitDataProviderFilt
     }
 
     if (!includePlannedCancellations) {
-      if (trip.getNetexAlteration().isCanceledOrReplaced()) {
+      if (trip.isNetexCanceledOrReplaced(serviceDate)) {
         return false;
       }
     }

@@ -1,11 +1,14 @@
 package org.opentripplanner.netex.mapping;
 
+import com.google.common.collect.Multimap;
 import jakarta.xml.bind.JAXBElement;
 import java.util.Map;
 import java.util.function.Supplier;
+import org.entur.netex2.model.DatedServiceJourney;
 import org.entur.netex2.model.DirectionTypeEnumeration;
 import org.entur.netex2.model.JourneyPattern_VersionStructure;
 import org.entur.netex2.model.LineRefStructure;
+import org.entur.netex2.model.OperatingDay;
 import org.entur.netex2.model.Route;
 import org.entur.netex2.model.ServiceJourney;
 import org.jspecify.annotations.Nullable;
@@ -14,6 +17,8 @@ import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.netex.index.api.ReadOnlyHierarchicalMap;
+import org.opentripplanner.netex.index.api.ReadOnlyHierarchicalMapById;
+import org.opentripplanner.netex.mapping.calendar.DatedServiceJourneyMapper;
 import org.opentripplanner.netex.mapping.support.FeedScopedIdFactory;
 import org.opentripplanner.netex.mapping.support.NetexMainAndSubMode;
 import org.opentripplanner.netex.support.JourneyPatternHelper;
@@ -43,6 +48,8 @@ class TripMapper {
     JourneyPattern_VersionStructure
   > journeyPatternsById;
   private final Map<String, FeedScopedId> serviceIds;
+  private final Multimap<String, DatedServiceJourney> datedServiceJourneysBySJId;
+  private final ReadOnlyHierarchicalMapById<OperatingDay> operatingDayById;
   private final EntityById<Operator> operatorsById;
   private final TransportModeMapper transportModeMapper = new TransportModeMapper();
   private final EntityById<Trip> mappedTrips = new DefaultEntityById<>();
@@ -54,7 +61,9 @@ class TripMapper {
     EntityById<org.opentripplanner.transit.model.network.Route> otpRouteById,
     ReadOnlyHierarchicalMap<String, Route> routeById,
     ReadOnlyHierarchicalMap<String, JourneyPattern_VersionStructure> journeyPatternsById,
-    Map<String, FeedScopedId> serviceIds
+    Map<String, FeedScopedId> serviceIds,
+    Multimap<String, DatedServiceJourney> datedServiceJourneysBySJId,
+    ReadOnlyHierarchicalMapById<OperatingDay> operatingDayById
   ) {
     this.idFactory = idFactory;
     this.issueStore = issueStore;
@@ -62,6 +71,8 @@ class TripMapper {
     this.routeById = routeById;
     this.journeyPatternsById = journeyPatternsById;
     this.serviceIds = serviceIds;
+    this.datedServiceJourneysBySJId = datedServiceJourneysBySJId;
+    this.operatingDayById = operatingDayById;
     this.operatorsById = operatorsById;
   }
 
@@ -146,6 +157,12 @@ class TripMapper {
 
     builder.withNetexAlteration(
       TripServiceAlterationMapper.mapAlteration(serviceJourney.getServiceAlteration())
+    );
+    builder.withNetexCanceledOrReplacedDates(
+      DatedServiceJourneyMapper.mapToCanceledOrReplacedDates(
+        datedServiceJourneysBySJId.get(serviceJourney.getId()),
+        operatingDayById
+      )
     );
 
     // TODO RTM - Instead of getting the first headsign from the StopTime this could be the
