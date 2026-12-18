@@ -27,9 +27,9 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.fares.FareService;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.refetch.ItineraryRefetchService;
-import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleService;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.transitalert.TransitAlertService;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.service.worldenvelope.WorldEnvelopeService;
@@ -86,7 +86,6 @@ class RequestScopedFactoryIntegrationTest {
     // Without a commit in between, both requests read the same snapshot
     of(new GenericType<RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>>() {}),
     of(RouteRequest.class),
-    of(TransitAlertService.class),
     of(TransmodelAPIParameters.class),
     of(VectorTileConfig.class),
     of(VehicleParkingService.class),
@@ -113,6 +112,7 @@ class RequestScopedFactoryIntegrationTest {
     of(TransactionScope.class),
     of(TransitService.class),
     of(ShapeService.class),
+    of(TransitAlertService.class),
     of(TransmodelGraphQLRequestContext.class)
   );
 
