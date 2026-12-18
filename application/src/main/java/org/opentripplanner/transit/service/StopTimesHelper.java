@@ -2,8 +2,8 @@ package org.opentripplanner.transit.service;
 
 import static org.opentripplanner.transit.service.ArrivalDeparture.ARRIVALS;
 import static org.opentripplanner.transit.service.ArrivalDeparture.DEPARTURES;
-import static org.opentripplanner.utils.time.ServiceDateUtils.calculateRunningDates;
 
+import com.carrotsearch.hppc.IntSet;
 import com.google.common.collect.MinMaxPriorityQueue;
 import java.time.Duration;
 import java.time.Instant;
@@ -276,8 +276,6 @@ public class StopTimesHelper {
     Comparator<TripTimeOnDate> sortOrder,
     @Nullable Matcher<TripTimeOnDate> tripTimeOnDateMatcher
   ) {
-    ZoneId zoneId = transitService.getTimeZone();
-
     // The bounded priority Q is used to keep a sorted short list of trip times. We can not
     // rely on the trip times to be in order because of real-time updates. This code can
     // probably be optimized, and the trip search in the Raptor search does almost the same
@@ -291,84 +289,103 @@ public class StopTimesHelper {
       .maximumSize(numberOfDeparturesPerPattern)
       .create();
 
+    TimetablesInTimeWindow.forEach(
+      transitService,
+      pattern,
+      startTime,
+      timeRange,
+      (serviceDate, timetable, servicesRunning) ->
+        addTripTimesInTimeWindow(
+          stop,
+          pattern,
+          timetable,
+          serviceDate,
+          servicesRunning,
+          startTime,
+          timeRange,
+          arrivalDeparture,
+          includeCancellations,
+          tripTimeOnDateMatcher,
+          pq
+        )
+    );
+    return pq;
+  }
+
+  /**
+   * Add the trip times of one timetable that call at the stop within the time window
+   * {@code [startTime, startTime + timeRange]} to the queue.
+   */
+  private void addTripTimesInTimeWindow(
+    StopLocation stop,
+    TripPattern pattern,
+    Timetable timetable,
+    LocalDate serviceDate,
+    IntSet servicesRunning,
+    Instant startTime,
+    Duration timeRange,
+    ArrivalDeparture arrivalDeparture,
+    boolean includeCancellations,
+    @Nullable Matcher<TripTimeOnDate> tripTimeOnDateMatcher,
+    Queue<TripTimeOnDate> pq
+  ) {
+    ZoneId zoneId = transitService.getTimeZone();
     int timeRangeSeconds = (int) timeRange.toSeconds();
-    int maxTripSpanDays = pattern.getScheduledTimetable().getMaxTripSpanDays();
+    var serviceDateMidnight = ServiceDateUtils.asStartOfService(serviceDate, zoneId);
+    int secondsSinceMidnight = ServiceDateUtils.secondsSinceStartOfService(
+      serviceDateMidnight,
+      ZonedDateTime.ofInstant(startTime, zoneId)
+    );
 
-    // The `maxTripSpanDays + 1` is used to "overselect" the running-dates to account for up to
-    // 24h delays. This had a performance overhead of ~25% (Bergen, Norway), so we check if there are delays
-    // in the loop below and remove the extra day if not.
-    var runningDates = calculateRunningDates(startTime, timeRange, zoneId, maxTripSpanDays + 1);
-    var firstDay = runningDates.getFirst();
-
-    for (LocalDate serviceDate : runningDates) {
-      Timetable timetable = transitService.findTimetable(pattern, serviceDate);
-
-      // Skip the first running date if the maxTripSpanDays is the same for the scheduled
-      // and the realtime timetable. We overselected the runing dates in case the realtime
-      // timetable was delayed into the next service-day. Note! If no realtime data exist this
-      // check is true, and the first running date is skiped.
-      if (firstDay == serviceDate && maxTripSpanDays == timetable.getMaxTripSpanDays()) {
-        continue;
-      }
-
-      var serviceDateMidnight = ServiceDateUtils.asStartOfService(serviceDate, zoneId);
-      int secondsSinceMidnight = ServiceDateUtils.secondsSinceStartOfService(
-        serviceDateMidnight,
-        ZonedDateTime.ofInstant(startTime, zoneId)
-      );
-      var servicesRunning = transitService.getServiceCodesRunningForDate(serviceDate);
-
-      List<StopLocation> stops = pattern.getStops();
-      for (int stopPos = 0; stopPos < stops.size(); stopPos++) {
-        StopLocation currStop = stops.get(stopPos);
-        if (currStop == stop) {
-          if (skipByPickUpDropOff(pattern, arrivalDeparture, stopPos)) {
-            continue;
-          }
-          if (skipByStopCancellation(pattern, includeCancellations, stopPos)) {
-            continue;
-          }
-
-          for (TripTimes<?> tripTimes : timetable.getTripTimes()) {
-            if (!servicesRunning.contains(tripTimes.getServiceCode())) {
-              continue;
-            }
-            if (TripTimesHelper.skipByTripCancellationOrDeletion(tripTimes, includeCancellations)) {
-              continue;
-            }
-
-            boolean departureTimeInRange =
-              tripTimes.getDepartureTime(stopPos) >= secondsSinceMidnight &&
-              tripTimes.getDepartureTime(stopPos) <= secondsSinceMidnight + timeRangeSeconds;
-
-            boolean arrivalTimeInRange =
-              tripTimes.getArrivalTime(stopPos) >= secondsSinceMidnight &&
-              tripTimes.getArrivalTime(stopPos) <= secondsSinceMidnight + timeRangeSeconds;
-
-            // ARRIVAL: Arrival time has to be within range
-            // DEPARTURES: Departure time has to be within range
-            // BOTH: Either arrival time or departure time has to be within range
-            if (
-              (arrivalDeparture != ARRIVALS && departureTimeInRange) ||
-              (arrivalDeparture != DEPARTURES && arrivalTimeInRange)
-            ) {
-              var tripTimeOnDate = new TripTimeOnDate(
-                tripTimes,
-                stopPos,
-                pattern,
-                serviceDate,
-                serviceDateMidnight.toInstant()
-              );
-              if (tripTimeOnDateMatcher == null || tripTimeOnDateMatcher.match(tripTimeOnDate)) {
-                pq.add(tripTimeOnDate);
-              }
-            }
-          }
-          // TODO Add back support for frequency entries
+    List<StopLocation> stops = pattern.getStops();
+    for (int stopPos = 0; stopPos < stops.size(); stopPos++) {
+      StopLocation currStop = stops.get(stopPos);
+      if (currStop == stop) {
+        if (skipByPickUpDropOff(pattern, arrivalDeparture, stopPos)) {
+          continue;
         }
+        if (skipByStopCancellation(pattern, includeCancellations, stopPos)) {
+          continue;
+        }
+
+        for (TripTimes<?> tripTimes : timetable.getTripTimes()) {
+          if (!servicesRunning.contains(tripTimes.getServiceCode())) {
+            continue;
+          }
+          if (TripTimesHelper.skipByTripCancellationOrDeletion(tripTimes, includeCancellations)) {
+            continue;
+          }
+
+          boolean departureTimeInRange =
+            tripTimes.getDepartureTime(stopPos) >= secondsSinceMidnight &&
+            tripTimes.getDepartureTime(stopPos) <= secondsSinceMidnight + timeRangeSeconds;
+
+          boolean arrivalTimeInRange =
+            tripTimes.getArrivalTime(stopPos) >= secondsSinceMidnight &&
+            tripTimes.getArrivalTime(stopPos) <= secondsSinceMidnight + timeRangeSeconds;
+
+          // ARRIVAL: Arrival time has to be within range
+          // DEPARTURES: Departure time has to be within range
+          // BOTH: Either arrival time or departure time has to be within range
+          if (
+            (arrivalDeparture != ARRIVALS && departureTimeInRange) ||
+            (arrivalDeparture != DEPARTURES && arrivalTimeInRange)
+          ) {
+            var tripTimeOnDate = new TripTimeOnDate(
+              tripTimes,
+              stopPos,
+              pattern,
+              serviceDate,
+              serviceDateMidnight.toInstant()
+            );
+            if (tripTimeOnDateMatcher == null || tripTimeOnDateMatcher.match(tripTimeOnDate)) {
+              pq.add(tripTimeOnDate);
+            }
+          }
+        }
+        // TODO Add back support for frequency entries
       }
     }
-    return pq;
   }
 
   private static boolean skipByPickUpDropOff(

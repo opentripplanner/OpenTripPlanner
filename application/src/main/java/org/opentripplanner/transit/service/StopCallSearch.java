@@ -1,7 +1,6 @@
 package org.opentripplanner.transit.service;
 
-import static org.opentripplanner.utils.time.ServiceDateUtils.calculateRunningDates;
-
+import com.carrotsearch.hppc.IntSet;
 import com.google.common.collect.MinMaxPriorityQueue;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +37,7 @@ class StopCallSearch {
   private final TransitService transitService;
   private final StopCallsRequest request;
   private final ZoneId timeZone;
+  private final Duration timeRange;
   private final Comparator<TripTimeOnDate> byCallTime;
   private final long startEpochSecond;
   private final long endEpochSecond;
@@ -46,6 +46,7 @@ class StopCallSearch {
     this.transitService = transitService;
     this.request = request;
     this.timeZone = transitService.getTimeZone();
+    this.timeRange = Duration.between(request.startTime(), request.endTime());
     // Call times are whole seconds, so rounding the window up keeps [startTime, endTime) exact
     this.startEpochSecond = ceilEpochSecond(request.startTime());
     this.endEpochSecond = ceilEpochSecond(request.endTime());
@@ -77,35 +78,25 @@ class StopCallSearch {
     TripPattern pattern,
     MinMaxPriorityQueue<TripTimeOnDate> calls
   ) {
-    int maxTripSpanDays = pattern.getScheduledTimetable().getMaxTripSpanDays();
-    // One extra day is searched in case real-time delays push a trip into the next service date
-    var runningDates = calculateRunningDates(
+    TimetablesInTimeWindow.forEach(
+      transitService,
+      pattern,
       request.startTime(),
-      Duration.between(request.startTime(), request.endTime()),
-      timeZone,
-      maxTripSpanDays + 1
+      timeRange,
+      (serviceDate, timetable, servicesRunning) ->
+        searchTimetable(stop, timetable, serviceDate, servicesRunning, calls)
     );
-    var firstDate = runningDates.getFirst();
-
-    for (LocalDate serviceDate : runningDates) {
-      Timetable timetable = transitService.findTimetable(pattern, serviceDate);
-      // The extra day is only needed if the real-time trips span more days than the scheduled ones
-      if (serviceDate.equals(firstDate) && timetable.getMaxTripSpanDays() == maxTripSpanDays) {
-        continue;
-      }
-      searchTimetable(stop, timetable, serviceDate, calls);
-    }
   }
 
   private void searchTimetable(
     StopLocation stop,
     Timetable timetable,
     LocalDate serviceDate,
+    IntSet servicesRunning,
     MinMaxPriorityQueue<TripTimeOnDate> calls
   ) {
     var pattern = timetable.getPattern();
     var midnight = ServiceDateUtils.asStartOfService(serviceDate, timeZone).toInstant();
-    var servicesRunning = transitService.getServiceCodesRunningForDate(serviceDate);
 
     for (int stopPos = 0; stopPos < pattern.numberOfStops(); stopPos++) {
       if (pattern.getStop(stopPos) != stop || !isRequestedType(pattern, stopPos)) {
