@@ -22,6 +22,7 @@ import org.opentripplanner.transfer.constrained.ConstrainedTransferService;
 import org.opentripplanner.transit.api.request.FindRegularStopsByBoundingBoxRequest;
 import org.opentripplanner.transit.api.request.FindRoutesRequest;
 import org.opentripplanner.transit.api.request.FindStopLocationsRequest;
+import org.opentripplanner.transit.api.request.StopCallsRequest;
 import org.opentripplanner.transit.api.request.TripOnServiceDateRequest;
 import org.opentripplanner.transit.api.request.TripRequest;
 import org.opentripplanner.transit.api.request.TripTimeOnDateRequest;
@@ -320,6 +321,15 @@ public interface TransitService {
    * modes.
    */
   List<TripTimeOnDate> findTripTimesOnDate(TripTimeOnDateRequest request);
+
+  /**
+   * Find the calls at the requested stops within a time window, for example for a departure board.
+   * The result is one list sorted by the real-time time of the calls (falling back to the scheduled
+   * time) and limited to the requested number of calls. A call is found at a stop if either its
+   * scheduled or its real-time stop is that stop, so a call moved to another platform by a
+   * real-time update is found at both platforms. See {@link StopCallsRequest} for the details.
+   */
+  List<TripTimeOnDate> findStopCalls(StopCallsRequest request);
 
   Collection<GroupOfRoutes> listGroupsOfRoutes();
 
