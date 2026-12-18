@@ -1,8 +1,10 @@
 package org.opentripplanner.transit.transfer.regular;
 
+import java.util.Set;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 import org.opentripplanner.transit.transfer.regular.spi.TransferRequestMapper;
 
 /**
@@ -45,4 +47,22 @@ public interface RegularTransferRepositorySnapshot<P, R> {
    * the snapshots, so they keep counting when a new snapshot is published.
    */
   RegularTransferCacheMetrics cacheMetrics();
+
+  /**
+   * The counters of the changes of the transfers, for monitoring. The counters are shared by the
+   * snapshots, so they keep counting when a new snapshot is published.
+   */
+  RegularTransferChangeMetrics changeMetrics();
+
+  /**
+   * Prepare a change that closes the given facilities and opens all others, against this snapshot:
+   * select the paths the transfers use, and re-cost the Raptor transfers of the profiles and the
+   * warmup entries. This is the heavy part of the change, and can run on any thread, so it does not
+   * have to run on the writer thread. If the closed facilities are the ones of the snapshot, nothing
+   * is re-costed, and the change is cheap. The snapshot is not changed: the change is applied with
+   * {@link RegularTransferRepository#apply}.
+   *
+   * @param closedFacilityIds the ids of all closed facilities. The set is copied, not retained.
+   */
+  RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds);
 }

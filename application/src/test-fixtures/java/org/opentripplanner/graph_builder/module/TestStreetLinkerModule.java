@@ -1,7 +1,7 @@
 package org.opentripplanner.graph_builder.module;
 
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
-import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
+import org.opentripplanner.routing.linking.GraphBuildLinkerTestFactory;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.street.graph.Graph;
@@ -27,7 +27,7 @@ public class TestStreetLinkerModule {
   ) {
     new StreetLinkerModule(
       graph,
-      VertexLinkerTestFactory.of(graph),
+      GraphBuildLinkerTestFactory.of(graph),
       parkingRepository,
       transitRepository,
       timetableDataImport,

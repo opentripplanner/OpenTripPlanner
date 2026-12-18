@@ -197,7 +197,8 @@ class TransferParametersTest {
     return new TransferParameters<>(
       List.of(new TransferProfile<>("walk", TransferProfileType.WALK, WALK, "walk")),
       Map.of(TransferProfileType.WALK, MaxDurationsPreference.DEFAULT),
-      List.of(warmup)
+      List.of(warmup),
+      false
     );
   }
 

@@ -2,6 +2,8 @@ package org.opentripplanner.street.model.edge;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.Locale;
@@ -10,10 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.SimpleVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
 
 class EscalatorEdgeTest {
@@ -74,5 +76,12 @@ class EscalatorEdgeTest {
   void geometry() {
     var edge = EscalatorEdge.createEscalatorEdge(from, to, 10, null);
     assertThat(edge.getGeometry().getCoordinates()).isNotEmpty();
+  }
+
+  @Test
+  void isEscalator() {
+    var edge = EscalatorEdge.createEscalatorEdge(from, to, 10, null);
+    assertTrue(edge.isEscalator());
+    assertFalse(edge.isPathway());
   }
 }

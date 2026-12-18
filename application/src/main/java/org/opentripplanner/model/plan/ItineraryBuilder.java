@@ -6,7 +6,7 @@ import java.util.function.Function;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.model.SystemNotice;
-import org.opentripplanner.street.model.path.ElevationChange;
+import org.opentripplanner.street.api.path.ElevationChange;
 
 public class ItineraryBuilder {
 
@@ -82,7 +82,7 @@ public class ItineraryBuilder {
   }
 
   /**
-   * The the general-cost without access and egress penalty cost.
+   * The general-cost without access and egress penalty cost.
    */
   Cost calculateGeneralizedCostWithoutPenalty() {
     return generalizedCost.minus(accessPenalty.cost().plus(egressPenalty.cost()));
@@ -114,7 +114,7 @@ public class ItineraryBuilder {
   }
 
   /**
-   * Add the elevation change in meters to the the itinerary summary. The builder will add the
+   * Add the elevation change in meters to the itinerary summary. The builder will add the
    * change to the {@code elevationGained} and the {@code elevationLost}.
    *
    * Note! This is in addition to the elevation added for each leg elevation profile. TODO Why?

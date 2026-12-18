@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
@@ -12,24 +11,14 @@ import org.opentripplanner.graph_builder.issues.ParkAndRideEntranceRemoved;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
+import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.linking.LinkingDirection;
 import org.opentripplanner.street.linking.VehicleParkingHelper;
-import org.opentripplanner.street.linking.VertexLinker;
-import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
-import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
-import org.opentripplanner.street.model.edge.StreetTransitStopLink;
-import org.opentripplanner.street.model.edge.StreetVehicleParkingLink;
 import org.opentripplanner.street.model.edge.VehicleParkingEdge;
 import org.opentripplanner.street.model.vertex.StationCentroidVertex;
-import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
-import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.TraverseModeSet;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model.site.GroupStop;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -49,18 +38,16 @@ import org.slf4j.LoggerFactory;
 public class StreetLinkerModule implements GraphBuilderModule {
 
   private static final Logger LOG = LoggerFactory.getLogger(StreetLinkerModule.class);
-  private static final TraverseModeSet CAR_ONLY = new TraverseModeSet(TraverseMode.CAR);
-  private static final TraverseModeSet WALK_ONLY = new TraverseModeSet(TraverseMode.WALK);
   private final Graph graph;
   private final VehicleParkingRepository parkingRepository;
   private final TransitRepository transitRepository;
   private final TimetableDataImport timetableDataImport;
   private final DataImportIssueStore issueStore;
-  private final VertexLinker vertexLinker;
+  private final GraphBuildLinker linker;
 
   public StreetLinkerModule(
     Graph graph,
-    VertexLinker linker,
+    GraphBuildLinker linker,
     VehicleParkingRepository parkingRepository,
     TransitRepository transitRepository,
     TimetableDataImport timetableDataImport,
@@ -71,7 +58,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
     this.transitRepository = transitRepository;
     this.timetableDataImport = timetableDataImport;
     this.issueStore = issueStore;
-    this.vertexLinker = linker;
+    this.linker = linker;
   }
 
   @Override
@@ -120,17 +107,16 @@ public class StreetLinkerModule implements GraphBuilderModule {
         continue;
       }
 
-      // ordinarily stops only need to be accessible by foot
-      StopLinkType linkType = StopLinkType.WALK_ONLY;
-
+      // Ordinarily stops only need to be accessible by foot, but stops used by flex trips or
+      // trips that carry cars must also be reachable by car.
       if (
         (OTPFeature.FlexRouting.isOn() && stopLocationsUsedForFlexTrips.contains(stop)) ||
         stopLocationsUsedForCarsAllowedTrips.contains(stop)
       ) {
-        linkType = StopLinkType.WALK_AND_CAR;
+        linker.linkTransitStopForWalkAndCar(stopVertex);
+      } else {
+        linker.linkTransitStop(stopVertex);
       }
-
-      linkStopToStreetNetwork(stopVertex, linkType);
 
       //noinspection Convert2MethodRef
       progress.step(m -> LOG.info(m));
@@ -159,143 +145,16 @@ public class StreetLinkerModule implements GraphBuilderModule {
     }
   }
 
-  /**
-   * Link a stop to the nearest "relevant" edges.
-   * <p>
-   * These are mostly walk edges but if a stop is used by a flex pattern it also needs to be
-   * car-accessible. Therefore, flex stops are ensured to be connected to the car-accessible edge.
-   * This may lead to several links being created.
-   */
-  private void linkStopToStreetNetwork(TransitStopVertex tStop, StopLinkType linkType) {
-    vertexLinker.linkVertexPermanently(
-      tStop,
-      WALK_ONLY,
-      LinkingDirection.BIDIRECTIONAL,
-      (transitVertex, streetVertex) -> {
-        var linkEdges = createStopLinkEdges((TransitStopVertex) transitVertex, streetVertex);
-
-        if (linkType == StopLinkType.WALK_AND_CAR && !streetVertex.isConnectedToDriveableEdge()) {
-          linkToDriveableEdge(tStop);
-        }
-
-        return linkEdges;
-      }
-    );
-  }
-
-  /**
-   * If regular stops or group stops are used for flex trips, they also need to be connected to car
-   * routable street edges.
-   * <p>
-   * This does not apply to zones as street vertices store which zones they are part of.
-   *
-   * @link https://github.com/opentripplanner/OpenTripPlanner/issues/5498
-   */
-  private void linkToDriveableEdge(TransitStopVertex tStop) {
-    vertexLinker.linkVertexPermanently(
-      tStop,
-      CAR_ONLY,
-      LinkingDirection.BIDIRECTIONAL,
-      (transitVertex, streetVertex) ->
-        createStopLinkEdges((TransitStopVertex) transitVertex, streetVertex)
-    );
-  }
-
-  private static List<Edge> createStopLinkEdges(
-    TransitStopVertex vertex,
-    StreetVertex streetVertex
-  ) {
-    return List.of(
-      StreetTransitStopLink.createStreetTransitStopLink(vertex, streetVertex),
-      StreetTransitStopLink.createStreetTransitStopLink(streetVertex, vertex)
-    );
-  }
-
-  private void linkVehicleParkingWithLinker(VehicleParkingEntranceVertex vehicleParkingVertex) {
-    if (vehicleParkingVertex.isWalkAccessible()) {
-      vertexLinker.linkVertexPermanently(
-        vehicleParkingVertex,
-        new TraverseModeSet(TraverseMode.WALK),
-        LinkingDirection.BIDIRECTIONAL,
-        (vertex, streetVertex) ->
-          List.of(
-            StreetVehicleParkingLink.createStreetVehicleParkingLink(
-              (VehicleParkingEntranceVertex) vertex,
-              streetVertex
-            ),
-            StreetVehicleParkingLink.createStreetVehicleParkingLink(
-              streetVertex,
-              (VehicleParkingEntranceVertex) vertex
-            )
-          )
-      );
-    }
-
-    if (vehicleParkingVertex.isCarAccessible()) {
-      vertexLinker.linkVertexPermanently(
-        vehicleParkingVertex,
-        new TraverseModeSet(TraverseMode.CAR),
-        LinkingDirection.BIDIRECTIONAL,
-        (vertex, streetVertex) ->
-          List.of(
-            StreetVehicleParkingLink.createStreetVehicleParkingLink(
-              (VehicleParkingEntranceVertex) vertex,
-              streetVertex
-            ),
-            StreetVehicleParkingLink.createStreetVehicleParkingLink(
-              streetVertex,
-              (VehicleParkingEntranceVertex) vertex
-            )
-          )
-      );
-    }
-  }
-
   private void linkTransitEntrances(Graph graph) {
     LOG.info("Linking transit entrances to graph...");
     for (TransitEntranceVertex tEntrance : graph.findVertices(TransitEntranceVertex.class)) {
-      vertexLinker.linkVertexPermanently(
-        tEntrance,
-        new TraverseModeSet(TraverseMode.WALK),
-        LinkingDirection.BIDIRECTIONAL,
-        (vertex, streetVertex) ->
-          List.of(
-            StreetTransitEntranceLink.createStreetTransitEntranceLink(
-              (TransitEntranceVertex) vertex,
-              streetVertex
-            ),
-            StreetTransitEntranceLink.createStreetTransitEntranceLink(
-              streetVertex,
-              (TransitEntranceVertex) vertex
-            )
-          )
-      );
+      linker.linkTransitEntrance(tEntrance);
     }
   }
 
   private void linkStationCentroids(Graph graph) {
-    BiFunction<Vertex, StreetVertex, List<Edge>> stationAndStreetVertexLinker = (
-      theStation,
-      streetVertex
-    ) ->
-      List.of(
-        StreetStationCentroidLink.createStreetStationLink(
-          (StationCentroidVertex) theStation,
-          streetVertex
-        ),
-        StreetStationCentroidLink.createStreetStationLink(
-          streetVertex,
-          (StationCentroidVertex) theStation
-        )
-      );
-
     for (StationCentroidVertex station : graph.findVertices(StationCentroidVertex.class)) {
-      vertexLinker.linkVertexPermanently(
-        station,
-        new TraverseModeSet(TraverseMode.WALK),
-        LinkingDirection.BIDIRECTIONAL,
-        stationAndStreetVertexLinker
-      );
+      linker.linkStationCentroid(station);
     }
   }
 
@@ -310,7 +169,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
       }
 
       if (vehicleParkingEntranceVertex.getParkingEntrance().getVertex() == null) {
-        linkVehicleParkingWithLinker(vehicleParkingEntranceVertex);
+        linker.linkVehicleParkingEntrance(vehicleParkingEntranceVertex);
         continue;
       }
 
@@ -392,18 +251,5 @@ public class StreetLinkerModule implements GraphBuilderModule {
         .toList()
     );
     return stopLocations;
-  }
-
-  private enum StopLinkType {
-    /**
-     * Only ensure that the link leads to a walkable edge. (The same edge may also be drivable but
-     * this is not guaranteed.)
-     */
-    WALK_ONLY,
-    /**
-     * Make sure that the stop is linked to an edge each that is walkable and drivable. This may
-     * lead to several links being created.
-     */
-    WALK_AND_CAR,
   }
 }

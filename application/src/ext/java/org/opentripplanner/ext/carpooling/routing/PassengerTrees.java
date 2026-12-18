@@ -4,19 +4,20 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.opentripplanner.ext.carpooling.routing.CarpoolTreeStreetRouter.Direction;
+import org.opentripplanner.ext.carpooling.corridor.DetourBound;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
+import org.opentripplanner.ext.carpooling.street.CarpoolTreeStreetRouter;
+import org.opentripplanner.ext.carpooling.street.CarpoolTreeStreetRouter.Direction;
+import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
- * The passenger's car trees of a request, each outward from one of the passenger's points or inward
- * to it. A tree only has to reach as far as the trips' legs allow: in a leg, the driver also drives
- * from the leg's start to the point (outward) or from the point to the leg's end (inward), which
- * takes at least the beeline at the fastest speed in the graph, so the tree reaches no further than
- * the leg's limit minus that drive ({@link DetourBound}).
+ * The car search trees around the passenger: from and to the pickup and the dropoff, or the point
+ * of an access/egress passenger.
  * <p>
- * A tree that serves the segments between the point and the trips' waypoints stops once it has
- * them. The tree on the side of an access/egress passenger's ride stops at the longest ride the
- * request allows.
+ * A tree only searches as far as some trip could still make the detour via the point within its
+ * deviation budget, see {@link DetourBound}. The tree for the passenger's own ride searches
+ * further, because that ride can pass other stops.
  */
 public final class PassengerTrees {
 
@@ -41,10 +42,9 @@ public final class PassengerTrees {
     var trees = new PassengerTrees(trips, maxTree);
     var router = new CarpoolTreeStreetRouter();
 
-    var pickupOutwardLimit = trees.limit(pickup, Direction.FROM);
     var pickupOutwardTargets = trees.waypointReach(pickup, Direction.FROM, true);
-    pickupOutwardTargets.put(dropoff, pickupOutwardLimit);
-    router.addVertex(pickup, Direction.FROM, pickupOutwardLimit, pickupOutwardTargets);
+    pickupOutwardTargets.put(dropoff, maxTree);
+    router.addVertex(pickup, Direction.FROM, maxTree, pickupOutwardTargets);
 
     trees.addTree(router, pickup, Direction.TO, true);
     trees.addTree(router, dropoff, Direction.FROM, false);
@@ -63,10 +63,11 @@ public final class PassengerTrees {
   public static CarpoolTreeStreetRouter accessEgressRouter(
     Vertex passenger,
     List<RoutableCarpoolTrip> trips,
-    boolean access,
+    AccessEgressType accessOrEgress,
     Duration maxTree,
     Duration maxRide
   ) {
+    boolean access = accessOrEgress.isAccess();
     var trees = new PassengerTrees(trips, maxTree);
     var router = new CarpoolTreeStreetRouter();
 
@@ -74,7 +75,7 @@ public final class PassengerTrees {
     trees.addTree(router, passenger, driverSide, access);
 
     var rideSide = access ? Direction.FROM : Direction.TO;
-    router.addVertex(passenger, rideSide, min(trees.limit(passenger, rideSide), maxRide));
+    router.addVertex(passenger, rideSide, min(maxRide, maxTree));
     return router;
   }
 
@@ -113,7 +114,7 @@ public final class PassengerTrees {
   Map<Vertex, Duration> waypointReach(Vertex point, Direction direction, boolean pickup) {
     var reach = new HashMap<Vertex, Duration>();
     for (var trip : trips) {
-      var stops = trip.vertices();
+      var stops = trip.waypoints();
       int stopNeverNeeded = pickup ? stops.size() - 1 : 0;
       for (int leg = 0; leg < trip.corridor().legCount(); leg++) {
         int farStop = direction == Direction.FROM ? leg + 1 : leg;

@@ -50,6 +50,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>transit-elevatorstatus</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>transit-transfer</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -224,7 +229,7 @@
         <dependency>
             <groupId>org.apache.httpcomponents.client5</groupId>
             <artifactId>httpclient5</artifactId>
-            <version>5.6.5</version>
+            <version>5.6.6</version>
         </dependency>
         <!-- Lucene is used by the Debug Client Geocode API -->
         <dependency>
@@ -313,7 +318,7 @@
         <dependency>
             <groupId>org.mobilitydata</groupId>
             <artifactId>gbfs-java-model</artifactId>
-            <version>2.1.0</version>
+            <version>3.1.0</version>
         </dependency>
         <!-- OBA GTFS loader -->
         <dependency>
@@ -389,7 +394,7 @@
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
-            <version>5.24.0</version>
+            <version>5.25.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -453,7 +458,7 @@
                 -->
                 <groupId>org.opentripplanner</groupId>
                 <artifactId>graphql-codegen</artifactId>
-                <version>0.0.2</version>
+                <version>0.0.3</version>
                 <executions>
                     <execution>
                         <id>gtfs-graphql-codegen</id>

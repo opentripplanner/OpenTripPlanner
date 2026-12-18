@@ -4,9 +4,9 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.opentripplanner.ext.carpooling.corridor.CarpoolCorridor;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
 import org.opentripplanner.ext.carpooling.model.CarpoolTrip;
-import org.opentripplanner.ext.carpooling.routing.CarpoolCorridor;
-import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTrip;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.vertex.Vertex;
 
@@ -32,7 +32,7 @@ public final class RoutableCarpoolTripTestData {
    * to take no longer than that.
    */
   public static RoutableCarpoolTrip withRoutedLegs(CarpoolTrip trip, Duration... legDurations) {
-    var vertices = withDummyVertices(trip).vertices();
+    var vertices = withDummyVertices(trip).waypoints();
     var durations = List.of(legDurations);
     return new RoutableCarpoolTrip(
       trip,

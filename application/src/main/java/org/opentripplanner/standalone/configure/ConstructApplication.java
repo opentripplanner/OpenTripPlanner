@@ -10,7 +10,7 @@ import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.datastore.api.DataSource;
 import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
-import org.opentripplanner.ext.carpooling.routing.RoutableCarpoolTripResolver;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTripResolver;
 import org.opentripplanner.ext.emission.EmissionRepository;
 import org.opentripplanner.ext.empiricaldelay.EmpiricalDelayRepository;
 import org.opentripplanner.ext.stopconsolidation.StopConsolidationRepository;
@@ -290,6 +290,7 @@ public class ConstructApplication {
     // Repositories must be registered before the updaters start writing, not lazily by the first
     // request - registration is not thread-safe.
     factory.regularTransferRepositoryHandle();
+    factory.elevatorStatusRepositoryHandle();
 
     /* Create updater modules from JSON config. */
     UpdaterConfigurator.configure(
@@ -308,6 +309,9 @@ public class ConstructApplication {
       factory.streetUpdateManager(),
       factory.timetableRepositoryHandle(),
       factory.shapeRepositoryHandle(),
+      factory.elevatorStatusRepositoryHandle(),
+      factory::elevatorStatusUpdateService,
+      factory.regularTransferRepositoryHandle(),
       factory.transitAlertService(),
       routerConfig().updaterConfig(),
       otpConfig().gbfsNetworks

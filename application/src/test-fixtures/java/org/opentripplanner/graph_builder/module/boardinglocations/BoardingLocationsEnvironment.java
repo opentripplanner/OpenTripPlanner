@@ -10,7 +10,7 @@ import org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource
 import org.opentripplanner.graph_builder.module.OsmBoardingLocationsModule;
 import org.opentripplanner.graph_builder.module.osm.OsmModuleTestFactory;
 import org.opentripplanner.osm.OsmProvider;
-import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
+import org.opentripplanner.routing.linking.GraphBuildLinkerTestFactory;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
@@ -82,7 +82,7 @@ public class BoardingLocationsEnvironment {
     new OsmBoardingLocationsModule(
       graph,
       transitRepository,
-      VertexLinkerTestFactory.of(graph),
+      GraphBuildLinkerTestFactory.of(graph),
       new DefaultOsmInfoGraphBuildService(osmInfoRepository),
       coordinateSource,
       issueStore

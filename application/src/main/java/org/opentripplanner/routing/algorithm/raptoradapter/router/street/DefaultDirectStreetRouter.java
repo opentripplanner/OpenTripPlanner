@@ -3,14 +3,13 @@ package org.opentripplanner.routing.algorithm.raptoradapter.router.street;
 import java.util.ArrayList;
 import java.util.List;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.routing.algorithm.mapping.LegsToItineraryMapper;
 import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
+import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.path.StreetPath;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
@@ -69,13 +68,7 @@ public class DefaultDirectStreetRouter extends DirectStreetRouter {
     );
     List<Itinerary> itineraries = new ArrayList<>();
     for (var path : paths) {
-      var legs = streetPathToLegsMapper.map(path, request);
-      var itinerary = LegsToItineraryMapper.map(
-        legs,
-        path.lastState().isRentingVehicleFromStation(),
-        path.calculateElevations()
-      );
-      itinerary.ifPresent(itineraries::add);
+      streetPathToLegsMapper.mapToItinerary(path, request, null).ifPresent(itineraries::add);
     }
     return itineraries;
   }

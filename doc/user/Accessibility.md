@@ -113,8 +113,3 @@ block of the `transfers`, see [Street parameters](TransferConfiguration.md#stree
   }
 }
 ```
-
-## Example
-
-A full configuration example is available at
-[`/docs/examples`](https://github.com/opentripplanner/OpenTripPlanner/tree/dev-2.x/doc/user/examples/ibi)

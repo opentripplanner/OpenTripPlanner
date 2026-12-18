@@ -25,7 +25,7 @@ import org.opentripplanner.routing.algorithm.transferoptimization.model.Transfer
  * the wait-time. The cost of waiting is changed while the rest of the cost parts are kept as is. If
  * the wait-time-optimized-cost is not enabled, the generalized-cost from Raptor is used instead.
  * <p>
- * This interface does not serve a role or implementation purpose, is is ONLY used to group and
+ * This interface does not serve a role or implementation purpose, it is ONLY used to group and
  * describe the different costs for transfer optimizing. Two classes implement this interface.
  */
 public interface TransferOptimized {

@@ -52,7 +52,7 @@ public final class ForwardPathMapper<T extends RaptorTripSchedule> implements Pa
           var times = TripTimesSearch.findTripForwardSearch(arrival);
           pathBuilder.transit(arrival.transitPath().trip(), times);
         }
-        case TRANSFER -> pathBuilder.transfer(arrival.transfer(), arrival.stop());
+        case TRANSFER -> TransferLegMapper.addTransfer(pathBuilder, arrival, arrival.stop());
         case ACCESS -> pathBuilder.access(arrival.accessPath().access());
         case EGRESS -> throw new RuntimeException(
           "Unknown arrival type: " + arrival.getClass().getSimpleName()

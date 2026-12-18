@@ -11,6 +11,7 @@ import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType.PropulsionType;
 import org.opentripplanner.service.vehiclerental.street.geofencing.GeofencingInterceptor;
+import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.DirectionUtils;
 import org.opentripplanner.street.geometry.EndpointContextLineString;
 import org.opentripplanner.street.geometry.GeometryUtils;
@@ -25,7 +26,6 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.TraverseModeSet;
-import org.opentripplanner.street.search.request.StreetSearchRequest;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.search.state.StateEditor;
 import org.opentripplanner.utils.lang.BitSetUtils;
@@ -51,6 +51,20 @@ public class StreetEdge
    * cost does not depend on the length of the adjacent edges.
    */
   private static final double WHEELCHAIR_INACCESSIBLE_BARRIER_COST = 600;
+
+  /**
+   * How many times longer a wheelchair user takes on stairs than on a flat street. A wheelchair
+   * search uses it instead of the stairs time factor of walking. It is so large that a path over
+   * stairs almost always takes longer than the search allows, so a wheelchair user is not sent
+   * over the stairs next to an elevator that is out of service.
+   * <p>
+   * Only the time uses it. The cost still uses the stairs time factor of walking, because a cost
+   * this large would overflow the generalized cost, an int. The time of one edge only overflows
+   * for stairs longer than about 1.7 km.
+   * <p>
+   * Temporary, until the wheelchair preferences get their own stairs time factor (#8146).
+   */
+  private static final double WHEELCHAIR_STAIRS_TIME_FACTOR = 1_000;
 
   /** If you have more than 16 flags, increase flags to short or int */
   static final int BACK_FLAG_INDEX = 0;
@@ -1060,6 +1074,12 @@ public class StreetEdge
     double time, weight;
     if (wheelchair) {
       time = getEffectiveWalkDistance() / speed;
+      if (isStairs()) {
+        // The speed already includes the stairs time factor of walking; swap it for the
+        // wheelchair factor. The cost below keeps the walking factor.
+        time *= WHEELCHAIR_STAIRS_TIME_FACTOR / request.walk().stairsTimeFactor();
+      }
+
       // Use walk safety and the bike slope model.
       double slopeAdjustedDistance = getEffectiveBikeDistance();
       double safetyWeightedDistance = getWalkSafetyFactor() * slopeAdjustedDistance;

@@ -6,17 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
-import org.opentripplanner.routing.algorithm.mapping.LegsToItineraryMapper;
 import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.request.StreetRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.routing.linking.LinkingContext;
+import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.path.ElevationChange;
-import org.opentripplanner.street.model.path.StreetPath;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
@@ -218,24 +216,7 @@ public class ViaDirectStreetRouter extends DirectStreetRouter {
       streetDetailsService,
       graph.ellipsoidToGeoidDifference
     );
-    var legs = paths
-      .stream()
-      .flatMap(path -> streetPathToLegsMapper.map(path, request).stream())
-      .toList();
-    var elevationChanges = paths.stream().map(StreetPath::calculateElevations).toList();
-    var elevationGained = elevationChanges
-      .stream()
-      .mapToDouble(ElevationChange::elevationGainedMeters)
-      .sum();
-    var elevationLost = elevationChanges
-      .stream()
-      .mapToDouble(ElevationChange::elevationLostMeters)
-      .sum();
-    var itinerary = LegsToItineraryMapper.map(
-      legs,
-      paths.getLast().lastState().isRentingVehicleFromStation(),
-      new ElevationChange(elevationGained, elevationLost)
-    );
+    var itinerary = streetPathToLegsMapper.mapToItinerary(paths, request, null);
     return itinerary.map(List::of).orElse(List.of());
   }
 

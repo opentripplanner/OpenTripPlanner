@@ -29,9 +29,13 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.ext.carpooling.RoutableCarpoolTripTestData;
+import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTrip;
 import org.opentripplanner.ext.carpooling.model.CarpoolTrip;
+import org.opentripplanner.ext.carpooling.street.CarReachableVertexSnapper.SnapResult;
+import org.opentripplanner.ext.carpooling.street.CarpoolRouter;
+import org.opentripplanner.ext.carpooling.street.RoutedSegment;
+import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.geometry.WgsCoordinate;
-import org.opentripplanner.street.model.path.StreetPath;
 import org.opentripplanner.street.model.vertex.SimpleVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.utils.collection.Pair;
@@ -105,9 +109,15 @@ class InsertionEvaluatorTest {
   ) {
     var routableTrip = createRoutableTrip(trip);
     var evaluator = new InsertionEvaluator(carpoolRouter, dwell);
-    return evaluator.findBestInsertion(
-      routableTrip,
-      new PassengerSnap(vertexMap.get(passengerPickup), vertexMap.get(passengerDropoff), null, null)
+    return evaluator.findBestInsertion(routableTrip, ride(passengerPickup, passengerDropoff));
+  }
+
+  /** A ride between the vertices at the two coordinates, with no walk at either end. */
+  private PassengerRide ride(WgsCoordinate pickup, WgsCoordinate dropoff) {
+    return new PassengerRide(
+      new SnapResult(vertexMap.get(pickup), null),
+      new SnapResult(vertexMap.get(dropoff), null),
+      null
     );
   }
 
@@ -122,6 +132,14 @@ class InsertionEvaluatorTest {
   @Nullable
   private static RoutedSegment segmentOrNull(@Nullable StreetPath path) {
     return path == null ? null : RoutedSegment.of(path);
+  }
+
+  /** The driving time of each segment, in minutes. */
+  private static List<Integer> minutes(List<RoutedSegment> segments) {
+    return segments
+      .stream()
+      .map(segment -> segment.durationSeconds() / 60)
+      .toList();
   }
 
   @Test
@@ -316,15 +334,12 @@ class InsertionEvaluatorTest {
       segmentOrNull(pathsMap.get(new Pair<>(getCoordinate(from), getCoordinate(to))));
 
     var evaluator = new InsertionEvaluator(routingFunction, Duration.ZERO);
-    var result = evaluator.findBestInsertion(
-      routableTrip,
-      new PassengerSnap(vertexMap.get(OSLO_EAST), vertexMap.get(OSLO_WEST), null, null)
-    );
+    var result = evaluator.findBestInsertion(routableTrip, ride(OSLO_EAST, OSLO_WEST));
 
     assertNotNull(result);
     assertEquals(2, result.pickupPosition());
     assertEquals(3, result.dropoffPosition());
-    assertEquals(Duration.ofMinutes(22), result.totalTripDuration());
+    assertEquals(List.of(10, 3, 4, 5), minutes(result.routeSegments()));
   }
 
   @Test
@@ -406,12 +421,12 @@ class InsertionEvaluatorTest {
       return RoutedSegment.of(createStreetPath());
     };
     var evaluator = new InsertionEvaluator(router, Duration.ZERO);
-    var snap = new PassengerSnap(vertexMap.get(OSLO_EAST), vertexMap.get(OSLO_WEST), null, null);
+    var ride = ride(OSLO_EAST, OSLO_WEST);
     var tripA = createTripWithDeviationBudget(Duration.ofMinutes(20), OSLO_CENTER, OSLO_NORTH);
     var tripB = createTripWithDeviationBudget(Duration.ofMinutes(20), OSLO_SOUTH, OSLO_NORTHEAST);
 
-    assertNotNull(evaluator.findBestInsertion(createRoutableTrip(tripA), snap));
-    assertNotNull(evaluator.findBestInsertion(createRoutableTrip(tripB), snap));
+    assertNotNull(evaluator.findBestInsertion(createRoutableTrip(tripA), ride));
+    assertNotNull(evaluator.findBestInsertion(createRoutableTrip(tripB), ride));
 
     assertEquals(1, rides[0], "pickup -> dropoff does not depend on the trip");
   }
@@ -446,7 +461,8 @@ class InsertionEvaluatorTest {
       drive(OSLO_SOUTH, OSLO_EAST, 6),
       drive(OSLO_EAST, OSLO_CENTER, 6),
       drive(OSLO_CENTER, OSLO_WEST, 6),
-      drive(OSLO_WEST, OSLO_NORTH, 6)
+      drive(OSLO_WEST, OSLO_NORTH, 6),
+      drive(OSLO_EAST, OSLO_WEST, 7)
     );
     var oneOnBoard = createTripWithCapacity(
       2,
@@ -509,6 +525,30 @@ class InsertionEvaluatorTest {
   }
 
   @Test
+  void aRideAcrossLegsIsTimedAlongTheDriversRouteNotTheStraightSegment() {
+    var result = insertAcrossLegs(Duration.ofMinutes(30), Duration.ofMinutes(30));
+
+    assertNotNull(result);
+    assertEquals(Duration.ofMinutes(7), result.passengerRide().duration());
+    assertEquals(Duration.ofMinutes(12), result.getPassengerRideDuration());
+  }
+
+  @Test
+  void anInsertionWithNoRouteStraightFromPickupToDropoffIsDropped() {
+    var trip = createTripWithStops(OSLO_SOUTH, List.of(createStopAt(OSLO_CENTER)), OSLO_NORTH);
+    var withoutTheRide = drives(
+      drive(OSLO_SOUTH, OSLO_CENTER, 10),
+      drive(OSLO_CENTER, OSLO_NORTH, 10),
+      drive(OSLO_SOUTH, OSLO_EAST, 6),
+      drive(OSLO_EAST, OSLO_CENTER, 6),
+      drive(OSLO_CENTER, OSLO_WEST, 6),
+      drive(OSLO_WEST, OSLO_NORTH, 6)
+    );
+
+    assertNull(findOptimalInsertion(trip, OSLO_EAST, OSLO_WEST, withoutTheRide));
+  }
+
+  @Test
   void theDwellAtThePickupAndTheDropoffCountsAgainstTheBudget() {
     // SOUTH -> NORTH in ten minutes, five minutes of budget. Picking the passenger up at EAST and
     // dropping them off at WEST adds four minutes of driving, and a dwell at each of the two stops.
@@ -567,7 +607,8 @@ class InsertionEvaluatorTest {
       drive(OSLO_SOUTH, OSLO_EAST, 6),
       drive(OSLO_EAST, OSLO_CENTER, 6),
       drive(OSLO_NORTHEAST, OSLO_WEST, 6),
-      drive(OSLO_WEST, OSLO_NORTH, 6)
+      drive(OSLO_WEST, OSLO_NORTH, 6),
+      drive(OSLO_EAST, OSLO_WEST, 7)
     );
 
     var result = findOptimalInsertion(trip, OSLO_EAST, OSLO_WEST, router);
@@ -575,12 +616,13 @@ class InsertionEvaluatorTest {
     assertNotNull(result);
     assertEquals(1, result.pickupPosition());
     assertEquals(4, result.dropoffPosition());
-    assertEquals(Duration.ofMinutes(34), result.totalTripDuration());
+    assertEquals(List.of(6, 6, 10, 6, 6), minutes(result.routeSegments()));
   }
 
   /**
    * Trip SOUTH -> CENTER -> NORTH, ten minutes a leg. The passenger can only be picked up in the
-   * first leg and dropped off in the second, each detour adding two minutes.
+   * first leg and dropped off in the second, each detour adding two minutes. The passenger's own
+   * ride, EAST -> WEST, takes seven minutes.
    */
   @Nullable
   private InsertionCandidate insertAcrossLegs(Duration budgetAtCenter, Duration budgetAtNorth) {
@@ -606,7 +648,8 @@ class InsertionEvaluatorTest {
       drive(OSLO_SOUTH, OSLO_EAST, 6),
       drive(OSLO_EAST, OSLO_CENTER, 6),
       drive(OSLO_CENTER, OSLO_WEST, 6),
-      drive(OSLO_WEST, OSLO_NORTH, 6)
+      drive(OSLO_WEST, OSLO_NORTH, 6),
+      drive(OSLO_EAST, OSLO_WEST, 7)
     );
     return findOptimalInsertion(dwell, trip, OSLO_EAST, OSLO_WEST, router);
   }

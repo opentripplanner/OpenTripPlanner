@@ -63,27 +63,58 @@ at runtime. There are two reasons to do so:
 The remaining work is tracked in
 [#8061](https://github.com/opentripplanner/OpenTripPlanner/issues/8061).
 
-**What is supported today.** The storage and the cache are prepared for updates, but nothing
-generates them yet:
+**What is supported today.**
 
 - The **runtime repository** replaces the transfers of one leaf (all paths from one `fromStop` under
   one profile) with `replaceTransfersFrom`, and restores the graph-build paths of a leaf with
   `resetTransfersFrom`. The paths generated at graph build are never copied: they are shared, and
   the replaced leaves are kept separately.
+- **Closable facilities.** A path may depend on facilities that can be closed, for example
+  elevators, given as opaque `closableFacilityIds`. With `transfers.elevatorAlternatives` on, the
+  graph build stores the **alternative paths** of each transfer whose best path depends on such ids:
+  for every non-empty subset of the ids, the best path of the profile that avoids it. They are
+  stored in the cost order of the profile, the best path first.
+- A change of the closed facilities is **prepared** against a snapshot, off the writer thread:
+  `snapshot.prepareClosedFacilities(ids)`. The complete set of closed facilities is given. Preparing
+  marks the stops with a transfer whose paths depend on a changed id, and re-costs the Raptor
+  transfers of the profiles and the warmup entries for those stops; if no id changed, nothing is
+  re-costed. The writer thread only **applies** the change with `apply`, with the closed facilities
+  it must have after the change, and stores the result. If the repository changed since the
+  snapshot, or the closed facilities differ from the prepared ones, the change is prepared again on
+  the writer thread. `apply` is the only way to change the closed facilities of the repository.
+- The snapshot applies its closed set in one **view of the paths** (`OpenTemplatePaths`): a transfer
+  uses the first of its paths that depends on no closed facility, and has no transfer if there is
+  none. The Raptor transfers and the paths of the itineraries (`findPath`, `findPathsFrom`) both
+  read this view, so they agree on the path. The profile decides the path: the request preferences
+  only re-cost it, like the best paths. Replaced leaves have no alternatives and are used whatever
+  is closed.
 - The repository is updated in a transaction on the transaction framework. Each commit publishes a
   new immutable **snapshot**. A request resolves one snapshot at its start, so the transfers used
   for routing and the paths used for the itineraries always come from the same snapshot, even if an
   update is committed while the request runs.
 - The **Routing Transfer Cache** is carried forward from one snapshot to the next. A cached value is
-  reused if the paths it is derived from did not change. If some did, only the transfers from the
-  changed stops are re-costed, as long as at most 5% of the stops changed. Above that, the value is
-  created from scratch.
+  reused if the paths it is derived from did not change. After a change of the closed facilities,
+  the profiles and the warmup entries get the values prepared with the change, and the other changed
+  values are dropped and created again on the next request. After other changes, the value is stale,
+  and the next request re-costs only the transfers from the changed stops. A patch is used as long
+  as at most 5% of the stops changed. Above that, the value is created from scratch.
 
-**What is not implemented yet.** `RegularTransferRealtimeUpdater` defines the use cases: a new stop
-is used, and an elevator or other vertex is opened or closed. It has no implementation, and no
-updater writes to the repository. An implementation is expected to run the same profile search as
-the graph build for the affected stops, and to write the result with `replaceTransfersFrom` in a
-transaction.
+**What is not implemented yet.** A new stop used by a realtime update gets no transfers at runtime.
+`RegularTransferRealtimeUpdater` defines this use case, and has no implementation. An implementation
+is expected to run the same profile search as the graph build for the affected stops, and to write
+the result with `replaceTransfersFrom` in a transaction. The alternatives only cover the subsets of
+the ids of the best path: a closed facility that is only on an alternative path, for example the
+twin of a closed elevator, has no further alternative.
+
+With `ConsiderPatternsForDirectTransfers` (on by default), the street search of a profile keeps only
+the closest stop of each pattern, and the transfers to the other stops of the pattern are dropped.
+With alternative paths, fewer transfers are dropped, so two patterns stay connected when facilities
+are closed, if there is a way without them: the transfers to the stops of a pattern up to the first
+one reached without a closable facility are kept. This relies on closing a facility only removing
+paths. The street search drops a path that costs less but exceeds the max duration, so a closed
+facility can make a stop reachable that was not reached before. On the Hamburg data with 40
+elevators closed, a new search finds up to about 40 transfers that are not stored, all long walks
+close to the max duration.
 
 ## Constrained Transfers
 

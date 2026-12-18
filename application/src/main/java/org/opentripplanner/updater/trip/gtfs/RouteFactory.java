@@ -1,5 +1,7 @@
 package org.opentripplanner.updater.trip.gtfs;
 
+import static org.opentripplanner.updater.spi.UpdateErrorType.CANNOT_RESOLVE_AGENCY;
+
 import java.util.Objects;
 import java.util.Optional;
 import org.opentripplanner.core.model.i18n.I18NString;
@@ -11,6 +13,7 @@ import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.organization.Agency;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.updater.spi.UpdateException;
 import org.opentripplanner.updater.trip.gtfs.model.AddedRoute;
 import org.opentripplanner.updater.trip.gtfs.model.TripUpdate;
 
@@ -31,54 +34,51 @@ class RouteFactory {
 
   /**
    * Extract a new route from the given trip update, creating one if it doesn't exist.
+   *
+   * @throws UpdateException if the update references a route that is not known and does not
+   *                         contain an agency id that can be used to create it
    */
-  Result getOrCreate(TripUpdate update) {
+  Result getOrCreate(TripUpdate update) throws UpdateException {
     var optionalRoute = findRoute(update);
-    var route = optionalRoute.orElseGet(() -> createRoute(update));
-    return new Result(optionalRoute.isEmpty(), route);
+    if (optionalRoute.isPresent()) {
+      return new Result(false, optionalRoute.get());
+    }
+    return new Result(true, createRoute(update));
   }
 
-  private Route createRoute(TripUpdate update) {
+  private Route createRoute(TripUpdate update) throws UpdateException {
     var tripId = update.tripId();
-    // the route in this update doesn't already exist, but the update contains the information so it will be created
     var routeId = update.routeId();
-    return routeId
-      .map(id -> {
-        var builder = Route.of(id);
+    if (routeId.isEmpty()) {
+      I18NString longName = NonLocalizedString.ofNullable(tripId.getId());
+      return Route.of(tripId)
+        .withAgency(fallbackAgency(tripId.getFeedId()))
+        // The route type is not in the update, so assume bus
+        .withGtfsType(3)
+        .withMode(TransitMode.BUS)
+        .withLongName(longName)
+        .build();
+    }
 
-        var addedRouteExtension = AddedRoute.ofTripDescriptor(update);
+    // Without an agency id from the MFdz extension the operator of an unknown route is not known
+    var addedRouteExtension = AddedRoute.ofTripDescriptor(update);
+    var agencyId = FeedScopedId.ofNullable(tripId.getFeedId(), addedRouteExtension.agencyId());
+    if (agencyId == null) {
+      throw UpdateException.of(tripId, CANNOT_RESOLVE_AGENCY);
+    }
+    var agency = transitRepository
+      .findAgencyById(agencyId)
+      .orElseGet(() -> fallbackAgency(tripId.getFeedId()));
 
-        var agency = transitRepository
-          .findAgencyById(new FeedScopedId(tripId.getFeedId(), addedRouteExtension.agencyId()))
-          .orElseGet(() -> fallbackAgency(tripId.getFeedId()));
-
-        builder.withAgency(agency);
-
-        builder.withGtfsType(addedRouteExtension.routeType());
-        var mode = TransitModeMapper.mapMode(addedRouteExtension.routeType());
-        builder.withMode(mode);
-
-        // Create route name
-        var name = Objects.requireNonNullElse(
-          addedRouteExtension.routeLongName(),
-          tripId.toString()
-        );
-        builder.withLongName(new NonLocalizedString(name));
-        builder.withUrl(addedRouteExtension.routeUrl());
-        return builder.build();
-      })
-      .orElseGet(() -> {
-        I18NString longName = NonLocalizedString.ofNullable(tripId.getId());
-        return Route.of(tripId)
-          .withAgency(fallbackAgency(tripId.getFeedId()))
-          // Guess the route type as it doesn't exist yet in the specifications
-          // Bus. Used for short- and long-distance bus routes.
-          .withGtfsType(3)
-          .withMode(TransitMode.BUS)
-          // Create route name
-          .withLongName(longName)
-          .build();
-      });
+    var mode = TransitModeMapper.mapMode(addedRouteExtension.routeType());
+    var name = Objects.requireNonNullElse(addedRouteExtension.routeLongName(), tripId.toString());
+    return Route.of(routeId.get())
+      .withAgency(agency)
+      .withGtfsType(addedRouteExtension.routeType())
+      .withMode(mode)
+      .withLongName(new NonLocalizedString(name))
+      .withUrl(addedRouteExtension.routeUrl())
+      .build();
   }
 
   private Optional<Route> findRoute(TripUpdate tripUpdate) {

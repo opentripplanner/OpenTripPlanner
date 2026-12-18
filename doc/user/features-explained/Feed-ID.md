@@ -25,7 +25,7 @@ To define a GTFS `feedId` value, OTP uses the three following methods, listed by
 #### Via `build-config.json`
 
 If specified, OTP uses the provided feedId of a given GTFS feed, listed in the
-[transitFeeds object from build-config.json](../examples/ibi/portland/build-config.json). This
+[transitFeeds object from build-config.json](../BuildConfiguration.md#transitFeeds). This
 allows the user to specify the `feedId` value they want to use.
 
 While this value is optional, and because OTP will either use the specified value or automatically

@@ -37,6 +37,9 @@ profiles. Other preferences are handled when the routing transfers are created, 
 [Warmup](#warmup). Profiles are grouped by type (`walk`, `wheelchair`, `bicycle` or `car`), and each
 type has its own configuration properties relevant for that specific type.
 
+OTP does not start if the transfer profiles in the configuration differ from the ones stored in the
+graph.
+
 **User preferences.** The preferences of a traveler, like walking speed and reluctance, that are
 used to find and cost the templates, and to create the routing transfers. A profile without
 `userPreferences` gets the defaults of the type, see [User preferences](#user-preferences). The user
@@ -197,6 +200,41 @@ The graph build logs how many of the paths of each profile are the paths of an e
 Profile 'slow-walk'. Street paths: 85 142, 97% reused from earlier profiles (10s + 1%) - No transfers: 14% stops, 837 (3%) patterns - WalkPreferences{speed: 0.9m/s}.
 ```
 
+## Elevators out of service
+
+OTP can avoid elevators that a realtime feed reports as out of service. This matters most for
+wheelchair users. To use it, you configure three things:
+
+1. **Give the elevators an id.** In `build-config.json`, set `elevatorRefTags` to the OSM tags that
+   hold the elevator id. The id must match the `FacilityRef` in the realtime feed. OTP can only
+   track elevators that have an id.
+2. **Turn on `elevatorAlternatives`** in the transfer configuration and build the graph again. The
+   graph build then stores, for each transfer that uses an elevator, other street paths that avoid
+   it.
+3. **Add the `siri-fm-elevator` updater** to `router-config.json`. It reads the elevator status from
+   a SIRI-FM feed.
+
+When an elevator is out of service, a transfer that uses it switches to a stored path that avoids
+the elevator. If there is no such path, the transfer is removed until the elevator is back in
+service. Street routing (access, egress and direct trips) avoids the elevator as well.
+
+If you use the updater but `elevatorAlternatives` is off, the transfers do not follow the elevator
+status. A transfer can keep using an elevator that is out of service, or stay missing after it is
+back in service, until OTP restarts. OTP logs a warning at startup in this case.
+
+**Cost.** The setting makes the graph build slower and the graph larger: on the Hamburg data, the
+graph is about 1.5% larger. It is off by default. When it is off, the build is unchanged.
+
+**More transfers kept.** `ConsiderPatternsForDirectTransfers` is on by default, and it normally
+keeps only the transfer to the closest stop of each pattern. With `elevatorAlternatives`, OTP also
+keeps transfers to the next stops of the pattern when the closest one can only be reached by
+elevator. For example, if the elevator at the closest subway station is out of service, the transfer
+to the next station on the line is still there. On the Hamburg data, about 6% more wheelchair
+transfers are kept.
+
+**Note:** OTP only starts if the transfer profiles in `build-config.json` are the same as when the
+graph was built. If you change the profiles, build the graph again.
+
 ## Warmup
 
 When a routing request arrives, OTP creates the transfers for the preferences of the request, by
@@ -334,7 +372,9 @@ likely to be used by real-time trips, see [Configuration](Configuration.md#otp-f
 
 **Transfers to a stop.** Any stop where the station allows transfers can be a transfer target. With
 the feature `ConsiderPatternsForDirectTransfers` only the closest stop of each trip pattern is a
-target, so there is a single transfer to each pattern.
+target, so there is a single transfer to each pattern. With `elevatorAlternatives`, the stops that
+may be the closest when elevators are out of service are targets as well, see
+[Elevators out of service](#elevators-out-of-service).
 
 The data import issue for stops without transfers is reported for every stop that allows transfers
 if `ConsiderPatternsForDirectTransfers` is off. It is not reported if the feature is on, since many

@@ -2,7 +2,7 @@ package org.opentripplanner.model.plan.walkstep.verticaltransportation;
 
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.street.model.path.step.VerticalDirection;
+import org.opentripplanner.street.api.path.step.VerticalDirection;
 import org.opentripplanner.street.service.streetdetails.model.Level;
 
 /**

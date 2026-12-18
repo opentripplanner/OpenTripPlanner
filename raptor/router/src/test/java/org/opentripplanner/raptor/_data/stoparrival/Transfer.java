@@ -9,7 +9,7 @@ import org.opentripplanner.raptor.spi.RaptorTransfer;
 
 class Transfer extends AbstractStopArrival {
 
-  private final RaptorTransfer transfer;
+  final RaptorTransfer transfer;
 
   Transfer(
     int round,
@@ -24,11 +24,6 @@ class Transfer extends AbstractStopArrival {
   @Override
   public PathLegType arrivedBy() {
     return TRANSFER;
-  }
-
-  @Override
-  public RaptorTransfer transfer() {
-    return transfer;
   }
 
   @Override

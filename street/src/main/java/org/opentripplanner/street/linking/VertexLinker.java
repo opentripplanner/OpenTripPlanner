@@ -99,8 +99,8 @@ public class VertexLinker {
   private final boolean shouldLinkFlex;
 
   /**
-   * Construct a new VertexLinker. NOTE: Only one VertexLinker should be active on a graph at any
-   * given time.
+   * Construct a new VertexLinker. The linker keeps no state of its own, so several instances can
+   * be used on the same graph.
    */
   public VertexLinker(
     Graph graph,

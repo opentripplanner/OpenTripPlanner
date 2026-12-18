@@ -151,7 +151,8 @@ class TransferProfilesTest {
         )
       ),
       Map.of(TransferProfileType.WALK, MaxDurationsPreference.DEFAULT),
-      List.of(new WarmupParameters("same", withReluctance(2.0)))
+      List.of(new WarmupParameters("same", withReluctance(2.0))),
+      false
     );
 
     var ex = assertThrows(IllegalArgumentException.class, () ->
@@ -176,7 +177,8 @@ class TransferProfilesTest {
       List.of(
         new WarmupParameters("a", withReluctance(5.0)),
         new WarmupParameters("b", withReluctance(5.0))
-      )
+      ),
+      false
     );
 
     assertThrows(IllegalArgumentException.class, () ->

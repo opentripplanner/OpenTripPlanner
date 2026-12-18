@@ -36,7 +36,7 @@ import org.opentripplanner.routing.graph.SerializedGraphObject;
 
 /**
  * The responsibility of this class is to provide access to all data sources OTP uses like the
- * graph, including OSM data and transit data. The default is to use the the local disk, but other
+ * graph, including OSM data and transit data. The default is to use the local disk, but other
  * "providers/repositories" can be implemented to access files in the cloud (as an example).
  * <p>
  * This class provide an abstraction layer for accessing OTP data input and output sources.In a
