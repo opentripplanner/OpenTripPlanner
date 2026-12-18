@@ -8,6 +8,9 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
+import org.opentripplanner.street.model.edge.StreetStationCentroidLink;
+import org.opentripplanner.street.model.edge.StreetTransitEntityLink;
+import org.opentripplanner.street.model.edge.StreetVehicleParkingLink;
 import org.opentripplanner.street.model.edge.TemporaryEdge;
 import org.opentripplanner.street.model.edge.TemporaryPartialStreetEdge;
 import org.opentripplanner.street.model.vertex.SplitterVertex;
@@ -99,6 +102,21 @@ public class GraphSummarizer {
 
   public Collection<String> summarizeEdges() {
     return listEdges().stream().map(StreetSummarizer::summarizeEdge).toList();
+  }
+
+  /// Textual representations of the edges that link transit stops, station entrances and
+  /// centroids, and vehicle parking entrances to the street network, leaving out all other edges.
+  public Collection<String> summarizeLinks() {
+    return listEdges()
+      .stream()
+      .filter(
+        e ->
+          e instanceof StreetTransitEntityLink ||
+          e instanceof StreetStationCentroidLink ||
+          e instanceof StreetVehicleParkingLink
+      )
+      .map(StreetSummarizer::summarizeEdge)
+      .toList();
   }
 
   /**
