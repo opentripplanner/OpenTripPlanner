@@ -35,6 +35,17 @@ public class IncludeFileDirectiveTest {
   }
 
   @Test
+  void fileDirective() throws IOException {
+    savePartialFile(json("{ 'foo' : 'bar' }"));
+    String result = IncludeFileDirective.includeFileDirective(
+      CONFIG_DIR,
+      json("{ 'key' : '${file:" + PART_FILE_NAME + "}' }"),
+      PART_FILE_NAME
+    );
+    assertEquals(json("{ 'key' : { 'foo' : 'bar' } }"), result);
+  }
+
+  @Test
   void includeFileWithQuotesAndProperJsonInput() throws IOException {
     savePartialFile(json("\t {\n  'foo' : 'bar' \n  }\n"));
     String result = IncludeFileDirective.includeFileDirective(

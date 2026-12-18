@@ -70,8 +70,10 @@ public class RouterConfig implements Serializable {
     this(new NodeAdapter(node, source), logUnusedParams);
   }
 
-  /** protected to give unit-test access */
-  RouterConfig(NodeAdapter root, boolean logUnusedParams) {
+  /**
+   * @see #RouterConfig(JsonNode, String, boolean)
+   */
+  public RouterConfig(NodeAdapter root, boolean logUnusedParams) {
     this.root = root;
     this.configVersion = root
       .of("configVersion")

@@ -1,7 +1,7 @@
 package org.opentripplanner.standalone.config.framework.file;
 
 import static org.opentripplanner.standalone.config.framework.file.IncludeFileDirective.includeFileDirective;
-import static org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer.insertEnvironmentVariables;
+import static org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer.insertEnvironmentDirectives;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.framework.application.OtpAppException;
+import org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
@@ -59,10 +60,29 @@ public class ConfigFileLoader {
 
   /**
    * Generic method to parse the given json and return a JsonNode tree. The {@code source} is used
-   * to generate a proper error message in case the string is not a proper JSON document.
+   * to generate a proper error message in case the string is not a proper JSON document. The
+   * directives {@code ${file:NAME}} and {@code ${env:NAME}} are replaced before the text is
+   * parsed.
    */
   public static JsonNode nodeFromString(String json, String source) {
     return of().stringToJsonNode(json, source);
+  }
+
+  /**
+   * Parse a config serialized with the graph. The directives were replaced when the config was
+   * first loaded, so they are not replaced again. Variables like {@code ${NAME}} are kept in the
+   * tree, and resolved when the values are read.
+   */
+  public static JsonNode nodeFromSerializedString(String json, String source) {
+    if (json == null || json.isBlank()) {
+      return MissingNode.getInstance();
+    }
+    try {
+      return of().mapper.readTree(json);
+    } catch (JacksonException e) {
+      LOG.error("Error while parsing config '{}'.", source, e);
+      throw new OtpAppException("Failed to load config: " + source);
+    }
   }
 
   /**
@@ -113,23 +133,58 @@ public class ConfigFileLoader {
 
   /**
    * Convert a String into JsonNode. Comments and unquoted fields are allowed in the given {@code
-   * jsonAsString} input.
+   * jsonAsString} input. The {@code ${file:NAME}} and {@code ${env:NAME}} directives are replaced
+   * in the text before it is parsed. Variables like {@code ${NAME}} are kept in the tree, and
+   * resolved when the values are read.
    *
    * @param source is used only to generate a human friendly error message in case of an error
    *               parsing the JSON or inserting environment variables.
    */
   private JsonNode stringToJsonNode(String jsonAsString, String source) {
+    if (jsonAsString == null || jsonAsString.isBlank()) {
+      return MissingNode.getInstance();
+    }
+    jsonAsString = includeFileDirective(configDir, jsonAsString, source);
+    jsonAsString = insertEnvironmentDirectives(jsonAsString, source);
     try {
-      if (jsonAsString == null || jsonAsString.isBlank()) {
-        return MissingNode.getInstance();
-      }
-      jsonAsString = includeFileDirective(configDir, jsonAsString, source);
-      jsonAsString = insertEnvironmentVariables(jsonAsString, source);
-
-      return mapper.readTree(jsonAsString);
+      var node = mapper.readTree(jsonAsString);
+      assertNoVariablesInKeys(node, source);
+      return node;
     } catch (JacksonException ie) {
       LOG.error("Error while parsing config '{}'.", source, ie);
+      if (EnvironmentVariableReplacer.containsVariable(jsonAsString)) {
+        throw new OtpAppException(
+          "Failed to load config: %s. A variable like '${NAME}' is only replaced inside a " +
+            "JSON string value. Use '${env:NAME}' to insert an environment variable anywhere " +
+            "in the config text.",
+          source
+        );
+      }
       throw new OtpAppException("Failed to load config: " + source);
+    }
+  }
+
+  /**
+   * Variables are resolved in values only. A variable in a key used to be replaced, before the
+   * text was parsed. Fail with a helpful message, instead of reporting an unknown parameter.
+   */
+  private static void assertNoVariablesInKeys(JsonNode node, String source) {
+    if (node.isObject()) {
+      for (var e : node.properties()) {
+        if (EnvironmentVariableReplacer.containsVariable(e.getKey())) {
+          throw new OtpAppException(
+            "The JSON key '%s' in config '%s' contains a variable. Variables like '${NAME}' are " +
+              "only replaced in values, use '${env:NAME}' to insert an environment variable in a key.",
+            e.getKey(),
+            source
+          );
+        }
+        assertNoVariablesInKeys(e.getValue(), source);
+      }
+    } else if (node.isArray()) {
+      for (var it : node) {
+        assertNoVariablesInKeys(it, source);
+      }
     }
   }
 

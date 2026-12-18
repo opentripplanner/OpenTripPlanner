@@ -122,6 +122,11 @@ public enum OTPFeature {
   Emission(false, true, "Enable the emission sandbox module."),
   TaxiRouting(false, true, "Enable the taxi routing sandbox module."),
   EmpiricalDelay(false, true, "Enable empirical delay sandbox module."),
+  ActuatorConfigApi(
+    false,
+    true,
+    "Enable the actuator config API, which reports the otp-config, build-config and router-config, with variables like `${VAR}` not resolved."
+  ),
   DataOverlay(
     false,
     true,

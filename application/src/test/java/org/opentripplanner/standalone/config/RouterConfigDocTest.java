@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeForTest;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeFromResource;
+import static org.opentripplanner.standalone.config.framework.json.JsonSupport.newNodeAdapterForExample;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.framework.application.OtpAppException;
@@ -21,7 +22,7 @@ class RouterConfigDocTest {
     var node = jsonNodeFromResource("standalone/config/router-config.json");
 
     // Setup so we get access to the NodeAdapter
-    var a = new NodeAdapter(node, SOURCE);
+    var a = newNodeAdapterForExample(node, SOURCE);
     new RouterConfig(a, false);
 
     // Test for unused parameters

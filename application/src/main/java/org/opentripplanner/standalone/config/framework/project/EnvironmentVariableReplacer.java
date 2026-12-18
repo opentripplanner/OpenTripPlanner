@@ -5,13 +5,24 @@ import static org.opentripplanner.model.projectinfo.OtpProjectInfo.projectInfo;
 
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.framework.application.OtpAppException;
-import org.opentripplanner.utils.text.TextVariablesSubstitution;
 
 /**
- * Replaces environment variable placeholders specified on the format ${variable} in a text with the
- * current system environment variable values.
+ * Replaces variable placeholders in config text with the current system environment variable
+ * values. There are two kinds of placeholders:
+ * <ul>
+ *   <li>{@code ${env:NAME}} is a directive. It is replaced in the config text before the JSON is
+ *       parsed, see {@link #insertEnvironmentDirectives(String, String)}. It can be used anywhere
+ *       in the text, also in JSON keys and outside quotes.</li>
+ *   <li>{@code ${NAME}} is a variable. It is replaced in a parameter value when the value is
+ *       read, see {@link #insertVariables(String, Function, Function)}. The parsed config keeps
+ *       the placeholder, so the value is not stored in the graph or reported.</li>
+ * </ul>
+ * The name must consist of only alphanumerical characters (a-z, A-Z, 0-9), dot `.` and
+ * underscore '_'.
  * <p>
  * The following OTP Project info is also available in addition to system environment variables:
  *
@@ -29,6 +40,12 @@ import org.opentripplanner.utils.text.TextVariablesSubstitution;
  * </ul>
  */
 public class EnvironmentVariableReplacer {
+
+  /** A directive like {@code ${env:NAME}}. */
+  private static final Pattern ENV_DIRECTIVE = Pattern.compile("\\$\\{env:([.\\w]+)}");
+
+  /** A variable like {@code ${NAME}}. */
+  private static final Pattern VARIABLE = Pattern.compile("\\$\\{([.\\w]+)}");
 
   private static final Map<String, String> PROJECT_INFO = Map.ofEntries(
     entry("maven.version", projectInfo().version.version),
@@ -48,49 +65,87 @@ public class EnvironmentVariableReplacer {
   );
 
   /**
-   * Search for placeholders like '${VAR_NAME}' and replace each placeholder with the value of the
-   * corresponding environment variable. The variable name must consist of only alphanumerical
-   * characters (a-z, A-Z, 0-9), dot `.` and underscore '_'.
+   * Replace each directive like '${env:NAME}' in the given config text with the value of the
+   * environment variable or project info with the same name.
    *
    * @param source is used only to generate a human friendly error message in case the text contains
-   *               a placeholder which cannot be found.
-   * @throws IllegalArgumentException if a placeholder exists in the {@code text}, but the
-   *                                  environment variable does not exist.
+   *               a directive which cannot be found.
+   * @throws OtpAppException if a directive exists in the {@code text}, but the environment variable
+   *                         does not exist.
    */
-  public static String insertEnvironmentVariables(String text, String source) {
-    return insertVariables(text, source, EnvironmentVariableReplacer::getEnvVarOrProjectInfo);
+  public static String insertEnvironmentDirectives(String text, String source) {
+    return replace(ENV_DIRECTIVE.matcher(text), EnvironmentVariableReplacer::lookup, name -> {
+      throw new OtpAppException(
+        "Environment variable name '%s' in config '%s' not found in the system environment variables.",
+        name,
+        source
+      );
+    });
+  }
+
+  /** Return {@code true} if the text contains a variable like '${NAME}'. */
+  public static boolean containsVariable(String text) {
+    return VARIABLE.matcher(text).find();
   }
 
   /**
-   * Same as {@link #insertEnvironmentVariables(String, String)}, but the caller mus provide the
-   * {@code variableResolver} - environment and project info variables are not available.
+   * Return {@code true} if the text contains a variable like '${NAME}' for which the given
+   * {@code lookup} returns {@code null}.
+   */
+  public static boolean containsMissingVariable(String text, Function<String, String> lookup) {
+    var matcher = VARIABLE.matcher(text);
+    while (matcher.find()) {
+      if (lookup.apply(matcher.group(1)) == null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Replace each variable like '${NAME}' in the given text. The text is only scanned once; a
+   * placeholder in an inserted value is not replaced.
+   *
+   * @param lookup returns the value of a variable, or {@code null} if it does not exist.
+   * @param missingValue is called for a variable which does not exist. It returns the text to
+   *                     insert, or throws an exception.
    */
   public static String insertVariables(
     String text,
-    String source,
-    Function<String, String> variableResolver
+    Function<String, String> lookup,
+    Function<String, String> missingValue
   ) {
-    return TextVariablesSubstitution.insertVariables(text, variableResolver, varName ->
-      errorVariableNameNotFound(varName, source)
-    );
+    return replace(VARIABLE.matcher(text), lookup, missingValue);
   }
 
+  /**
+   * Return the value of the system environment variable with the given name, or the project info
+   * if no environment variable exists. Return {@code null} if neither exists.
+   */
   @Nullable
-  private static String getEnvVarOrProjectInfo(String key) {
-    String value = System.getenv(key);
+  public static String lookup(String name) {
+    String value = System.getenv(name);
     if (value == null) {
-      return PROJECT_INFO.get(key);
+      return PROJECT_INFO.get(name);
     }
     return value;
   }
 
-  private static void errorVariableNameNotFound(String variableName, String source) {
-    throw new OtpAppException(
-      "Environment variable name '" +
-        variableName +
-        "' in config '" +
-        source +
-        "' not found in the system environment variables."
-    );
+  private static String replace(
+    Matcher matcher,
+    Function<String, String> lookup,
+    Function<String, String> missingValue
+  ) {
+    var buf = new StringBuilder();
+    while (matcher.find()) {
+      String name = matcher.group(1);
+      String value = lookup.apply(name);
+      if (value == null) {
+        value = missingValue.apply(name);
+      }
+      matcher.appendReplacement(buf, Matcher.quoteReplacement(value));
+    }
+    matcher.appendTail(buf);
+    return buf.toString();
   }
 }

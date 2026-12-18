@@ -1,8 +1,12 @@
 package org.opentripplanner.standalone.config.framework.project;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer.insertEnvironmentVariables;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer.insertEnvironmentDirectives;
+import static org.opentripplanner.standalone.config.framework.project.EnvironmentVariableReplacer.lookup;
 
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,13 +48,13 @@ public class EnvironmentVariableReplacerTest {
   }
 
   /**
-   * Test replacing environment variables in a text. The {@link EnvironmentVariableReplacer} should
-   * replace placeholders like '${ENV_NAME}' with the value of the system environment variable.
+   * Test replacing environment directives in a text. The {@link EnvironmentVariableReplacer} should
+   * replace directives like '${env:ENV_NAME}' with the value of the system environment variable.
    */
   @Test
-  public void insertEnvironmentVariablesTest() {
+  public void insertEnvironmentDirectivesTest() {
     // Given: a text and a expected result
-    String text = "Env.var: ${" + envName + "}, project branch: ${git.branch}.";
+    String text = "Env.var: ${env:" + envName + "}, project branch: ${env:git.branch}.";
     String expectedResult =
       "Env.var: " +
       envValue +
@@ -59,7 +63,7 @@ public class EnvironmentVariableReplacerTest {
       ".";
 
     // When:
-    String result = insertEnvironmentVariables(text, "test");
+    String result = insertEnvironmentDirectives(text, "test");
 
     // Then:
     assertEquals(expectedResult, result);
@@ -68,11 +72,11 @@ public class EnvironmentVariableReplacerTest {
   @Test
   public void verifyThatAEnvVariableMayExistMoreThanOnce() {
     // Given: a text and a expected result
-    String text = "Env. var1: ${" + envName + "} and var2: ${" + envName + "}.";
+    String text = "Env. var1: ${env:" + envName + "} and var2: ${env:" + envName + "}.";
     String expectedResult = "Env. var1: " + envValue + " and var2: " + envValue + ".";
 
     // When:
-    String result = insertEnvironmentVariables(text, "test");
+    String result = insertEnvironmentDirectives(text, "test");
 
     // Then:
     assertEquals(expectedResult, result);
@@ -86,32 +90,32 @@ public class EnvironmentVariableReplacerTest {
     VersionControlInfo verControl = p.versionControl;
 
     // Expect
-    assertEquals(p.version.version, insertEnvironmentVariables("${maven.version}", "test"));
+    assertEquals(p.version.version, insertEnvironmentDirectives("${env:maven.version}", "test"));
     assertEquals(
       p.version.unqualifiedVersion(),
-      insertEnvironmentVariables("${maven.version.short}", "test")
+      insertEnvironmentDirectives("${env:maven.version.short}", "test")
     );
     assertEquals(
       Integer.toString(version.major),
-      insertEnvironmentVariables("${maven.version.major}", "test")
+      insertEnvironmentDirectives("${env:maven.version.major}", "test")
     );
     assertEquals(
       Integer.toString(version.minor),
-      insertEnvironmentVariables("${maven.version.minor}", "test")
+      insertEnvironmentDirectives("${env:maven.version.minor}", "test")
     );
     assertEquals(
       Integer.toString(version.patch),
-      insertEnvironmentVariables("${maven.version.patch}", "test")
+      insertEnvironmentDirectives("${env:maven.version.patch}", "test")
     );
     assertEquals(
       version.qualifier,
-      insertEnvironmentVariables("${maven.version.qualifier}", "test")
+      insertEnvironmentDirectives("${env:maven.version.qualifier}", "test")
     );
-    assertEquals(verControl.branch, insertEnvironmentVariables("${git.branch}", "test"));
-    assertEquals(verControl.commit, insertEnvironmentVariables("${git.commit}", "test"));
+    assertEquals(verControl.branch, insertEnvironmentDirectives("${env:git.branch}", "test"));
+    assertEquals(verControl.commit, insertEnvironmentDirectives("${env:git.commit}", "test"));
     assertEquals(
       verControl.commitTime,
-      insertEnvironmentVariables("${git.commit.timestamp}", "test")
+      insertEnvironmentDirectives("${env:git.commit.timestamp}", "test")
     );
   }
 
@@ -122,9 +126,47 @@ public class EnvironmentVariableReplacerTest {
   public void testMissingEnvironmentVariable() {
     assertThrows(OtpAppException.class, () ->
       ConfigFileLoader.nodeFromString(
-        "None existing env.var: '${none_existing_env_variable}'.",
+        "None existing env.var: '${env:none_existing_env_variable}'.",
         "test"
       )
     );
+  }
+
+  @Test
+  void environmentDirectivesDoNotReplaceVariables() {
+    assertEquals("${maven.version}", insertEnvironmentDirectives("${maven.version}", "test"));
+  }
+
+  @Test
+  void containsVariable() {
+    assertTrue(EnvironmentVariableReplacer.containsVariable("a ${b.c_D} e"));
+    assertFalse(EnvironmentVariableReplacer.containsVariable("a ${env:b} e"));
+    assertFalse(EnvironmentVariableReplacer.containsVariable("a $b {c}"));
+  }
+
+  @Test
+  void insertVariables() {
+    var vars = Map.of("a", "A", "b", "${a}");
+    assertEquals(
+      "A-${a}-<c>",
+      EnvironmentVariableReplacer.insertVariables("${a}-${b}-${c}", vars::get, n -> "<" + n + ">")
+    );
+  }
+
+  @Test
+  void insertVariablesWithSpecialCharactersInValue() {
+    var vars = Map.of("a", "$1\\x");
+    assertEquals(
+      "[$1\\x]",
+      EnvironmentVariableReplacer.insertVariables("[${a}]", vars::get, n -> {
+        throw new IllegalStateException(n);
+      })
+    );
+  }
+
+  @Test
+  void lookupEnvironmentAndProjectInfo() {
+    assertEquals(OtpProjectInfo.projectInfo().version.version, lookup("maven.version"));
+    assertNull(lookup("none_existing_env_variable"));
   }
 }

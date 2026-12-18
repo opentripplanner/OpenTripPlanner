@@ -4,10 +4,12 @@ import io.micrometer.core.instrument.Metrics;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.datastore.api.DataSource;
+import org.opentripplanner.ext.actuatorconfig.resource.ActuatorConfigResource;
 import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
 import org.opentripplanner.ext.carpooling.corridor.RoutableCarpoolTripResolver;
@@ -199,17 +201,29 @@ public class ConstructApplication {
     LOG.info("Wiring up and configuring server.");
     setupTransitRoutingServer();
 
+    // The actuator config API is an internal API, served on the actuator port if there is one
+    var actuatorConfig = createActuatorConfigApi();
+
     return switch (cli.actuatorApiPlacement(OTPFeature.ActuatorAPI.isOn())) {
-      case DISABLED -> createServer(JerseyComponents.EMPTY, null);
-      case MAIN_PORT -> createServer(createActuatorApi(), null);
+      case DISABLED -> createServer(actuatorConfig, null);
+      case MAIN_PORT -> createServer(createActuatorApi().plus(actuatorConfig), null);
       case SEPARATE_PORT -> createServer(
         JerseyComponents.EMPTY,
         new ActuatorEndpoint(
-          new ActuatorWebApplication(this::requestScopedFactory, createActuatorApi()),
+          new ActuatorWebApplication(
+            this::requestScopedFactory,
+            createActuatorApi().plus(actuatorConfig)
+          ),
           cli.actuatorPort
         )
       );
     };
+  }
+
+  private static JerseyComponents createActuatorConfigApi() {
+    return OTPFeature.ActuatorConfigApi.isOn()
+      ? new JerseyComponents(Set.of(ActuatorConfigResource.class), Set.of())
+      : JerseyComponents.EMPTY;
   }
 
   /**
