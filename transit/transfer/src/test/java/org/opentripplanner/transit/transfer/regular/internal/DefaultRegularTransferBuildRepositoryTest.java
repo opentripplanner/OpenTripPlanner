@@ -85,6 +85,23 @@ class DefaultRegularTransferBuildRepositoryTest {
     }
   }
 
+  /**
+   * A configured profile, for example car, may find no transfers at graph build. See issue #8332.
+   */
+  @Test
+  void theTransfersOfAGeneratedProfileWithoutPathsCanBeReplacedAtRuntime() {
+    var buildRepository = createBuildRepository();
+    var empty = WalkPreferences.of().withReluctance(Reluctance.of(4.0)).build();
+    buildRepository.setGeneratedProfiles(Set.of(WALK, empty), false);
+    var runtimeRepository = buildRepository.createRuntimeRepository();
+
+    runtimeRepository.replaceTransfersFrom(empty, A, Map.of(B, PATH_AB_NEW));
+
+    var snapshot = TestLifecycles.<String>pathsOnly(WALK, empty).freeze(runtimeRepository);
+    assertThat(snapshot.forRequest(empty).findPath(A, B)).isEqualTo(PATH_AB_NEW);
+    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
+  }
+
   @Test
   void createRuntimeRepositorySealsTheBuildRepository() {
     var buildRepository = createBuildRepository();

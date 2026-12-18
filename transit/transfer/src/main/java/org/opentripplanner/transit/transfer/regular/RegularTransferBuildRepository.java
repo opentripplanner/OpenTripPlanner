@@ -63,6 +63,9 @@ public interface RegularTransferBuildRepository<P> extends Serializable {
    * Record the profiles the paths are generated for, by their user preferences, and whether the
    * alternative paths are generated, see {@link #setAlternativePaths}. This replaces the record of
    * an earlier generation.
+   * <p>
+   * The profiles are stored with the paths, also the profiles without any path, so the model
+   * knows a profile that is generated, but finds no transfers.
    *
    * @throws IllegalStateException if the repository is sealed
    */

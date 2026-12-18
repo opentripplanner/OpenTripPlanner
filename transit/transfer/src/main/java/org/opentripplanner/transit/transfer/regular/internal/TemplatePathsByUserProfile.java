@@ -46,6 +46,16 @@ final class TemplatePathsByUserProfile<P> implements Serializable {
       .setPaths(fromStop, pathsByToStop);
   }
 
+  /**
+   * Add a profile without any paths, if it is not already stored. A profile that is generated,
+   * but finds no transfers, is then known: requests of its type get no transfers, and its
+   * transfers can be replaced at runtime like the transfers of any other profile. For example,
+   * no stop can be reached from another by car if the streets near the stops do not allow cars.
+   */
+  void addProfile(AbstractUserPreferences<?> userPreferences) {
+    pathsByUserPreferences.computeIfAbsent(userPreferences, _ -> new TemplatePathsByStop<>());
+  }
+
   /** Store the alternative paths from {@code fromStop}, see {@link TemplatePathsByStop}. */
   void setAlternativePaths(
     AbstractUserPreferences<?> userPreferences,
@@ -82,7 +92,10 @@ final class TemplatePathsByUserProfile<P> implements Serializable {
     return paths == null ? Set.of() : paths.fromStopsDependingOn(facilityIds);
   }
 
-  /** The user preferences paths are stored under, the profiles. */
+  /**
+   * The user preferences paths are stored under, the profiles. This includes the profiles added
+   * without any paths, see {@link #addProfile}.
+   */
   Set<AbstractUserPreferences<?>> profiles() {
     return Collections.unmodifiableSet(pathsByUserPreferences.keySet());
   }

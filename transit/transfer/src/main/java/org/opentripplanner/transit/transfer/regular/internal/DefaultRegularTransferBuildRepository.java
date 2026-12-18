@@ -64,6 +64,9 @@ public class DefaultRegularTransferBuildRepository<P> implements RegularTransfer
     boolean pathAlternatives
   ) {
     assertNotSealed();
+    synchronized (paths) {
+      profiles.forEach(paths::addProfile);
+    }
     this.generatedProfiles = Set.copyOf(profiles);
     this.pathAlternatives = pathAlternatives;
   }
