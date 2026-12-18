@@ -11,7 +11,9 @@ import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RequestModes;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
+import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.model.StreetMode;
+import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
@@ -46,6 +48,8 @@ class TransitRouterTest {
       null,
       null,
       new FailingRegularTransfers(),
+      GeofencingZoneService.EMPTY,
+      StreetLimitationParametersService.DEFAULT,
       null,
       List.of(),
       null,

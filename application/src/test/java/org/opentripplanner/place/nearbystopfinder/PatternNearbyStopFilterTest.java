@@ -123,6 +123,6 @@ class PatternNearbyStopFilterTest {
   }
 
   private static NearbyStop nearby(RegularStop stop, double distance) {
-    return new NearbyStop(stop.getId(), distance, List.of(), null);
+    return new NearbyStop(stop.getId(), distance, List.of(), List.of());
   }
 }

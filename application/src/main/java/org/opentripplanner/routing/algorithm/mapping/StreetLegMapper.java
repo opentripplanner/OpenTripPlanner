@@ -21,6 +21,7 @@ import org.opentripplanner.model.plan.walkstep.verticaltransportation.VerticalTr
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.service.vehiclerental.street.VehicleRentalPlaceVertex;
+import org.opentripplanner.street.api.path.ElevationChange;
 import org.opentripplanner.street.api.path.ExternalEdgeLeg;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetLegPlace;
@@ -71,38 +72,72 @@ public class StreetLegMapper {
    * Generates {@link Leg}s from a {@link StreetPath}. The legs are returned in the order they are
    * traversed in the path.
    *
-   * @param startTime The legs are time shifted to so that the first leg starts at this time and the
-   *                  next legs have the same delay as the first leg. If this is null, no time
-   *                  shifting happens.
+   * @param delay The legs are time shifted with this delay, if it's not {@code null}.
    */
-  public List<Leg> map(StreetPath path, RouteRequest request, @Nullable ZonedDateTime startTime) {
-    return map(path, request.listViaLocations(), startTime);
+  public List<Leg> map(StreetPath path, RouteRequest request, @Nullable Duration delay) {
+    return map(path, request.listViaLocations(), delay);
   }
 
-  public List<Leg> map(
-    StreetPath path,
-    List<ViaLocation> viaLocations,
-    @Nullable ZonedDateTime startTime
-  ) {
+  public List<Leg> map(StreetPath path, List<ViaLocation> viaLocations, @Nullable Duration delay) {
     return mapLegs(
       path.computeLegs(ellipsoidToGeoidDifference, streetDetailsService),
       viaLocations,
-      startTime
+      delay
     );
   }
 
   /**
    * Generates an {@link Itinerary} consisting only of the legs of a {@link StreetPath}.
    *
-   * @param startTime See {@link #map(StreetPath, RouteRequest, ZonedDateTime)}
+   * @param delay See {@link #map(StreetPath, RouteRequest, Duration)}
+   * @return Empty if the path has no legs
+   */
+  public Optional<Itinerary> mapToItinerary(
+    List<StreetPath> paths,
+    RouteRequest request,
+    @Nullable Duration delay
+  ) {
+    var legs = paths
+      .stream()
+      .flatMap(path -> map(path, request, delay).stream())
+      .toList();
+    if (legs.isEmpty()) {
+      return Optional.empty();
+    }
+    var cost = Cost.costOfSeconds(legs.stream().mapToDouble(Leg::generalizedCost).sum());
+    var builder = Itinerary.ofDirect(legs)
+      .withGeneralizedCost(cost)
+      .withArrivedAtDestinationWithRentedVehicle(
+        paths.getLast().arrivesWithRentedVehicleFromStation()
+      );
+    var elevationProfile = new ElevationChange(
+      paths
+        .stream()
+        .map(StreetPath::elevationChange)
+        .mapToDouble(ElevationChange::elevationGainedMeters)
+        .sum(),
+      paths
+        .stream()
+        .map(StreetPath::elevationChange)
+        .mapToDouble(ElevationChange::elevationLostMeters)
+        .sum()
+    );
+    builder.addElevationChange(elevationProfile);
+    return Optional.of(builder.build());
+  }
+
+  /**
+   * Generates an {@link Itinerary} consisting only of the legs of a {@link StreetPath}.
+   *
+   * @param delay See {@link #map(StreetPath, RouteRequest, Duration)}
    * @return Empty if the path has no legs
    */
   public Optional<Itinerary> mapToItinerary(
     StreetPath path,
     RouteRequest request,
-    @Nullable ZonedDateTime startTime
+    @Nullable Duration delay
   ) {
-    var legs = map(path, request, startTime);
+    var legs = map(path, request, delay);
     if (legs.isEmpty()) {
       return Optional.empty();
     }
@@ -117,15 +152,11 @@ public class StreetLegMapper {
   private List<Leg> mapLegs(
     List<StreetLeg> pathLegs,
     List<ViaLocation> viaLocations,
-    @Nullable ZonedDateTime startTime
+    @Nullable Duration delay
   ) {
     if (pathLegs.isEmpty()) {
       return List.of();
     }
-    var delay =
-      startTime != null
-        ? Duration.between(pathLegs.getFirst().startTime(), startTime.toInstant())
-        : null;
 
     List<Leg> legs = new ArrayList<>();
     for (var pathLeg : pathLegs) {

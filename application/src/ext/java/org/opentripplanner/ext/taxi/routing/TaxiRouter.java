@@ -15,6 +15,7 @@ import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.DirectStreetRouter;
+import org.opentripplanner.routing.algorithm.raptoradapter.router.street.DirectStreetRouterFactory;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
@@ -63,7 +64,8 @@ public class TaxiRouter {
 
   /**
    * Routes a direct taxi itinerary by delegating to {@link DirectStreetRouter} and decorating the
-   * resulting itineraries with taxi provider information.
+   * resulting itineraries with taxi provider information. If the request has via locations, the
+   * taxi is only used from the origin to the first via location, and the rest is walked.
    */
   public List<Itinerary> routeDirect(
     Graph graph,
@@ -75,9 +77,17 @@ public class TaxiRouter {
     RouteRequest request,
     LinkingContext linkingContext
   ) {
+    if (
+      request.isViaSearch() &&
+      request.listViaLocations().size() != request.listViaLocationsWithCoordinates().size()
+    ) {
+      return List.of();
+    }
     var siteResolver = new TransitServiceResolver(transitService);
     var pickupOptional = siteResolver.findCoordinate(request.from());
-    var dropoffOptional = siteResolver.findCoordinate(request.to());
+    var dropoffOptional = request.isViaSearch()
+      ? request.listVisitViaLocations().getFirst().coordinate()
+      : siteResolver.findCoordinate(request.to());
     if (pickupOptional.isEmpty() || dropoffOptional.isEmpty()) {
       return List.of();
     }
@@ -88,7 +98,8 @@ public class TaxiRouter {
       return List.of();
     }
 
-    var itineraries = DirectStreetRouter.route(
+    var router = DirectStreetRouterFactory.create(request);
+    var itineraries = router.route(
       graph,
       transitService,
       streetLimitationParametersService,

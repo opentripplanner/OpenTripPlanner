@@ -191,7 +191,7 @@ class StreetLegMapperTest {
     var path = TestStreetPath.of(first, second);
     var delay = Duration.between(first.startTime(), PATH_START.toInstant());
 
-    var shifted = mapper.map(path, RouteRequest.defaultValue(), PATH_START);
+    var shifted = mapper.map(path, RouteRequest.defaultValue(), delay);
 
     assertThat(shifted).hasSize(2);
     assertEquals(PATH_START, shifted.get(0).startTime());
@@ -368,11 +368,7 @@ class StreetLegMapperTest {
     );
     var delay = Duration.ofMinutes(5);
 
-    var legs = mapper.map(
-      TestStreetPath.of(pathLeg),
-      RouteRequest.defaultValue(),
-      PATH_START.plus(delay)
-    );
+    var legs = mapper.map(TestStreetPath.of(pathLeg), RouteRequest.defaultValue(), delay);
 
     assertThat(legs).hasSize(1);
     var leg = assertInstanceOf(FlexibleTransitLeg.class, legs.getFirst());

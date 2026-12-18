@@ -323,7 +323,7 @@ public class RaptorPathToItineraryMapperTest {
   private List<Leg> mapTransferLegs(List<Edge> edges) {
     var mapper = getRaptorPathToItineraryMapper(
       FixedRegularTransfers.of()
-        .add(S1, S2, new NearbyStop(S2.getId(), 300, edges, null))
+        .add(S1, S2, new NearbyStop(S2.getId(), 300, edges, List.of()))
         .snapshot()
         .forRequest(RouteRequest.defaultValue())
     );
@@ -374,7 +374,7 @@ public class RaptorPathToItineraryMapperTest {
   void createItineraryWithOnBoardFlexAccess() {
     RaptorPathToItineraryMapper<TestTripSchedule> mapper = getRaptorPathToItineraryMapper(
       FixedRegularTransfers.of()
-        .add(S1, S2, new NearbyStop(S2.getId(), 0, List.of(), null))
+        .add(S1, S2, new NearbyStop(S2.getId(), 0, List.of(), List.of()))
         .snapshot()
         .forRequest(RouteRequest.defaultValue())
     );
