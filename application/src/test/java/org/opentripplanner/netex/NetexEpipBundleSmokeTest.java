@@ -109,7 +109,7 @@ class NetexEpipBundleSmokeTest {
       .collect(Collectors.toMap(RegularStop::getId, s -> s));
 
     RegularStop quay = map.get(fId("DE::Quay:800091_MastM::"));
-    assertEquals("Bf. Altona", quay.getName().toString());
+    assertEquals("Ankunft", quay.getName().toString());
     assertEquals(53.5515679274852, quay.getLat(), 0.000001);
     assertEquals(9.93422080466927, quay.getLon(), 0.000001);
     assertEquals("HH:DE::StopPlace:80026_Master::", quay.getParentStation().getId().toString());
@@ -141,7 +141,7 @@ class NetexEpipBundleSmokeTest {
     assertEquals("HH", p.getFeedId());
     assertEquals(TransitMode.BUS, p.getMode());
     assertEquals(
-      "[RegularStop{HH:DE::Quay:800018_MastM:: Teufelsbrück (Fähre)}, RegularStop{HH:DE::Quay:800091_MastM:: Bf. Altona}]",
+      "[RegularStop{HH:DE::Quay:800018_MastM:: Teufelsbrück (Fähre)}, RegularStop{HH:DE::Quay:800091_MastM:: Ankunft}]",
       p.getStops().toString()
     );
     List<Trip> trips = p.scheduledTripsAsStream().toList();
