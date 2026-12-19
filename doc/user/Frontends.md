@@ -128,6 +128,12 @@ backend services other than the OTP Java backend. To get either one working, you
 configure a source of map tiles and a geocoder that translates geographic names to latitude and
 longitude coordinates, among other components.
 
+For the geocoder, OTP-React-Redux can use any server that speaks the [Pelias](https://pelias.io) or
+[Photon](https://github.com/komoot/photon) API: set `type` and `baseUrl` in the `geocoder` section of its
+configuration file. You can run Pelias or Photon yourself, or a compatible server such as
+[GridPin](https://gridpin.dev/geocoding-server), which answers address searches for one country from a
+single file and does not include stops.
+
 That said, as of this writing (early 2024) it may now be possible to get a minimal, non-production
 test deployment of OTP-React-Redux working with only a few adjustments to the example configuration
 file. See the README and `example-config.yml` in
