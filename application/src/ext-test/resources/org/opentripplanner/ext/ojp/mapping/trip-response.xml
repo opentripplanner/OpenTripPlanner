@@ -7,6 +7,7 @@
             <OJPTripDelivery>
                 <siri:ResponseTimestamp>2026-01-12T10:00:00Z</siri:ResponseTimestamp>
                 <TripResponseContext>
+                    <Operators/>
                     <Places>
                         <Place>
                             <StopPoint>
@@ -77,7 +78,7 @@
                         <Duration>PT17M</Duration>
                         <StartTime>2020-02-02T11:00:00Z</StartTime>
                         <EndTime>2020-02-02T11:17:00Z</EndTime>
-                        <Transfers>2</Transfers>
+                        <Transfers>0</Transfers>
                         <Leg>
                             <Id>0</Id>
                             <Duration>PT3M</Duration>
@@ -129,7 +130,6 @@
                                 <Service>
                                     <OperatingDayRef>2020-02-02</OperatingDayRef>
                                     <JourneyRef>F:1</JourneyRef>
-                                    <PublicCode>1</PublicCode>
                                     <siri:LineRef>F:1</siri:LineRef>
                                     <siri:DirectionRef>UNKNOWN</siri:DirectionRef>
                                     <Mode>
@@ -142,7 +142,6 @@
                                     <OriginText>
                                         <Text>B</Text>
                                     </OriginText>
-                                    <siri:OperatorRef>F:A1</siri:OperatorRef>
                                     <DestinationStopPointRef>F:C</DestinationStopPointRef>
                                     <DestinationText>
                                         <Text>Trip headsign 1</Text>
