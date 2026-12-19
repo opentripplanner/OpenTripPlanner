@@ -9,22 +9,23 @@ public record PrunedStopIsland(
   int nothru,
   int restricted,
   int removed,
-  String stopLabels
+  String stopLabels,
+  String entranceLabels
 ) implements DataImportIssue {
   private static final String FMT =
-    "Unlinked stops from pruned walk subgraph %s of %d street vertices and %d stops %s. Edge changes: %d to nothru, %d to no walking, %d erased";
+    "Unlinked %s from pruned walk subgraph %s of %d street vertices%s. Edge changes: %d to nothru, %d to no walking, %d erased";
 
   private static final String HTMLFMT =
-    "Unlinked stops from pruned walk <a href='http://www.openstreetmap.org/node/%s'>subgraph %s</a> of %d street vertices and %d stops %s. Edge changes: %d to nothru, %d to no walking, %d erased";
+    "Unlinked %s from pruned walk <a href='http://www.openstreetmap.org/node/%s'>subgraph %s</a> of %d street vertices%s. Edge changes: %d to nothru, %d to no walking, %d erased";
 
   @Override
   public String getMessage() {
     return String.format(
       FMT,
+      unlinkedTypes(),
       island.getRepresentativeVertex().getLabel(),
       island.streetSize(),
-      island.stopSize(),
-      this.stopLabels,
+      labelDetails(),
       this.nothru,
       this.restricted,
       this.removed
@@ -37,11 +38,11 @@ public record PrunedStopIsland(
     if (label instanceof VertexLabel.OsmNodeLabel osmLabel) {
       return String.format(
         HTMLFMT,
+        unlinkedTypes(),
         osmLabel.nodeId(),
         osmLabel.nodeId(),
         island.streetSize(),
-        island.stopSize(),
-        this.stopLabels,
+        labelDetails(),
         this.nothru,
         this.restricted,
         this.removed
@@ -49,6 +50,21 @@ public record PrunedStopIsland(
     } else {
       return this.getMessage();
     }
+  }
+
+  private String unlinkedTypes() {
+    if (stopLabels.isEmpty()) {
+      return "entrances";
+    }
+    return entranceLabels.isEmpty() ? "stops" : "stops and entrances";
+  }
+
+  private String labelDetails() {
+    if (stopLabels.isEmpty()) {
+      return ": " + entranceLabels;
+    }
+    String stops = " and %d stops %s".formatted(island.stopSize(), stopLabels);
+    return entranceLabels.isEmpty() ? stops : stops + ". Entrances: " + entranceLabels;
   }
 
   @Override

@@ -14,6 +14,7 @@ import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VehicleParkingHelper;
+import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.edge.VehicleParkingEdge;
 import org.opentripplanner.street.model.vertex.StationCentroidVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
@@ -67,8 +68,8 @@ public class StreetLinkerModule implements GraphBuilderModule {
     graph.requestIndex();
 
     if (graph.hasStreets) {
-      linkTransitStops(graph, transitRepository);
-      linkTransitEntrances(graph);
+      linkTransitStops(transitRepository);
+      linkTransitEntrances();
       linkStationCentroids(graph);
       linkVehicleParks(graph, issueStore);
     }
@@ -77,7 +78,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
     graph.calculateConvexHull();
   }
 
-  public void linkTransitStops(Graph graph, TransitRepository transitRepository) {
+  public void linkTransitStops(TransitRepository transitRepository) {
     var vertices = graph.findVertices(TransitStopVertex.class);
     var progress = ProgressTracker.track(
       "Linking transit stops to graph",
@@ -145,9 +146,13 @@ public class StreetLinkerModule implements GraphBuilderModule {
     }
   }
 
-  private void linkTransitEntrances(Graph graph) {
+  public void linkTransitEntrances() {
     LOG.info("Linking transit entrances to graph...");
     for (TransitEntranceVertex tEntrance : graph.findVertices(TransitEntranceVertex.class)) {
+      // check if entrance is already linked, to allow multiple idempotent linking cycles
+      if (tEntrance.hasAnyOutgoingMatching(StreetTransitEntranceLink.class::isInstance)) {
+        continue;
+      }
       linker.linkTransitEntrance(tEntrance);
     }
   }

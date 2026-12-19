@@ -116,3 +116,6 @@ islands are particularly harmful, because they are places where public transit t
 and hence are frequently used. Pruned stop island issues should be studied frequently and underlying
 OSM errors fixed, especially if the island has many stops and edges (i.e it is most likely a public
 transit station, see station island example above).
+
+The same issue lists any linked transit entrances, even if the island has no stops. OTP unlinks
+stops and entrances from the island and tries to relink them to the remaining street network.
