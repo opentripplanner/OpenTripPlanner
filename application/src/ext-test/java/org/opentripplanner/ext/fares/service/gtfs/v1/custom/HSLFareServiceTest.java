@@ -1,8 +1,12 @@
 package org.opentripplanner.ext.fares.service.gtfs.v1.custom;
 
+import static java.time.ZoneOffset.UTC;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.opentripplanner.model.plan.TestItineraryBuilder.SERVICE_DAY;
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
+import static org.opentripplanner.model.plan.TestItineraryBuilder.newTime;
 import static org.opentripplanner.transit.model._data.TransitRepositoryForTest.FEED_ID;
 import static org.opentripplanner.transit.model.basic.Money.euros;
 
@@ -12,21 +16,30 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.fares.model.FareAttribute;
 import org.opentripplanner.ext.fares.model.FareRuleSet;
+import org.opentripplanner.model.StopTime;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.PlanTestConstants;
+import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
+import org.opentripplanner.model.plan.leg.ScheduledTransitLegBuilder;
 import org.opentripplanner.routing.core.FareType;
 import org.opentripplanner.routing.fares.FareService;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.basic.Money;
 import org.opentripplanner.transit.model.basic.TransitMode;
+import org.opentripplanner.transit.model.framework.Deduplicator;
 import org.opentripplanner.transit.model.network.Route;
+import org.opentripplanner.transit.model.network.StopPattern;
+import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.organization.Agency;
 import org.opentripplanner.transit.model.site.FareZone;
+import org.opentripplanner.transit.model.timetable.Trip;
+import org.opentripplanner.transit.model.timetable.TripTimesFactory;
 
 public class HSLFareServiceTest implements PlanTestConstants {
 
@@ -439,5 +452,449 @@ public class HSLFareServiceTest implements PlanTestConstants {
       .build();
     var result = service.calculateFares(outsideHsl);
     assertTrue(result.isEmpty());
+  }
+
+  @Test
+  void returnsEmptyWhenLegFeedHasNoFareRules() {
+    FareAttribute fareAttributeAB = FareAttribute.of(new FeedScopedId(FEED_ID, "AB"))
+      .withPrice(euros(2.80f))
+      .build();
+    FareRuleSet ruleSetAB = new FareRuleSet(fareAttributeAB);
+    ruleSetAB.addContains("A");
+    ruleSetAB.addContains("B");
+
+    var service = new HSLFareService();
+    service.addFareRules(FareType.regular, List.of(ruleSetAB));
+
+    Route otherFeedRoute = createBusRoute("UNCOVERED_FEED", "AG_OTHER", "R_OTHER");
+
+    var testModel = TransitRepositoryForTest.of();
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    Place a1 = testModel.place("A1_OTHER", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place a2 = testModel.place("A2_OTHER", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+
+    Itinerary itinerary = newItinerary(a1, T11_06)
+      .bus(otherFeedRoute, 1, T11_06, T11_12, a2)
+      .build();
+
+    assertTrue(service.calculateFares(itinerary).isEmpty());
+    assertTrue(
+      service.getBestFareAndId(FareType.regular, itinerary.legs(), List.of(ruleSetAB)).isEmpty()
+    );
+  }
+
+  @Test
+  void combinesInterlinedLegsIntoSingleFare() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneB = FareZone.of(new FeedScopedId(FEED_ID, "B")).build();
+    FareZone zoneC = FareZone.of(new FeedScopedId(FEED_ID, "C")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_IL", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place b1 = testModel.place("B1_IL", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneB));
+    Place c1 = testModel.place("C1_IL", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneC));
+
+    FareAttribute fareAB = FareAttribute.of(new FeedScopedId(FEED_ID, "AB"))
+      .withPrice(euros(2.80f))
+      .withTransferDuration(60 * 5)
+      .build();
+    FareAttribute fareBC = FareAttribute.of(new FeedScopedId(FEED_ID, "BC"))
+      .withPrice(euros(2.80f))
+      .withTransferDuration(60 * 5)
+      .build();
+    FareAttribute fareABC = FareAttribute.of(new FeedScopedId(FEED_ID, "ABC"))
+      .withPrice(euros(4.10f))
+      .withTransferDuration(60 * 5)
+      .build();
+
+    FareRuleSet ruleAB = new FareRuleSet(fareAB);
+    ruleAB.addContains("A");
+    ruleAB.addContains("B");
+    FareRuleSet ruleBC = new FareRuleSet(fareBC);
+    ruleBC.addContains("B");
+    ruleBC.addContains("C");
+    FareRuleSet ruleABC = new FareRuleSet(fareABC);
+    ruleABC.addContains("A");
+    ruleABC.addContains("B");
+    ruleABC.addContains("C");
+
+    var service = new HSLFareService();
+    service.addFareRules(FareType.regular, List.of(ruleAB, ruleBC, ruleABC));
+
+    Route route = createBusRoute(FEED_ID, "AG_IL", "R_IL");
+    // Stay-seated interlined legs merge into one ABC fare even past the 5 min window.
+    Itinerary interlined = newItinerary(a1, T11_06)
+      .bus(route, 1, T11_06, T11_16, b1)
+      .staySeatedBus(route, 2, T11_16, T11_25, c1)
+      .build();
+
+    assertEquals(
+      List.of(fareABC.getId(), fareABC.getId()),
+      extractFareProductIds(service, interlined)
+    );
+  }
+
+  @Test
+  void exceptionRouteIgnoresTemporarilyVisitedExternalZone() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneC = FareZone.of(new FeedScopedId(FEED_ID, "C")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_EX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place a2 = testModel.place("A2_EX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place c1 = testModel.place("C1_EX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneC));
+    Place c2 = testModel.place("C2_EX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneC));
+
+    Route exceptionRoute = createBusRoute(FEED_ID, "AG1", "R_EXC");
+    Route regularRoute = createBusRoute(FEED_ID, "AG1", "R_REG");
+
+    FareAttribute fareAB = FareAttribute.of(new FeedScopedId(FEED_ID, "AB"))
+      .withPrice(euros(2.80f))
+      .withTransferDuration(60 * 5)
+      .build();
+    FareAttribute fareABC = FareAttribute.of(new FeedScopedId(FEED_ID, "ABC"))
+      .withPrice(euros(4.10f))
+      .withTransferDuration(60 * 5)
+      .build();
+
+    FareRuleSet ruleAB = new FareRuleSet(fareAB);
+    ruleAB.addContains("A");
+    ruleAB.addContains("B");
+    ruleAB.addRoute(exceptionRoute.getId());
+
+    FareRuleSet ruleABC = new FareRuleSet(fareABC);
+    ruleABC.addContains("A");
+    ruleABC.addContains("B");
+    ruleABC.addContains("C");
+
+    var service = new HSLFareService();
+    service.addFareRules(FareType.regular, List.of(ruleAB, ruleABC));
+
+    // Exception route starts and ends in zone A while briefly visiting external zone C.
+    Itinerary exceptionTrip = itineraryWithIntermediateStop(exceptionRoute, a1, c1, a2);
+    assertEquals(List.of(fareAB.getId()), extractFareProductIds(service, exceptionTrip));
+
+    // Same stops on a non-exception route include external zone C and require ABC.
+    Itinerary regularTrip = itineraryWithIntermediateStop(regularRoute, a1, c1, a2);
+    assertEquals(List.of(fareABC.getId()), extractFareProductIds(service, regularTrip));
+
+    // Exception route ending outside ruleAB's zones does not qualify for the exception.
+    Itinerary endingOutside = itineraryWithIntermediateStop(exceptionRoute, a1, c1, c2);
+    assertEquals(List.of(fareABC.getId()), extractFareProductIds(service, endingOutside));
+
+    // Exception route starting outside ruleAB's zones does not qualify for the exception.
+    Itinerary startingOutside = itineraryWithIntermediateStop(exceptionRoute, c1, a1, a2);
+    assertEquals(List.of(fareABC.getId()), extractFareProductIds(service, startingOutside));
+  }
+
+  @Test
+  void specialRouteOriginDestinationUsesFallbackAndCheapestMatchingRule() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneB = FareZone.of(new FeedScopedId(FEED_ID, "B")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_SR", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place b1 = testModel.place("B1_SR", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneB));
+
+    Route specialRoute = createBusRoute(FEED_ID, "AG1", "R_SPECIAL");
+    String specialRouteId = specialRoute.getId().toString();
+
+    FareAttribute otherAgencyAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_OTHER_AG"))
+      .withPrice(euros(1.00f))
+      .build();
+    FareRuleSet otherAgencyRule = new FareRuleSet(otherAgencyAttr);
+    otherAgencyRule.setAgency(
+      new FeedScopedId(FEED_ID, new StringBuilder("AG").append("2").toString())
+    );
+    otherAgencyRule.addRouteOriginDestination(specialRouteId, "A", "B");
+
+    FareAttribute unmatchedRodAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_OTHER_OD"))
+      .withPrice(euros(1.50f))
+      .build();
+    FareRuleSet unmatchedRodRule = new FareRuleSet(unmatchedRodAttr);
+    unmatchedRodRule.addRouteOriginDestination(specialRouteId, "A", "C");
+
+    FareAttribute expensiveAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_EXPENSIVE"))
+      .withPrice(euros(4.00f))
+      .build();
+    FareRuleSet expensiveRule = new FareRuleSet(expensiveAttr);
+    expensiveRule.addRouteOriginDestination(specialRouteId, "A", "B");
+
+    FareAttribute cheapestAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_CHEAPEST"))
+      .withPrice(euros(2.50f))
+      .withTransferDuration(60 * 5)
+      .build();
+    FareRuleSet cheapestRule = new FareRuleSet(cheapestAttr);
+    cheapestRule.setAgency(
+      new FeedScopedId(FEED_ID, new StringBuilder("AG").append("1").toString())
+    );
+    cheapestRule.addRouteOriginDestination(specialRouteId, "A", "B");
+
+    FareAttribute higherAfterCheapestAttr = FareAttribute.of(
+      new FeedScopedId(FEED_ID, "SPECIAL_HIGHER")
+    )
+      .withPrice(euros(3.50f))
+      .build();
+    FareRuleSet higherAfterCheapestRule = new FareRuleSet(higherAfterCheapestAttr);
+    higherAfterCheapestRule.addRouteOriginDestination(specialRouteId, "A", "B");
+
+    var service = new HSLFareService();
+    service.addFareRules(
+      FareType.regular,
+      List.of(
+        otherAgencyRule,
+        unmatchedRodRule,
+        expensiveRule,
+        cheapestRule,
+        higherAfterCheapestRule
+      )
+    );
+
+    Itinerary trip = newItinerary(a1, T11_06).bus(specialRoute, 1, T11_06, T11_12, b1).build();
+    assertEquals(List.of(cheapestAttr.getId()), extractFareProductIds(service, trip));
+  }
+
+  @Test
+  void specialRouteWithZeroTransferDurationIsNotApplied() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneB = FareZone.of(new FeedScopedId(FEED_ID, "B")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_ZD", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place b1 = testModel.place("B1_ZD", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneB));
+
+    Route specialRoute = createBusRoute(FEED_ID, "AG1", "R_ZERO_DUR");
+
+    FareAttribute zeroDurationSpecial = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_ZERO"))
+      .withPrice(euros(1.50f))
+      .withTransferDuration(0)
+      .build();
+    FareRuleSet zeroDurationRule = new FareRuleSet(zeroDurationSpecial);
+    zeroDurationRule.addRouteOriginDestination(specialRoute.getId().toString(), "A", "B");
+
+    FareAttribute regularAB = FareAttribute.of(new FeedScopedId(FEED_ID, "AB"))
+      .withPrice(euros(2.80f))
+      .build();
+    FareRuleSet regularABRule = new FareRuleSet(regularAB);
+    regularABRule.addContains("A");
+    regularABRule.addContains("B");
+
+    var service = new HSLFareService();
+    service.addFareRules(FareType.regular, List.of(zeroDurationRule, regularABRule));
+
+    Itinerary trip = newItinerary(a1, T11_06).bus(specialRoute, 1, T11_06, T11_12, b1).build();
+    assertEquals(List.of(regularAB.getId()), extractFareProductIds(service, trip));
+  }
+
+  @Test
+  void multiLegPreservesEarlierSpecialRouteFallbackAcrossSubsequentLeg() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneB = FareZone.of(new FeedScopedId(FEED_ID, "B")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_ML", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place b1 = testModel.place("B1_ML", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneB));
+
+    Route specialRoute = createBusRoute(FEED_ID, "AG1", "R_ML_SPECIAL");
+    Route regularRoute = createBusRoute(FEED_ID, "AG1", "R_ML_REG");
+
+    FareAttribute specialAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_ML"))
+      .withPrice(euros(2.20f))
+      .build();
+    FareRuleSet specialRule = new FareRuleSet(specialAttr);
+    specialRule.addRouteOriginDestination(specialRoute.getId().toString(), "A", "B");
+
+    var service = new HSLFareService();
+    service.addFareRules(FareType.regular, List.of(specialRule));
+
+    // Leg 1 matches the special route and leg 2 has no fare zones, so leg 1's fare is kept.
+    Itinerary twoLegTrip = newItinerary(a1, T11_06)
+      .bus(specialRoute, 1, T11_06, T11_10, b1)
+      .walk(1, PlanTestConstants.D)
+      .bus(regularRoute, 2, T11_12, T11_16, PlanTestConstants.E)
+      .build();
+
+    assertEquals(
+      List.of(specialAttr.getId(), specialAttr.getId()),
+      extractFareProductIds(service, twoLegTrip)
+    );
+  }
+
+  @Test
+  void intraLegSpecialRouteAndExceptionRouteInteraction() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneC = FareZone.of(new FeedScopedId(FEED_ID, "C")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_MIX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place a2 = testModel.place("A2_MIX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place c1 = testModel.place("C1_MIX", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneC));
+
+    Route mixedRoute = createBusRoute(FEED_ID, "AG1", "R_MIX");
+    Itinerary trip = itineraryWithIntermediateStop(mixedRoute, a1, c1, a2);
+
+    FareAttribute specialAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_300"))
+      .withPrice(euros(3.00f))
+      .build();
+    FareRuleSet specialRule = new FareRuleSet(specialAttr);
+    specialRule.addRouteOriginDestination(mixedRoute.getId().toString(), "A", "A");
+
+    FareAttribute cheaperExceptionAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "EXC_200"))
+      .withPrice(euros(2.00f))
+      .build();
+    FareRuleSet cheaperExceptionRule = new FareRuleSet(cheaperExceptionAttr);
+    cheaperExceptionRule.addRoute(mixedRoute.getId());
+    cheaperExceptionRule.addContains("A");
+    cheaperExceptionRule.addContains("B");
+
+    FareAttribute pricierExceptionAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "EXC_350"))
+      .withPrice(euros(3.50f))
+      .build();
+    FareRuleSet pricierExceptionRule = new FareRuleSet(pricierExceptionAttr);
+    pricierExceptionRule.addRoute(mixedRoute.getId());
+    pricierExceptionRule.addContains("A");
+    pricierExceptionRule.addContains("B");
+
+    FareAttribute abcAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "ABC_410"))
+      .withPrice(euros(4.10f))
+      .build();
+    FareRuleSet abcRule = new FareRuleSet(abcAttr);
+    abcRule.addContains("A");
+    abcRule.addContains("B");
+    abcRule.addContains("C");
+
+    // Cheaper exception rule takes precedence over the special route rule.
+    var specialFirst = new HSLFareService();
+    specialFirst.addFareRules(
+      FareType.regular,
+      List.of(specialRule, cheaperExceptionRule, abcRule)
+    );
+    assertEquals(List.of(cheaperExceptionAttr.getId()), extractFareProductIds(specialFirst, trip));
+
+    // Same result when the exception rule comes first.
+    var exceptionFirst = new HSLFareService();
+    exceptionFirst.addFareRules(
+      FareType.regular,
+      List.of(cheaperExceptionRule, specialRule, abcRule)
+    );
+    assertEquals(
+      List.of(cheaperExceptionAttr.getId()),
+      extractFareProductIds(exceptionFirst, trip)
+    );
+
+    // Cheaper special route rule takes precedence over a more expensive exception rule.
+    var specialCheaper = new HSLFareService();
+    specialCheaper.addFareRules(
+      FareType.regular,
+      List.of(specialRule, pricierExceptionRule, abcRule)
+    );
+    assertEquals(List.of(specialAttr.getId()), extractFareProductIds(specialCheaper, trip));
+  }
+
+  @Test
+  void multiLegSpecialRoutePreservesLegacyTransferDurationOrdering() {
+    FareZone zoneA = FareZone.of(new FeedScopedId(FEED_ID, "A")).build();
+    FareZone zoneB = FareZone.of(new FeedScopedId(FEED_ID, "B")).build();
+    var testModel = TransitRepositoryForTest.of();
+    Place a1 = testModel.place("A1_TD", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneA));
+    Place b1 = testModel.place("B1_TD", sb -> sb.withCoordinate(10.0, 12.0).addFareZone(zoneB));
+
+    Route regularRoute = createBusRoute(FEED_ID, "AG1", "R_TD_REG");
+    Route specialRoute = createBusRoute(FEED_ID, "AG1", "R_TD_SPECIAL");
+
+    FareAttribute specialAttr = FareAttribute.of(new FeedScopedId(FEED_ID, "SPECIAL_TD"))
+      .withPrice(euros(2.20f))
+      .withTransferDuration(60 * 5)
+      .build();
+    FareRuleSet specialRule = new FareRuleSet(specialAttr);
+    specialRule.addRouteOriginDestination(specialRoute.getId().toString(), "A", "B");
+
+    var service = new HSLFareService();
+    service.addFareRules(FareType.regular, List.of(specialRule));
+
+    // Leg 2 starts 14 minutes after leg 1; keep existing special-rule transfer duration check.
+    Itinerary twoLegTrip = newItinerary(PlanTestConstants.D, T11_06)
+      .bus(regularRoute, 1, T11_06, T11_10, PlanTestConstants.E)
+      .walk(10, a1)
+      .bus(specialRoute, 2, T11_20, T11_25, b1)
+      .build();
+
+    assertEquals(
+      List.of(specialAttr.getId(), specialAttr.getId()),
+      extractFareProductIds(service, twoLegTrip)
+    );
+  }
+
+  private static Route createBusRoute(String feedId, String agencyId, String routeId) {
+    Agency agency = Agency.of(new FeedScopedId(feedId, agencyId))
+      .withName("Agency " + agencyId)
+      .withTimezone("Europe/Helsinki")
+      .build();
+    return Route.of(new FeedScopedId(feedId, routeId))
+      .withAgency(agency)
+      .withLongName(new NonLocalizedString("Route " + routeId))
+      .withMode(TransitMode.BUS)
+      .build();
+  }
+
+  private static List<FeedScopedId> extractFareProductIds(
+    FareService fareService,
+    Itinerary itinerary
+  ) {
+    return fareService
+      .calculateFares(itinerary)
+      .getLegProducts()
+      .values()
+      .stream()
+      .map(u -> u.fareProduct().id())
+      .toList();
+  }
+
+  private static Itinerary itineraryWithIntermediateStop(
+    Route route,
+    Place from,
+    Place intermediate,
+    Place to
+  ) {
+    Trip trip = TransitRepositoryForTest.trip("trip_" + route.getId().getId())
+      .withRoute(route)
+      .build();
+
+    StopTime stop0 = new StopTime();
+    stop0.setStop(from.stop);
+    stop0.setArrivalTime(T11_06);
+    stop0.setDepartureTime(T11_06);
+    stop0.setTrip(trip);
+
+    StopTime stop1 = new StopTime();
+    stop1.setStop(intermediate.stop);
+    stop1.setArrivalTime(T11_09);
+    stop1.setDepartureTime(T11_09);
+    stop1.setTrip(trip);
+
+    StopTime stop2 = new StopTime();
+    stop2.setStop(to.stop);
+    stop2.setArrivalTime(T11_12);
+    stop2.setDepartureTime(T11_12);
+    stop2.setTrip(trip);
+
+    List<StopTime> stopTimes = List.of(stop0, stop1, stop2);
+    StopPattern stopPattern = new StopPattern(stopTimes);
+    var tripTimes = TripTimesFactory.tripTimes(trip, stopTimes, new Deduplicator());
+    TripPattern tripPattern = TripPattern.of(route.getId())
+      .withRoute(route)
+      .withStopPattern(stopPattern)
+      .withScheduledTimeTableBuilder(builder -> builder.addTripTimes(tripTimes))
+      .build();
+
+    ScheduledTransitLeg leg = new ScheduledTransitLegBuilder<>()
+      .withTripTimes(tripTimes)
+      .withTripPattern(tripPattern)
+      .withBoardStopIndexInPattern(0)
+      .withAlightStopIndexInPattern(2)
+      .withStartTime(newTime(T11_06))
+      .withEndTime(newTime(T11_12))
+      .withServiceDate(SERVICE_DAY)
+      .withZoneId(UTC)
+      .withGeneralizedCost(100)
+      .build();
+
+    return Itinerary.ofScheduledTransit(List.of(leg))
+      .withGeneralizedCost(Cost.costOfSeconds(100))
+      .build();
   }
 }
