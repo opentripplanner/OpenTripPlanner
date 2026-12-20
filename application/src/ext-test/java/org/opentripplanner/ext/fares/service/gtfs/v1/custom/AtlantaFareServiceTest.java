@@ -347,6 +347,61 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
     );
   }
 
+  @Test
+  void gctElectronicTransferRules() {
+    List<Leg> rides = List.of(getLeg(GCT_AGENCY_ID, 0), getLeg(XPRESS_AGENCY_ID, 30));
+    calculateFare(rides, usDollars(4.49f));
+
+    rides = List.of(getLeg(GCT_AGENCY_ID, 0), getLeg(GCT_AGENCY_ID, "102", 30));
+    calculateFare(rides, usDollars(5.49f));
+
+    rides = List.of(getLeg(GCT_AGENCY_ID, "102", 0), getLeg(GCT_AGENCY_ID, "101", 30));
+    calculateFare(rides, usDollars(5.49f));
+
+    rides = List.of(getLeg(GCT_AGENCY_ID, "101", 0), getLeg(GCT_AGENCY_ID, "102", 30));
+    calculateFare(rides, usDollars(5.49f));
+  }
+
+  @Test
+  void xpressElectronicTransferRules() {
+    List<Leg> rides = List.of(getLeg(COBB_AGENCY_ID, "101", 0), getLeg(XPRESS_AGENCY_ID, 30));
+    calculateFare(rides, usDollars(4.49f));
+
+    rides = List.of(
+      getLeg(XPRESS_AGENCY_ID, 0),
+      getLeg(COBB_AGENCY_ID, "101", 30),
+      getLeg(MARTA_AGENCY_ID, 60)
+    );
+    calculateFare(rides, usDollars(7.98f));
+  }
+
+  @Test
+  void cobbCashTransferRules() {
+    List<Leg> rides = List.of(getLeg(COBB_AGENCY_ID, 0), getLeg(COBB_AGENCY_ID, "101", 30));
+    assertFareForType(FareType.regular, rides, usDollars(4.49f));
+
+    rides = List.of(getLeg(COBB_AGENCY_ID, "101", 0), getLeg(COBB_AGENCY_ID, 30));
+    assertFareForType(FareType.regular, rides, usDollars(4.49f));
+
+    rides = List.of(getLeg(COBB_AGENCY_ID, "101", 0), getLeg(COBB_AGENCY_ID, "101", 30));
+    assertFareForType(FareType.regular, rides, usDollars(4.49f));
+  }
+
+  @Test
+  void ineligibleAgencyTransfers() {
+    List<Leg> rides = List.of(getLeg(GCT_AGENCY_ID, 0), getLeg(GCT_AGENCY_ID, 30));
+    assertFareForType(FareType.regular, rides, usDollars(6.98f));
+
+    rides = List.of(getLeg(XPRESS_AGENCY_ID, 0), getLeg(MARTA_AGENCY_ID, 30));
+    assertFareForType(FareType.regular, rides, usDollars(6.98f));
+
+    rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(COBB_AGENCY_ID, "101", 30));
+    assertFareForType(FareType.regular, rides, usDollars(7.98f));
+
+    rides = List.of(getLeg(GCT_AGENCY_ID, 0), getLeg(COBB_AGENCY_ID, 30));
+    calculateFare(rides, usDollars(6.98f));
+  }
+
   private static class TestAtlantaFareService extends AtlantaFareService {
 
     public TestAtlantaFareService(Collection<FareRuleSet> regularFareRules) {
