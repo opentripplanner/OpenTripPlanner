@@ -11,6 +11,8 @@ import static org.opentripplanner.ext.fares.service.gtfs.v1.custom.AtlantaFareSe
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
 import static org.opentripplanner.transit.model.basic.Money.USD;
 import static org.opentripplanner.transit.model.basic.Money.usDollars;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeForTest;
 
 import java.util.Collection;
 import java.util.List;
@@ -34,6 +36,16 @@ import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.organization.Agency;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.SiteRepository;
+import com.esotericsoftware.kryo.io.Input;
+import com.esotericsoftware.kryo.io.Output;
+import java.io.Serializable;
+import org.opentripplanner.ext.fares.FaresConfiguration;
+import org.opentripplanner.ext.fares.model.FareAttribute;
+import org.opentripplanner.ext.fares.model.FareRule;
+import org.opentripplanner.ext.fares.model.FareRulesData;
+import org.opentripplanner.routing.fares.FareService;
+import org.opentripplanner.routing.fares.FareServiceFactory;
+import org.opentripplanner.routing.graph.kryosupport.KryoBuilder;
 
 public class AtlantaFareServiceTest implements PlanTestConstants {
 
@@ -528,5 +540,143 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
     calculateFare(rides.subList(0, rides.size() - 1), usDollars(5.98f));
 
     calculateFare(rides, usDollars(9.47f));
+  }
+
+    @Test
+  void configuredFactoryLoadsGtfsFareRules() {
+    var factory = configuredAtlantaFactory();
+
+    assertInstanceOf(AtlantaFareServiceFactory.class, factory);
+
+    var service = factory.makeFareService();
+
+    assertInstanceOf(AtlantaFareService.class, service);
+    assertLoadedGtfsFare(service);
+  }
+
+  @Test
+  void actualFareLookupWithoutMatchingRules() {
+    var attribute = FareAttribute.of(
+      new FeedScopedId("other-feed", "test-fare")
+    )
+      .withPrice(usDollars(2.75f))
+      .build();
+
+    var rules = List.of(new FareRuleSet(attribute));
+    var service = new AtlantaFareService(rules);
+
+    var fare = service.calculateFaresForType(
+      USD,
+      FareType.regular,
+      List.of(getLeg(MARTA_AGENCY_ID, 0)),
+      rules
+    );
+
+    var products = fare
+      .getItineraryProducts()
+      .stream()
+      .filter(p -> p.name().equals(FareType.regular.name()))
+      .toList();
+
+    assertEquals(1, products.size());
+    assertEquals(Money.ZERO_USD, products.getFirst().price());
+  }
+
+  @Test
+  void factorySerializationRoundTrip() {
+    var original = configuredAtlantaFactory();
+
+    var restored = serializationRoundTrip(
+      original,
+      FareServiceFactory.class
+    );
+
+    assertInstanceOf(AtlantaFareServiceFactory.class, restored);
+
+    var service = restored.makeFareService();
+
+    assertInstanceOf(AtlantaFareService.class, service);
+    assertLoadedGtfsFare(service);
+  }
+
+  @Test
+  void serviceSerializationRoundTrip() {
+    var original = configuredAtlantaFactory().makeFareService();
+
+    assertInstanceOf(Serializable.class, original);
+
+    var restored = serializationRoundTrip(
+      original,
+      FareService.class
+    );
+
+    assertInstanceOf(AtlantaFareService.class, restored);
+    assertLoadedGtfsFare(restored);
+  }
+
+    private static FareServiceFactory configuredAtlantaFactory() {
+    var factory = FaresConfiguration.fromConfig(
+      jsonNodeForTest("\"atlanta\"")
+    );
+
+    var attribute = FareAttribute.of(
+      new FeedScopedId(FEED_ID, "test-fare")
+    )
+      .withPrice(usDollars(2.75f))
+      .build();
+
+    var rule = new FareRule();
+
+    rule.setFare(attribute);
+    rule.setRoute(getLeg(MARTA_AGENCY_ID, 0).route());
+
+    var data = new FareRulesData();
+
+    data.fareAttributes().add(attribute);
+    data.fareRules().add(rule);
+
+    factory.processGtfs(data);
+
+    return factory;
+  }
+
+  private static void assertLoadedGtfsFare(FareService service) {
+    var itinerary = createItinerary(MARTA_AGENCY_ID, "1", 0);
+    var fares = service.calculateFares(itinerary);
+
+    assertNotNull(fares);
+
+    for (FareType fareType : FareType.values()) {
+      var products = fares
+        .getItineraryProducts()
+        .stream()
+        .filter(p -> p.name().equals(fareType.name()))
+        .toList();
+
+      assertEquals(1, products.size(), fareType.name());
+      assertEquals(
+        usDollars(2.75f),
+        products.getFirst().price(),
+        fareType.name()
+      );
+    }
+  }
+
+  private static <T> T serializationRoundTrip(
+    T original,
+    Class<T> type
+  ) {
+    byte[] bytes;
+
+    try (var output = new Output(4096, -1)) {
+      KryoBuilder.create().writeClassAndObject(output, original);
+      bytes = output.toBytes();
+    }
+
+    try (var input = new Input(bytes)) {
+      return type.cast(
+        KryoBuilder.create().readClassAndObject(input)
+      );
+    }
   }
 }
