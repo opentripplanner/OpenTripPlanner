@@ -427,4 +427,46 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
       };
     }
   }
+
+  @Test
+  void transferWindowBoundary() {
+    List<Leg> rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(MARTA_AGENCY_ID, 179));
+    calculateFare(rides, usDollars(3.49f));
+
+    rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(MARTA_AGENCY_ID, 180));
+    calculateFare(rides, usDollars(3.49f));
+
+    rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(MARTA_AGENCY_ID, 181));
+    calculateFare(rides, usDollars(6.98f));
+  }
+
+  @Test
+  void xpressNoonBoundary() {
+    // First ride at 9:00 AM New York time.
+    // XPRESS boards at 11:59 AM.
+    List<Leg> rides = List.of(getLeg(MARTA_AGENCY_ID, 180), getLeg(XPRESS_AGENCY_ID, 359));
+    calculateFare(rides, usDollars(3.49f));
+
+    // XPRESS boards at exactly 12:00 PM.
+    rides = List.of(getLeg(MARTA_AGENCY_ID, 180), getLeg(XPRESS_AGENCY_ID, 360));
+    calculateFare(rides, usDollars(6.98f));
+  }
+
+  @Test
+  void xpressAfternoonExitBoundary() {
+    // First ride at 10:00 AM New York time.
+    // Transfer expires at 1:00 PM.
+
+    // XPRESS exits at 12:59 PM.
+    List<Leg> rides = List.of(getLeg(MARTA_AGENCY_ID, 240), getLeg(XPRESS_AGENCY_ID, 407));
+    calculateFare(rides, usDollars(3.49f));
+
+    // XPRESS exits at exactly 1:00 PM.
+    rides = List.of(getLeg(MARTA_AGENCY_ID, 240), getLeg(XPRESS_AGENCY_ID, 408));
+    calculateFare(rides, usDollars(3.49f));
+
+    // XPRESS exits at 1:01 PM.
+    rides = List.of(getLeg(MARTA_AGENCY_ID, 240), getLeg(XPRESS_AGENCY_ID, 409));
+    calculateFare(rides, usDollars(6.98f));
+  }
 }
