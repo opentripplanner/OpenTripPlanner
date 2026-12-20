@@ -421,7 +421,7 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
         case "101" -> DEFAULT_TEST_RIDE_PRICE.plus(usDollars(1));
         case "102" -> DEFAULT_TEST_RIDE_PRICE.plus(usDollars(2));
         case "atlsc" -> DEFAULT_TEST_RIDE_PRICE.minus(usDollars(1));
-        case "blue" -> Money.ZERO_USD;
+        case "blue", "green" -> Money.ZERO_USD;
         // free circulator
         default -> DEFAULT_TEST_RIDE_PRICE;
       };
@@ -468,5 +468,65 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
     // XPRESS exits at 1:01 PM.
     rides = List.of(getLeg(MARTA_AGENCY_ID, 240), getLeg(XPRESS_AGENCY_ID, 409));
     calculateFare(rides, usDollars(6.98f));
+  }
+
+  @Test
+  void additionalCashTransferRestrictions() {
+    List<Leg> rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(XPRESS_AGENCY_ID, 30));
+
+    assertFareForType(FareType.regular, rides, usDollars(6.98f));
+
+    rides = List.of(getLeg(GCT_AGENCY_ID, 0), getLeg(GCT_AGENCY_ID, "102", 30));
+
+    assertFareForType(FareType.regular, rides, usDollars(8.98f));
+  }
+
+  @Test
+  void cobbToGctLocalTransfer() {
+    List<Leg> rides = List.of(getLeg(COBB_AGENCY_ID, 0), getLeg(GCT_AGENCY_ID, 30));
+
+    calculateFare(rides, usDollars(6.98f));
+  }
+
+  @Test
+  void specialRideStartingTransfers() {
+    List<Leg> rides = List.of(getLeg(COBB_AGENCY_ID, "BLUE", 0), getLeg(MARTA_AGENCY_ID, 30));
+
+    calculateFare(rides, usDollars(3.49f));
+
+    rides = List.of(getLeg(MARTA_AGENCY_ID, "atlsc", 0), getLeg(XPRESS_AGENCY_ID, 30));
+
+    calculateFare(rides, usDollars(5.98f));
+  }
+
+  @Test
+  void emptyLegList() {
+    calculateFare(List.of(), Money.ZERO_USD);
+  }
+
+  @Test
+  void gctLocalToZoneTwoExpress() {
+    List<Leg> rides = List.of(getLeg(GCT_AGENCY_ID, 0), getLeg(GCT_AGENCY_ID, "101", 30));
+
+    calculateFare(rides, usDollars(4.49f));
+  }
+
+  @Test
+  void specialRidesDoNotConsumeTransferLimit() {
+    List<Leg> rides = List.of(
+      getLeg(MARTA_AGENCY_ID, 0),
+      getLeg(COBB_AGENCY_ID, "BLUE", 15),
+      getLeg(MARTA_AGENCY_ID, 30),
+      getLeg(COBB_AGENCY_ID, "GREEN", 45),
+      getLeg(MARTA_AGENCY_ID, "atlsc", 60),
+      getLeg(MARTA_AGENCY_ID, 90),
+      getLeg(MARTA_AGENCY_ID, 120),
+      getLeg(MARTA_AGENCY_ID, 135),
+      getLeg(MARTA_AGENCY_ID, 150)
+    );
+
+    calculateFare(rides.subList(0, rides.size() - 1), usDollars(5.98f));
+
+    calculateFare(rides, usDollars(9.47f));
   }
 }
