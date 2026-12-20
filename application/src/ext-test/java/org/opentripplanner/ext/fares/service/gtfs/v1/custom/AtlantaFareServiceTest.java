@@ -294,6 +294,59 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
       .build();
   }
 
+  private static void assertFareForType(FareType fareType, List<Leg> rides, Money expectedFare) {
+    var fare = atlFareService.calculateFaresForType(USD, fareType, rides, null);
+
+    var fareProducts = fare
+      .getItineraryProducts()
+      .stream()
+      .filter(fp -> fp.name().equals(fareType.name()))
+      .toList();
+
+    assertEquals(1, fareProducts.size());
+    assertEquals(expectedFare, fareProducts.get(0).price());
+  }
+
+  @Test
+  void electronicPaymentTypes() {
+    List<Leg> rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(MARTA_AGENCY_ID, 30));
+
+    for (FareType fareType : List.of(
+      FareType.electronicRegular,
+      FareType.electronicSenior,
+      FareType.electronicYouth,
+      FareType.electronicSpecial
+    )) {
+      assertFareForType(fareType, rides, DEFAULT_TEST_RIDE_PRICE);
+    }
+  }
+
+  @Test
+  void cashPaymentTypes() {
+    List<Leg> rides = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(MARTA_AGENCY_ID, 30));
+
+    Money expectedFare = DEFAULT_TEST_RIDE_PRICE.plus(DEFAULT_TEST_RIDE_PRICE);
+
+    for (FareType fareType : List.of(FareType.regular, FareType.senior, FareType.youth)) {
+      assertFareForType(fareType, rides, expectedFare);
+    }
+  }
+
+  @Test
+  void cashPaymentAgencyTransfers() {
+    List<Leg> cobbRides = List.of(getLeg(COBB_AGENCY_ID, 0), getLeg(COBB_AGENCY_ID, 30));
+
+    assertFareForType(FareType.regular, cobbRides, DEFAULT_TEST_RIDE_PRICE);
+
+    List<Leg> martaToCobb = List.of(getLeg(MARTA_AGENCY_ID, 0), getLeg(COBB_AGENCY_ID, 30));
+
+    assertFareForType(
+      FareType.regular,
+      martaToCobb,
+      DEFAULT_TEST_RIDE_PRICE.plus(DEFAULT_TEST_RIDE_PRICE)
+    );
+  }
+
   private static class TestAtlantaFareService extends AtlantaFareService {
 
     public TestAtlantaFareService(Collection<FareRuleSet> regularFareRules) {
