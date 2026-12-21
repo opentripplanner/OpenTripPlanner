@@ -32,12 +32,15 @@ public abstract class Vertex implements AStarVertex<State, Edge, Vertex>, Serial
   public static final I18NString NO_NAME = I18NString.of("(no name provided)");
   private static final Logger LOG = LoggerFactory.getLogger(Vertex.class);
 
+  /** The edge arrays are copy-on-write, so all vertices without edges can share this one. */
+  private static final Edge[] NO_EDGES = new Edge[0];
+
   private final double x;
   private final double y;
 
-  private transient Edge[] incoming = new Edge[0];
+  private transient Edge[] incoming = NO_EDGES;
 
-  private transient Edge[] outgoing = new Edge[0];
+  private transient Edge[] outgoing = NO_EDGES;
 
   private List<GeofencingBoundaryExtension> geofencingBoundaries = List.of();
 
@@ -63,8 +66,8 @@ public abstract class Vertex implements AStarVertex<State, Edge, Vertex>, Serial
   }
 
   public void initEdgeLists() {
-    this.outgoing = new Edge[0];
-    this.incoming = new Edge[0];
+    this.outgoing = NO_EDGES;
+    this.incoming = NO_EDGES;
   }
 
   /* EDGE UTILITY METHODS (use arrays to eliminate copy-on-write set objects) */
