@@ -20,6 +20,7 @@ import org.opentripplanner.service.transitalert.TransitAlertRepository;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
 import org.opentripplanner.updater.alert.siri.mapping.AffectsMapper;
 import org.opentripplanner.updater.alert.siri.mapping.SiriSeverityMapper;
+import org.opentripplanner.utils.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.org.siri.siri21.DefaultedTextStructure;
@@ -84,7 +85,10 @@ public class SiriAlertsUpdateHandler {
             sxElement.getProgress() != null &&
             sxElement.getProgress().equals(WorkflowStatusEnumeration.CLOSED);
 
-          if (sxElement.getSituationNumber() == null) {
+          if (
+            sxElement.getSituationNumber() == null ||
+            StringUtils.hasNoValue(sxElement.getSituationNumber().getValue())
+          ) {
             continue;
           }
           String situationNumber = sxElement.getSituationNumber().getValue();

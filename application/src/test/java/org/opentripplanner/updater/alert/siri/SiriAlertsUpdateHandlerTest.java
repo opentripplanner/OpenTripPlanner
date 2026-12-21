@@ -246,6 +246,26 @@ public class SiriAlertsUpdateHandlerTest extends GtfsTest {
   }
 
   @Test
+  public void situationWithBlankNumberIsSkipped() {
+    var blank = createPtSituationElement(" ", null, null, createAffectsStop(List.of(), "stop0"));
+    var valid = createPtSituationElement(
+      "TST:SituationNumber:1",
+      null,
+      null,
+      createAffectsStop(List.of(), "stop0")
+    );
+
+    alertsUpdateHandler.update(createServiceDelivery(List.of(blank, valid)), realTimeUpdateContext);
+
+    var alerts = transitAlertService().getAllAlerts();
+    assertEquals(1, alerts.size());
+    assertEquals(
+      new FeedScopedId(FEED_ID, "TST:SituationNumber:1"),
+      alerts.iterator().next().getId()
+    );
+  }
+
+  @Test
   public void testSiriSxUpdateForStopMultipleValidityPeriods() {
     assertTrue(transitAlertService().getAllAlerts().isEmpty());
 
