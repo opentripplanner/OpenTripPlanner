@@ -3,6 +3,7 @@ package org.opentripplanner.routing.graph.kryosupport.hppc;
 import com.carrotsearch.hppc.Accountable;
 import com.carrotsearch.hppc.IntHashSet;
 import com.carrotsearch.hppc.IntObjectHashMap;
+import com.carrotsearch.hppc.ObjectDoubleHashMap;
 import com.esotericsoftware.kryo.Kryo;
 
 /**
@@ -19,6 +20,7 @@ public final class HppcKryoSupport {
   public static void register(Kryo kryo) {
     kryo.register(IntHashSet.class, new IntHashSetSerializer());
     kryo.register(IntObjectHashMap.class, new IntObjectHashMapSerializer());
+    kryo.register(ObjectDoubleHashMap.class, new ObjectDoubleHashMapSerializer());
     // All HPPC containers implement Accountable. Registered classes above take precedence.
     kryo.addDefaultSerializer(Accountable.class, new UnsupportedHppcSerializer());
   }
