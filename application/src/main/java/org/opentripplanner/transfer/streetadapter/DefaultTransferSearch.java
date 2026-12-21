@@ -91,7 +91,7 @@ final class DefaultTransferSearch implements TransferSearch<SerializableStreetPa
   }
 
   @Override
-  public Collection<TransferPath<NearbyStop>> findNearbyStops(
+  public Collection<TransferPath<SerializableStreetPath>> findNearbyStops(
     FeedScopedId fromStop,
     MaxDurationsPreference maxDurations,
     Set<String> closedFacilityIds
@@ -135,9 +135,7 @@ final class DefaultTransferSearch implements TransferSearch<SerializableStreetPa
             )
           )
           .ifPresent(criteria ->
-            consumer.accept(
-              new TransferPath<>(toStop, path, criteria, ClosableFacilities.ids(path))
-            )
+            consumer.accept(new TransferPath<>(toStop, path, criteria, path.closableFacilities()))
           );
       })
       .toList();

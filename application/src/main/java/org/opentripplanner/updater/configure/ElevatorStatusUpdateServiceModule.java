@@ -6,8 +6,8 @@ import jakarta.inject.Singleton;
 import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
@@ -29,8 +29,8 @@ public abstract class ElevatorStatusUpdateServiceModule {
       ElevatorStatusRepository
     > elevatorStatusHandle,
     RepositoryHandle<
-      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-      RegularTransferRepository<NearbyStop>
+      RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+      RegularTransferRepository<SerializableStreetPath>
     > regularTransferHandle
   ) {
     return new DefaultElevatorStatusUpdateService(

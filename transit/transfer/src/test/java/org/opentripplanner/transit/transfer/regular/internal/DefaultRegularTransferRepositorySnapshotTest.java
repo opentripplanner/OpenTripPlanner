@@ -190,7 +190,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var service = closed.forRequest(REQUEST);
 
     assertThat(service.findPath(A, B)).isNull();
-    assertThat(service.findPathsFrom(A)).containsExactly(path(A, C, 200));
+    assertThat(service.findPathsFrom(A)).containsExactly(C, path(A, C, 200));
     assertThat(from(service.raptorTransfers(), A)).containsExactly(tx(C, 400));
     assertSameAsCreatedFromScratch(closed, service.raptorTransfers());
   }

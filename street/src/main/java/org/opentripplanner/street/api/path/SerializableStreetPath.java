@@ -2,6 +2,7 @@ package org.opentripplanner.street.api.path;
 
 import java.io.Serializable;
 import java.util.Optional;
+import java.util.Set;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.vertex.Vertex;
@@ -30,9 +31,11 @@ public interface SerializableStreetPath extends Serializable {
   Optional<StreetPath> reTraverse(StreetSearchRequest request);
 
   /// The vertex where the path starts. Not supported by a path without edges.
+  @Deprecated
   Vertex fromVertex();
 
   /// The vertex where the path ends. Not supported by a path without edges.
+  @Deprecated
   Vertex toVertex();
 
   /// True if the path has no edges, like a straight-line path.
@@ -44,4 +47,9 @@ public interface SerializableStreetPath extends Serializable {
 
   /// The geometry of the edges, empty if there are no edges.
   LineString geometry();
+
+  /// The ids of the facilities on the path that can be closed, like elevators with an id.
+  /// An elevator without an id can not be reported out of service, so it can not be avoided.
+  /// Empty if the path has no edges or no closable facilities.
+  Set<String> closableFacilities();
 }

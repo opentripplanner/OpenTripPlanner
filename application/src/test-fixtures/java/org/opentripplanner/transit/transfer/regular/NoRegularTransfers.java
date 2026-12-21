@@ -84,11 +84,11 @@ public final class NoRegularTransfers {
     }
 
     @Override
-      public RegularTransferChangeMetrics changeMetrics() {
-        return () -> 0;
-      }
+    public RegularTransferChangeMetrics changeMetrics() {
+      return () -> 0;
+    }
 
-      @Override
+    @Override
     public RegularTransferCacheMetrics cacheMetrics() {
       return new RegularTransferCacheMetrics() {
         @Override
@@ -127,9 +127,10 @@ public final class NoRegularTransfers {
         }
       };
     }
-@Override
-      public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
-        throw new UnsupportedOperationException("There are no transfers to change");
-      }
-    };
+
+    @Override
+    public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
+      throw new UnsupportedOperationException("There are no transfers to change");
+    }
+  };
 }

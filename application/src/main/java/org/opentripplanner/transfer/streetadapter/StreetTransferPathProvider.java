@@ -20,7 +20,7 @@ import org.opentripplanner.transit.transfer.regular.spi.TransferPathProvider;
 import org.opentripplanner.transit.transfer.regular.spi.TransferSearch;
 
 /**
- * A {@link TransferPathProvider} backed by a street search, with {@code P = NearbyStop}.
+ * A {@link TransferPathProvider} backed by a street search, with {@code P = SerializableStreetPath}.
  * <p>
  * The request is a {@link RouteRequest} with the user preferences applied, see
  * {@link RegularTransferPreferencesMapper}. {@link #searchFor} creates the

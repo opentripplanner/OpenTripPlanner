@@ -18,9 +18,9 @@ import org.opentripplanner.core.model.transaction.RepositoryRegistry;
 import org.opentripplanner.core.model.transaction.UpdateManager;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.elevator.ElevatorEdgeIndex;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
@@ -75,8 +75,8 @@ class ElevatorStatusUpdateWithStreetTransfersTest extends GraphRoutingTest {
   private int b;
   private RepositoryHandle<ElevatorStatusRepositorySnapshot, ElevatorStatusRepository> elevators;
   private RepositoryHandle<
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-    RegularTransferRepository<NearbyStop>
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+    RegularTransferRepository<SerializableStreetPath>
   > transfers;
   private DefaultElevatorStatusUpdateService subject;
 
@@ -132,7 +132,7 @@ class ElevatorStatusUpdateWithStreetTransfersTest extends GraphRoutingTest {
       List.of(),
       true
     );
-    var buildRepository = RegularTransferFactory.<NearbyStop>createBuildRepository();
+    var buildRepository = RegularTransferFactory.<SerializableStreetPath>createBuildRepository();
     // There are no patterns, so every stop has transfers
     OTPFeature.ConsiderPatternsForDirectTransfers.testOff(() ->
       generate(model.timetableDataImport(), transitRepository, parameters, buildRepository)
@@ -188,7 +188,7 @@ class ElevatorStatusUpdateWithStreetTransfersTest extends GraphRoutingTest {
     TimetableDataImport timetableDataImport,
     TransitRepository transitRepository,
     TransferParameters<RouteRequest> parameters,
-    RegularTransferBuildRepository<NearbyStop> buildRepository
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository
   ) {
     var stopsVisitedByPatterns = new StopsVisitedByPatterns(timetableDataImport);
     var generator = StreetTransferFactory.createGenerator(

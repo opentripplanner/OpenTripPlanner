@@ -3,12 +3,15 @@ package org.opentripplanner.street.path;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.state.EdgeTraverser;
 
@@ -21,7 +24,7 @@ public final class DefaultSerializableStreetPath implements SerializableStreetPa
 
   private final List<Edge> edges;
 
-  DefaultSerializableStreetPath(List<Edge> edges) {
+  public DefaultSerializableStreetPath(List<Edge> edges) {
     this.edges = List.copyOf(edges);
   }
 
@@ -63,6 +66,16 @@ public final class DefaultSerializableStreetPath implements SerializableStreetPa
       .map(Edge::getGeometry)
       .filter(Objects::nonNull);
     return GeometryUtils.concatenateLineStrings(geometries::iterator);
+  }
+
+  @Override
+  public Set<String> closableFacilities() {
+    return edges
+      .stream()
+      .filter(ElevatorHopEdge.class::isInstance)
+      .map(ElevatorHopEdge.class::cast)
+      .flatMap(edge -> edge.id().stream())
+      .collect(Collectors.toUnmodifiableSet());
   }
 
   /// The edges in chronological order.

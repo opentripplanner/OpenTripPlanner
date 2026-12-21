@@ -98,7 +98,7 @@ class StreetTransferFactoryTest {
     var mayBeClosed = StreetTransferFactory.mayBeClosed(parameters(true));
 
     assertThat(mayBeClosed).isNotNull();
-    assertThat(mayBeClosed.test(new NearbyStop(SCHEDULED.getId(), 0, List.of(), null))).isFalse();
+    assertThat(mayBeClosed.test(new NearbyStop(SCHEDULED.getId(), 0))).isFalse();
   }
 
   private static TransferParameters<RouteRequest> parameters(boolean pathAlternatives) {

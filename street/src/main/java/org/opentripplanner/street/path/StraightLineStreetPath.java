@@ -1,6 +1,7 @@
 package org.opentripplanner.street.path;
 
 import java.util.Optional;
+import java.util.Set;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
@@ -49,6 +50,11 @@ public final class StraightLineStreetPath implements SerializableStreetPath {
   @Override
   public LineString geometry() {
     return GeometryUtils.getGeometryFactory().createLineString();
+  }
+
+  @Override
+  public Set<String> closableFacilities() {
+    return Set.of();
   }
 
   @Override

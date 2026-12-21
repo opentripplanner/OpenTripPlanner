@@ -32,7 +32,7 @@ import org.opentripplanner.transit.transfer.regular.spi.AllowedModesLookup;
 /**
  * Connects the regular-transfer module to the street graph: creates the module's generator and
  * repository with a street-search-backed {@link StreetTransferPathProvider} and the
- * {@link RegularTransferPreferencesMapper}, with {@code P = NearbyStop} and
+ * {@link RegularTransferPreferencesMapper}, with {@code P = SerializableStreetPath} and
  * {@code R = RouteRequest}. This is the only place those are wired together, so the graph build
  * and the routing use the same mapping.
  */
@@ -151,7 +151,9 @@ public final class StreetTransferFactory {
    * keep only the closest stop of each pattern.
    */
   static @Nullable Predicate<NearbyStop> mayBeClosed(TransferParameters<?> parameters) {
-    return parameters.pathAlternatives() ? ClosableFacilities::mayBeClosed : null;
+    return parameters.pathAlternatives()
+      ? stop -> ClosableFacilities.mayBeClosed(stop.toSerializablePath())
+      : null;
   }
 
   /**

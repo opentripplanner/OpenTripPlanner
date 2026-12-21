@@ -130,8 +130,8 @@ public class RegularTransferRepositoryModule {
   public static RegularTransferChangeMetrics regularTransferChangeMetrics(
     @TransitDomain RepositoryRegistry repositoryRegistry,
     RepositoryHandle<
-      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-      RegularTransferRepository<NearbyStop>
+      RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+      RegularTransferRepository<SerializableStreetPath>
     > regularTransferRepositoryHandle
   ) {
     return regularTransferRepositoryHandle

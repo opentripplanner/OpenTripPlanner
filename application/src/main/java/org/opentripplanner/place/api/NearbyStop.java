@@ -148,6 +148,7 @@ public class NearbyStop implements Comparable<NearbyStop> {
   }
 
   @Nullable
+  @Deprecated
   public Vertex vertex() {
     return vertex;
   }

@@ -6,27 +6,23 @@ import static org.opentripplanner.street.model.StreetModelForTest.intersectionVe
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.accessibility.Accessibility;
-import org.opentripplanner.core.model.id.FeedScopedId;
-import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorHopEdge;
+import org.opentripplanner.street.path.DefaultSerializableStreetPath;
 
 class ClosableFacilitiesTest {
-
-  private static final FeedScopedId STOP = new FeedScopedId("F", "S");
 
   private static final Edge STREET = StreetModelForTest.streetEdge(
     intersectionVertex("A", 0, 0),
     intersectionVertex("B", 0, 1)
   );
-  private static final Edge ELEVATOR = elevator("C", "Lutz:1");
-  private static final Edge ELEVATOR_WITHOUT_ID = elevator("D", null);
 
   @Test
   void anElevatorWithAnIdMayBeClosed() {
-    var path = path(STREET, ELEVATOR);
+    var path = new DefaultSerializableStreetPath(List.of(STREET, elevator("C", "Lutz:1")));
 
     assertThat(ClosableFacilities.ids(path)).containsExactly("Lutz:1");
     assertThat(ClosableFacilities.mayBeClosed(path)).isTrue();
@@ -34,7 +30,7 @@ class ClosableFacilitiesTest {
 
   @Test
   void anElevatorWithoutAnIdCanNotBeClosed() {
-    var path = path(STREET, ELEVATOR_WITHOUT_ID);
+    var path = new DefaultSerializableStreetPath(List.of(STREET, elevator("D", null)));
 
     assertThat(ClosableFacilities.ids(path)).isEmpty();
     assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
@@ -42,14 +38,10 @@ class ClosableFacilitiesTest {
 
   @Test
   void aPathWithoutEdgesCanNotBeClosed() {
-    var path = new NearbyStop(STOP, 0, null, null);
+    var path = SerializableStreetPath.straightLine(100);
 
     assertThat(ClosableFacilities.ids(path)).isEmpty();
     assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
-  }
-
-  private static NearbyStop path(Edge... edges) {
-    return new NearbyStop(STOP, 100, List.of(edges), null);
   }
 
   private static Edge elevator(String label, String id) {
