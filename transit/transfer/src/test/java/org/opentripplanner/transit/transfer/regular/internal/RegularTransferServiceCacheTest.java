@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -271,6 +272,69 @@ class RegularTransferServiceCacheTest {
     factory.created.clear();
 
     assertThat(next.get(PREFS_1, factory)).isEqualTo("patch " + PREFS_1 + " " + Set.of(7));
+  }
+
+  @Test
+  void carryForwardWithPreparedValuesPutsThemInTheRetainedKeys() {
+    var cache = new RegularTransferServiceCache<String>(1, Set.of(PREFS_1));
+    var factory = new TestFactory();
+    cache.get(PREFS_1, factory);
+
+    var next = cache.carryForward(changed(PROFILE_1, 7), Map.of(PREFS_1, "prepared"));
+    factory.created.clear();
+
+    assertThat(next.get(PREFS_1, factory)).isEqualTo("prepared");
+    assertThat(factory.created).isEmpty();
+  }
+
+  @Test
+  void carryForwardWithPreparedValuesDropsTheOtherChangedValues() {
+    var cache = new RegularTransferServiceCache<String>(2, Set.of(PREFS_1, PREFS_4));
+    var factory = new TestFactory();
+    cache.get(PREFS_2, factory);
+    cache.get(PREFS_4, factory);
+
+    var next = cache.carryForward(p -> Set.of(7), Map.of());
+    factory.created.clear();
+
+    // Created again from scratch, not patched
+    assertThat(next.get(PREFS_2, factory)).isEqualTo("create " + PREFS_2);
+    assertThat(next.get(PREFS_4, factory)).isEqualTo("create " + PREFS_4);
+    assertThat(factory.patched).isEmpty();
+  }
+
+  @Test
+  void carryForwardWithPreparedValuesKeepsTheUnchangedValues() {
+    var cache = new RegularTransferServiceCache<String>(2, Set.of(PREFS_4));
+    var factory = new TestFactory();
+    var value2 = cache.get(PREFS_2, factory);
+    var value4 = cache.get(PREFS_4, factory);
+
+    var next = cache.carryForward(NOTHING_CHANGED, Map.of());
+
+    assertThat(next.get(PREFS_2, factory)).isSameInstanceAs(value2);
+    assertThat(next.get(PREFS_4, factory)).isSameInstanceAs(value4);
+  }
+
+  @Test
+  void theValueToPatchOfARetainedKey() {
+    var cache = new RegularTransferServiceCache<String>(1, Set.of(PREFS_1, PREFS_4));
+    var factory = new TestFactory();
+    var value = cache.get(PREFS_1, factory);
+    cache.get(PREFS_2, factory);
+
+    assertThat(cache.valueToPatch(PREFS_1)).isEqualTo(
+      new RegularTransferServiceCache.ValueToPatch<>(value, Set.of())
+    );
+    // Not created yet
+    assertThat(cache.valueToPatch(PREFS_4)).isNull();
+    // Not retained
+    assertThat(cache.valueToPatch(PREFS_2)).isNull();
+    // Stale: the value and the stops changed since
+    assertThat(cache.carryForward(changed(PROFILE_1, 7)).valueToPatch(PREFS_1)).isEqualTo(
+      new RegularTransferServiceCache.ValueToPatch<>(value, Set.of(7))
+    );
+    assertThat(cache.retainedKeys()).containsExactly(PREFS_1, PREFS_4);
   }
 
   @Test

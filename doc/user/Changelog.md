@@ -113,6 +113,10 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Exclude ElevatorBoardEdge from walk steps [#8343](https://github.com/opentripplanner/OpenTripPlanner/pull/8343)
 - Pathway escalators [#8322](https://github.com/opentripplanner/OpenTripPlanner/pull/8322)
 - Use the most common static GTFS shape for trip patterns and store differing shapes per trip [#8317](https://github.com/opentripplanner/OpenTripPlanner/pull/8317)
+- Add alerts for one direction of a route to transit legs [#8359](https://github.com/opentripplanner/OpenTripPlanner/pull/8359)
+- Make walk safety direction independent on one-way roads [#8370](https://github.com/opentripplanner/OpenTripPlanner/pull/8370)
+- Avoid elevators that are out of service, reported by a SIRI-FM feed [#8258](https://github.com/opentripplanner/OpenTripPlanner/pull/8258)
+- Map rental URIs and available-until for GBFS v3 free-floating vehicles [#8346](https://github.com/opentripplanner/OpenTripPlanner/pull/8346)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)

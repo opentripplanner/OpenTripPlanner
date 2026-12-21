@@ -3,6 +3,7 @@ package org.opentripplanner.transit.transfer.regular;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorRegularTransferService;
@@ -11,6 +12,7 @@ import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.transit.transfer.regular.api.RegularTransfersService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheMetrics;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
+import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferChangeMetrics;
 
 /**
  * A regular-transfer snapshot with a fixed set of transfer paths, for tests that only recover the
@@ -76,6 +78,16 @@ public final class FixedRegularTransfers {
       @Override
       public RegularTransferCacheMetrics cacheMetrics() {
         return noTransfers.cacheMetrics();
+      }
+
+      @Override
+      public RegularTransferChangeMetrics changeMetrics() {
+        return noTransfers.changeMetrics();
+      }
+
+      @Override
+      public RegularTransferChange prepareClosedFacilities(Set<String> closedFacilityIds) {
+        throw new UnsupportedOperationException("The fixed transfers can not be changed");
       }
     };
   }

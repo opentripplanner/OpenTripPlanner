@@ -19,6 +19,8 @@ import org.opentripplanner.osm.wayproperty.specifier.OsmSpecifier;
 class WayPropertySetTest {
 
   private static final float EPSILON = 0.01f;
+  private static final double ROAD_WALK_SAFETY = 1.8;
+  private static final double WALKWAY_WALK_SAFETY = 1.1;
 
   @Test
   public void mixin() {
@@ -67,6 +69,56 @@ class WayPropertySetTest {
     var zeroSpeed = new OsmTestEntity("maxspeed", "0");
     assertEquals(kmhAsMs(25), wps.getCarSpeedForWay(zeroSpeed, FORWARD), EPSILON);
     assertEquals(kmhAsMs(25), wps.getCarSpeedForWay(zeroSpeed, BACKWARD), EPSILON);
+  }
+
+  @Test
+  void walkSafetyOfOneWayRoadDoesNotDependOnDirection() {
+    var wps = wayPropertySetWithPedestrianOnlySafetyResolver();
+    var way = OsmWay.of().withTag("highway", "residential").withTag("oneway", "yes").build();
+
+    var data = wps.getDataForWay(way);
+
+    assertEquals(ALL, data.forward().getPermission());
+    assertEquals(PEDESTRIAN, data.backward().getPermission());
+    assertEquals(ROAD_WALK_SAFETY, data.forward().walkSafety());
+    assertEquals(ROAD_WALK_SAFETY, data.backward().walkSafety());
+  }
+
+  @Test
+  void walkSafetyOfReversedOneWayRoadDoesNotDependOnDirection() {
+    var wps = wayPropertySetWithPedestrianOnlySafetyResolver();
+    var way = OsmWay.of().withTag("highway", "residential").withTag("oneway", "-1").build();
+
+    var data = wps.getDataForWay(way);
+
+    assertEquals(PEDESTRIAN, data.forward().getPermission());
+    assertEquals(ALL, data.backward().getPermission());
+    assertEquals(ROAD_WALK_SAFETY, data.forward().walkSafety());
+    assertEquals(ROAD_WALK_SAFETY, data.backward().walkSafety());
+  }
+
+  @Test
+  void walkSafetyOfPedestrianOnlyWayIsStillWalkwaySafety() {
+    var wps = wayPropertySetWithPedestrianOnlySafetyResolver();
+    var way = OsmWay.of()
+      .withTag("highway", "residential")
+      .withTag("oneway", "yes")
+      .withTag("motor_vehicle", "no")
+      .withTag("bicycle", "no")
+      .build();
+
+    var data = wps.getDataForWay(way);
+
+    assertEquals(WALKWAY_WALK_SAFETY, data.forward().walkSafety());
+    assertEquals(WALKWAY_WALK_SAFETY, data.backward().walkSafety());
+  }
+
+  private static WayPropertySet wayPropertySetWithPedestrianOnlySafetyResolver() {
+    var builder = WayPropertySet.of();
+    builder.setDefaultWalkSafetyForPermission((permission, speed, way) ->
+      permission == PEDESTRIAN ? WALKWAY_WALK_SAFETY : ROAD_WALK_SAFETY
+    );
+    return builder.build();
   }
 
   @Test
