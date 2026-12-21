@@ -1,6 +1,7 @@
 package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -29,6 +30,16 @@ public class TestStreetPath implements StreetPath {
     return legs.isEmpty()
       ? Duration.ZERO
       : Duration.between(legs.getFirst().startTime(), legs.getLast().endTime());
+  }
+
+  @Override
+  public Instant startTime() {
+    return legs.isEmpty() ? null : legs.getFirst().startTime();
+  }
+
+  @Override
+  public Instant endTime() {
+    return legs.isEmpty() ? null : legs.getLast().endTime();
   }
 
   @Override
