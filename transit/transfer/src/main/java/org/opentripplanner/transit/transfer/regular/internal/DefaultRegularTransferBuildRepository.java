@@ -82,6 +82,16 @@ public class DefaultRegularTransferBuildRepository<P> implements RegularTransfer
     return pathAlternatives;
   }
 
+  /**
+   * The profiles the paths are stored under. This includes the generated profiles without any
+   * path, see {@link #setGeneratedProfiles}.
+   */
+  Set<AbstractUserPreferences<?>> storedProfiles() {
+    synchronized (paths) {
+      return Set.copyOf(paths.profiles());
+    }
+  }
+
   @Override
   public int calculateNumberOfTransferPaths(AbstractUserPreferences<?> userPreferences) {
     return paths.size(userPreferences);

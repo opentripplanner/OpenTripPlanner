@@ -48,9 +48,9 @@ final class TemplatePathsByUserProfile<P> implements Serializable {
 
   /**
    * Add a profile without any paths, if it is not already stored. A profile that is generated,
-   * but finds no transfers, is then known: requests of its type get no transfers, and its
-   * transfers can be replaced at runtime like the transfers of any other profile. For example,
-   * no stop can be reached from another by car if the streets near the stops do not allow cars.
+   * but finds no transfers, is valid: for example, no stop can be reached from another by car if
+   * the streets near the stops do not allow cars. The model then knows the profile, with no
+   * paths, and does not treat it as a profile that is not generated.
    */
   void addProfile(AbstractUserPreferences<?> userPreferences) {
     pathsByUserPreferences.computeIfAbsent(userPreferences, _ -> new TemplatePathsByStop<>());
