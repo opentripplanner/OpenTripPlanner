@@ -299,7 +299,7 @@ class RealtimeVehiclePatternMatcher {
    * Checks that the stop index can actually be found in the pattern.
    */
   private static boolean validStopIndex(int stopIndex, List<StopLocation> stopsOnVehicleTrip) {
-    return stopIndex < stopsOnVehicleTrip.size() - 1;
+    return stopIndex < stopsOnVehicleTrip.size();
   }
 
   private record TemporalDistance(LocalDate date, long distance) {}
