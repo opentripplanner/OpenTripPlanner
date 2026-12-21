@@ -5,7 +5,7 @@ import static java.lang.Boolean.TRUE;
 import static java.time.ZoneOffset.UTC;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.INTERMEDIATE_STOPS;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
-import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_RESTRICTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_DESCRIPTIONS;
 
 import com.google.common.collect.ImmutableSet;
 import java.time.Duration;
@@ -175,26 +175,33 @@ public class RouteRequestMapper {
   ) {
     var builder = ImmutableSet.<TripResponseMapper.OptionalFeature>builder();
 
-    if (optionalFeature(tr, TripParamStructure::isIncludeIntermediateStops)) {
+    if (optionalFeatureDefaultFalse(tr, TripParamStructure::isIncludeIntermediateStops)) {
       builder.add(INTERMEDIATE_STOPS);
     }
-    if (optionalFeature(tr, TripParamStructure::isIncludeLegProjection)) {
+    if (optionalFeatureDefaultFalse(tr, TripParamStructure::isIncludeLegProjection)) {
       builder.add(LEG_PROJECTIONS);
     }
-    if (optionalFeature(tr, TripParamStructure::isIncludeTurnDescription)) {
-      builder.add(TURN_RESTRICTIONS);
+    if (optionalFeatureDefaultTrue(tr, TripParamStructure::isIncludeTurnDescription)) {
+      builder.add(TURN_DESCRIPTIONS);
     }
     return builder.build();
   }
 
-  private static boolean optionalFeature(
+  private static boolean optionalFeatureDefaultFalse(
     OJPTripRequestStructure tr,
-    Function<TripParamStructure, Boolean> isIncludeIntermediateStops
+    Function<TripParamStructure, Boolean> predicate
   ) {
     return Optional.ofNullable(tr.getParams())
-      .map(isIncludeIntermediateStops)
+      .map(predicate)
       .filter(b -> !FALSE.equals(b))
       .isPresent();
+  }
+
+  private static boolean optionalFeatureDefaultTrue(
+    OJPTripRequestStructure tr,
+    Function<TripParamStructure, Boolean> predicate
+  ) {
+    return Optional.ofNullable(tr.getParams()).map(predicate).orElse(true);
   }
 
   private static void addTime(

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
-import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_RESTRICTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_DESCRIPTIONS;
 import static org.opentripplanner.framework.io.FileUtils.assertFileEquals;
 import static org.opentripplanner.framework.io.FileUtils.writeFile;
 
@@ -137,7 +137,7 @@ class TripResponseMapperTest implements PlanTestConstants {
       .walk(D2_m, D)
       .build();
 
-    var sections = legs(map(itinerary, Set.of(TURN_RESTRICTIONS)))
+    var sections = legs(map(itinerary, Set.of(TURN_DESCRIPTIONS)))
       .getFirst()
       .getContinuousLeg()
       .getPathGuidance()
@@ -161,7 +161,7 @@ class TripResponseMapperTest implements PlanTestConstants {
 
   @Test
   void streetLegWithoutWalkStepsHasNoPathGuidance() {
-    var legs = legs(map(itinerary(), Set.of(TURN_RESTRICTIONS)));
+    var legs = legs(map(itinerary(), Set.of(TURN_DESCRIPTIONS)));
 
     assertNull(legs.getFirst().getContinuousLeg().getPathGuidance());
   }
@@ -182,7 +182,7 @@ class TripResponseMapperTest implements PlanTestConstants {
       .walk(D2_m, D)
       .build();
 
-    var section = legs(map(itinerary, Set.of(TURN_RESTRICTIONS)))
+    var section = legs(map(itinerary, Set.of(TURN_DESCRIPTIONS)))
       .getFirst()
       .getContinuousLeg()
       .getPathGuidance()
@@ -194,7 +194,7 @@ class TripResponseMapperTest implements PlanTestConstants {
   }
 
   @Test
-  void noPathGuidanceWithoutTurnRestrictionsFeature() {
+  void noPathGuidanceWithoutTurnDescriptionsFeature() {
     var steps = List.of(
       WalkStep.builder()
         .withStartLocation(new WgsCoordinate(5.0, 8.0))

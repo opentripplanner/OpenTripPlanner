@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.INTERMEDIATE_STOPS;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
-import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_RESTRICTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_DESCRIPTIONS;
 
 import java.time.Duration;
 import java.util.List;
@@ -350,29 +350,38 @@ class RouteRequestMapperTest {
 
   private static Stream<Arguments> optionalFeaturesCases() {
     return Stream.of(
-      Arguments.of(null, Set.of()),
-      Arguments.of(new TripParamStructure(), Set.of()),
+      // TURN_DESCRIPTIONS is on by default, also when params are absent
+      Arguments.of(null, Set.of(TURN_DESCRIPTIONS)),
+      Arguments.of(new TripParamStructure(), Set.of(TURN_DESCRIPTIONS)),
       Arguments.of(
         new TripParamStructure()
           .withIncludeIntermediateStops(false)
           .withIncludeLegProjection(false),
-        Set.of()
+        Set.of(TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeIntermediateStops(true),
-        Set.of(INTERMEDIATE_STOPS)
+        Set.of(INTERMEDIATE_STOPS, TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeLegProjection(true),
-        Set.of(LEG_PROJECTIONS)
+        Set.of(LEG_PROJECTIONS, TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeIntermediateStops(true).withIncludeLegProjection(true),
-        Set.of(INTERMEDIATE_STOPS, LEG_PROJECTIONS)
+        Set.of(INTERMEDIATE_STOPS, LEG_PROJECTIONS, TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeTurnDescription(true),
-        Set.of(TURN_RESTRICTIONS)
+        Set.of(TURN_DESCRIPTIONS)
+      ),
+      // ... but it can be explicitly turned off
+      Arguments.of(new TripParamStructure().withIncludeTurnDescription(false), Set.of()),
+      Arguments.of(
+        new TripParamStructure()
+          .withIncludeIntermediateStops(true)
+          .withIncludeTurnDescription(false),
+        Set.of(INTERMEDIATE_STOPS)
       )
     );
   }

@@ -53,7 +53,7 @@ public class TripResponseMapper {
   public enum OptionalFeature {
     INTERMEDIATE_STOPS,
     LEG_PROJECTIONS,
-    TURN_RESTRICTIONS,
+    TURN_DESCRIPTIONS,
   }
 
   private final StopRefMapper stopPointRefMapper;
@@ -137,7 +137,7 @@ public class TripResponseMapper {
       .withLength((int) sl.distanceMeters())
       .withService(mapContinuousService(sl));
 
-    if (optionalFeatures.contains(OptionalFeature.TURN_RESTRICTIONS)) {
+    if (optionalFeatures.contains(OptionalFeature.TURN_DESCRIPTIONS)) {
       cl.withPathGuidance(PathGuidanceMapper.map(sl));
     }
 
