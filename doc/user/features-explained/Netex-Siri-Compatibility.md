@@ -35,3 +35,17 @@ xmllint --noout --schema NeTEx-Profile-EPIP/NeTEx_publication_EPIP.xsd your-file
 
 It is the goal of the community to support both the Nordic profile and EPIP. If you have another
 profile, we encourage to get in touch with the community to find a way forward.
+
+## Car pooling
+
+Car pooling modelled as in NeTEx Part 5 and its
+[car pooling example](https://github.com/TransmodelEcosystem/NeTEx/blob/v2.0/examples/functions/newModes/NewModes-CarPoolingExample.xml)
+is imported as transit with the mode `CARPOOL`.
+
+| NeTEx                                             | OTP                                                                |
+|---------------------------------------------------|--------------------------------------------------------------------|
+| `CarPoolingService`                               | Route. The authority or operator of the service is the agency.     |
+| `VehicleMeetingPoint`                             | Stop at the location of the meeting point                          |
+| `VehicleMeetingPointAssignment` with a `QuayRef`  | The meeting point uses the stop of the quay instead                |
+| `SingleJourneyPath`                               | Trip pattern, in the same file as its journeys                     |
+| `SingleJourney` with its `TargetPassingTime`s     | Trip running on the `OperatingDay` of the journey                  |
