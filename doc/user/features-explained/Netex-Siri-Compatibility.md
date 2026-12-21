@@ -45,6 +45,7 @@ is imported as transit with the mode `CARPOOL`.
 | NeTEx                                             | OTP                                                                |
 |---------------------------------------------------|--------------------------------------------------------------------|
 | `CarPoolingService`                               | Route. The authority or operator of the service is the agency.     |
+| `ServiceBookingArrangement` of the service        | Booking info at the stops of its journeys                          |
 | `VehicleMeetingPoint`                             | Stop at the location of the meeting point                          |
 | `VehicleMeetingPointAssignment` with a `QuayRef`  | The meeting point uses the stop of the quay instead                |
 | `SingleJourneyPath`                               | Trip pattern, in the same file as its journeys                     |
