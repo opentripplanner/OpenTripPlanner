@@ -92,20 +92,23 @@ class DefaultVertexArrivalTest {
   @ValueSource(booleans = { false, true })
   void continueSearchAfterAlongAnArrival(boolean arriveBy) {
     var arrival = DefaultVertexArrival.of(search(arriveBy));
-    var otherState = search(arriveBy);
+    var edgesInSearchOrder = new ArrayList<Edge>();
+    var otherState = search(arriveBy, edgesInSearchOrder);
+    var chronologicalEdges = arriveBy ? edgesInSearchOrder.reversed() : edgesInSearchOrder;
 
     var alongArrival = arrival.continueSearchAfter(
       Duration.ofSeconds(60),
       DefaultVertexArrival.of(otherState)
     );
-    var alongEdges = arrival.continueSearchAfter(
-      Duration.ofSeconds(60),
-      DefaultVertexArrival.of(otherState)
-    );
+    var alongEdges = arrival.continueSearchAfter(Duration.ofSeconds(60), chronologicalEdges);
 
     assertEquals(
-      edgesOf((DefaultStreetPath) alongEdges.orElseThrow().toPath()),
+      chronologicalEdges,
       edgesOf((DefaultStreetPath) alongArrival.orElseThrow().toPath())
+    );
+    assertEquals(
+      chronologicalEdges,
+      edgesOf((DefaultStreetPath) alongEdges.orElseThrow().toPath())
     );
   }
 
