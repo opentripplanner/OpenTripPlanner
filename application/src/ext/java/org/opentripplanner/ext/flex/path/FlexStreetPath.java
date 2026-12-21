@@ -41,13 +41,9 @@ public final class FlexStreetPath implements StreetPath, Serializable {
   private final FlexPath flexPath;
   private final double generalizedCost;
   private final Instant startTime;
-  private final boolean arriveBy;
 
   /**
-   * @param startTime The time the ride starts with millisecond precision
-   * @param arriveBy  Whether the path is part of an arriveBy search. The times of the leg are
-   *                  rounded to whole seconds in the same way as the times of the street legs
-   *                  next to it.
+   * @param startTime The time the ride starts, in whole seconds
    */
   public FlexStreetPath(
     Vertex fromVertex,
@@ -60,8 +56,7 @@ public final class FlexStreetPath implements StreetPath, Serializable {
     LocalDate serviceDate,
     FlexPath flexPath,
     FlexParameters flexParameters,
-    Instant startTime,
-    boolean arriveBy
+    Instant startTime
   ) {
     this.fromVertex = Objects.requireNonNull(fromVertex);
     this.toVertex = Objects.requireNonNull(toVertex);
@@ -75,7 +70,6 @@ public final class FlexStreetPath implements StreetPath, Serializable {
     this.generalizedCost =
       flexParameters.reluctance() * flexPath.durationSeconds + flexParameters.boardCost();
     this.startTime = Objects.requireNonNull(startTime);
-    this.arriveBy = arriveBy;
   }
 
   public FeedScopedId fromStopId() {
@@ -189,15 +183,5 @@ public final class FlexStreetPath implements StreetPath, Serializable {
       .addDateTime("startTime", startTime)
       .addNum("durationSeconds", flexPath.durationSeconds)
       .toString();
-  }
-
-  /**
-   * The start time of the leg, rounded to whole seconds in the same way as the times of street
-   * legs.
-   */
-  Instant legStartTime() {
-    long millis = startTime.toEpochMilli();
-    long seconds = arriveBy ? Math.floorDiv(millis, 1000L) : Math.floorDiv(millis + 999L, 1000L);
-    return Instant.ofEpochSecond(seconds);
   }
 }

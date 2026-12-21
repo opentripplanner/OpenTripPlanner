@@ -32,12 +32,12 @@ public final class FlexStreetLeg implements StreetLeg {
 
   @Override
   public Instant startTime() {
-    return path.legStartTime();
+    return path.startTime();
   }
 
   @Override
   public Instant endTime() {
-    return startTime().plus(path.duration());
+    return path.endTime();
   }
 
   @Override

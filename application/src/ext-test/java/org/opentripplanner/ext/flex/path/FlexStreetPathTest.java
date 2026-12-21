@@ -59,11 +59,11 @@ class FlexStreetPathTest implements PlanTestConstants {
 
   private static final Vertex FROM = StreetModelForTest.intersectionVertex(1, 1);
   private static final Vertex TO = StreetModelForTest.intersectionVertex(2, 2);
-  private static final Instant START_TIME = Instant.parse("2025-01-15T12:00:00.400Z");
+  private static final Instant START_TIME = Instant.parse("2025-01-15T12:00:00Z");
 
   @Test
   void path() {
-    var subject = flexStreetPath(false);
+    var subject = flexStreetPath();
 
     assertEquals(Duration.ofSeconds(600), subject.duration());
     assertEquals(Cost.costOfSeconds(3999), subject.generalizedCost());
@@ -76,7 +76,7 @@ class FlexStreetPathTest implements PlanTestConstants {
 
   @Test
   void leg() {
-    var subject = flexStreetPath(false);
+    var subject = flexStreetPath();
 
     var legs = subject.computeLegs(0, STREET_DETAILS);
 
@@ -96,22 +96,16 @@ class FlexStreetPathTest implements PlanTestConstants {
   }
 
   @Test
-  void legTimesAreRoundedUpForDepartAfterSearches() {
-    var leg = flexStreetPath(false).computeLegs(0, STREET_DETAILS).getFirst();
+  void legTimesAreTheTimesOfThePath() {
+    var subject = flexStreetPath();
 
-    assertEquals(Instant.parse("2025-01-15T12:00:01Z"), leg.startTime());
-    assertEquals(Instant.parse("2025-01-15T12:10:01Z"), leg.endTime());
+    var leg = subject.computeLegs(0, STREET_DETAILS).getFirst();
+
+    assertEquals(START_TIME, leg.startTime());
+    assertEquals(START_TIME.plusSeconds(600), leg.endTime());
   }
 
-  @Test
-  void legTimesAreRoundedDownForArriveBySearches() {
-    var leg = flexStreetPath(true).computeLegs(0, STREET_DETAILS).getFirst();
-
-    assertEquals(Instant.parse("2025-01-15T12:00:00Z"), leg.startTime());
-    assertEquals(Instant.parse("2025-01-15T12:10:00Z"), leg.endTime());
-  }
-
-  private static FlexStreetPath flexStreetPath(boolean arriveBy) {
+  private static FlexStreetPath flexStreetPath() {
     return new FlexStreetPath(
       FROM,
       TO,
@@ -123,8 +117,7 @@ class FlexStreetPathTest implements PlanTestConstants {
       LocalDate.of(2025, 1, 15),
       new FlexPath(1000, 600, () -> GeometryUtils.makeLineString(1, 1, 2, 2)),
       FLEX_PARAMETERS,
-      START_TIME,
-      arriveBy
+      START_TIME
     );
   }
 }

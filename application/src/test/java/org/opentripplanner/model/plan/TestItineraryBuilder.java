@@ -255,8 +255,7 @@ public class TestItineraryBuilder implements PlanTestConstants {
       serviceDate,
       flexPath,
       FlexParameters.defaultValues(),
-      newTime(start).toInstant(),
-      false
+      newTime(start).toInstant()
     );
 
     FlexibleTransitLeg leg = FlexibleTransitLeg.of()

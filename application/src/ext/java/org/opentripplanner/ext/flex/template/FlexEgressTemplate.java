@@ -91,8 +91,7 @@ class FlexEgressTemplate extends AbstractFlexTemplate {
       serviceDate,
       flexPath,
       flexParameters,
-      vertexArrival(accessEgress).startTime().minusSeconds(flexPath.durationSeconds),
-      true
+      vertexArrival(accessEgress).startTime().minusSeconds(flexPath.durationSeconds)
     );
   }
 

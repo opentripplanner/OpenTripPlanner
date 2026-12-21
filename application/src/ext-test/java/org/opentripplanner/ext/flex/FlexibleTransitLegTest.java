@@ -35,8 +35,7 @@ class FlexibleTransitLegTest implements PlanTestConstants {
     LocalDate.of(2025, 1, 15),
     new FlexPath(1000, 600, () -> GeometryUtils.makeLineString(1, 1, 2, 2)),
     FlexParameters.defaultValues(),
-    Instant.parse("2025-01-15T12:00:00Z"),
-    false
+    Instant.parse("2025-01-15T12:00:00Z")
   );
   private static final TransitAlert ALERT = TransitAlert.of(id("alert"))
     .withHeaderText(I18NString.of("alert 1"))

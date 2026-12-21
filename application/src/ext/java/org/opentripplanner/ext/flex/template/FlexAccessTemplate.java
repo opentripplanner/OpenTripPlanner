@@ -91,8 +91,7 @@ class FlexAccessTemplate extends AbstractFlexTemplate {
       serviceDate,
       flexPath,
       flexParameters,
-      vertexArrival(accessEgress).endTime(),
-      false
+      vertexArrival(accessEgress).endTime()
     );
   }
 

@@ -351,8 +351,7 @@ class StreetLegMapperTest {
       LocalDate.of(2023, 4, 18),
       new FlexPath(1000, 600, () -> geometry),
       FlexParameters.defaultValues(),
-      PATH_START.toInstant(),
-      false
+      PATH_START.toInstant()
     );
     var delay = Duration.ofMinutes(5);
 
