@@ -4,9 +4,11 @@ import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.ext.carpooling.model.CarpoolTrip;
 import org.opentripplanner.ext.carpooling.street.RoutedSegment;
 import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.transit.model.site.StopLocation;
 
 /**
@@ -68,6 +70,33 @@ public record InsertionCandidate(
    */
   public List<StreetPath> getPathsWithNewPassenger() {
     return getSegmentsWithNewPassenger().stream().map(RoutedSegment::path).toList();
+  }
+
+  /** Where the passenger gets into the car. */
+  public Vertex pickupVertex() {
+    return passengerRide.path().fromVertex();
+  }
+
+  /** Where the passenger gets out of the car. */
+  public Vertex dropoffVertex() {
+    return passengerRide.path().toVertex();
+  }
+
+  /**
+   * The geometry of the passenger's own ride, straight from the pickup to the dropoff. This is not
+   * the driver's route, which may pass other passengers' stops that must not be shown to this
+   * passenger.
+   */
+  public LineString passengerRideGeometry() {
+    return passengerRide.path().geometry();
+  }
+
+  /**
+   * The distance the car drives with the passenger on board, including the detours to other
+   * passengers' stops. It can be longer than the {@link #passengerRideGeometry()}.
+   */
+  public double drivenDistanceMeters() {
+    return getPathsWithNewPassenger().stream().mapToDouble(StreetPath::traversalDistance).sum();
   }
 
   /**

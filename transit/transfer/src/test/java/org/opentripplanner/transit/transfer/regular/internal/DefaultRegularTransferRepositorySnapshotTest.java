@@ -164,12 +164,12 @@ class DefaultRegularTransferRepositorySnapshotTest {
     closeFacilities(Set.of("e1"));
     var closed = freeze().forRequest(REQUEST);
     assertThat(closed.findPath(A, B)).isSameInstanceAs(detour);
-    assertThat(closed.findPathsFrom(A)).containsExactly(detour, path(A, C, 200));
+    assertThat(closed.findPathsFrom(A)).containsExactly(B, detour, C, path(A, C, 200));
 
     closeFacilities(Set.of());
     var reopened = freeze().forRequest(REQUEST);
     assertThat(reopened.findPath(A, B)).isSameInstanceAs(best);
-    assertThat(reopened.findPathsFrom(A)).containsExactly(best, path(A, C, 200));
+    assertThat(reopened.findPathsFrom(A)).containsExactly(B, best, C, path(A, C, 200));
   }
 
   @Test

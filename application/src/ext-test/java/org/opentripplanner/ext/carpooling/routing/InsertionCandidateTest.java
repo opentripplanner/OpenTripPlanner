@@ -111,6 +111,40 @@ class InsertionCandidateTest {
     assertEquals(1, segmentsWithNewPassenger.size());
   }
 
+  /**
+   * The driver stops for another passenger between the pickup and the dropoff: the distance includes
+   * that detour, but the geometry is only the passenger's own ride.
+   */
+  @Test
+  void passengerRideGeometryExcludesTheDetourInTheDrivenDistance() {
+    var beforePickup = createSegment(Duration.ofMinutes(5));
+    var toOtherStop = createSegment(Duration.ofMinutes(8));
+    var fromOtherStop = createSegment(Duration.ofMinutes(9));
+    var afterDropoff = createSegment(Duration.ofMinutes(7));
+
+    var candidate = new InsertionCandidate(
+      createSimpleTrip(OSLO_CENTER, OSLO_NORTH),
+      1,
+      3,
+      List.of(beforePickup, toOtherStop, fromOtherStop, afterDropoff),
+      PASSENGER_RIDE,
+      STOP_DURATION,
+      null,
+      null,
+      null
+    );
+
+    var ride = PASSENGER_RIDE.path();
+    assertEquals(ride.geometry(), candidate.passengerRideGeometry());
+    assertEquals(ride.fromVertex(), candidate.pickupVertex());
+    assertEquals(ride.toVertex(), candidate.dropoffVertex());
+    assertEquals(
+      toOtherStop.path().traversalDistance() + fromOtherStop.path().traversalDistance(),
+      candidate.drivenDistanceMeters(),
+      1e-6
+    );
+  }
+
   @Test
   void toString_includesKeyInformation() {
     var trip = createSimpleTrip(OSLO_CENTER, OSLO_NORTH);

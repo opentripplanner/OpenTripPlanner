@@ -7,8 +7,8 @@ import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetMode;
 
 /**
- * Helpers for reading the duration, A* weight and distance of {@link StreetPath} segments, where a
- * missing segment counts as zero, and for replaying a walk with another request's preferences.
+ * Helpers for reading the duration and A* weight of {@link StreetPath} segments, where a missing
+ * segment counts as zero, and for replaying a walk with another request's preferences.
  */
 public final class StreetPathUtils {
 
@@ -28,13 +28,6 @@ public final class StreetPathUtils {
    */
   public static double weightOrZero(@Nullable StreetPath path) {
     return path == null ? 0 : path.generalizedCost().toCentiSeconds() / 100.0;
-  }
-
-  /**
-   * Returns the distance of the given path in meters.
-   */
-  public static double distanceMeters(StreetPath path) {
-    return path.traversalDistance();
   }
 
   /**

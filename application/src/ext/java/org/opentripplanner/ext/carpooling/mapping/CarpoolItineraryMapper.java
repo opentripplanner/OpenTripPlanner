@@ -13,14 +13,12 @@ import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.ext.carpooling.model.BookingUrlTemplate;
 import org.opentripplanner.ext.carpooling.model.CarpoolLeg;
 import org.opentripplanner.ext.carpooling.routing.InsertionCandidate;
-import org.opentripplanner.ext.carpooling.street.StreetPathUtils;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
-import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
@@ -42,6 +40,9 @@ import org.opentripplanner.utils.lang.StringUtils;
  * </ol>
  * The itinerary is not shifted to the passenger's requested time: the driver is on a committed
  * schedule and cannot wait.
+ * <p>
+ * The carpool leg's geometry is the passenger's own ride, not the driver's route, which may pass
+ * other passengers' stops. Its times and distance are those of the driver's route.
  * <p>
  * The places of the itinerary are named:
  * <ol>
@@ -91,14 +92,13 @@ public class CarpoolItineraryMapper {
     EndpointLabel startLabel,
     EndpointLabel endLabel
   ) {
-    var pathsWithNewPassenger = candidate.getPathsWithNewPassenger();
     var walkToPickup = candidate.walkToPickup();
     var walkFromDropoff = candidate.walkFromDropoff();
     var carpoolStart = candidate.pickupTime();
     var carpoolEnd = candidate.dropoffTime();
 
-    Vertex pickupVertex = pathsWithNewPassenger.getFirst().fromVertex();
-    Vertex dropoffVertex = pathsWithNewPassenger.getLast().toVertex();
+    Vertex pickupVertex = candidate.pickupVertex();
+    Vertex dropoffVertex = candidate.dropoffVertex();
     Place pickupPlace = makePlace(pickupVertex);
     Place dropoffPlace = makePlace(dropoffVertex);
 
@@ -120,17 +120,7 @@ public class CarpoolItineraryMapper {
       var walkStart = carpoolStart.minus(walkToPickup.duration());
       legs.add(buildWalkLeg(walkToPickup, walkStart, carpoolStart, itineraryStart, pickupPlace));
     }
-    legs.add(
-      buildCarpoolLeg(
-        pathsWithNewPassenger,
-        carpoolStart,
-        carpoolEnd,
-        rideWeight,
-        carpoolFromPlace,
-        carpoolToPlace,
-        bookingInfo
-      )
-    );
+    legs.add(buildCarpoolLeg(candidate, rideWeight, carpoolFromPlace, carpoolToPlace, bookingInfo));
     if (walkFromDropoff != null) {
       var walkEnd = carpoolEnd.plus(walkFromDropoff.duration());
       legs.add(buildWalkLeg(walkFromDropoff, carpoolEnd, walkEnd, dropoffPlace, itineraryEnd));
@@ -141,25 +131,19 @@ public class CarpoolItineraryMapper {
   }
 
   private static CarpoolLeg buildCarpoolLeg(
-    List<StreetPath> pathsWithNewPassenger,
-    ZonedDateTime startTime,
-    ZonedDateTime endTime,
+    InsertionCandidate candidate,
     double rideWeight,
     Place fromPlace,
     Place toPlace,
     @Nullable BookingInfo bookingInfo
   ) {
     return CarpoolLeg.of()
-      .withStartTime(startTime)
-      .withEndTime(endTime)
+      .withStartTime(candidate.pickupTime())
+      .withEndTime(candidate.dropoffTime())
       .withFrom(fromPlace)
       .withTo(toPlace)
-      .withGeometry(
-        GeometryUtils.concatenateLineStrings(pathsWithNewPassenger, StreetPath::geometry)
-      )
-      .withDistanceMeters(
-        pathsWithNewPassenger.stream().mapToDouble(StreetPathUtils::distanceMeters).sum()
-      )
+      .withGeometry(candidate.passengerRideGeometry())
+      .withDistanceMeters(candidate.drivenDistanceMeters())
       .withGeneralizedCost((int) rideWeight)
       .withPickupBookingInfo(bookingInfo)
       .build();
@@ -179,7 +163,7 @@ public class CarpoolItineraryMapper {
       .withFrom(fromPlace)
       .withTo(toPlace)
       .withGeometry(walkPath.geometry())
-      .withDistanceMeters(StreetPathUtils.distanceMeters(walkPath))
+      .withDistanceMeters(walkPath.traversalDistance())
       .withGeneralizedCost(walkPath.generalizedCost().toSeconds())
       .build();
   }
