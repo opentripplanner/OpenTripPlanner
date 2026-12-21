@@ -2,6 +2,7 @@ package org.opentripplanner.raptorlegacy._data.transit;
 
 import static org.opentripplanner.raptor.spi.RaptorCostConverter.toRaptorCost;
 
+import java.util.List;
 import org.opentripplanner.framework.model.TimeAndCost;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.DefaultAccessEgress;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RoutingAccessEgress;
@@ -108,7 +109,7 @@ public class TestAccessEgress {
         durationInSeconds,
         generalizedCost,
         TimeAndCost.ZERO,
-        TestVertexArrival.ofWalking().build()
+        List.of(TestVertexArrival.ofWalking().build())
       ) {
         // TODO - Use the domain type FlexAccessEgressAdapter here instead [if numberOfRides > 0]
         @Override

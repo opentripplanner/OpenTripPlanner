@@ -1,8 +1,11 @@
 package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.model.edge.Edge;
+import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 /// A path within the street network, the result of a street search.
@@ -16,8 +19,22 @@ public interface StreetPath {
   /// The time it takes to traverse the path, rounded up to whole seconds.
   Duration duration();
 
+  /// The start time of the path.
+  Instant startTime();
+
+  /// The end time of the path.
+  Instant endTime();
+
   /// The total elevation gained and lost along the path.
   ElevationChange elevationChange();
+
+  Double distanceMeters();
+
+  /// TODO don't expose edges
+  List<Edge> edges();
+
+  /// TODO don't expose state
+  State lastState();
 
   /// Whether the path ends while still renting a vehicle picked up at a rental station.
   boolean arrivesWithRentedVehicleFromStation();
