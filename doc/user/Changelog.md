@@ -119,6 +119,7 @@ based on merged pull requests. Search GitHub issues and pull requests for smalle
 - Map rental URIs and available-until for GBFS v3 free-floating vehicles [#8346](https://github.com/opentripplanner/OpenTripPlanner/pull/8346)
 - Level-aware graph build linking [#8314](https://github.com/opentripplanner/OpenTripPlanner/pull/8314)
 - Save street graph edges in Hilbert-curve order to speed up street search [#8371](https://github.com/opentripplanner/OpenTripPlanner/pull/8371)
+- Remove deprecated SIRI fuzzyTripMatching parameter [#8368](https://github.com/opentripplanner/OpenTripPlanner/pull/8368)
 [](AUTOMATIC_CHANGELOG_PLACEHOLDER_DO_NOT_REMOVE)
 
 ## 2.10.0 (2026-09-09)
