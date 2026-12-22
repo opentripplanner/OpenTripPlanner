@@ -171,7 +171,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     EgressPathLeg<T> egressPathLeg = pathLeg.asEgressLeg();
     // Building the street path of an egress reverses the search states, so it is built only once
     // and used for both the legs and the rental status at the destination
-    var egressPath = streetPath(egressPathLeg.egress());
+    var egressPath = streetPath(egressPathLeg.egress()).orElse(null);
     var egressLegs = mapEgressLeg(egressPathLeg, egressPath);
     legs.addAll(egressLegs);
 
@@ -185,9 +185,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
       .withEgressPenalty(egressPenalty);
 
     // Map general itinerary fields
-    var arrivedOnRental = egressPath
-      .map(StreetPath::arrivesWithRentedVehicleFromStation)
-      .orElse(false);
+    var arrivedOnRental = egressPath != null && egressPath.arrivesWithRentedVehicleFromStation();
     builder.withArrivedAtDestinationWithRentedVehicle(arrivedOnRental);
 
     if (optimizedPath != null) {
@@ -398,7 +396,11 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     return regularTransfers.findPath(fromStop, toStop);
   }
 
-  private List<Leg> mapEgressLeg(EgressPathLeg<T> egressPathLeg, Optional<StreetPath> egressPath) {
+  /**
+   * @param egressPath The street path of the egress, or null if it isn't based on a street path,
+   *                   see {@link #streetPath(RaptorAccessEgress)}.
+   */
+  private List<Leg> mapEgressLeg(EgressPathLeg<T> egressPathLeg, @Nullable StreetPath egressPath) {
     if (isFree(egressPathLeg)) {
       return List.of();
     }
@@ -409,7 +411,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     }
 
     var startTime = createZonedDateTime(egressPathLeg.fromTime());
-    var legs = mapAccessEgressToLegs(egressPath.orElseThrow(), startTime);
+    var legs = mapAccessEgressToLegs(Objects.requireNonNull(egressPath), startTime);
     if (taxiService != null && request.journey().egress().mode() == StreetMode.TAXI) {
       return taxiService.decorateAccessEgressLegs(
         legs,
