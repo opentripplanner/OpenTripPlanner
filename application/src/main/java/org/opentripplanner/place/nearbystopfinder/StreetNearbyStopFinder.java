@@ -254,7 +254,7 @@ public class StreetNearbyStopFinder implements NearbyStopFinder {
           min = min.getBackState();
         }
 
-        stopsFound.add(NearbyStop.nearbyStopForState(min, areaStopId));
+        stopsFound.add(NearbyStopFactory.nearbyStopForState(min, areaStopId));
       }
     }
 

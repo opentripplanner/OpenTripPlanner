@@ -10,12 +10,8 @@ import org.opentripplanner.street.path.StraightLineStreetPath;
 
 /// A street path which can be stored, like a transfer in the graph.
 ///
-/// It holds no states of a street search, only its edges, so it can be serialized and does not keep
-/// a search in memory. The times and costs of the path depend on the preferences of a search: use
+/// The materialised times and costs of the path depend on the preferences of a search: use
 /// [#reTraverse(StreetSearchRequest)] to get the full [StreetPath] for a specific request.
-///
-/// Create one with [VertexArrival#toSerializable()], or with [#straightLine(double)] if there is
-/// no path through the street network.
 public interface SerializableStreetPath extends Serializable {
   /// A path with no edges along a straight line of the given length, like a transfer found by a
   /// straight-line search in a graph without streets.

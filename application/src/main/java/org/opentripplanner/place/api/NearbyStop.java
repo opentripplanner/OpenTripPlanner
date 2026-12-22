@@ -4,13 +4,10 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultVertexArrival;
-import org.opentripplanner.street.search.state.State;
 
 /**
  * A specific stop at a distance, found by a search from an origin. If the stop was found by a
@@ -69,36 +66,12 @@ public class NearbyStop implements Comparable<NearbyStop> {
   }
 
   /**
-   * Given a State at a StopVertex, bundle the stop's id together with information about how far
-   * away it is and the path leading up to the given State.
-   */
-  public static NearbyStop nearbyStopForState(State state, FeedScopedId stopId) {
-    var arrival = DefaultVertexArrival.of(state);
-    return new NearbyStop(stopId, arrival.traversalDistance(), state.getVertex(), arrival);
-  }
-
-  /**
    * Return {@code true} if this instance has a lower weight/cost than the given {@code other}.
-   * If the path is not set, the distance is used for comparison instead. If the
-   * weight/cost/distance is equals (or worse) this method returns {@code false}.
+   * If the costs are equal, the distance is compared instead. If that is equal (or worse) too, this
+   * method returns {@code false}.
    */
   public boolean isBetter(NearbyStop other) {
     return compareTo(other) < 0;
-  }
-
-  @Override
-  public int compareTo(NearbyStop that) {
-    if (this.hasPath()) {
-      // Compare whole seconds, truncated, so that nearly equal costs are a tie
-      return (
-        wholeSeconds(this.arrival.generalizedCost()) - wholeSeconds(that.arrival.generalizedCost())
-      );
-    }
-    return (int) this.distance - (int) that.distance;
-  }
-
-  private static int wholeSeconds(Cost cost) {
-    return cost.toCentiSeconds() / 100;
   }
 
   /**
@@ -130,13 +103,7 @@ public class NearbyStop implements Comparable<NearbyStop> {
   }
 
   public String toString() {
-    return String.format(
-      Locale.ROOT,
-      "stop %s at %.1f meters%s",
-      stopId,
-      distance,
-      hasPath() ? " w/path" : ""
-    );
+    return String.format(Locale.ROOT, "stop %s at %.1f meters", stopId, distance);
   }
 
   public FeedScopedId stopId() {
@@ -167,10 +134,16 @@ public class NearbyStop implements Comparable<NearbyStop> {
    * is a straight line of the distance of the stop if the stop was not found by a street search.
    */
   public SerializableStreetPath toSerializablePath() {
-    return hasPath() ? arrival.toSerializable() : SerializableStreetPath.straightLine(distance);
+    return arrival.toSerializable();
   }
 
-  private boolean hasPath() {
-    return arrival != VertexArrival.EMPTY;
+  /**
+   * Order by the generalized cost of the arrival, then by distance. Stops which were not found by a
+   * street search all have the same cost, so they are ordered by distance only.
+   */
+  @Override
+  public int compareTo(NearbyStop other) {
+    int result = arrival.generalizedCost().compareTo(other.arrival.generalizedCost());
+    return result != 0 ? result : Double.compare(distance, other.distance);
   }
 }

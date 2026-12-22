@@ -32,7 +32,7 @@ class StopFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
   public void visitVertex(State state) {
     Vertex vertex = state.getVertex();
     if (vertex instanceof TransitStopVertex tsv) {
-      stopsFound.add(NearbyStop.nearbyStopForState(state, tsv.getId()));
+      stopsFound.add(NearbyStopFactory.nearbyStopForState(state, tsv.getId()));
     }
   }
 
