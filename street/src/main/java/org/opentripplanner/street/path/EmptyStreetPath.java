@@ -70,7 +70,7 @@ public enum EmptyStreetPath implements StreetPath {
   /// [SerializableStreetPath#straightLine(double)] instead.
   @Override
   public SerializableStreetPath toSerializable() {
-    throw new UnsupportedOperationException(NO_SEARCH_MESSAGE);
+    return new DefaultSerializableStreetPath(List.of());
   }
 
   @Override
