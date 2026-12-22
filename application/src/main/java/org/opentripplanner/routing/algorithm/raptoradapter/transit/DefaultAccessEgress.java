@@ -27,6 +27,16 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
 
   private final VertexArrival arrival;
 
+  public DefaultAccessEgress(int stop, VertexArrival arrival) {
+    this(
+      stop,
+      (int) arrival.duration().toSeconds(),
+      CostLimit.toRaptorCost(arrival.generalizedCost().toCentiSeconds() / 100.0),
+      TimeAndCost.ZERO,
+      arrival
+    );
+  }
+
   /**
    * Create an access/egress with the given duration and cost instead of the ones of the street
    * search. This is meant for subclasses which compute them differently, like in tests.
@@ -44,16 +54,6 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
     this.timePenalty = penalty.isZero() ? RaptorConstants.TIME_NOT_SET : penalty.timeInSeconds();
     this.penalty = penalty;
     this.arrival = Objects.requireNonNull(arrival);
-  }
-
-  public DefaultAccessEgress(int stop, VertexArrival arrival) {
-    this(
-      stop,
-      (int) arrival.duration().toSeconds(),
-      CostLimit.toRaptorCost(arrival.generalizedCost().toCentiSeconds() / 100.0),
-      TimeAndCost.ZERO,
-      arrival
-    );
   }
 
   /**
