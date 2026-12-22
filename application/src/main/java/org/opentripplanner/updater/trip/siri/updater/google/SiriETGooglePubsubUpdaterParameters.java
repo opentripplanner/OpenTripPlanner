@@ -16,7 +16,7 @@ public record SiriETGooglePubsubUpdaterParameters(
   @Nullable String dataInitializationUrl,
   Duration reconnectPeriod,
   Duration initialGetDataTimeout,
-  SiriFuzzyTripMatchingParameters fuzzyTripMatching,
+  SiriFuzzyTripMatchingParameters fuzzyMatching,
   boolean producerMetrics
 ) implements UrlUpdaterParameters {
   public static Duration RECONNECT_PERIOD = Duration.ofSeconds(30);
@@ -28,7 +28,7 @@ public record SiriETGooglePubsubUpdaterParameters(
     Objects.requireNonNull(topicName);
     Objects.requireNonNull(reconnectPeriod);
     Objects.requireNonNull(initialGetDataTimeout);
-    Objects.requireNonNull(fuzzyTripMatching);
+    Objects.requireNonNull(fuzzyMatching);
   }
 
   @Override
@@ -41,7 +41,7 @@ public record SiriETGooglePubsubUpdaterParameters(
       .addObj("topicName", topicName)
       .addDuration("reconnectPeriod", reconnectPeriod, RECONNECT_PERIOD)
       .addDuration("initialGetDataTimeout", initialGetDataTimeout, INITIAL_GET_DATA_TIMEOUT)
-      .addObj("fuzzyTripMatching", fuzzyTripMatching, SiriFuzzyTripMatchingParameters.DISABLED)
+      .addObj("fuzzyMatching", fuzzyMatching, SiriFuzzyTripMatchingParameters.DISABLED)
       .addObj("dataInitializationUrl", dataInitializationUrl, null)
       .toString();
   }

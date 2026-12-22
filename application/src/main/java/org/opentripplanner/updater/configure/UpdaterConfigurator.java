@@ -350,7 +350,7 @@ public class UpdaterConfigurator {
       updaters.add(
         SiriUpdaterModule.createSiriETUpdater(
           configItem,
-          provideSiriAdapter(configItem.fuzzyTripMatching())
+          provideSiriAdapter(configItem.fuzzyMatching())
         )
       );
     }
@@ -370,16 +370,13 @@ public class UpdaterConfigurator {
       updaters.add(
         SiriUpdaterModule.createSiriETUpdater(
           configItem,
-          provideSiriAdapter(configItem.fuzzyTripMatching())
+          provideSiriAdapter(configItem.fuzzyMatching())
         )
       );
     }
     for (var configItem : updatersParameters.getSiriETGooglePubsubUpdaterParameters()) {
       updaters.add(
-        new SiriETGooglePubsubUpdater(
-          configItem,
-          provideSiriAdapter(configItem.fuzzyTripMatching())
-        )
+        new SiriETGooglePubsubUpdater(configItem, provideSiriAdapter(configItem.fuzzyMatching()))
       );
     }
     for (var configItem : updatersParameters.getSiriSXUpdaterParameters()) {
@@ -430,7 +427,7 @@ public class UpdaterConfigurator {
     }
     for (var configItem : updatersParameters.getMqttSiriETUpdaterParameters()) {
       updaters.add(
-        new SiriETMqttUpdater(configItem, provideSiriAdapter(configItem.fuzzyTripMatching()))
+        new SiriETMqttUpdater(configItem, provideSiriAdapter(configItem.fuzzyMatching()))
       );
     }
 
@@ -438,15 +435,10 @@ public class UpdaterConfigurator {
   }
 
   private SiriRealTimeTripUpdateAdapter provideSiriAdapter(
-    SiriFuzzyTripMatchingParameters fuzzyTripMatching
+    SiriFuzzyTripMatchingParameters fuzzyMatching
   ) {
-    var cache = fuzzyTripMatching.enabled() ? siriFuzzyTripMatcherCache() : null;
-    return new SiriRealTimeTripUpdateAdapter(
-      transitRepository,
-      deduplicator,
-      cache,
-      fuzzyTripMatching
-    );
+    var cache = fuzzyMatching.enabled() ? siriFuzzyTripMatcherCache() : null;
+    return new SiriRealTimeTripUpdateAdapter(transitRepository, deduplicator, cache, fuzzyMatching);
   }
 
   private SiriFuzzyTripMatcherCache siriFuzzyTripMatcherCache() {

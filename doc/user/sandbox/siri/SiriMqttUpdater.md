@@ -27,22 +27,21 @@ To enable the SIRI-ET MQTT updater you need to add it to the updaters section of
 <!-- siri-et-mqtt BEGIN -->
 <!-- NOTE! This section is auto-generated. Do not change, change doc in code instead. -->
 
-| Config Parameter                                             |    Type    | Summary                                                                                       |  Req./Opt. | Default Value | Since |
-|--------------------------------------------------------------|:----------:|-----------------------------------------------------------------------------------------------|:----------:|---------------|:-----:|
-| type = "siri-et-mqtt"                                        |   `enum`   | The type of the updater.                                                                      | *Required* |               |  1.5  |
-| [connectionStartupTimeout](#u__18__connectionStartupTimeout) | `duration` | How long to wait for the MQTT broker to be available at startup.                              | *Optional* | `"PT30S"`     |  2.10 |
-| feedId                                                       |  `string`  | The feed ID this updater should be applied to                                                 | *Required* |               |  2.9  |
-| [fuzzyTripMatching](#u__18__fuzzyTripMatching)               |  `boolean` | **Deprecated**, use `fuzzyMatching`. If the fuzzy trip matcher should be used to match trips. | *Optional* | `false`       |  2.9  |
-| host                                                         |  `string`  | The host of the MQTT broker                                                                   | *Required* |               |  2.9  |
-| [maxPrimingIdleTime](#u__18__maxPrimingIdleTime)             | `duration` | Max idle time until priming is considered complete.                                           | *Optional* | `"PT1S"`      |  2.9  |
-| [numberOfPrimingWorkers](#u__18__numberOfPrimingWorkers)     |  `integer` | Number of priming workers to process retained messages                                        | *Optional* | `1`           |  2.9  |
-| [password](#u__18__password)                                 |  `string`  | The password for authorization at the MQTT broker                                             | *Optional* |               |  2.9  |
-| port                                                         |  `integer` | The port of the MQTT broker                                                                   | *Required* |               |  2.9  |
-| qos                                                          |  `integer` | The qos used for the MQTT subscription                                                        | *Required* |               |  2.9  |
-| topic                                                        |  `string`  | The topic the updater should subscribe to                                                     | *Required* |               |  2.9  |
-| [user](#u__18__user)                                         |  `string`  | The user for authorization at the MQTT broker                                                 | *Optional* |               |  2.9  |
-| [fuzzyMatching](#u__18__fuzzyMatching)                       |  `object`  | Enable the fuzzy trip matcher, with options.                                                  | *Optional* |               |  2.11 |
-|    [timeTolerance](#u__18__fuzzyMatching_timeTolerance)      | `duration` | The maximum difference between the scheduled and the aimed times.                             | *Optional* | `"PT0S"`      |  2.11 |
+| Config Parameter                                             |    Type    | Summary                                                           |  Req./Opt. | Default Value | Since |
+|--------------------------------------------------------------|:----------:|-------------------------------------------------------------------|:----------:|---------------|:-----:|
+| type = "siri-et-mqtt"                                        |   `enum`   | The type of the updater.                                          | *Required* |               |  1.5  |
+| [connectionStartupTimeout](#u__18__connectionStartupTimeout) | `duration` | How long to wait for the MQTT broker to be available at startup.  | *Optional* | `"PT30S"`     |  2.10 |
+| feedId                                                       |  `string`  | The feed ID this updater should be applied to                     | *Required* |               |  2.9  |
+| host                                                         |  `string`  | The host of the MQTT broker                                       | *Required* |               |  2.9  |
+| [maxPrimingIdleTime](#u__18__maxPrimingIdleTime)             | `duration` | Max idle time until priming is considered complete.               | *Optional* | `"PT1S"`      |  2.9  |
+| [numberOfPrimingWorkers](#u__18__numberOfPrimingWorkers)     |  `integer` | Number of priming workers to process retained messages            | *Optional* | `1`           |  2.9  |
+| [password](#u__18__password)                                 |  `string`  | The password for authorization at the MQTT broker                 | *Optional* |               |  2.9  |
+| port                                                         |  `integer` | The port of the MQTT broker                                       | *Required* |               |  2.9  |
+| qos                                                          |  `integer` | The qos used for the MQTT subscription                            | *Required* |               |  2.9  |
+| topic                                                        |  `string`  | The topic the updater should subscribe to                         | *Required* |               |  2.9  |
+| [user](#u__18__user)                                         |  `string`  | The user for authorization at the MQTT broker                     | *Optional* |               |  2.9  |
+| [fuzzyMatching](#u__18__fuzzyMatching)                       |  `object`  | Enable the fuzzy trip matcher, with options.                      | *Optional* |               |  2.11 |
+|    [timeTolerance](#u__18__fuzzyMatching_timeTolerance)      | `duration` | The maximum difference between the scheduled and the aimed times. | *Optional* | `"PT0S"`      |  2.11 |
 
 
 ##### Parameter details
@@ -60,18 +59,6 @@ within this time, normal priming occurs: retained messages are processed before 
 enabled. If the broker does not connect within this time, OTP will start routing without
 real-time data. The MQTT client will continue attempting to reconnect in the background, and
 live messages will be processed once the broker is available.
-
-
-<h4 id="u__18__fuzzyTripMatching">fuzzyTripMatching</h4>
-
-**Since version:** `2.9` ∙ **Type:** `boolean` ∙ **Cardinality:** `Optional` ∙ **Default value:** `false`   
-**Path:** /updaters/[18] 
-
-**Deprecated**, use `fuzzyMatching`. If the fuzzy trip matcher should be used to match trips.
-
-`true` is the same as `"fuzzyMatching" : {}`. This parameter is ignored if `fuzzyMatching` is
-set, so both can be set in a configuration used by OTP versions with and without
-`fuzzyMatching`.
 
 
 <h4 id="u__18__maxPrimingIdleTime">maxPrimingIdleTime</h4>
@@ -131,9 +118,9 @@ The fuzzy trip matcher identifies the scheduled trip of a SIRI-ET message by its
 line, service date and the aimed times of the first and last call. Use it for producers whose
 messages do not contain usable trip ids.
 
-If this parameter is set, fuzzy trip matching is enabled with the given options and the
-deprecated `fuzzyTripMatching` parameter is ignored. Use an empty object `{}` to enable fuzzy
-trip matching with the default options.
+If this parameter is set, fuzzy trip matching is enabled with the given options. Use an empty
+object `{}` to enable fuzzy trip matching with the default options. If it is not set, fuzzy
+trip matching is disabled.
 
 If a trip matches the aimed times exactly, it is used. Otherwise, if more than one trip matches
 within the time tolerance, the message is rejected.
@@ -170,7 +157,6 @@ the chance that more than one trip matches, in which case the message is rejecte
       "feedId" : "1",
       "topic" : "trip/updates/#",
       "qos" : 1,
-      "fuzzyTripMatching" : true,
       "fuzzyMatching" : {
         "timeTolerance" : "59s"
       },

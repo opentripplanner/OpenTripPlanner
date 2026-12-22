@@ -13,7 +13,7 @@ public record DefaultSiriETUpdaterParameters(
   String requestorRef,
   Duration timeout,
   Duration previewInterval,
-  SiriFuzzyTripMatchingParameters fuzzyTripMatching,
+  SiriFuzzyTripMatchingParameters fuzzyMatching,
   HttpHeaders httpRequestHeaders,
   boolean producerMetrics
 ) implements SiriETUpdaterParameters, SiriETHttpTripUpdateSource.Parameters {}
