@@ -5,19 +5,18 @@ import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
 
 /// A [VertexArrival] for tests with the given values, instead of one from a street search.
-///
-/// The arrival has no street path: [#toPath()] returns [StreetPath#EMPTY]. Use the arrival of a real search, like
-/// `DefaultVertexArrival.of(state)`, if the test needs the path.
 public final class TestVertexArrival implements VertexArrival {
 
   private final Duration duration;
   private final Cost generalizedCost;
+  private final double distance;
   private final boolean containsModeCar;
   private final boolean containsOnlyWalkMode;
 
   private TestVertexArrival(Builder builder) {
     this.duration = builder.duration;
     this.generalizedCost = builder.generalizedCost;
+    this.distance = builder.distance;
     this.containsModeCar = builder.containsModeCar;
     this.containsOnlyWalkMode = builder.containsOnlyWalkMode;
   }
@@ -72,7 +71,7 @@ public final class TestVertexArrival implements VertexArrival {
 
   @Override
   public double traversalDistance() {
-    return 0;
+    return distance;
   }
 
   @Override
@@ -82,7 +81,7 @@ public final class TestVertexArrival implements VertexArrival {
 
   @Override
   public SerializableStreetPath toSerializable() {
-    return StreetPath.EMPTY.toSerializable();
+    return SerializableStreetPath.straightLine(distance);
   }
 
   @Override
@@ -94,6 +93,7 @@ public final class TestVertexArrival implements VertexArrival {
 
     private Duration duration = Duration.ZERO;
     private Cost generalizedCost = Cost.ZERO;
+    private double distance = 0;
     private boolean containsModeCar = false;
     private boolean containsOnlyWalkMode = true;
 
@@ -106,6 +106,11 @@ public final class TestVertexArrival implements VertexArrival {
 
     public Builder withGeneralizedCost(Cost generalizedCost) {
       this.generalizedCost = generalizedCost;
+      return this;
+    }
+
+    public Builder withDistance(double meters) {
+      this.distance = meters;
       return this;
     }
 

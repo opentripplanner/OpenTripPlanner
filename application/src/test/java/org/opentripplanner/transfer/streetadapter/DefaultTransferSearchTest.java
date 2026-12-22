@@ -24,6 +24,7 @@ import org.opentripplanner.routing.cost.CostLimit;
 import org.opentripplanner.routing.linking.TransitStopVertexBuilderFactory;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
@@ -336,7 +337,8 @@ class DefaultTransferSearchTest {
     private Duration durationLimit;
 
     FakeNearbyStopFinder add(FeedScopedId stopId, int durationSeconds) {
-      stops.add(new NearbyStop(stopId, durationSeconds));
+      var arrival = TestVertexArrival.ofWalking().withDistance(durationSeconds).build();
+      stops.add(new NearbyStop(stopId, durationSeconds, arrival));
       return this;
     }
 
