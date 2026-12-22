@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
 
@@ -58,8 +59,8 @@ public final class StreetPathVertexArrival implements VertexArrival {
   }
 
   @Override
-  public boolean isRentingVehicleFromStation() {
-    return path.arrivesWithRentedVehicleFromStation();
+  public SerializableStreetPath toSerializable() {
+    return path.toSerializable();
   }
 
   @Override

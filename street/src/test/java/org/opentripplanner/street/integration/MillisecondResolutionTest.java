@@ -48,7 +48,7 @@ class MillisecondResolutionTest extends GraphRoutingTest {
 
     var forwardPaths = route(A, B, time, false);
     assertEquals(1, forwardPaths.size());
-    var forwardStates = ((DefaultStreetPath) forwardPaths.getFirst()).states();
+    var forwardStates = ((DefaultStreetPath) forwardPaths.getFirst()).listStates();
     var forwardDiff = ChronoUnit.MILLIS.between(
       forwardStates.getFirst().getTimeAccurate(),
       forwardStates.getLast().getTimeAccurate()
@@ -56,7 +56,7 @@ class MillisecondResolutionTest extends GraphRoutingTest {
 
     var backwardPaths = route(A, B, time, true);
     assertEquals(1, backwardPaths.size());
-    var backwardStates = ((DefaultStreetPath) backwardPaths.getFirst()).states();
+    var backwardStates = ((DefaultStreetPath) backwardPaths.getFirst()).listStates();
     var backwardDiff = ChronoUnit.MILLIS.between(
       backwardStates.getFirst().getTimeAccurate(),
       backwardStates.getLast().getTimeAccurate()

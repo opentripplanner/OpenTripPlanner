@@ -11,7 +11,14 @@ import org.opentripplanner.street.search.state.TestStateBuilder;
 
 class DefaultStreetPathTest {
 
-  private static final Instant START_TIME = Instant.parse("2026-12-03T10:15:30.00Z");
+  private static final Instant START_TIME = Instant.parse("2007-12-03T10:15:30.00Z");
+
+  @Test
+  void startTime() {
+    var state = startState().streetEdge().build();
+    var path = TestStreetPath.path(state);
+    assertEquals(START_TIME, path.startTime());
+  }
 
   @Test
   void endTime() {
@@ -19,7 +26,7 @@ class DefaultStreetPathTest {
       .testEdge(b -> b.withDurationSeconds(10))
       .testEdge(b -> b.withDurationSeconds(10))
       .build();
-    var path = new DefaultStreetPath(state);
+    var path = TestStreetPath.path(state);
 
     assertEquals(START_TIME.plus(Duration.ofSeconds(20)), path.endTime());
   }
@@ -30,7 +37,7 @@ class DefaultStreetPathTest {
       .testEdge(b -> b.withWeight(10))
       .testEdge(b -> b.withWeight(10))
       .build();
-    var path = new DefaultStreetPath(state);
+    var path = TestStreetPath.path(state);
 
     assertEquals(20.0, path.weight());
   }
@@ -40,7 +47,7 @@ class DefaultStreetPathTest {
     var state = startState()
       .testEdge(b -> b.withWeight(1e12))
       .build();
-    var path = new DefaultStreetPath(state);
+    var path = TestStreetPath.path(state);
 
     assertEquals(Integer.MAX_VALUE, path.generalizedCost().toCentiSeconds());
   }
@@ -51,7 +58,7 @@ class DefaultStreetPathTest {
       .testEdge(b -> b.withDistanceMeters(10))
       .testEdge(b -> b.withDistanceMeters(10))
       .build();
-    var path = new DefaultStreetPath(state);
+    var path = TestStreetPath.path(state);
     assertEquals(20.0, path.distanceMeters());
   }
 
@@ -63,7 +70,7 @@ class DefaultStreetPathTest {
       .testEdge(b -> b.withDurationSeconds(3))
       .testEdge(b -> b.withDurationSeconds(4))
       .build();
-    var path = new DefaultStreetPath(state).subPath(1, 4);
+    var path = TestStreetPath.path(state).subPath(1, 4);
 
     assertEquals(Duration.ofSeconds(5), path.duration());
   }
@@ -74,7 +81,7 @@ class DefaultStreetPathTest {
       .testEdge()
       .testEdge(b -> b.withIncludeGeometryInPath(false))
       .build();
-    var path = new DefaultStreetPath(state);
+    var path = TestStreetPath.path(state);
 
     // Make sure we ignore the last leg
     assertEquals("LINESTRING (1 1, 2 2)", path.geometry().toString());
@@ -88,7 +95,7 @@ class DefaultStreetPathTest {
       .testEdge(b -> b.withDurationSeconds(10).withWeight(10).withDistanceMeters(10))
       .build();
 
-    var path = new DefaultStreetPath(state);
+    var path = TestStreetPath.path(state);
     var subPath = path.subPath(1, 3);
     assertEquals(START_TIME.plus(Duration.ofSeconds(15)), subPath.endTime());
     assertEquals(5.0, subPath.weight());

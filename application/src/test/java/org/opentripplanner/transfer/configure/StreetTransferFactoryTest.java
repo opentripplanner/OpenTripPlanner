@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
@@ -98,7 +99,8 @@ class StreetTransferFactoryTest {
     var mayBeClosed = StreetTransferFactory.mayBeClosed(parameters(true));
 
     assertThat(mayBeClosed).isNotNull();
-    assertThat(mayBeClosed.test(new NearbyStop(SCHEDULED.getId(), 0, List.of(), null))).isFalse();
+    var nearbyStop = new NearbyStop(SCHEDULED.getId(), 0, TestVertexArrival.ofWalking().build());
+    assertThat(mayBeClosed.test(nearbyStop)).isFalse();
   }
 
   private static TransferParameters<RouteRequest> parameters(boolean pathAlternatives) {

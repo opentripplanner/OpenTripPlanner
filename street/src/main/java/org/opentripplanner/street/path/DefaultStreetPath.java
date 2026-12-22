@@ -4,14 +4,13 @@ import static org.opentripplanner.street.path.ElevationProfileEncoder.encodeElev
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.impl.PackedCoordinateSequence;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.api.path.ElevationChange;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
@@ -23,38 +22,23 @@ import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.state.State;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
-/// A [StreetPath] backed by the states of a street search.
+/// A [StreetPath] backed by the states of a street search, in chronological order.
+///
+/// The path is always chronological: the states of an arriveBy search are reversed before the path
+/// is created, see [DefaultVertexArrival#toPath()].
+///
+/// The path holds the states of the search and is not serializable. Use [#toSerializable()] to
+/// store it, for example as part of a transfer.
 public final class DefaultStreetPath implements StreetPath {
 
+  /// The states in chronological order.
   private final List<State> states;
+
+  /// The edges in chronological order.
   private final List<Edge> edges;
 
+  /// Create a path from chronologically ordered states and edges, which run forward in time.
   public DefaultStreetPath(List<State> states, List<Edge> edges) {
-    validate(states, edges);
-    this.states = states;
-    this.edges = edges;
-  }
-
-  /**
-   * Build a chronologically ordered path by following the back-state chain of {@code finalState}
-   * all the way back to the origin of the search. When {@code finalState} comes from an arriveBy
-   * search, the chain is reversed first, since the back-state chain otherwise runs the "wrong" way
-   * for that search direction.
-   */
-  public DefaultStreetPath(State finalState) {
-    var state = finalState.getRequest().arriveBy() ? finalState.reverse() : finalState;
-
-    List<State> states = new ArrayList<>();
-    for (State s : state.listBackStates()) {
-      states.add(s);
-    }
-    Collections.reverse(states);
-
-    List<Edge> edges = new ArrayList<>(states.size() - 1);
-    for (int i = 1; i < states.size(); i++) {
-      edges.add(states.get(i).getBackEdge());
-    }
-
     validate(states, edges);
     this.states = states;
     this.edges = edges;
@@ -85,24 +69,6 @@ public final class DefaultStreetPath implements StreetPath {
     return Duration.ofSeconds((millis + 999L) / 1000L);
   }
 
-  @Override
-  public ElevationChange elevationChange() {
-    return calculateElevations();
-  }
-
-  @Override
-  public boolean arrivesWithRentedVehicleFromStation() {
-    return lastState().isRentingVehicleFromStation();
-  }
-
-  @Override
-  public List<StreetLeg> computeLegs(
-    double ellipsoidToGeoidDifference,
-    StreetDetailsService streetDetailsService
-  ) {
-    return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
-  }
-
   /// The start of the path in whole seconds, see [State#getTime()].
   @Override
   public Instant startTime() {
@@ -123,13 +89,31 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   @Override
-  public boolean containsModeCar() {
-    return lastState().containsModeCar();
+  public ElevationChange elevationChange() {
+    return calculateElevations();
   }
 
   @Override
-  public boolean containsOnlyWalkMode() {
-    return lastState().containsOnlyWalkMode();
+  public boolean arrivesWithRentedVehicleFromStation() {
+    return lastState().isRentingVehicleFromStation();
+  }
+
+  @Override
+  public List<StreetLeg> computeLegs(
+    double ellipsoidToGeoidDifference,
+    StreetDetailsService streetDetailsService
+  ) {
+    return new StreetPathToLegsMapper(ellipsoidToGeoidDifference, streetDetailsService).map(this);
+  }
+
+  @Override
+  public VertexArrival toVertexArrival() {
+    return new StreetPathVertexArrival(this);
+  }
+
+  @Override
+  public SerializableStreetPath toSerializable() {
+    return new DefaultSerializableStreetPath(edges);
   }
 
   @Override
@@ -143,21 +127,8 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   @Override
-  public VertexArrival toVertexArrival() {
-    return new StreetPathVertexArrival(this);
-  }
-
-  @Override
   public boolean isEmpty() {
     return edges.isEmpty();
-  }
-
-  double weight() {
-    return states.getLast().weight - states.getFirst().weight;
-  }
-
-  double distanceMeters() {
-    return edges.stream().mapToDouble(Edge::getDistanceMeters).sum();
   }
 
   @Override
@@ -171,16 +142,49 @@ public final class DefaultStreetPath implements StreetPath {
     return GeometryUtils.concatenateLineStrings(geometries::iterator);
   }
 
-  /// Get all the states of this path
-  @Deprecated
-  public List<State> states() {
+  @Override
+  public boolean containsOnlyWalkMode() {
+    return lastState().containsOnlyWalkMode();
+  }
+
+  @Override
+  public boolean containsModeCar() {
+    return lastState().containsModeCar();
+  }
+
+  /// Two paths are equal if they traverse the same edges.
+  @Override
+  public boolean equals(Object o) {
+    return o instanceof DefaultStreetPath other && edges.equals(other.edges);
+  }
+
+  @Override
+  public int hashCode() {
+    return edges.hashCode();
+  }
+
+  @Override
+  public String toString() {
+    return "DefaultStreetPath{" + fromVertex() + " -> " + toVertex() + ", " + duration() + "}";
+  }
+
+  double weight() {
+    return states.getLast().weight - states.getFirst().weight;
+  }
+
+  double distanceMeters() {
+    return edges.stream().mapToDouble(Edge::getDistanceMeters).sum();
+  }
+
+  /// Get all the states of this path in chronological order
+  public List<State> listStates() {
     return states;
   }
 
   /// Get the last state in the path
   @Deprecated
   State lastState() {
-    return states.getLast();
+    return listStates().getLast();
   }
 
   ElevationProfile elevation(boolean geoidElevation, double ellipsoidToGeoidDifference) {
@@ -236,7 +240,7 @@ public final class DefaultStreetPath implements StreetPath {
   /// @param startIdx the first state index (inclusive)
   /// @param endIdx the end state index (exclusive)
   DefaultStreetPath subPath(int startIdx, int endIdx) {
-    var subStates = states.subList(startIdx, endIdx);
+    var subStates = listStates().subList(startIdx, endIdx);
     var subEdges = edges.subList(startIdx, endIdx - 1);
     return new DefaultStreetPath(subStates, subEdges);
   }

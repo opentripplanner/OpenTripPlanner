@@ -12,6 +12,7 @@ import org.opentripplanner.place.nearbystopfinder.PatternsByStopLookup;
 import org.opentripplanner.place.nearbystopfinder.StraightLineNearbyStopFinder;
 import org.opentripplanner.place.nearbystopfinder.StreetNearbyStopFinder;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.spi.AllowedModesLookup;
@@ -19,13 +20,15 @@ import org.opentripplanner.transit.transfer.regular.spi.TransferPathProvider;
 import org.opentripplanner.transit.transfer.regular.spi.TransferSearch;
 
 /**
- * A {@link TransferPathProvider} backed by a street search, with {@code P = NearbyStop}.
+ * A {@link TransferPathProvider} backed by a street search, with {@code P = SerializableStreetPath}.
  * <p>
  * The request is a {@link RouteRequest} with the user preferences applied, see
  * {@link RegularTransferPreferencesMapper}. {@link #searchFor} creates the
  * {@link DefaultTransferSearch} of a request, with the street search, once per request.
  */
-public class StreetTransferPathProvider implements TransferPathProvider<NearbyStop, RouteRequest> {
+public class StreetTransferPathProvider
+  implements TransferPathProvider<SerializableStreetPath, RouteRequest>
+{
 
   private final Graph graph;
   private final NearbyStopFinder nearbyStopFinder;
@@ -113,7 +116,7 @@ public class StreetTransferPathProvider implements TransferPathProvider<NearbySt
   }
 
   @Override
-  public TransferSearch<NearbyStop> searchFor(RouteRequest request) {
+  public TransferSearch<SerializableStreetPath> searchFor(RouteRequest request) {
     return new DefaultTransferSearch(
       graph,
       nearbyStopFinder,

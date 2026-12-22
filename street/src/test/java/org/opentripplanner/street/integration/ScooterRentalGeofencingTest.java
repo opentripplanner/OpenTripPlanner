@@ -29,7 +29,7 @@ import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.TestStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.state.State;
@@ -211,8 +211,8 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     var state = tree.getState(T_ORIGIN);
     assertNotNull(state, "arriveBy should find a path");
 
-    var descriptor = new DefaultStreetPath(state)
-      .states()
+    var descriptor = TestStreetPath.path(state)
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(s -> formatState(s))
@@ -418,8 +418,8 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     var state = tree.getState(T_ORIGIN);
     assertNotNull(state, "arriveBy should find a path");
 
-    var descriptor = new DefaultStreetPath(state)
-      .states()
+    var descriptor = TestStreetPath.path(state)
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(this::formatState)
@@ -599,8 +599,8 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     var state = tree.getState(T_ORIGIN);
     assertNotNull(state, "arriveBy should find a path");
 
-    var arriveBy = new DefaultStreetPath(state)
-      .states()
+    var arriveBy = TestStreetPath.path(state)
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(this::formatState)
@@ -665,8 +665,8 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
       return null;
     }
 
-    return new DefaultStreetPath(state)
-      .states()
+    return TestStreetPath.path(state)
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(this::formatState)

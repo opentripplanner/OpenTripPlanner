@@ -9,7 +9,6 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.framework.application.OTPFeature;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.StreetTraversalPermission;
@@ -32,7 +31,7 @@ class NearbyStopFinderVisitorTest {
     var state = TestStateBuilder.ofWalking().streetEdge().stop(STOP).build();
     visitor.visitVertex(state);
 
-    var expected = NearbyStop.nearbyStopForState(state, STOP.getId());
+    var expected = NearbyStopFactory.nearbyStopForState(state, STOP.getId());
     assertEquals(List.of(expected), visitor.transitStopsFound());
   }
 

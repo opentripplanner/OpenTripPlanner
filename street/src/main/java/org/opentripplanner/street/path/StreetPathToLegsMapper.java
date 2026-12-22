@@ -82,7 +82,7 @@ class StreetPathToLegsMapper {
    * @return A list of slices representing the final legs
    */
   private static List<Slice> slicePath(DefaultStreetPath streetPath) {
-    var states = streetPath.states();
+    var states = streetPath.listStates();
     // Trivial case
     if (states.stream().allMatch(state -> state.getBackMode() == null)) {
       return List.of();

@@ -16,7 +16,7 @@ import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.TestStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -402,8 +402,8 @@ public class BikeWalkingTest extends GraphRoutingTest {
       return null;
     }
 
-    return new DefaultStreetPath(state)
-      .states()
+    return TestStreetPath.path(state)
+      .listStates()
       .stream()
       .map(s ->
         String.format(

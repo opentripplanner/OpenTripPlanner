@@ -9,9 +9,9 @@ import org.opentripplanner.ext.flex.FlexIndex;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
-import org.opentripplanner.transfer.streetadapter.ClosableFacilities;
 import org.opentripplanner.transfer.streetadapter.RaptorStopIndexAdaptor;
 import org.opentripplanner.transfer.streetadapter.RegularTransferPreferencesMapper;
 import org.opentripplanner.transfer.streetadapter.StreetTransferPathProvider;
@@ -31,7 +31,7 @@ import org.opentripplanner.transit.transfer.regular.spi.AllowedModesLookup;
 /**
  * Connects the regular-transfer module to the street graph: creates the module's generator and
  * repository with a street-search-backed {@link StreetTransferPathProvider} and the
- * {@link RegularTransferPreferencesMapper}, with {@code P = NearbyStop} and
+ * {@link RegularTransferPreferencesMapper}, with {@code P = SerializableStreetPath} and
  * {@code R = RouteRequest}. This is the only place those are wired together, so the graph build
  * and the routing use the same mapping.
  */
@@ -71,7 +71,7 @@ public final class StreetTransferFactory {
     Graph graph,
     TransitRepository transitRepository,
     TransferParameters<RouteRequest> parameters,
-    RegularTransferBuildRepository<NearbyStop> buildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository,
     StopsVisitedByPatterns stopPatterns,
     AllowedModesLookup allowedModes,
     @Nullable FlexIndex flexIndex
@@ -111,11 +111,11 @@ public final class StreetTransferFactory {
    *                               the Raptor transfers, for the report of the cache
    */
   public static RepositoryHandle<
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-    RegularTransferRepository<NearbyStop>
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+    RegularTransferRepository<SerializableStreetPath>
   > registerRepository(
     RepositoryRegistry repositoryRegistry,
-    RegularTransferBuildRepository<NearbyStop> buildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository,
     TransferParameters<RouteRequest> parameters,
     Graph graph,
     TransitRepository transitRepository,
@@ -150,7 +150,9 @@ public final class StreetTransferFactory {
    * keep only the closest stop of each pattern.
    */
   static @Nullable Predicate<NearbyStop> mayBeClosed(TransferParameters<?> parameters) {
-    return parameters.pathAlternatives() ? ClosableFacilities::mayBeClosed : null;
+    return parameters.pathAlternatives()
+      ? stop -> !stop.toSerializablePath().closableFacilities().isEmpty()
+      : null;
   }
 
   /**

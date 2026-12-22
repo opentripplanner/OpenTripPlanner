@@ -7,6 +7,7 @@ import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.path.CompositeStreetPath;
+import org.opentripplanner.street.path.EmptyStreetPath;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 /// A chronological path within the street network.
@@ -17,6 +18,10 @@ import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 /// Use [#toVertexArrival()] where a path is needed as an arrival, like for a flex access
 /// or egress.
 public interface StreetPath {
+  /// A path which is not the result of a street search, used when there is no street path, like
+  /// for a stop found by a straight-line search. It has no edges, no vertices and no cost.
+  StreetPath EMPTY = EmptyStreetPath.INSTANCE;
+
   /// Combine arrivals which follow each other in time into a single path, for example a walk, a
   /// ride on a flexible trip and another walk. Each part must start where and when the previous
   /// one ends.
@@ -48,6 +53,10 @@ public interface StreetPath {
 
   /// True if all edges are traversed on foot.
   boolean containsOnlyWalkMode();
+
+  /// The edges of the path, without the states of the search, to be stored, like in a transfer.
+  /// Use [SerializableStreetPath#reTraverse] to get the full path again.
+  SerializableStreetPath toSerializable();
 
   /// The total elevation gained and lost along the path.
   ElevationChange elevationChange();

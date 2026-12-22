@@ -18,10 +18,10 @@ import org.opentripplanner.place.NearbyStopFinder;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.place.nearbystopfinder.StraightLineNearbyStopFinder;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.state.TestStateBuilder;
 import org.opentripplanner.transit.model.TransitTestEnvironment;
 import org.opentripplanner.transit.model.TransitTestEnvironmentBuilder;
 import org.opentripplanner.transit.model.TripInput;
@@ -99,14 +99,8 @@ class CallAtStopServiceTest {
     var finder = new NearbyStopFinder() {
       @Override
       public List<NearbyStop> findNearbyStops(Coordinate coordinate, double radiusMeters) {
-        return List.of(
-          new NearbyStop(
-            STOP_A.getId(),
-            100,
-            List.of(),
-            TestStateBuilder.ofWalking().streetEdge().build()
-          )
-        );
+        var arrival = TestVertexArrival.ofWalking().build();
+        return List.of(new NearbyStop(STOP_A.getId(), 100, null, arrival));
       }
 
       @Override

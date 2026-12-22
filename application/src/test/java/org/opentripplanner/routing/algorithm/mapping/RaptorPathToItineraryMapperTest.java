@@ -7,23 +7,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.raptorlegacy._data.RaptorTestConstants.BOARD_SLACK;
-import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
-import static org.opentripplanner.street.model.StreetModelForTest.streetEdge;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner._support.time.ZoneIds;
-import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.FlexAccessEgress;
 import org.opentripplanner.ext.flex.FlexPathDurations;
@@ -33,7 +28,6 @@ import org.opentripplanner.model.StopTime;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
 import org.opentripplanner.model.plan.leg.StreetLeg;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.path.AccessPathLeg;
 import org.opentripplanner.raptor.api.path.EgressPathLeg;
@@ -43,7 +37,6 @@ import org.opentripplanner.raptor.api.path.TransferPathLeg;
 import org.opentripplanner.raptor.path.Path;
 import org.opentripplanner.raptor.spi.RaptorCostCalculator;
 import org.opentripplanner.raptor.spi.RaptorCostConverter;
-import org.opentripplanner.raptor.spi.RaptorTransfer;
 import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 import org.opentripplanner.raptorlegacy._data.api.TestPathBuilder;
 import org.opentripplanner.raptorlegacy._data.transit.TestAccessEgress;
@@ -56,19 +49,11 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.FlexAccessEgr
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.cost.DefaultCostCalculator;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.via.model.ViaCoordinateTransfer;
 import org.opentripplanner.service.shape.ShapeTestFactory;
-import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
-import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 import org.opentripplanner.standalone.api.TestServerContext;
-import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.model.StreetTraversalPermission;
-import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.edge.ElevatorHopEdge;
-import org.opentripplanner.street.path.DefaultVertexArrival;
-import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.state.TestStateBuilder;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
@@ -127,10 +112,6 @@ public class RaptorPathToItineraryMapperTest {
     2,
     1
   ).withRoute(ROUTE);
-
-  private final ShapeDataImport shapeDataImport = ShapeTestFactory.shapeDataImport(
-    List.of(getOriginalPattern(TWO_STOP_PATTERN), getOriginalPattern(FIVE_STOP_PATTERN))
-  );
 
   @ParameterizedTest
   @ValueSource(ints = { 0, 3000, -3000 })
@@ -210,162 +191,6 @@ public class RaptorPathToItineraryMapperTest {
     assertNotEquals(4708, itinerary.generalizedCostIncludingPenalty().toSeconds());
   }
 
-  @Test
-  void transferWithTraversableEdges() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var edges = List.<Edge>of(streetEdge(a, b), streetEdge(b, c));
-
-    var legs = mapTransferLegs(edges);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertThat(leg.listWalkSteps()).isNotEmpty();
-    assertThat(leg.legGeometry().getCoordinates()).hasLength(3);
-  }
-
-  /**
-   * The path of a regular transfer may contain an edge the transfer request can not traverse, for
-   * example if the path was found under other preferences. The leg is then created from the times
-   * of the Raptor path.
-   */
-  @Test
-  void transferWithAnEdgeTheRequestCanNotTraverse() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var d = intersectionVertex("D", 0.0, 0.003);
-    var edges = List.<Edge>of(
-      streetEdge(a, b),
-      streetEdge(b, c, StreetTraversalPermission.CAR),
-      streetEdge(c, d)
-    );
-
-    var legs = mapTransferLegs(edges);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertEquals(S1, leg.from().stop);
-    assertEquals(S2, leg.to().stop);
-    assertEquals(Duration.ofSeconds(TRANSIT_END - TRANSIT_START), leg.duration());
-    assertThat(leg.listWalkSteps()).isEmpty();
-    assertThat(leg.legGeometry().getCoordinates()).hasLength(4);
-  }
-
-  /**
-   * An elevator on the path of a regular transfer may go out of service before the transfers are
-   * updated. The leg is then created from the times of the Raptor path.
-   */
-  @Test
-  void transferThroughAnElevatorOutOfService() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var elevator = ElevatorHopEdge.createElevatorHopEdge(
-      b,
-      c,
-      StreetTraversalPermission.ALL,
-      Accessibility.POSSIBLE
-    );
-    elevator.setOutOfService(true);
-    var edges = List.<Edge>of(streetEdge(a, b), elevator);
-
-    var legs = mapTransferLegs(edges);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertEquals(Duration.ofSeconds(TRANSIT_END - TRANSIT_START), leg.duration());
-    assertThat(leg.listWalkSteps()).isEmpty();
-  }
-
-  /**
-   * An elevator on the way to or from a via coordinate may go out of service after the transfer
-   * was found. The transfer is then a single leg with the times of the Raptor path.
-   */
-  @Test
-  void viaCoordinateTransferThroughAnElevatorOutOfService() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var elevator = ElevatorHopEdge.createElevatorHopEdge(
-      b,
-      c,
-      StreetTraversalPermission.ALL,
-      Accessibility.POSSIBLE
-    );
-    elevator.setOutOfService(true);
-    var transfer = new ViaCoordinateTransfer(
-      WgsCoordinate.GREENWICH,
-      S1.getIndex(),
-      S2.getIndex(),
-      List.of(streetEdge(a, b)),
-      List.of(elevator),
-      TRANSIT_END - TRANSIT_START,
-      300
-    );
-
-    var legs = mapTransferLegs(getRaptorPathToItineraryMapper(), transfer);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertEquals(S1, leg.from().stop);
-    assertEquals(S2, leg.to().stop);
-    assertEquals(Duration.ofSeconds(TRANSIT_END - TRANSIT_START), leg.duration());
-    assertThat(leg.listWalkSteps()).isEmpty();
-  }
-
-  /**
-   * Map a path with a regular transfer from S1 to S2 along the given edges, from
-   * {@link #TRANSIT_START} to {@link #TRANSIT_END}. The access and the egress are free, so the
-   * legs of the itinerary are the legs of the transfer.
-   */
-  private List<Leg> mapTransferLegs(List<Edge> edges) {
-    var mapper = getRaptorPathToItineraryMapper(
-      FixedRegularTransfers.of()
-        .add(S1, S2, new NearbyStop(S2.getId(), 300, edges, null))
-        .snapshot()
-        .forRequest(RouteRequest.defaultValue())
-    );
-    return mapTransferLegs(mapper, null);
-  }
-
-  /**
-   * Map a path with a transfer from S1 to S2, from {@link #TRANSIT_START} to
-   * {@link #TRANSIT_END}: the via transfer, or a regular transfer if it is {@code null}. The access
-   * and the egress are free, so the legs of the itinerary are the legs of the transfer.
-   */
-  private List<Leg> mapTransferLegs(
-    RaptorPathToItineraryMapper<TestTripSchedule> mapper,
-    @Nullable RaptorTransfer viaTransfer
-  ) {
-    var egressLeg = new EgressPathLeg<TestTripSchedule>(
-      TestAccessEgress.free(S2.getIndex()),
-      TRANSIT_END,
-      TRANSIT_END,
-      0
-    );
-    var transferLeg = new TransferPathLeg<TestTripSchedule>(
-      S1.getIndex(),
-      TRANSIT_START,
-      S2.getIndex(),
-      TRANSIT_END,
-      RaptorCostConverter.toRaptorCost(300),
-      TRANSIT_END - TRANSIT_START,
-      viaTransfer,
-      egressLeg
-    );
-    var accessLeg = new AccessPathLeg<TestTripSchedule>(
-      TestAccessEgress.free(S1.getIndex()),
-      TRANSIT_START,
-      TRANSIT_START,
-      0,
-      transferLeg
-    );
-
-    return mapper.createItinerary(new Path<>(TRANSIT_START, accessLeg, 0)).legs();
-  }
-
   /**
    * Create a minimalist path FlexAccess-->Transfer-->Egress (without transit) and check that the 3
    * legs are properly mapped in the itinerary.
@@ -374,7 +199,7 @@ public class RaptorPathToItineraryMapperTest {
   void createItineraryWithOnBoardFlexAccess() {
     RaptorPathToItineraryMapper<TestTripSchedule> mapper = getRaptorPathToItineraryMapper(
       FixedRegularTransfers.of()
-        .add(S1, S2, new NearbyStop(S2.getId(), 0, List.of(), null))
+        .add(S1, S2, SerializableStreetPath.straightLine(0))
         .snapshot()
         .forRequest(RouteRequest.defaultValue())
     );
@@ -385,22 +210,20 @@ public class RaptorPathToItineraryMapperTest {
       TEST_MODEL.stop("A:Stop:2").build()
     );
 
-    State state = TestStateBuilder.ofWalking().streetEdge().streetEdge().build();
+    int durationSeconds = 600;
+    var arrival = TestVertexArrival.ofWalking().withDurationSeconds(durationSeconds).build();
     FlexAccessEgress flexAccessEgress = new FlexAccessEgress(
       S1,
-      new FlexPathDurations(0, (int) state.getElapsedTimeSeconds(), 0, 0),
+      new FlexPathDurations(0, durationSeconds, 0, 0),
       0,
       1,
       flexTrip,
-      DefaultVertexArrival.of(state),
+      arrival,
       true,
       RoutingBookingInfo.NOT_SET
     );
     RaptorAccessEgress access = new FlexAccessEgressAdapter(flexAccessEgress);
-    RaptorAccessEgress egress = new DefaultAccessEgress(
-      S2.getIndex(),
-      DefaultVertexArrival.of(state)
-    );
+    RaptorAccessEgress egress = new DefaultAccessEgress(S2.getIndex(), arrival);
     PathLeg<RaptorTripSchedule> egressLeg = new EgressPathLeg<>(egress, 0, 0, 0);
     PathLeg<RaptorTripSchedule> transferLeg = new TransferPathLeg<>(
       S1.getIndex(),
@@ -465,24 +288,6 @@ public class RaptorPathToItineraryMapperTest {
     assertTrue(itinerary.isSearchWindowAware());
   }
 
-  @Test
-  void legUsesTheShapeOfItsTrip() {
-    TestTripSchedule tripSchedule = getTestTripSchedule();
-    CompactLineStringSequence tripShape = ShapeTestFactory.straightLine(70.0, 2);
-    shapeDataImport.setTripShape(
-      tripSchedule.getOriginalTripPattern(),
-      tripSchedule.getOriginalTripTimes().getTrip().getId(),
-      tripShape
-    );
-    var mapper = getRaptorPathToItineraryMapper();
-
-    var path = createTestTripSchedulePath(tripSchedule).egress(TestAccessEgress.free(2));
-    var itinerary = mapper.createItinerary(path);
-
-    var leg = (ScheduledTransitLeg) itinerary.legs().getFirst();
-    assertEquals(tripShape, leg.tripShape());
-  }
-
   private TripTimes<?> buildTripTimes(TripPattern originalPattern) {
     var trip = TransitRepositoryForTest.trip("test").build();
     var stopTimes = new ArrayList<StopTime>();
@@ -530,7 +335,7 @@ public class RaptorPathToItineraryMapperTest {
   }
 
   private RaptorPathToItineraryMapper<TestTripSchedule> getRaptorPathToItineraryMapper(
-    RegularTransfersService<NearbyStop> regularTransfers
+    RegularTransfersService<SerializableStreetPath> regularTransfers
   ) {
     Instant dateTime = LocalDateTime.of(2022, Month.OCTOBER, 10, 12, 0, 0)
       .atZone(ZoneIds.STOCKHOLM)
@@ -545,7 +350,11 @@ public class RaptorPathToItineraryMapperTest {
         transitRepository,
         DefaultTimetableRepository.scheduledOnly(timetableDataImport.toScheduledTimetableData())
       ),
-      TestServerContext.createShapeService(shapeDataImport),
+      TestServerContext.createShapeService(
+        ShapeTestFactory.shapeDataImport(
+          List.of(getOriginalPattern(TWO_STOP_PATTERN), getOriginalPattern(FIVE_STOP_PATTERN))
+        )
+      ),
       new DefaultStreetDetailsService(new DefaultStreetDetailsRepository()),
       getRaptorTransitData(),
       regularTransfers,

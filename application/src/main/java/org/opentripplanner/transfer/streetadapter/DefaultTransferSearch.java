@@ -8,15 +8,13 @@ import java.util.Set;
 import java.util.function.Predicate;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.NearbyStopFinder;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.cost.CostLimit;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
-import org.opentripplanner.street.search.state.EdgeTraverser;
-import org.opentripplanner.street.search.state.StateEditor;
 import org.opentripplanner.streetadapter.StreetSearchRequestMapper;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.MaxDurationsPreference;
 import org.opentripplanner.transit.transfer.regular.spi.AllowedModesLookup;
@@ -25,14 +23,14 @@ import org.opentripplanner.transit.transfer.regular.spi.TransferPath;
 import org.opentripplanner.transit.transfer.regular.spi.TransferSearch;
 
 /**
- * The {@link TransferSearch} of one request, a street search with {@code P = NearbyStop}: the
+ * The {@link TransferSearch} of one request, a street search with
+ * {@code P = SerializableStreetPath}: the
  * {@link RouteRequest} the nearby-stop search is configured with, and the
  * {@link StreetSearchRequest} the edges of a path are traversed with when it is re-costed. Both are
  * created once, and are immutable. The street mode is the transfer mode of the request.
  * <p>
- * Re-costing a path traverses its edges with a fresh {@link StateEditor} and
- * {@link EdgeTraverser#traverseEdges}, or estimates its duration from distance and speed when it
- * has no edges.
+ * Re-costing a path traverses its edges again with {@link SerializableStreetPath#reTraverse}, or
+ * estimates its duration from distance and speed when it has no edges.
  * <p>
  * The max durations of the profile type bound the street search that discovers the transfers, see
  * {@link TransferSearch#findNearbyStops}: the street search from a stop is limited by the longest
@@ -40,7 +38,7 @@ import org.opentripplanner.transit.transfer.regular.spi.TransferSearch;
  * two stops they connect. There is no street search from a stop without transfers. Re-costing a
  * path is not limited.
  */
-final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
+final class DefaultTransferSearch implements TransferSearch<SerializableStreetPath> {
 
   private static final int NO_STOP_COUNT_LIMIT = 0;
 
@@ -85,7 +83,7 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
   }
 
   @Override
-  public Collection<TransferPath<NearbyStop>> findNearbyStops(
+  public Collection<TransferPath<SerializableStreetPath>> findNearbyStops(
     FeedScopedId fromStop,
     MaxDurationsPreference maxDurations
   ) {
@@ -93,7 +91,7 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
   }
 
   @Override
-  public Collection<TransferPath<NearbyStop>> findNearbyStops(
+  public Collection<TransferPath<SerializableStreetPath>> findNearbyStops(
     FeedScopedId fromStop,
     MaxDurationsPreference maxDurations,
     Set<String> closedFacilityIds
@@ -125,22 +123,21 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
       .stream()
       .filter(nearbyStop -> !nearbyStop.stopId().equals(fromStop))
       .filter(nearbyStop -> isTransferTarget.test(nearbyStop.stopId()))
-      .map(DefaultTransferSearch::stripState)
-      .<TransferPath<NearbyStop>>mapMulti((path, consumer) ->
+      .<TransferPath<SerializableStreetPath>>mapMulti((nearbyStop, consumer) -> {
+        var toStop = nearbyStop.stopId();
+        var path = nearbyStop.toSerializablePath();
         computePathCriteria(path)
           .filter(criteria ->
             maxDurations.accepts(
               criteria.durationInSeconds(),
               modesAtSource,
-              allowedModes.modesAt(path.stopId())
+              allowedModes.modesAt(toStop)
             )
           )
           .ifPresent(criteria ->
-            consumer.accept(
-              new TransferPath<>(path.stopId(), path, criteria, ClosableFacilities.ids(path))
-            )
-          )
-      )
+            consumer.accept(new TransferPath<>(toStop, path, criteria, path.closableFacilities()))
+          );
+      })
       .toList();
   }
 
@@ -173,21 +170,21 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
   }
 
   @Override
-  public Optional<PathCriteria> computePathCriteria(NearbyStop path) {
-    if (path.edges() == null || path.edges().isEmpty()) {
+  public Optional<PathCriteria> computePathCriteria(SerializableStreetPath path) {
+    if (path.isEmpty()) {
       double durationSeconds = path.distance() / speedAlongStraightLine();
       int c1 = CostLimit.toRaptorCostWholeSeconds(durationSeconds * reluctance());
       return Optional.of(new PathCriteria(c1, (int) Math.ceil(durationSeconds)));
     }
 
-    var stateEditor = new StateEditor(path.edges().get(0).getFromVertex(), streetSearchRequest);
-    stateEditor.setTimeSeconds(0);
-    return EdgeTraverser.traverseEdges(stateEditor.makeState(), path.edges()).map(state ->
-      new PathCriteria(
-        CostLimit.toRaptorCostWholeSeconds(state.getWeight()),
-        (int) state.getElapsedTimeSeconds()
-      )
-    );
+    return path
+      .reTraverse(streetSearchRequest)
+      .map(p ->
+        new PathCriteria(
+          CostLimit.toRaptorCostWholeSeconds(p.generalizedCost().toCentiSeconds() / 100.0),
+          (int) p.duration().toSeconds()
+        )
+      );
   }
 
   @Override
@@ -202,15 +199,6 @@ final class DefaultTransferSearch implements TransferSearch<NearbyStop> {
       allowedModes.modesAt(fromStop),
       allowedModes.modesAt(toStop)
     );
-  }
-
-  /**
-   * Drop the live street-search {@link org.opentripplanner.street.search.state.State} of a path,
-   * {@link NearbyStop#state}: it is not {@link java.io.Serializable}, and a path can be re-costed
-   * from its {@code edges} and {@code distance} without it.
-   */
-  private static NearbyStop stripState(NearbyStop nearbyStop) {
-    return new NearbyStop(nearbyStop.stopId(), nearbyStop.distance(), nearbyStop.edges(), null);
   }
 
   private static StreetMode mode(RouteRequest request) {

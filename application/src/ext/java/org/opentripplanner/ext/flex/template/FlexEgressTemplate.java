@@ -1,7 +1,6 @@
 package org.opentripplanner.ext.flex.template;
 
 import java.util.Collection;
-import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.FlexParameters;
@@ -10,9 +9,9 @@ import org.opentripplanner.ext.flex.flexpathcalculator.FlexPathCalculator;
 import org.opentripplanner.ext.flex.path.FlexStreetPath;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.transfer.regular.model.PathTransfer;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -52,8 +51,8 @@ class FlexEgressTemplate extends AbstractFlexTemplate {
     return callback.getTransfersToStop(transferStop);
   }
 
-  protected Vertex getFlexVertex(List<Edge> transferEdges) {
-    return transferEdges.getLast().getToVertex();
+  protected Vertex getFlexVertex(SerializableStreetPath transferPath) {
+    return transferPath.toVertex();
   }
 
   protected FlexPathDurations calculateFlexPathDurations(FlexStreetPath flexPath, StreetPath path) {
@@ -71,7 +70,7 @@ class FlexEgressTemplate extends AbstractFlexTemplate {
   protected FlexStreetPath getFlexPath(Vertex flexFromVertex, FeedScopedId transferStopId) {
     var flexPath = calculator.calculateFlexPath(
       flexFromVertex,
-      accessEgress.state().getVertex(),
+      accessEgress.vertex(),
       boardStopPosition,
       alightStopPosition
     );
@@ -82,7 +81,7 @@ class FlexEgressTemplate extends AbstractFlexTemplate {
 
     return new FlexStreetPath(
       flexFromVertex,
-      accessEgress.state().getVertex(),
+      accessEgress.vertex(),
       transferStopId,
       accessEgress.stopId(),
       trip,
@@ -91,13 +90,13 @@ class FlexEgressTemplate extends AbstractFlexTemplate {
       serviceDate,
       flexPath,
       flexParameters,
-      vertexArrival(accessEgress).startTime().minusSeconds(flexPath.durationSeconds)
+      accessEgress.arrival().startTime().minusSeconds(flexPath.durationSeconds)
     );
   }
 
   protected StreetPath combinePaths(FlexStreetPath flexPath, @Nullable VertexArrival transferPath) {
     return transferPath == null
-      ? StreetPath.concat(flexPath.toVertexArrival(), vertexArrival(accessEgress))
-      : StreetPath.concat(transferPath, flexPath.toVertexArrival(), vertexArrival(accessEgress));
+      ? StreetPath.concat(flexPath.toVertexArrival(), accessEgress.arrival())
+      : StreetPath.concat(transferPath, flexPath.toVertexArrival(), accessEgress.arrival());
   }
 }
