@@ -3,9 +3,13 @@ package org.opentripplanner.osm.model;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.opentripplanner.osm.OsmProvider;
 
 public class OsmRelation extends OsmEntity {
+
+  /** The networks of cycling routes, see https://wiki.openstreetmap.org/wiki/Key:network */
+  private static final Set<String> BICYCLE_NETWORKS = Set.of("icn", "ncn", "rcn", "lcn");
 
   private final List<OsmRelationMember> members;
 
@@ -40,8 +44,36 @@ public class OsmRelation extends OsmEntity {
     return String.format("https://www.openstreetmap.org/relation/%d", getId());
   }
 
+  /**
+   * Whether this is a route for bicycles. It may be shared with other modes, for example
+   * {@code route=bicycle;foot}.
+   */
   public boolean isBicycleRoute() {
-    return isRoute() && isTag("route", "bicycle");
+    return (
+      isRoute() &&
+      (isTag("route", "bicycle") ||
+        (isList("route") && getMultiTagValues(Set.of("route")).contains("bicycle")))
+    );
+  }
+
+  /**
+   * The networks this bicycle route belongs to, never empty. A route without a network is treated
+   * like a local one, {@code lcn}.
+   * <p>
+   * A route can have several networks, also those of other modes that share it, for example
+   * {@code network=rcn;rwn}. Only the cycling networks are returned, or {@code lcn} if there are
+   * none.
+   * <p>
+   * If a route is just for bicycles, its single network is returned unchanged, even if it isn't a
+   * cycling network, so that values like {@code lcn-old} don't count as {@code lcn}.
+   */
+  public Set<String> bicycleNetworks() {
+    if (isTag("route", "bicycle") && !isList("network")) {
+      return Set.of(getTagOpt("network").orElse("lcn"));
+    }
+    var networks = getMultiTagValues(Set.of("network"));
+    networks.retainAll(BICYCLE_NETWORKS);
+    return networks.isEmpty() ? Set.of("lcn") : networks;
   }
 
   public boolean isRoute() {
@@ -70,5 +102,11 @@ public class OsmRelation extends OsmEntity {
 
   private boolean isType(String type) {
     return isTag("type", type);
+  }
+
+  /** Whether the value of the tag is a list like {@code bicycle;foot}. */
+  private boolean isList(String tag) {
+    var value = getTag(tag);
+    return value != null && value.contains(";");
   }
 }
