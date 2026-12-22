@@ -3,6 +3,8 @@ package org.opentripplanner.place.nearbystopfinder;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import org.locationtech.jts.geom.Coordinate;
 import org.opentripplanner.ext.flex.FlexIndex;
@@ -47,9 +49,27 @@ public class PatternConsideringNearbyStopFinder implements NearbyStopFinder {
     @Nullable FlexIndex flexIndex,
     NearbyStopFinder delegateNearbyStopFinder
   ) {
+    this(siteRepository, patternsByStopLookup, flexIndex, delegateNearbyStopFinder, null);
+  }
+
+  /**
+   * @param patternsByStopLookup the scheduled trip patterns visiting a stop
+   * @param flexIndex            the flex trips to consider, or {@code null} to ignore flex trips
+   * @param mayBeClosed          whether a path can be closed later. Then the stops that are the
+   *                             closest when it is are found too, see
+   *                             {@link PatternNearbyStopFilter}. {@code null} to find only the
+   *                             closest stop of each pattern.
+   */
+  public PatternConsideringNearbyStopFinder(
+    SiteRepository siteRepository,
+    PatternsByStopLookup patternsByStopLookup,
+    @Nullable FlexIndex flexIndex,
+    NearbyStopFinder delegateNearbyStopFinder,
+    @Nullable Predicate<NearbyStop> mayBeClosed
+  ) {
     this.siteRepository = siteRepository;
     var builder = CompositeNearbyStopFilter.of().add(
-      new PatternNearbyStopFilter(siteRepository, patternsByStopLookup)
+      new PatternNearbyStopFilter(siteRepository, patternsByStopLookup, mayBeClosed)
     );
 
     if (flexIndex != null) {
@@ -75,6 +95,27 @@ public class PatternConsideringNearbyStopFinder implements NearbyStopFinder {
     Duration durationLimit,
     int maxStopCount
   ) {
+    return findNearbyStops(
+      vertex,
+      routingRequest,
+      streetMode,
+      reverseDirection,
+      durationLimit,
+      maxStopCount,
+      Set.of()
+    );
+  }
+
+  @Override
+  public List<NearbyStop> findNearbyStops(
+    Vertex vertex,
+    RouteRequest routingRequest,
+    StreetMode streetMode,
+    boolean reverseDirection,
+    Duration durationLimit,
+    int maxStopCount,
+    Set<String> avoidElevatorIds
+  ) {
     if (!(vertex instanceof TransitStopVertex stopVertex)) {
       throw new IllegalArgumentException(
         "Transfers can only be created between stops. Vertex: " + vertex
@@ -93,7 +134,8 @@ public class PatternConsideringNearbyStopFinder implements NearbyStopFinder {
       streetMode,
       reverseDirection,
       durationLimit,
-      maxStopCount
+      maxStopCount,
+      avoidElevatorIds
     );
 
     // Remove transfersNotAllowed stops BEFORE we filter in Pattern and Flex Trips

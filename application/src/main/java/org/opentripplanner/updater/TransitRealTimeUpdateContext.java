@@ -2,8 +2,10 @@ package org.opentripplanner.updater;
 
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.updater.trip.gtfs.GtfsRealtimeFuzzyTripMatcher;
 import org.opentripplanner.updater.trip.siri.EntityResolver;
 
@@ -57,4 +59,18 @@ public interface TransitRealTimeUpdateContext {
    * in a published snapshot.
    */
   EntityResolver entityResolver(String feedId);
+
+  /**
+   * Return the mutable elevator status repository for this update task. It must only be used on
+   * the single writer thread. Accessing it causes the current transaction to publish a new elevator
+   * status snapshot at commit, even if nothing was written.
+   */
+  ElevatorStatusRepository elevatorStatusRepository();
+
+  /**
+   * Return the mutable regular transfer repository for this update task. It must only be used on
+   * the single writer thread. Accessing it causes the current transaction to publish a new snapshot
+   * of the regular transfers at commit, even if nothing was written.
+   */
+  RegularTransferRepository<?> regularTransferRepository();
 }

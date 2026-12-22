@@ -18,7 +18,7 @@ SER_VER_ID_PROPERTY = 'otp.serialization.version.id'
 SER_VER_ID_PROPERTY_PTN = SER_VER_ID_PROPERTY.replace('.', r'\.')
 SER_VER_ID_PATTERN = re.compile(
     '<' + SER_VER_ID_PROPERTY_PTN + r'>\s*(.*)\s*</' + SER_VER_ID_PROPERTY_PTN + '>')
-OTP_GITHUB_PULLREQUEST_URL = "https://github.com/opentripplanner/OpenTripPlanner/pull/"
+GIT_HUB_TOKEN_ENV_NAME = 'CUSTOM_RELEASE_GIT_HUB_API_TOKEN'
 STATE_FILE = '.custom_release_resume_state.json'
 SUMMARY_FILE = '.custom_release_summary.md'
 
@@ -106,11 +106,6 @@ class PullRequest:
     def description_w_labels(self):
         return f'{self.description()} {self.labels}'
 
-    def description_link(self):
-        labeled_by = f' - labeled by {self.labeled_by}' if self.labeled_by else ''
-        return (f"{self.title} [#{self.number}]({OTP_GITHUB_PULLREQUEST_URL}{self.number}) "
-                f"{self.labels}{labeled_by}")
-
     def is_label_bump_ser_id_set(self):
         return LBL_BUMP_SER_VER_ID in self.labels
 
@@ -178,6 +173,8 @@ config: Config = Config()
 options = CliOptions()
 state = ScriptState()
 pullRequests = []
+# The GitHub API token. It is removed from the environment, see 'read_git_hub_token()'.
+git_hub_token = None
 
 
 ## ------------------------------------------------------------------------------------ ##
@@ -211,6 +208,7 @@ def main():
 def setup_and_verify():
     section('Setting up release process and verifying the environment')
     parse_and_verify_cli_arguments_and_options()
+    read_git_hub_token()
     if state.do_resume():
         resume()
     else:
@@ -251,7 +249,8 @@ def merge_in_labeled_prs():
         if section_w_resume(temp_branch, f'Merge in PR {pr.description()}'):
             git('fetch', config.upstream_remote, f'pull/{pr.number}/head:{temp_branch}')
             verify_pr_head_not_moved(pr, temp_branch)
-            git('merge', temp_branch)
+            # Always create a merge commit - the changelog-diff script finds the PRs in the git log.
+            git('merge', '--no-ff', temp_branch)
             git('branch', '-D', temp_branch)
 
 
@@ -358,18 +357,24 @@ def print_summary():
 """
     with open(SUMMARY_FILE, mode="w", encoding="UTF-8") as f:
         print(release_version_summary, file=f)
-        if len(pullRequests) > 0:
-            print("## Pull Requests", file=f)
-            print(f"These PRs are tagged with {config.include_prs_label}.\n", file=f)
-        for pr in pullRequests:
-            print(f"  -  {pr.description_link()}", file=f)
+        # The PRs merged between the releases, found in the git log and grouped by type label.
+        # The script reads the labels from GitHub, so it needs the token.
+        diff_env = dict(os.environ)
+        if git_hub_token:
+            diff_env[GIT_HUB_TOKEN_ENV_NAME] = git_hub_token
+        # The config branches contain PRs in the fork, their numbers do not belong to the upstream
+        # repo. The release is based on upstream, so all upstream commits in the config branches
+        # also exist in the previous release.
+        excludes = [f'--exclude={config.release_path(b)}' for b in config.ext_branches]
 
         if state.production_version:
             p = execute(
                 "./script/changelog-diff.py",
                 state.production_version_tag(),
                 state.next_version_tag(),
-                "Changelog production 🦋"
+                "Changes production 🦋",
+                *excludes,
+                env=diff_env, timeout=120
             )
             print(p.stdout, file=f)
 
@@ -377,7 +382,9 @@ def print_summary():
             "./script/changelog-diff.py",
             state.latest_version_tag(),
             state.next_version_tag(),
-            "Changelog previous release 🐛"
+            "Changes previous release 🐛",
+            *excludes,
+            env=diff_env, timeout=120
         )
         print(p.stdout, file=f)
 
@@ -411,6 +418,14 @@ def parse_and_verify_cli_arguments_and_options():
     if len(args) > 1:
         error(f'Expected one argument, <base-revision>, but got: {args}')
     options.verify()
+
+
+# The token is needed to read the PRs to merge in, and the labels of the PRs in the summary. Move it
+# out of the environment so that it is not inherited by Maven, which runs the tests of the merged
+# in - not yet reviewed - PRs. It is passed on explicitly, only to the scripts that need it.
+def read_git_hub_token():
+    global git_hub_token
+    git_hub_token = os.environ.pop(GIT_HUB_TOKEN_ENV_NAME, None)
 
 
 def resume():
@@ -583,13 +598,11 @@ def read_pull_request_info_from_github():
       "operationName":"ReadOpenPullRequests"
     }
     '''
-    git_hub_access_token = os.environ['CUSTOM_RELEASE_GIT_HUB_API_TOKEN']
-    result = execute('curl', '-H', f'Authorization: Bearer {git_hub_access_token}', '-X', 'POST',
+    if not git_hub_token:
+        error(f'The {GIT_HUB_TOKEN_ENV_NAME} environment variable is not set.')
+    result = execute('curl', '-H', f'Authorization: Bearer {git_hub_token}', '-X', 'POST',
                      '-d', post_body, 'https://api.github.com/graphql',
                      error_msg='GitHub GraphQL Query failed!', quiet_err=True)
-    # The token is not needed after this point. Remove it from the environment so that it is not
-    # inherited by Maven, which runs the tests of the merged in - not yet reviewed - PRs.
-    del os.environ['CUSTOM_RELEASE_GIT_HUB_API_TOKEN']
 
     # Example response
     #   {"data":{"repository":{"pullRequests":{"nodes":[{"number":2222,"labels":{"nodes":[{"name":"+Bump Serialization Id"},{"name":"Entur Test"}]},"timelineItems":{"nodes":[{"actor":{"login":"octocat"},"label":{"name":"Entur Test"}}]}}]}}}}
@@ -912,9 +925,9 @@ def mvn(*cmd):
         exit(p.returncode)
 
 
-def execute(*cmd, quiet=True, quiet_err=False, error_msg=None):
+def execute(*cmd, quiet=True, quiet_err=False, error_msg=None, env=None, timeout=20):
     info(f'Run: {cmd}')
-    p = subprocess.run(args=list(cmd), capture_output=True, text=True, timeout=20)
+    p = subprocess.run(args=list(cmd), capture_output=True, text=True, timeout=timeout, env=env)
 
     if options.debugging:
         if p.stdout:

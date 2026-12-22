@@ -57,6 +57,8 @@ public class CarpoolTreeStreetRouter implements CarpoolRouter {
    * Like {@link #addVertex(Vertex, Direction, Duration)}, for a tree that only has to reach the
    * given target vertices, each within its own reach: it stops expanding once no target can be
    * reached earlier than it already has.
+   *
+   * @param targets each target with its reach: the travel time after which the tree gives up on it
    */
   public void addVertex(
     Vertex vertex,

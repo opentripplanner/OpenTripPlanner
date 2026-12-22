@@ -10,9 +10,12 @@ import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySna
 import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.street.graph.Graph;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
 import org.opentripplanner.transit.service.TransitRepository;
+import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.updater.spi.WriteToGraphCallback;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,9 +48,9 @@ public class GraphWriterService<C> implements WriteToGraphCallback<C> {
 
   /**
    * Create the bridge for the transit write domain. Each task checks out the mutable
-   * realtime-timetable repository for the current transaction. The realtime-vehicle repository is
-   * resolved lazily: only tasks that actually apply vehicle updates cause a new vehicle snapshot to
-   * be published at commit.
+   * realtime-timetable repository for the current transaction. The realtime-vehicle, elevator
+   * status and regular transfer repositories are resolved lazily: only tasks that use them cause a
+   * new snapshot of them to be published at commit.
    */
   public static GraphWriterService<TransitRealTimeUpdateContext> forTransitDomain(
     UpdateManager updateManager,
@@ -57,6 +60,11 @@ public class GraphWriterService<C> implements WriteToGraphCallback<C> {
       RealtimeVehicleRepository
     > realtimeVehicleHandle,
     RepositoryHandle<ShapeRepositorySnapshot, ShapeRepository> shapeHandle,
+    RepositoryHandle<
+      ElevatorStatusRepositorySnapshot,
+      ElevatorStatusRepository
+    > elevatorStatusHandle,
+    RepositoryHandle<?, ? extends RegularTransferRepository<?>> regularTransferHandle,
     TransitRepository transitRepository
   ) {
     return new GraphWriterService<>(updateManager, ctx ->
@@ -64,7 +72,9 @@ public class GraphWriterService<C> implements WriteToGraphCallback<C> {
         transitRepository,
         ctx.repository(timetableHandle),
         () -> ctx.repository(realtimeVehicleHandle),
-        () -> ctx.repository(shapeHandle)
+        () -> ctx.repository(shapeHandle),
+        () -> ctx.repository(elevatorStatusHandle),
+        () -> ctx.repository(regularTransferHandle)
       )
     );
   }

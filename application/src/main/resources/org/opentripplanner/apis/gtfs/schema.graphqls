@@ -924,6 +924,8 @@ type Leg {
     the `stopCalls` field, and then list their alerts.
   - Trip: alerts scoped to the entire trip (optionally limited to a specific service date).
   - Route: alerts scoped to the whole route, independent of stop or direction.
+  - Route and direction: alerts scoped to the route in the direction of the leg's trip, independent
+    of stop.
   - Agency: alerts scoped to the agency, applying across all of its routes and trips.
   - Parent stations: for a stop that belongs to a station, alerts on the parent station are included
     as well, if it is a boarding or alighting station.

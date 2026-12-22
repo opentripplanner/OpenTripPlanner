@@ -14,6 +14,7 @@ import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.UpdateManager;
+import org.opentripplanner.elevatorstatus.configure.ElevatorStatusRepositoryModule;
 import org.opentripplanner.ext.carpooling.CarpoolingParameters;
 import org.opentripplanner.ext.carpooling.CarpoolingRepository;
 import org.opentripplanner.ext.carpooling.CarpoolingService;
@@ -75,11 +76,14 @@ import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.StreetLimitationParametersServiceModule;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.configure.StreetDetailsServiceModule;
+import org.opentripplanner.streetadapter.configure.ElevatorEdgeIndexModule;
 import org.opentripplanner.transfer.configure.RegularTransferRepositoryModule;
 import org.opentripplanner.transfer.regular.TransferRepository;
 import org.opentripplanner.transfer.regular.configure.TransferServiceModule;
 import org.opentripplanner.transit.configure.StaticTransitService;
 import org.opentripplanner.transit.configure.TransitModule;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepositorySnapshot;
 import org.opentripplanner.transit.repository.ScheduledTimetableData;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.repository.TimetableRepositorySnapshot;
@@ -88,6 +92,8 @@ import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
+import org.opentripplanner.updater.configure.ElevatorStatusUpdateServiceModule;
+import org.opentripplanner.updater.elevator.ElevatorStatusUpdateService;
 import org.opentripplanner.warmup.WarmupLauncher;
 import org.opentripplanner.warmup.configure.WarmupModule;
 
@@ -102,6 +108,9 @@ import org.opentripplanner.warmup.configure.WarmupModule;
     ConfigModule.class,
     ConstructApplicationModule.class,
     DataOverlayParameterBindingsModule.class,
+    ElevatorEdgeIndexModule.class,
+    ElevatorStatusRepositoryModule.class,
+    ElevatorStatusUpdateServiceModule.class,
     EmissionServiceModule.class,
     TaxiServiceModule.class,
     EmpiricalDelayServiceModule.class,
@@ -153,6 +162,11 @@ public interface ConstructApplicationFactory {
     RealtimeVehicleRepositorySnapshot,
     RealtimeVehicleRepository
   > realtimeVehicleRepositoryHandle();
+  RepositoryHandle<
+    ElevatorStatusRepositorySnapshot,
+    ElevatorStatusRepository
+  > elevatorStatusRepositoryHandle();
+  ElevatorStatusUpdateService elevatorStatusUpdateService();
   VehicleRentalRepository vehicleRentalRepository();
   VehicleRentalService vehicleRentalService();
   VehicleParkingRepository vehicleParkingRepository();

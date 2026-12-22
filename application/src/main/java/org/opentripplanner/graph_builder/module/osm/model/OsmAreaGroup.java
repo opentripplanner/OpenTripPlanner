@@ -220,7 +220,11 @@ public class OsmAreaGroup {
     }
   }
 
-  public OsmEntity getSomeOsmObject() {
+  /**
+   * The OSM entity of one of the areas in the group. The areas of a group are on the same levels,
+   * so it can stand in for the group, for example to find its level or to point to it in an issue.
+   */
+  public OsmEntity parent() {
     return areas.iterator().next().parent;
   }
 

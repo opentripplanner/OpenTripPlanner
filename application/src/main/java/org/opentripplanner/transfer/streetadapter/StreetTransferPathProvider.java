@@ -87,13 +87,17 @@ public class StreetTransferPathProvider implements TransferPathProvider<NearbySt
    * a transfer are found: for each trip pattern only the closest stop. This limits the number of
    * transfers a lot, so the transfers can be stored and the graph built.
    *
-   * @param flexIndex the flex trips to consider, or {@code null} to ignore flex trips
+   * @param flexIndex   the flex trips to consider, or {@code null} to ignore flex trips
+   * @param mayBeClosed whether a path can be closed later. Then the stops that are the closest
+   *                    when it is are found too. {@code null} to find only the closest stop of
+   *                    each pattern.
    */
   public static NearbyStopFinder createNearbyStopFinder(
     Graph graph,
     TransitRepository transitRepository,
     PatternsByStopLookup patternsByStop,
-    @Nullable FlexIndex flexIndex
+    @Nullable FlexIndex flexIndex,
+    @Nullable Predicate<NearbyStop> mayBeClosed
   ) {
     var finder = createNearbyStopFinder(graph, transitRepository);
     if (!OTPFeature.ConsiderPatternsForDirectTransfers.isOn()) {
@@ -103,7 +107,8 @@ public class StreetTransferPathProvider implements TransferPathProvider<NearbySt
       transitRepository.getSiteRepository(),
       patternsByStop,
       flexIndex,
-      finder
+      finder,
+      mayBeClosed
     );
   }
 

@@ -1,6 +1,7 @@
 package org.opentripplanner.street.api.linking;
 
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.street.model.edge.AreaGroup;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.vertex.IntersectionVertex;
@@ -17,6 +18,16 @@ import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 /// drivable) and which edges are created between the vertex and the street network. Linking may
 /// split existing street edges; the split is permanent and becomes part of the serialized graph.
 ///
+/// ## Levels
+///
+/// Some methods take the level of the vertex: the 0-based floor number, where 0 is the ground level
+/// and negative numbers are below ground, as in GTFS `levels.txt` and the OSM `level` tag. Such a
+/// vertex is linked to street edges on the same level if there are any within the search radius,
+/// otherwise to the nearest edges regardless of their level. This keeps an underground stop from
+/// being linked to the street above it, or a stop at street level from being linked to a tunnel or
+/// bridge. If the level isn't known, pass `null`: the vertex is then linked to the nearest edges,
+/// whatever their level.
+///
 /// This is the API for graph build modules. Linking temporary vertices at request time or for
 /// real-time updates is not covered here.
 ///
@@ -25,16 +36,22 @@ import org.opentripplanner.street.model.vertex.VehicleParkingEntranceVertex;
 public interface GraphBuildLinker {
   /// Link a transit stop to the nearest walkable street edges. This is what most stops need, since
   /// passengers reach them on foot.
-  void linkTransitStop(TransitStopVertex stop);
+  ///
+  /// @param level the level of the stop, or `null` if it isn't known, see [Levels](#levels)
+  void linkTransitStop(TransitStopVertex stop, @Nullable Double level);
 
   /// Link a transit stop to the nearest walkable street edges and make sure it is also connected to
   /// a drivable one. This is needed for stops used by flex trips or trips that carry cars, where
   /// routing must be able to reach the stop by car. If the walkable street edge isn't drivable, an
   /// additional link to the nearest drivable edge is created.
-  void linkTransitStopForWalkAndCar(TransitStopVertex stop);
+  ///
+  /// @param level the level of the stop, or `null` if it isn't known, see [Levels](#levels)
+  void linkTransitStopForWalkAndCar(TransitStopVertex stop, @Nullable Double level);
 
   /// Link a station entrance to the nearest walkable street edges.
-  void linkTransitEntrance(TransitEntranceVertex entrance);
+  ///
+  /// @param level the level of the entrance, or `null` if it isn't known, see [Levels](#levels)
+  void linkTransitEntrance(TransitEntranceVertex entrance, @Nullable Double level);
 
   /// Link a station centroid to the nearest walkable street edges, so that the station can be used
   /// as a routing origin or destination.
@@ -60,7 +77,7 @@ public interface GraphBuildLinker {
     Set<StreetEdge> platformEdges
   );
 
-  /// Add a vertex to a platform mapped as an area, connecting it to the visible vertices of the area
-  /// with area edges.
+  /// Add a vertex to a platform mapped as an area, connecting it to the visible vertices of the
+  /// area with area edges.
   void linkToPlatformArea(IntersectionVertex vertex, AreaGroup areaGroup);
 }

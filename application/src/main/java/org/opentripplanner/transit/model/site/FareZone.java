@@ -10,7 +10,7 @@ import org.opentripplanner.transit.model.framework.AbstractTransitEntity;
  *
  * <p>
  * <pre>
- * TODO This should at some point be connected to Agency or Operator. Currently is is up to the
+ * TODO This should at some point be connected to Agency or Operator. Currently it is up to the
  *      user to make this connection (based on TariffZone id).
  * </pre>
  */

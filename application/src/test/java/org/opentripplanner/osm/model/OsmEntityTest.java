@@ -20,7 +20,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.osm.WayTestData;
 
@@ -483,5 +485,29 @@ public class OsmEntityTest {
     var way = new OsmTestEntity(key, value);
     var duration = way.getTagValueAsDuration(key, i -> {});
     assertEquals(expected, duration);
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "0, 0", "-1, -1", "1.5, 1.5", "' 2 ', 2" })
+  void level(String tag, double expected) {
+    assertEquals(List.of(expected), new OsmTestEntity("level", tag).levels());
+  }
+
+  @Test
+  void multipleLevels() {
+    assertEquals(List.of(0.0, 1.0), new OsmTestEntity("level", "0;1").levels());
+    assertEquals(List.of(-1.0, 0.0, 1.5), new OsmTestEntity("level", "-1;0;1.5").levels());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "", "0-2", "ground", "NaN", "Infinity" })
+  void noLevels(String tag) {
+    assertEquals(List.of(), new OsmTestEntity("level", tag).levels());
+  }
+
+  @Test
+  void noLevelTag() {
+    assertEquals(List.of(), new OsmTestEntity().levels());
+    assertEquals(List.of(), new OsmTestEntity("layer", "-1").levels());
   }
 }

@@ -25,7 +25,6 @@ import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
-import org.opentripplanner.street.model.edge.EscalatorEdge;
 import org.opentripplanner.street.model.edge.FreeEdge;
 import org.opentripplanner.street.model.edge.PathwayEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
@@ -179,7 +178,8 @@ public class StatesToStreetStepsMapper {
     Edge edge = forwardState.getBackEdge();
 
     boolean createdNewStep = false;
-    if (edge instanceof FreeEdge) {
+    // The elevator step is created when alighting, boarding is not an instruction of its own.
+    if (edge instanceof FreeEdge || edge instanceof ElevatorBoardEdge) {
       return;
     } else if (edge instanceof StreetTransitEntranceLink link) {
       var direction = relativeDirectionForTransitLink(link);
@@ -206,7 +206,7 @@ public class StatesToStreetStepsMapper {
     if (edge instanceof ElevatorAlightEdge elevatorAlightEdge) {
       createAndSaveElevatorWalkStep(backState, forwardState, elevatorAlightEdge);
       return;
-    } else if (edge instanceof EscalatorEdge) {
+    } else if (edge.isEscalator()) {
       createAndSaveEscalatorWalkStep(backState, forwardState, edge, geom);
       return;
     } else if (edge instanceof StreetEdge streetEdge && streetEdge.isStairs()) {

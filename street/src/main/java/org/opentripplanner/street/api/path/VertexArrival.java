@@ -1,0 +1,41 @@
+package org.opentripplanner.street.api.path;
+
+import java.time.Duration;
+import org.opentripplanner.core.model.basic.Cost;
+
+/// The arrival of a street search at a vertex, like at a stop found by an access or egress search.
+/// The name is borrowed from RAPTOR. The A* scientific papers use different terms for this:
+///
+/// - Russell & Norvig (Artificial Intelligence: A Modern Approach): "node".
+/// - Multi-criteria label-setting (Martins and others): "label"
+///
+/// Both of these are very generic and not deemed unique enough for an API type. Therefore, we use
+/// a mixture of A* and RAPTOR terms.
+///
+/// Everything except [#toPath()] is cheap, because it is known as soon as the search arrives at
+/// the vertex. Use this type for the many arrivals a search produces, like the access and egress
+/// candidates of a transit search, and call [#toPath()] only for the ones which are actually used,
+/// like when mapping the legs of an itinerary.
+///
+/// An arriveBy search runs backward in time, so the vertex it arrives at is where the path starts.
+public interface VertexArrival {
+  /// The generalized cost (weight) of the way to the vertex.
+  Cost generalizedCost();
+
+  /// The time it takes to get between the vertex where the search started and this vertex, rounded
+  /// up to whole seconds.
+  Duration duration();
+
+  /// True if any part of the way to the vertex is traversed by car.
+  boolean containsModeCar();
+
+  /// True if all edges on the way to the vertex are traversed on foot.
+  boolean containsOnlyWalkMode();
+
+  /// True if the search arrives at the vertex with a vehicle rented from a station.
+  boolean isRentingVehicleFromStation();
+
+  /// The chronological path between the vertex where the search started and this vertex. This may
+  /// be expensive, see the class documentation.
+  StreetPath toPath();
+}

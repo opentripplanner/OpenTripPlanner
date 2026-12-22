@@ -13,7 +13,7 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
 
 /**
  * A visit-via-location is a physical visit to one of the stops or coordinates listed. An on-board
- * visit does not count. The traveler must alight or board at the given stop for it to to be
+ * visit does not count. The traveler must alight or board at the given stop for it to be
  * accepted. To visit a coordinate, the traveler must walk(bike or drive) to the closest point in
  * the street network from a stop and back to another stop to join the transit network.
  */

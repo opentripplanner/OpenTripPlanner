@@ -154,20 +154,25 @@ public class WayPropertySet {
 
     float speed = getCarSpeedForWay(entity, DIRECTIONLESS);
 
-    var permission = entity.overridePermissions(result.getPermission(), direction);
+    var directionalPermission = entity.overridePermissions(result.getPermission(), direction);
+
+    // Describes the road itself ignoring the direction of travel. Used for walk safety.
+    var basePermission = entity.overrideBasePermissions(result.getPermission(), direction);
 
     result = result
       .mutate()
-      .withPermission(permission)
+      .withPermission(directionalPermission)
       .bicycleSafety(
         result
           .bicycleSafetyOpt()
-          .orElseGet(() -> defaultBicycleSafetyForPermission.apply(permission, speed, entity))
+          .orElseGet(() ->
+            defaultBicycleSafetyForPermission.apply(directionalPermission, speed, entity)
+          )
       )
       .walkSafety(
         result
           .walkSafetyOpt()
-          .orElseGet(() -> defaultWalkSafetyForPermission.apply(permission, speed, entity))
+          .orElseGet(() -> defaultWalkSafetyForPermission.apply(basePermission, speed, entity))
       )
       .build();
 

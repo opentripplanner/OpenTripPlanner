@@ -9,7 +9,6 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.edge.PathwayEdge;
 import org.opentripplanner.street.model.edge.StreetTransitEntityLink;
 import org.opentripplanner.street.search.TraverseMode;
 import org.slf4j.Logger;
@@ -48,12 +47,12 @@ public class TransitStopVertex extends StationElementVertex {
 
   public boolean hasPathways() {
     for (Edge e : this.getOutgoing()) {
-      if (e instanceof PathwayEdge) {
+      if (e.isPathway()) {
         return true;
       }
     }
     for (Edge e : this.getIncoming()) {
-      if (e instanceof PathwayEdge) {
+      if (e.isPathway()) {
         return true;
       }
     }
