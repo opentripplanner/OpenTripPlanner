@@ -30,7 +30,6 @@ class DefaultSerializableStreetPathTest {
 
   @Test
   void storesOnlyTheEdges() {
-    assertThat(subject.edges()).isEqualTo(path.edges());
     assertThat(subject.fromVertex()).isEqualTo(path.fromVertex());
     assertThat(subject.toVertex()).isEqualTo(path.toVertex());
     assertThat(subject.distance()).isEqualTo(40.0);
@@ -43,7 +42,6 @@ class DefaultSerializableStreetPathTest {
 
     var reTraversed = (DefaultStreetPath) subject.reTraverse(request).orElseThrow();
 
-    assertThat(reTraversed.edges()).isEqualTo(path.edges());
     assertThat(reTraversed.states()).hasSize(3);
     assertThat(reTraversed.startTime()).isEqualTo(LATER);
     assertThat(reTraversed.duration()).isEqualTo(Duration.ofSeconds(30));

@@ -38,7 +38,7 @@ public final class DefaultStreetPath implements StreetPath {
   private final List<Edge> edges;
 
   /// Create a path from chronologically ordered states and edges, which run forward in time.
-  public DefaultStreetPath(List<State> states, List<Edge> edges) {
+  DefaultStreetPath(List<State> states, List<Edge> edges) {
     validate(states, edges);
     this.states = states;
     this.edges = edges;
@@ -177,14 +177,8 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   /// Get all the states of this path in chronological order
-  @Deprecated
   public List<State> states() {
     return states;
-  }
-
-  /// Get all the edges of this path in chronological order
-  List<Edge> edges() {
-    return edges;
   }
 
   /// Get the last state in the path
