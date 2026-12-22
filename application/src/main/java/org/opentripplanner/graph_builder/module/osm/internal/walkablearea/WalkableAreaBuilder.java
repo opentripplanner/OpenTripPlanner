@@ -132,6 +132,7 @@ public class WalkableAreaBuilder {
       AreaGroup areaGroup = createAreaGroupBuilder(ring.jtsPolygon, group.areas)
         .withVisibilityVertices(vertices)
         .build();
+      recordLevel(areaGroup, group);
 
       // Phase 3: create ring edges
       HashSet<NodeEdge> alreadyAddedEdges = new HashSet<>();
@@ -282,6 +283,7 @@ public class WalkableAreaBuilder {
       AreaGroup areaGroup = createAreaGroupBuilder(polygon, group.areas)
         .withVisibilityVertices(visibilityVertices)
         .build();
+      recordLevel(areaGroup, group);
 
       for (IntersectionVertex v : visibilityVertices) {
         vertexToAreaGroup.putIfAbsent(v, areaGroup);
@@ -593,6 +595,20 @@ public class WalkableAreaBuilder {
     AreaEdge backStreet = backStreetEdgeBuilder.buildAndConnect();
     safetyValueApplier.applyWayProperties(street, backStreet, wayData, wayData, parent);
     return Set.of(street, backStreet);
+  }
+
+  /**
+   * Record the level of the area group for linking. The areas of a group share their levels, so
+   * the level of the parent way applies to all of them. If it spans several levels, the group is
+   * recorded as multilevel instead.
+   */
+  private void recordLevel(AreaGroup areaGroup, OsmAreaGroup group) {
+    var levels = group.parent().levels();
+    if (levels.size() == 1) {
+      osmInfoGraphBuildRepository.addLevel(areaGroup, levels.getFirst());
+    } else if (levels.size() > 1) {
+      osmInfoGraphBuildRepository.recordAsMultiLevel(areaGroup);
+    }
   }
 
   private AreaGroup.Builder createAreaGroupBuilder(

@@ -10,6 +10,7 @@ import static org.opentripplanner.street.model.StreetTraversalPermission.PEDESTR
 
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -255,6 +256,35 @@ public abstract class OsmEntity {
    */
   final boolean isTagless() {
     return this.tags == null;
+  }
+
+  /**
+   * The levels of the entity, or an empty list if there is no {@code level} tag or it cannot be
+   * parsed. An entity spanning several levels, like stairs or ramps, has more than one level.
+   * <p>
+   * This is intentionally simplified and doesn't deal with many modelling complexities. If you
+   * want the full details use {@link OsmLevelFactory}.
+   */
+  public List<Double> levels() {
+    if (isTagless()) {
+      return List.of();
+    }
+    var tag = getTag("level");
+    if (tag == null) {
+      return List.of();
+    }
+    try {
+      var ret = new ArrayList<Double>(1);
+      for (var part : tag.split(";")) {
+        double level = Double.parseDouble(part);
+        if (Double.isFinite(level)) {
+          ret.add(level);
+        }
+      }
+      return ret;
+    } catch (NumberFormatException e) {
+      return List.of();
+    }
   }
 
   /**
@@ -1005,6 +1035,25 @@ public abstract class OsmEntity {
     StreetTraversalPermission def,
     TraverseDirection direction
   ) {
+    return overridePermissions(def, direction, true);
+  }
+
+  /**
+   * Same as {@link #overridePermissions(StreetTraversalPermission, TraverseDirection)}, but
+   * ignores one-way restrictions.
+   */
+  public StreetTraversalPermission overrideBasePermissions(
+    StreetTraversalPermission def,
+    TraverseDirection direction
+  ) {
+    return overridePermissions(def, direction, false);
+  }
+
+  private StreetTraversalPermission overridePermissions(
+    StreetTraversalPermission def,
+    TraverseDirection direction,
+    boolean applyOneWay
+  ) {
     StreetTraversalPermission permission = def;
 
     permission = permission.intersection(getBarrierPermission());
@@ -1023,6 +1072,7 @@ public abstract class OsmEntity {
         };
       }
       if (
+        applyOneWay &&
         isOneWay(entry.getValue())
           .map(wayDirection -> wayDirection != direction)
           .orElse(false)

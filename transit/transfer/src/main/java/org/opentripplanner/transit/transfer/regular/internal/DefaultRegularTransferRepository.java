@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.opentripplanner.raptor.data.transfers.regular.RaptorTransferStore;
+import org.opentripplanner.transit.transfer.regular.RegularTransferChange;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepository;
 import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUserPreferences;
 
@@ -16,7 +18,8 @@ import org.opentripplanner.transit.transfer.regular.api.preferences.AbstractUser
  * <p>
  * Besides the current paths, the repository tracks the stops whose transfers changed since the
  * base, by profile. The Raptor transfers derived from the paths of the base only need to be
- * updated for these stops.
+ * updated for these stops. A change of the closed facilities also re-costs the Raptor transfers of
+ * the profiles and the warmup entries, see {@link #apply}; they are published with the paths.
  * <p>
  * A repository is frozen once, and its paths are published in a snapshot without a copy. Hence,
  * a frozen repository cannot be written to again. A repository that is never frozen, because its
@@ -31,27 +34,57 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   @Nullable
   private final DefaultRegularTransferRepositorySnapshot<P, ?> base;
 
+  private final RegularTransferChangeCounters changeCounters;
   private final Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops = new HashMap<>();
+  private Set<String> closedFacilityIds;
+
+  /**
+   * The Raptor transfers of the retained keys of the cache for the current paths, {@code null} if
+   * they are not re-costed in this transaction.
+   */
+  @Nullable
+  private Map<AbstractUserPreferences<?>, RaptorTransferStore> stores;
+
   private boolean frozen = false;
 
-  /** Create the first repository, with the paths generated at graph build and no base. */
+  /**
+   * Create the first repository, with the paths generated at graph build and no base. It is frozen
+   * into the first snapshot before any change, so it has counters of its own that are never read.
+   */
   DefaultRegularTransferRepository(TemplatePathsByUserProfile<P> graphBuildPaths) {
-    this(new OverlaidTemplatePaths<>(graphBuildPaths), null);
+    this(
+      new OverlaidTemplatePaths<>(graphBuildPaths),
+      null,
+      Set.of(),
+      new RegularTransferChangeCounters()
+    );
   }
 
   private DefaultRegularTransferRepository(
     OverlaidTemplatePaths<P> paths,
-    @Nullable DefaultRegularTransferRepositorySnapshot<P, ?> base
+    @Nullable DefaultRegularTransferRepositorySnapshot<P, ?> base,
+    Set<String> closedFacilityIds,
+    RegularTransferChangeCounters changeCounters
   ) {
     this.paths = paths;
     this.base = base;
+    this.closedFacilityIds = closedFacilityIds;
+    this.changeCounters = changeCounters;
   }
 
-  /** Create a repository continuing from {@code base}, with a copy of its paths. */
+  /**
+   * Create a repository continuing from {@code base}, with a copy of its paths. It counts its
+   * changes into the counters of {@code base}.
+   */
   static <P> DefaultRegularTransferRepository<P> continueFrom(
     DefaultRegularTransferRepositorySnapshot<P, ?> base
   ) {
-    return new DefaultRegularTransferRepository<>(base.paths().copy(), base);
+    return new DefaultRegularTransferRepository<>(
+      base.paths().paths().copy(),
+      base,
+      base.paths().closedFacilityIds(),
+      base.changeMetrics()
+    );
   }
 
   @Override
@@ -63,6 +96,7 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
     assertNotFrozen();
     paths.replace(profile, fromStop, pathsByToStop);
     markChanged(profile, fromStop);
+    stores = null;
   }
 
   @Override
@@ -70,13 +104,61 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
     assertNotFrozen();
     if (paths.reset(profile, fromStop)) {
       markChanged(profile, fromStop);
+      stores = null;
+    }
+  }
+
+  @Override
+  public void apply(RegularTransferChange change, Set<String> closedFacilityIds) {
+    assertNotFrozen();
+    // the cast is safe: all changes are prepared by DefaultRegularTransferRepositorySnapshot
+    DefaultRegularTransferChange<?> prepared = (DefaultRegularTransferChange<?>) change;
+    var newClosed = Set.copyOf(closedFacilityIds);
+    if (!isCurrent(prepared, newClosed)) {
+      changeCounters.preparedAgain();
+      prepared = DefaultRegularTransferChange.prepare(
+        base,
+        paths,
+        this.closedFacilityIds,
+        newClosed,
+        changedFromStops
+      );
+    }
+    install(prepared);
+  }
+
+  /**
+   * Take over the closed facilities of a change prepared against the current state, mark the stops
+   * it changes, and keep its re-costed Raptor transfers, if any.
+   */
+  private void install(DefaultRegularTransferChange<?> change) {
+    this.closedFacilityIds = change.closedFacilityIds();
+    change
+      .changedFromStops()
+      .forEach((profile, stops) -> stops.forEach(stop -> markChanged(profile, stop)));
+    if (change.stores() != null) {
+      stores = change.stores();
     }
   }
 
   /**
-   * Return the paths, to be published in an immutable snapshot, the base, and the stops whose
-   * transfers changed since the base. The paths are not copied, so the repository cannot be
-   * written to or frozen afterward. Only the lifecycle should have access to this, hence the
+   * Whether this repository continues from the base of the change, is still unchanged, and the
+   * change is prepared for {@code closedFacilityIds}.
+   */
+  private boolean isCurrent(DefaultRegularTransferChange<?> change, Set<String> closedFacilityIds) {
+    return (
+      base != null &&
+      change.isPreparedFor(base, closedFacilityIds) &&
+      changedFromStops.isEmpty() &&
+      stores == null &&
+      this.closedFacilityIds.equals(base.paths().closedFacilityIds())
+    );
+  }
+
+  /**
+   * Return the paths, to be published in an immutable snapshot, the base, the stops whose
+   * transfers changed since the base, and the re-costed Raptor transfers. The paths are not
+   * copied, so the repository cannot be written to or frozen afterward. Only the lifecycle should have access to this, hence the
    * package local access.
    *
    * @throws IllegalStateException if the repository is already frozen
@@ -84,7 +166,7 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   Frozen<P> freeze() {
     assertNotFrozen();
     frozen = true;
-    return new Frozen<>(paths, base, Map.copyOf(changedFromStops));
+    return new Frozen<>(paths, base, Map.copyOf(changedFromStops), closedFacilityIds, stores);
   }
 
   private void markChanged(AbstractUserPreferences<?> profile, int fromStop) {
@@ -102,11 +184,15 @@ class DefaultRegularTransferRepository<P> implements RegularTransferRepository<P
   /**
    * The paths of a snapshot, the snapshot they continue from - {@code null} for the paths
    * generated at graph build - and the stops whose transfers changed since then, by profile. The
-   * sets of stops must not be modified.
+   * sets of stops must not be modified. The closed facility ids are the ones that are closed in the
+   * snapshot. The stores are the Raptor transfers of the retained keys of the cache for the paths,
+   * {@code null} if they were not re-costed.
    */
   record Frozen<P>(
     OverlaidTemplatePaths<P> paths,
     @Nullable DefaultRegularTransferRepositorySnapshot<P, ?> base,
-    Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops
+    Map<AbstractUserPreferences<?>, Set<Integer>> changedFromStops,
+    Set<String> closedFacilityIds,
+    @Nullable Map<AbstractUserPreferences<?>, RaptorTransferStore> stores
   ) {}
 }
