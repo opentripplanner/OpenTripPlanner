@@ -31,6 +31,10 @@ public interface NearbyPlaceFinder {
    *                                   disable the filtering.
    * @param filterByBikeRentalStations A list of VehicleRentalStation ids to use in filtering. Use
    *                                   null to disable the filtering.
+   * @param filterByNetwork            A list of vehicle rental network ids to use in filtering.
+   *                                   Use null to disable the filtering.
+   * @param filterByFeeds              A list of feed ids to use in filtering transit places. Use
+   *                                   null to disable the filtering.
    */
   List<PlaceAtDistance> findClosestPlaces(
     double lat,
@@ -44,6 +48,39 @@ public interface NearbyPlaceFinder {
     List<FeedScopedId> filterByRoutes,
     List<String> filterByBikeRentalStations,
     List<String> filterByNetwork,
+    List<String> filterByFeeds,
     TransitService transitService
   );
+
+  /** Finds places without restricting transit feeds. */
+  default List<PlaceAtDistance> findClosestPlaces(
+    double lat,
+    double lon,
+    double radiusMeters,
+    int maxResults,
+    List<TransitMode> filterByModes,
+    List<PlaceType> filterByPlaceTypes,
+    List<FeedScopedId> filterByStops,
+    List<FeedScopedId> filterByStations,
+    List<FeedScopedId> filterByRoutes,
+    List<String> filterByBikeRentalStations,
+    List<String> filterByNetwork,
+    TransitService transitService
+  ) {
+    return findClosestPlaces(
+      lat,
+      lon,
+      radiusMeters,
+      maxResults,
+      filterByModes,
+      filterByPlaceTypes,
+      filterByStops,
+      filterByStations,
+      filterByRoutes,
+      filterByBikeRentalStations,
+      filterByNetwork,
+      null,
+      transitService
+    );
+  }
 }

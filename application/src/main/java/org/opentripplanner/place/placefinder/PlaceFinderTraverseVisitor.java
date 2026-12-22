@@ -35,6 +35,7 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
   private final Set<FeedScopedId> filterByStops;
   private final Set<FeedScopedId> filterByStations;
   private final Set<FeedScopedId> filterByRoutes;
+  private final Set<String> filterByFeeds;
   private final Set<String> filterByNetwork;
   private final Set<String> filterByVehicleRental;
   private final Set<String> seenPatternAtStops = new HashSet<>();
@@ -64,6 +65,10 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
    *                                   disable the filtering.
    * @param filterByBikeRentalStations A list of VehicleRentalStation ids to use in filtering. Use
    *                                   null to disable the filtering.
+   * @param filterByNetwork            A list of vehicle rental network ids to use in filtering.
+   *                                   Use null to disable the filtering.
+   * @param filterByFeeds              A list of feed ids to use in filtering transit places. Use
+   *                                   null to disable the filtering.
    * @param maxResults                 Maximum number of results to return.
    */
   PlaceFinderTraverseVisitor(
@@ -75,6 +80,7 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
     List<FeedScopedId> filterByRoutes,
     List<String> filterByBikeRentalStations,
     List<String> filterByNetwork,
+    List<String> filterByFeeds,
     int maxResults,
     double radiusMeters
   ) {
@@ -89,6 +95,7 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
     this.filterByRoutes = toSet(filterByRoutes);
     this.filterByVehicleRental = toSet(filterByBikeRentalStations);
     this.filterByNetwork = toSet(filterByNetwork);
+    this.filterByFeeds = toSet(filterByFeeds);
     includeStops = shouldInclude(filterByPlaceTypes, PlaceType.STOP);
 
     includePatternAtStops = shouldInclude(filterByPlaceTypes, PlaceType.PATTERN_AT_STOP);
@@ -99,6 +106,33 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
     this.maxResults = maxResults;
 
     this.radiusMeters = radiusMeters;
+  }
+
+  PlaceFinderTraverseVisitor(
+    TransitService transitService,
+    List<TransitMode> filterByModes,
+    List<PlaceType> filterByPlaceTypes,
+    List<FeedScopedId> filterByStops,
+    List<FeedScopedId> filterByStations,
+    List<FeedScopedId> filterByRoutes,
+    List<String> filterByBikeRentalStations,
+    List<String> filterByNetwork,
+    int maxResults,
+    double radiusMeters
+  ) {
+    this(
+      transitService,
+      filterByModes,
+      filterByPlaceTypes,
+      filterByStops,
+      filterByStations,
+      filterByRoutes,
+      filterByBikeRentalStations,
+      filterByNetwork,
+      null,
+      maxResults,
+      radiusMeters
+    );
   }
 
   @Override
@@ -196,6 +230,10 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
     return filterByModes.isEmpty() || stopHasPatternsWithMode(stop, filterByModes);
   }
 
+  private boolean stopIsIncludedByFeedFilter(RegularStop stop) {
+    return filterByFeeds.isEmpty() || filterByFeeds.contains(stop.getId().getFeedId());
+  }
+
   /* Checks whether the stop is included in the stop filter and whether the stop should be considered
    * a stop or a station in the search.*/
   private boolean stopShouldNotBeIncludedAsStop(RegularStop stop) {
@@ -217,6 +255,7 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
     if (
       stopShouldNotBeIncludedAsStop(stop) ||
       stopShouldNotBeIncludedAsStation(stop) ||
+      !stopIsIncludedByFeedFilter(stop) ||
       seenStops.contains(stop.getId()) ||
       seenStops.contains(stop.getStationOrStopId()) ||
       !stopIsIncludedByModeFilter(stop)
@@ -239,6 +278,9 @@ class PlaceFinderTraverseVisitor implements TraverseVisitor<State, Edge> {
         .findPatterns(stop)
         .stream()
         .filter(pattern -> filterByModes.isEmpty() || filterByModes.contains(pattern.getMode()))
+        .filter(
+          pattern -> filterByFeeds.isEmpty() || filterByFeeds.contains(pattern.getId().getFeedId())
+        )
         .filter(
           pattern -> filterByRoutes.isEmpty() || filterByRoutes.contains(pattern.getRoute().getId())
         )

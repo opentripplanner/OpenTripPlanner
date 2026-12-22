@@ -1704,6 +1704,12 @@ type QueryType {
   nearest(
     after: String,
     before: String,
+    """
+    Only include stops, stations and patterns at stops from these feeds. Stops are filtered by
+    the stop's feed and pattern results by the pattern's feed. Omit or provide an empty list to
+    include all feeds. Vehicle rentals and parking are not filtered.
+    """
+    feeds: [String],
     "Only include places that match one of the given GTFS ids."
     filterByIds: InputFilters @deprecated(reason : "Not actively maintained"),
     """
