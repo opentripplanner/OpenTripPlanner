@@ -45,7 +45,7 @@ public interface SerializableStreetPath extends Serializable {
   LineString geometry();
 
   /// The ids of the facilities on the path that can be closed, like elevators with an id.
-  /// An elevator without an id can not be reported out of service, so it can not be avoided.
+  /// An elevator without an id can not be reported out of service, so it cannot be avoided.
   /// Empty if the path has no edges or no closable facilities.
   Set<String> closableFacilities();
 }

@@ -2,8 +2,6 @@ package org.opentripplanner.street.search.state;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.List;
-import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalStation;
 import org.opentripplanner.service.vehiclerental.street.StreetVehicleRentalLink;
@@ -14,12 +12,7 @@ import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
-import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
-import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.edge.StreetTransitStopLink;
-import org.opentripplanner.street.model.vertex.ElevatorHopVertex;
-import org.opentripplanner.street.model.vertex.StationEntranceVertex;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -106,55 +99,6 @@ public class TestStateBuilder {
     return this;
   }
 
-  /**
-   * Traverse an elevator (onboard, hop and offboard edges).
-   */
-  public TestStateBuilder elevator() {
-    count++;
-
-    var onboard1 = elevator(count, "1");
-    var onboard2 = elevator(count, "2");
-    var offboard1 = intersection(count);
-    var offboard2 = intersection(count);
-
-    var from = (StreetVertex) currentState.vertex;
-    var link = StreetModelForTest.streetEdge(from, offboard1);
-
-    var boardEdge = ElevatorBoardEdge.createElevatorBoardEdge(offboard1, onboard1);
-
-    var hopEdge = ElevatorHopEdge.createElevatorHopEdge(
-      onboard1,
-      onboard2,
-      StreetTraversalPermission.PEDESTRIAN,
-      Accessibility.POSSIBLE
-    );
-
-    var alightEdge = ElevatorAlightEdge.createElevatorAlightEdge(onboard2, offboard2);
-
-    currentState = EdgeTraverser.traverseEdges(
-      currentState,
-      List.of(link, boardEdge, hopEdge, alightEdge)
-    ).orElseThrow();
-    return this;
-  }
-
-  public TestStateBuilder entrance(String name) {
-    count++;
-    var from = (StreetVertex) currentState.vertex;
-    var to = new StationEntranceVertex(count, count, 12345, "A", Accessibility.POSSIBLE);
-
-    var edge = StreetModelForTest.streetEdgeBuilder(
-      from,
-      to,
-      30,
-      StreetTraversalPermission.PEDESTRIAN
-    )
-      .withName(name)
-      .buildAndConnect();
-    currentState = requireSingleState(edge.traverse(currentState));
-    return this;
-  }
-
   public TestStateBuilder stop(RegularStop stop) {
     return arriveAtStop(stop);
   }
@@ -184,14 +128,6 @@ public class TestStateBuilder {
     }
     currentState = requireSingleState(edge.traverse(currentState));
     return this;
-  }
-
-  private static StreetVertex intersection(int count) {
-    return StreetModelForTest.intersectionVertex(count, count);
-  }
-
-  private static ElevatorHopVertex elevator(int count, String label) {
-    return new ElevatorHopVertex(StreetModelForTest.intersectionVertex(count, count), label);
   }
 
   private State requireSingleState(State[] states) {
