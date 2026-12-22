@@ -2,4 +2,4 @@ mkdocs==1.6.1
 mkdocs-material==9.8.2
 mike==2.2.0
 mkdocs-no-sitemap-plugin==0.0.1
-pygments==2.21.0
+pygments==2.21.1
