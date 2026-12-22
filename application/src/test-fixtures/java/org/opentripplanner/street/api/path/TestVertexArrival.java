@@ -3,6 +3,7 @@ package org.opentripplanner.street.api.path;
 import java.time.Duration;
 import java.time.Instant;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.search.TraverseMode;
 
 /// A [VertexArrival] for tests with the given values, instead of one from a street search.
 public final class TestVertexArrival implements VertexArrival {
@@ -74,9 +75,18 @@ public final class TestVertexArrival implements VertexArrival {
     return distance;
   }
 
+  /// A path with a single leg, which has the values of this arrival.
   @Override
   public StreetPath toPath() {
-    return StreetPath.EMPTY;
+    return TestStreetPath.of(
+      TestStreetLeg.of()
+        .withMode(containsModeCar ? TraverseMode.CAR : TraverseMode.WALK)
+        .withStartTime(startTime())
+        .withDuration(duration)
+        .withDistanceMeters(distance)
+        .withGeneralizedCost(generalizedCost.toSeconds())
+        .build()
+    );
   }
 
   @Override

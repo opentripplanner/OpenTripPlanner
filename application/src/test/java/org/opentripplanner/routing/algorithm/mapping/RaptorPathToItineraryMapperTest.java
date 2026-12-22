@@ -52,10 +52,8 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.service.shape.ShapeTestFactory;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
+import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.path.DefaultVertexArrival;
-import org.opentripplanner.street.search.state.State;
-import org.opentripplanner.street.search.state.TestStateBuilder;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
@@ -212,22 +210,20 @@ public class RaptorPathToItineraryMapperTest {
       TEST_MODEL.stop("A:Stop:2").build()
     );
 
-    State state = TestStateBuilder.ofWalking().streetEdge().streetEdge().build();
+    int durationSeconds = 600;
+    var arrival = TestVertexArrival.ofWalking().withDurationSeconds(durationSeconds).build();
     FlexAccessEgress flexAccessEgress = new FlexAccessEgress(
       S1,
-      new FlexPathDurations(0, (int) state.getElapsedTimeSeconds(), 0, 0),
+      new FlexPathDurations(0, durationSeconds, 0, 0),
       0,
       1,
       flexTrip,
-      DefaultVertexArrival.of(state),
+      arrival,
       true,
       RoutingBookingInfo.NOT_SET
     );
     RaptorAccessEgress access = new FlexAccessEgressAdapter(flexAccessEgress);
-    RaptorAccessEgress egress = new DefaultAccessEgress(
-      S2.getIndex(),
-      DefaultVertexArrival.of(state)
-    );
+    RaptorAccessEgress egress = new DefaultAccessEgress(S2.getIndex(), arrival);
     PathLeg<RaptorTripSchedule> egressLeg = new EgressPathLeg<>(egress, 0, 0, 0);
     PathLeg<RaptorTripSchedule> transferLeg = new TransferPathLeg<>(
       S1.getIndex(),
