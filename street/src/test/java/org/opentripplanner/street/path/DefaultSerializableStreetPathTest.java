@@ -18,7 +18,7 @@ class DefaultSerializableStreetPathTest {
   private static final Instant START_TIME = Instant.parse("2007-12-03T10:15:30.00Z");
   private static final Instant LATER = START_TIME.plus(Duration.ofHours(1));
 
-  private final DefaultStreetPath path = StreetPathForTest.path(
+  private final DefaultStreetPath path = TestStreetPath.path(
     TestStateBuilder.ofWalking()
       .testEdge(b -> b.withDurationSeconds(10).withDistanceMeters(15))
       .testEdge(b -> b.withDurationSeconds(20).withDistanceMeters(25))

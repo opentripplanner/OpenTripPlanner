@@ -3,9 +3,9 @@ package org.opentripplanner.street.path;
 import org.opentripplanner.street.search.state.State;
 
 /// Creates [DefaultStreetPath]s for tests.
-public class StreetPathForTest {
+public class TestStreetPath {
 
-  private StreetPathForTest() {}
+  private TestStreetPath() {}
 
   /// The chronological path of the search ending in the given state, see
   /// [DefaultVertexArrival#toPath()].

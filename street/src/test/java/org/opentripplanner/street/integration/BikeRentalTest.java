@@ -27,7 +27,7 @@ import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.StreetPathForTest;
+import org.opentripplanner.street.path.TestStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -690,7 +690,7 @@ public class BikeRentalTest extends GraphRoutingTest {
       return null;
     }
 
-    return StreetPathForTest.path(state)
+    return TestStreetPath.path(state)
       .states()
       .stream()
       .filter(s -> s.getBackEdge() instanceof StreetEdge || s.getVertex() == toVertex)

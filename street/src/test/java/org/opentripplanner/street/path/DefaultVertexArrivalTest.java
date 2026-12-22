@@ -32,7 +32,7 @@ class DefaultVertexArrivalTest {
 
     assertEquals(Cost.costOfSeconds(25), subject.generalizedCost());
     assertEquals(Duration.ofSeconds(25), subject.duration());
-    var path = StreetPathForTest.path(state);
+    var path = TestStreetPath.path(state);
     assertEquals(path.startTime(), subject.startTime());
     assertEquals(path.endTime(), subject.endTime());
     assertEquals(25.0, subject.traversalDistance(), 1e-9);
@@ -71,7 +71,7 @@ class DefaultVertexArrivalTest {
       .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
       .testEdge(b -> b.withDurationSeconds(5).withWeight(5))
       .build();
-    var other = StreetPathForTest.path(otherState);
+    var other = TestStreetPath.path(otherState);
 
     var continued = arrival
       .continueSearchAfter(Duration.ofSeconds(60), DefaultVertexArrival.of(otherState))
