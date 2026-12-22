@@ -1,19 +1,20 @@
 package org.opentripplanner.graph_builder.module.islandpruning.moduletests;
 
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.PRUNE_BELOW_6;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.U;
 import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.hasPathway;
 import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.hasWalkableStreetEdge;
 import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.linkTargets;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.v;
+import static org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment.withMainRing;
 import static org.opentripplanner.street.model.StreetModelForTest.bidirectional;
-import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
 import static org.opentripplanner.street.model.StreetModelForTest.transitEntranceVertex;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningLinkingEnvironment;
-import org.opentripplanner.graph_builder.module.islandpruning.IslandPruningParameters;
 import org.opentripplanner.graph_builder.module.islandpruning.PrunedStopIsland;
-import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
@@ -23,40 +24,8 @@ import org.opentripplanner.street.model.vertex.Vertex;
  */
 class StrandedEntranceRelinkedTest {
 
-  /** 0.0001 degrees, about 11 meters at the equator. */
-  private static final double U = 0.0001;
-
-  private static final IslandPruningParameters PRUNE_BELOW_6 = IslandPruningParameters.of()
-    .withPruningThresholdIslandWithoutStops(6)
-    .withPruningThresholdIslandWithStops(6)
-    .withAdaptivePruningFactor(1)
-    .build();
-
-  private static IntersectionVertex v(double lat, double lon) {
-    return intersectionVertex(lat * U, lon * U);
-  }
-
   @Test
   void entranceOnPrunedIslandIsRelinkedToMainNetwork() {
-    // Main street network: a ring of eight intersections (about 44 x 44 m), larger than the island
-    // so that it is never considered for pruning.
-    var a = v(0, 0);
-    var m1 = v(0, 2);
-    var b = v(0, 4);
-    var m2 = v(2, 4);
-    var c = v(4, 4);
-    var m3 = v(4, 2);
-    var d = v(4, 0);
-    var m4 = v(2, 0);
-    bidirectional(a, m1);
-    bidirectional(m1, b);
-    bidirectional(b, m2);
-    bidirectional(m2, c);
-    bidirectional(c, m3);
-    bidirectional(m3, d);
-    bidirectional(d, m4);
-    bidirectional(m4, a);
-
     // Island: a short street about 22 m north of the main network, not connected to it.
     var i0 = v(6, 1);
     var i1 = v(6, 3);
@@ -65,7 +34,7 @@ class StrandedEntranceRelinkedTest {
     // The entrance stands right next to the island street, so the initial linking connects it to
     // the island. The platform is only reachable through the entrance.
     var entrance = transitEntranceVertex("entrance", 5.8 * U, 2 * U);
-    var env = IslandPruningLinkingEnvironment.of(a, m1, b, m2, c, m3, d, m4, i0, i1, entrance);
+    var env = withMainRing(i0, i1, entrance);
     var platform = env.addPathwayPlatform("platform", 7 * U, 2 * U, entrance);
     env.link();
 
@@ -77,13 +46,7 @@ class StrandedEntranceRelinkedTest {
 
     // The island has 2 intersections, the entrance and the split vertices created by linking: a
     // threshold of 6 prunes it.
-    env.prune(
-      IslandPruningParameters.of()
-        .withPruningThresholdIslandWithoutStops(6)
-        .withPruningThresholdIslandWithStops(6)
-        .withAdaptivePruningFactor(1)
-        .build()
-    );
+    env.prune(PRUNE_BELOW_6);
 
     assertWithMessage("Precondition: the island street lost its walk access")
       .that(islandVertices.stream().anyMatch(v -> hasWalkableStreetEdge(v)))
@@ -117,15 +80,38 @@ class StrandedEntranceRelinkedTest {
   }
 
   @Test
+  void entranceOnPrunedIslandIsRelinkedToStreetOnItsLevel() {
+    var i0 = v(6, 1);
+    var i1 = v(6, 3);
+    bidirectional(i0, i1);
+    // A tunnel connected to the main network, further away from the entrance than the ring.
+    var tunnelEnd = v(3, 5);
+    var entrance = transitEntranceVertex("entrance", 5.8 * U, 2 * U);
+    var env = withMainRing(i0, i1, tunnelEnd, entrance);
+    bidirectional(env.southeastCorner(), tunnelEnd);
+    env.setStreetLevel(i0, -1);
+    env.setStreetLevel(tunnelEnd, -1);
+    env.setEntranceLevel(entrance, -1);
+    env.link();
+    assertWithMessage("Precondition: entrance is initially linked to the island street only")
+      .that(linkTargets(entrance).stream().map(Vertex::getLat).distinct().toList())
+      .containsExactly(i0.getLat());
+
+    env.prune(PRUNE_BELOW_6);
+
+    assertWithMessage("Entrance must be relinked on its own level, not to the closest street")
+      .that(linkTargets(entrance))
+      .containsExactly(tunnelEnd);
+  }
+
+  @Test
   void entranceOnPrunedIslandOutOfLinkingRangeLosesItsLinks() {
-    var ring = mainRing();
     // Island: a short street about 180 m north of the main network, beyond the linking radius.
     var i0 = v(20, 1);
     var i1 = v(20, 3);
     bidirectional(i0, i1);
     var entrance = transitEntranceVertex("entrance", 19.8 * U, 2 * U);
-    var env = IslandPruningLinkingEnvironment.of(ring.toArray(new Vertex[0]));
-    env.add(i0).add(i1).add(entrance);
+    var env = withMainRing(i0, i1, entrance);
     var platform = env.addPathwayPlatform("platform", 21 * U, 2 * U, entrance);
     env.link();
 
@@ -159,13 +145,11 @@ class StrandedEntranceRelinkedTest {
 
   @Test
   void stopAndEntranceOnSameIslandAreReportedTogether() {
-    var ring = mainRing();
     var i0 = v(6, 1);
     var i1 = v(6, 3);
     bidirectional(i0, i1);
     var entrance = transitEntranceVertex("entrance", 6 * U, U);
-    var env = IslandPruningLinkingEnvironment.of(ring.toArray(new Vertex[0]));
-    env.add(i0).add(i1).add(entrance);
+    var env = withMainRing(i0, i1, entrance);
     var stop = env.addStop("stop", 6 * U, 3 * U, false);
     env.link();
 
@@ -194,15 +178,6 @@ class StrandedEntranceRelinkedTest {
       .that(issues)
       .hasSize(1);
     return issues.getFirst();
-  }
-
-  /** A ring of eight intersections, about 44 x 44 m, never pruned. */
-  private static List<IntersectionVertex> mainRing() {
-    var ring = List.of(v(0, 0), v(0, 2), v(0, 4), v(2, 4), v(4, 4), v(4, 2), v(4, 0), v(2, 0));
-    for (int i = 0; i < ring.size(); i++) {
-      bidirectional(ring.get(i), ring.get((i + 1) % ring.size()));
-    }
-    return ring;
   }
 
   private static String describe(IslandPruningLinkingEnvironment env, Vertex v) {

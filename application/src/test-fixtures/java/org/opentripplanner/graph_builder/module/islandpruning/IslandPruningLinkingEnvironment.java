@@ -1,6 +1,8 @@
 package org.opentripplanner.graph_builder.module.islandpruning;
 
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.street.model.StreetModelForTest.bidirectional;
+import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -17,12 +19,17 @@ import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.PathwayEdge;
 import org.opentripplanner.street.model.edge.StreetEdge;
 import org.opentripplanner.street.model.edge.StreetTransitEntityLink;
+import org.opentripplanner.street.model.vertex.IntersectionVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.TraverseMode;
 import org.opentripplanner.street.search.TraverseModeSet;
+import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
+import org.opentripplanner.street.service.osminfo.internal.DefaultOsmInfoGraphBuildRepository;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
+import org.opentripplanner.transit.model.site.Entrance;
+import org.opentripplanner.transit.model.site.StopLevel;
 import org.opentripplanner.transit.service.SiteRepository;
 import org.opentripplanner.transit.service.SiteRepositoryBuilder;
 import org.opentripplanner.transit.service.TransitRepository;
@@ -34,20 +41,59 @@ import org.opentripplanner.transit.service.TransitRepository;
  */
 public class IslandPruningLinkingEnvironment {
 
+  /** 0.0001 degrees, about 11 meters at the equator. */
+  public static final double U = 0.0001;
+
+  public static final IslandPruningParameters PRUNE_BELOW_6 = IslandPruningParameters.of()
+    .withPruningThresholdIslandWithoutStops(6)
+    .withPruningThresholdIslandWithStops(6)
+    .withAdaptivePruningFactor(1)
+    .build();
+
+  private final IntersectionVertex southeastCorner = v(0, 4);
+  private final IntersectionVertex northMidpoint = v(4, 2);
   private final Graph graph = new Graph();
   private final SiteRepositoryBuilder siteRepository = SiteRepository.of();
   private final DataImportIssueStore issueStore = new DefaultDataImportIssueStore();
+  private final OsmInfoGraphBuildRepository osmInfo = new DefaultOsmInfoGraphBuildRepository();
   private TransitRepository transitRepository;
   private StreetLinkerModule streetLinkerModule;
 
   private IslandPruningLinkingEnvironment(Vertex... vertices) {
+    var ring = List.of(
+      v(0, 0),
+      v(0, 2),
+      southeastCorner,
+      v(2, 4),
+      v(4, 4),
+      northMidpoint,
+      v(4, 0),
+      v(2, 0)
+    );
+    for (int i = 0; i < ring.size(); i++) {
+      bidirectional(ring.get(i), ring.get((i + 1) % ring.size()));
+      graph.addVertex(ring.get(i));
+    }
     for (Vertex vertex : vertices) {
-      graph.addVertex(vertex);
+      add(vertex);
     }
   }
 
-  public static IslandPruningLinkingEnvironment of(Vertex... vertices) {
+  /** An eight-intersection ring, about 44 x 44 m, plus the vertices specific to this test. */
+  public static IslandPruningLinkingEnvironment withMainRing(Vertex... vertices) {
     return new IslandPruningLinkingEnvironment(vertices);
+  }
+
+  public static IntersectionVertex v(double lat, double lon) {
+    return intersectionVertex(lat * U, lon * U);
+  }
+
+  public IntersectionVertex southeastCorner() {
+    return southeastCorner;
+  }
+
+  public IntersectionVertex northMidpoint() {
+    return northMidpoint;
   }
 
   public Graph graph() {
@@ -59,9 +105,34 @@ public class IslandPruningLinkingEnvironment {
     return issueStore.listIssues();
   }
 
-  public IslandPruningLinkingEnvironment add(Vertex vertex) {
+  private void add(Vertex vertex) {
+    if (vertex instanceof TransitEntranceVertex entrance) {
+      siteRepository.withEntrance(
+        Entrance.of(entrance.getId())
+          .withName(entrance.getName())
+          .withCoordinate(entrance.toWgsCoordinate())
+          .build()
+      );
+    }
     graph.addVertex(vertex);
-    return this;
+  }
+
+  /** Put an entrance that is already in the environment on the given level. */
+  public void setEntranceLevel(TransitEntranceVertex entrance, double level) {
+    siteRepository.withEntrance(
+      Entrance.of(entrance.getId())
+        .withName(entrance.getName())
+        .withCoordinate(entrance.toWgsCoordinate())
+        .withLevel(new StopLevel("level " + level, level))
+        .build()
+    );
+  }
+
+  /** Put all street edges from and to the vertex on the given level. */
+  public void setStreetLevel(Vertex vertex, double level) {
+    Stream.concat(vertex.getOutgoing().stream(), vertex.getIncoming().stream())
+      .filter(StreetEdge.class::isInstance)
+      .forEach(e -> osmInfo.addLevel(e, level));
   }
 
   /**
@@ -102,7 +173,7 @@ public class IslandPruningLinkingEnvironment {
     graph.index();
     streetLinkerModule = new StreetLinkerModule(
       graph,
-      GraphBuildLinkerTestFactory.of(graph),
+      GraphBuildLinkerTestFactory.of(graph, osmInfo),
       new DefaultVehicleParkingRepository(),
       transitRepository,
       new TimetableDataImport(),

@@ -14,7 +14,6 @@ import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.street.api.linking.GraphBuildLinker;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VehicleParkingHelper;
-import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.edge.VehicleParkingEdge;
 import org.opentripplanner.street.model.vertex.StationCentroidVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
@@ -146,10 +145,14 @@ public class StreetLinkerModule implements GraphBuilderModule {
     }
   }
 
+  /**
+   * Link the transit entrances to the street network. Entrances which already have street links are
+   * skipped, so this can be called again to relink the ones that island pruning has unlinked.
+   */
   public void linkTransitEntrances() {
     LOG.info("Linking transit entrances to graph...");
     for (var v : graph.findVertices(TransitEntranceVertex.class)) {
-      if (v.hasAnyOutgoingMatching(StreetTransitEntranceLink.class::isInstance)) {
+      if (v.isLinkedToStreet()) {
         continue;
       }
       var entrance = transitRepository.getSiteRepository().getEntrance(v.getId());

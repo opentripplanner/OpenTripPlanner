@@ -22,7 +22,6 @@ import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.model.edge.AreaEdge;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.StreetEdge;
-import org.opentripplanner.street.model.edge.StreetTransitEntranceLink;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.TransitEntranceVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
@@ -426,45 +425,44 @@ public class IslandPruningModule implements GraphBuilderModule {
     if (traverseMode == TraverseMode.WALK) {
       // note: do not unlink stop if only CAR mode is pruned
       // maybe this needs more logic for flex routing cases
-      List<VertexLabel> stopLabels = new ArrayList<>();
-      for (var v : island.stopVertices()) {
-        stopLabels.add(v.getLabel());
-        Collection<Edge> edges = new ArrayList<>(v.getOutgoing());
-        edges.addAll(v.getIncoming());
-        for (Edge e : edges) {
-          graph.removeEdge(e);
-        }
-      }
-      // entrances are street vertices of the island, unlink them the same way as stops
-      List<VertexLabel> entranceLabels = new ArrayList<>();
-      for (Vertex v : island.streetVertices()) {
-        if (v instanceof TransitEntranceVertex) {
-          entranceLabels.add(v.getLabel());
-          Collection<Edge> edges = new ArrayList<>(v.getOutgoing());
-          edges.addAll(v.getIncoming());
-          for (Edge e : edges) {
-            if (e instanceof StreetTransitEntranceLink) {
-              graph.removeEdge(e);
-            }
-          }
-        }
-      }
-      unlinkedEntrances += entranceLabels.size();
-      if (!stopLabels.isEmpty() || !entranceLabels.isEmpty()) {
-        // issue about stops and entrances that got unlinked in pruning
-        issueStore.add(
-          new PrunedStopIsland(
-            island,
-            nothru,
-            restricted,
-            removed,
-            stopLabels.stream().map(Object::toString).collect(Collectors.joining(",")),
-            entranceLabels.stream().map(Object::toString).collect(Collectors.joining(","))
-          )
-        );
-      }
+      unlinkTransitVertices(island, nothru, restricted, removed);
     }
     issueStore.add(new GraphIsland(island, nothru, restricted, removed, traverseMode.name()));
     return true;
+  }
+
+  /**
+   * Remove the street links of the stops and entrances on a pruned walk island, and report them in
+   * a single issue. The pathways of the entrances are kept.
+   */
+  private void unlinkTransitVertices(Subgraph island, int nothru, int restricted, int removed) {
+    List<VertexLabel> stopLabels = new ArrayList<>();
+    for (var stop : island.stopVertices()) {
+      stopLabels.add(stop.getLabel());
+      stop.getOutgoing().forEach(graph::removeEdge);
+      stop.getIncoming().forEach(graph::removeEdge);
+    }
+    // the subgraph keeps entrances among its street vertices
+    List<VertexLabel> entranceLabels = new ArrayList<>();
+    for (Vertex v : island.streetVertices()) {
+      if (v instanceof TransitEntranceVertex entrance) {
+        entranceLabels.add(entrance.getLabel());
+        entrance.streetLinks().forEach(graph::removeEdge);
+      }
+    }
+    unlinkedEntrances += entranceLabels.size();
+    if (!stopLabels.isEmpty() || !entranceLabels.isEmpty()) {
+      // issue about stops and entrances that got unlinked in pruning
+      issueStore.add(
+        new PrunedStopIsland(
+          island,
+          nothru,
+          restricted,
+          removed,
+          stopLabels.stream().map(Object::toString).collect(Collectors.joining(",")),
+          entranceLabels.stream().map(Object::toString).collect(Collectors.joining(","))
+        )
+      );
+    }
   }
 }
