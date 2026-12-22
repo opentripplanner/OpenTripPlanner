@@ -24,24 +24,24 @@ class ClosableFacilitiesTest {
   void anElevatorWithAnIdMayBeClosed() {
     var path = new DefaultSerializableStreetPath(List.of(STREET, elevator("C", "Lutz:1")));
 
-    assertThat(ClosableFacilities.ids(path)).containsExactly("Lutz:1");
-    assertThat(ClosableFacilities.mayBeClosed(path)).isTrue();
+    assertThat(path.closableFacilities()).containsExactly("Lutz:1");
+    assertThat(!path.closableFacilities().isEmpty()).isTrue();
   }
 
   @Test
   void anElevatorWithoutAnIdCanNotBeClosed() {
     var path = new DefaultSerializableStreetPath(List.of(STREET, elevator("D", null)));
 
-    assertThat(ClosableFacilities.ids(path)).isEmpty();
-    assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
+    assertThat(path.closableFacilities()).isEmpty();
+    assertThat(!path.closableFacilities().isEmpty()).isFalse();
   }
 
   @Test
   void aPathWithoutEdgesCanNotBeClosed() {
     var path = SerializableStreetPath.straightLine(100);
 
-    assertThat(ClosableFacilities.ids(path)).isEmpty();
-    assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
+    assertThat(path.closableFacilities()).isEmpty();
+    assertThat(!path.closableFacilities().isEmpty()).isFalse();
   }
 
   private static Edge elevator(String label, String id) {

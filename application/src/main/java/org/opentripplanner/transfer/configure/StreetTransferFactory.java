@@ -12,7 +12,6 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transfer.dataimport.StopsVisitedByPatterns;
-import org.opentripplanner.transfer.streetadapter.ClosableFacilities;
 import org.opentripplanner.transfer.streetadapter.RaptorStopIndexAdaptor;
 import org.opentripplanner.transfer.streetadapter.RegularTransferPreferencesMapper;
 import org.opentripplanner.transfer.streetadapter.StreetTransferPathProvider;
@@ -152,7 +151,7 @@ public final class StreetTransferFactory {
    */
   static @Nullable Predicate<NearbyStop> mayBeClosed(TransferParameters<?> parameters) {
     return parameters.pathAlternatives()
-      ? stop -> ClosableFacilities.mayBeClosed(stop.toSerializablePath())
+      ? stop -> !stop.toSerializablePath().closableFacilities().isEmpty()
       : null;
   }
 
