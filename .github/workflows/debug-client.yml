@@ -19,6 +19,9 @@ on:
     # path filtering not supported https://github.com/orgs/community/discussions/45899
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   debug-client:
     if: github.repository_owner == 'opentripplanner'
@@ -26,6 +29,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:

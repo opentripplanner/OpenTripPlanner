@@ -12,6 +12,9 @@ concurrency:
   group: performance-test
   queue: max
 
+permissions:
+  contents: read
+
 jobs:
   perf-test:
     if: github.repository_owner == 'opentripplanner' && !startsWith(github.event.head_commit.message ,'Bump serialization version id for') && !startsWith(github.event.head_commit.message ,'Upgrade debug client to version')
@@ -71,6 +74,7 @@ jobs:
         if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up JDK
         if: matrix.profile == 'core' || github.ref == 'refs/heads/dev-2.x'

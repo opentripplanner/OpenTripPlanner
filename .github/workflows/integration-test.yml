@@ -5,6 +5,10 @@ on:
     types:
       - labeled
       - synchronize
+
+permissions:
+  contents: read
+
 env:
   MAVEN_ARGS: "--no-transfer-progress -Dstyle.color=always"
 
@@ -15,6 +19,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6

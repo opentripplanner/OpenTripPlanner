@@ -8,6 +8,9 @@ on:
   merge_group:
     branches:
       - dev-2.x
+
+permissions:
+  contents: read
  
 jobs:
   validate-gtfs-schema:
@@ -18,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # the fetch below reads the public repository, it needs no stored token
+          persist-credentials: false
 
       - name: 'Fetch dev.2.x for diffing'
         run: |
@@ -43,6 +49,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # the fetch below reads the public repository, it needs no stored token
+          persist-credentials: false
 
       - name: 'Fetch dev.2.x for diffing'
         run: |

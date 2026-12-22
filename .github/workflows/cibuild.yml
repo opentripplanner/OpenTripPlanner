@@ -17,6 +17,12 @@ on:
     branches:
       - master
       - dev-2.x
+
+# The repository default gives every job a write-all token. Only the GitHub Packages deploy in
+# build-linux writes with it, the docs push uses CHANGELOG_TOKEN.
+permissions:
+  contents: read
+
 env:
   # maven default arguments to make the log quieter and colourful
   MAVEN_ARGS: "--no-transfer-progress -Dstyle.color=always"
@@ -25,11 +31,16 @@ jobs:
   build-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    permissions:
+      contents: read
+      # mvn deploy to GitHub Packages on push to master and dev-2.x
+      packages: write
     steps:
       # Starting in v2.2 checkout action fetches all tags when fetch-depth=0, for auto-versioning.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # nodejs is needed because Spotless runs Prettier through node/npm
       - uses: actions/setup-node@v7
@@ -85,6 +96,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
@@ -123,6 +136,8 @@ jobs:
       - uses: actions/checkout@v7
         # for a simple PR where we don't push, we don't need any credentials
         if: github.event_name != 'push'
+        with:
+          persist-credentials: false
 
       - name: Install Python dependencies
         run: pip install -r doc/user/requirements.txt
@@ -199,6 +214,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
