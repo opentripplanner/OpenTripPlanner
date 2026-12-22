@@ -19,7 +19,7 @@ public class TestStreetPathHelper {
    */
   @Deprecated
   public static List<State> states(StreetPath path) {
-    return ((DefaultStreetPath) path).states();
+    return ((DefaultStreetPath) path).listStates();
   }
 
   /**

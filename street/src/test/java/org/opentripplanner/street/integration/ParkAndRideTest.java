@@ -178,7 +178,7 @@ public abstract class ParkAndRideTest extends GraphRoutingTest {
     }
 
     return TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .map(s ->
         String.format(

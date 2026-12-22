@@ -691,7 +691,7 @@ public class BikeRentalTest extends GraphRoutingTest {
     }
 
     return TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() instanceof StreetEdge || s.getVertex() == toVertex)
       .map(s ->

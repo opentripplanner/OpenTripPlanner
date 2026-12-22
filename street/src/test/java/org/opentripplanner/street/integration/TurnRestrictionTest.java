@@ -101,7 +101,7 @@ public class TurnRestrictionTest {
     // the shortest path is 1st to Main, Main to 2nd, 2nd to Broad and Broad until the
     // corner of Broad and 3rd.
 
-    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).listStates();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -130,7 +130,7 @@ public class TurnRestrictionTest {
     // the shortest path is 1st to Main, Main to 2nd, 2nd to Broad and Broad until the
     // corner of Broad and 3rd.
 
-    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).listStates();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", states.get(0).getVertex().getLabelString());
@@ -171,7 +171,7 @@ public class TurnRestrictionTest {
     // However, most of these turns are not allowed. Instead, the shortest allowed
     // path is 1st to Broad, Broad to 3rd.
 
-    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).listStates();
     assertEquals(5, states.size());
 
     assertEquals("maple_1st", getParentLabelString(states.get(0).getVertex()));

@@ -166,7 +166,7 @@ public class SimpleIntersectionTraversalCalculatorTest {
       .withTo(to)
       .getShortestPathTree();
     var wentRightWay = TestStreetPath.path(tree.getState(to))
-      .states()
+      .listStates()
       .stream()
       .anyMatch(state -> state.getBackEdge() == roundabout.southToEast());
     assertTrue(wentRightWay);

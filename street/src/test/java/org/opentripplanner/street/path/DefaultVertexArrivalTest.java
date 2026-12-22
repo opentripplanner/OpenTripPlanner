@@ -49,7 +49,7 @@ class DefaultVertexArrivalTest {
 
     // An arriveBy search traverses the edges backward in time
     var chronologicalEdges = arriveBy ? edgesInSearchOrder.reversed() : edgesInSearchOrder;
-    var edges = path.states().stream().skip(1).map(State::getBackEdge).toList();
+    var edges = path.listStates().stream().skip(1).map(State::getBackEdge).toList();
     assertEquals(chronologicalEdges, edges);
     assertEquals(subject.duration(), path.duration());
     assertEquals(subject.generalizedCost(), path.generalizedCost());
@@ -114,7 +114,7 @@ class DefaultVertexArrivalTest {
   }
 
   private static List<Edge> edgesOf(DefaultStreetPath path) {
-    return path.states().stream().skip(1).map(State::getBackEdge).toList();
+    return path.listStates().stream().skip(1).map(State::getBackEdge).toList();
   }
 
   @Test

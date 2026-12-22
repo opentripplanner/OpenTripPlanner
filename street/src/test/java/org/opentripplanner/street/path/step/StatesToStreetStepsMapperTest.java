@@ -247,7 +247,7 @@ class StatesToStreetStepsMapperTest {
   private static List<StreetStep> buildWalkSteps(TestStateBuilder builder) {
     var result = builder.build();
     var mapper = new StatesToStreetStepsMapper(
-      TestStreetPath.path(result).states(),
+      TestStreetPath.path(result).listStates(),
       null,
       0,
       new NoopStreetDetailsService()

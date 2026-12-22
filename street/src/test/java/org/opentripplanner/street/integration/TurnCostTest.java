@@ -185,7 +185,7 @@ public class TurnCostTest {
       .getShortestPathTree();
     State state = tree.getState(bottomLeft);
     assertNotNull(state);
-    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).listStates();
 
     // Without turn costs, this path costs 2x100 + 2x50 = 300.
     assertEquals(expectedDuration, states.getLast().getElapsedTimeSeconds());

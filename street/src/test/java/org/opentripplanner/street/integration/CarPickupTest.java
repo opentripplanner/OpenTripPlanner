@@ -212,7 +212,7 @@ public class CarPickupTest extends GraphRoutingTest {
 
     return state != null
       ? TestStreetPath.path(state)
-          .states()
+          .listStates()
           .stream()
           .map(s ->
             String.format(

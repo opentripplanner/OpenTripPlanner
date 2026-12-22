@@ -403,7 +403,7 @@ public class BikeWalkingTest extends GraphRoutingTest {
     }
 
     return TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .map(s ->
         String.format(

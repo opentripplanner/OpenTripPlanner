@@ -212,7 +212,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     assertNotNull(state, "arriveBy should find a path");
 
     var descriptor = TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(s -> formatState(s))
@@ -419,7 +419,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     assertNotNull(state, "arriveBy should find a path");
 
     var descriptor = TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(this::formatState)
@@ -600,7 +600,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     assertNotNull(state, "arriveBy should find a path");
 
     var arriveBy = TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(this::formatState)
@@ -666,7 +666,7 @@ public class ScooterRentalGeofencingTest extends GraphRoutingTest {
     }
 
     return TestStreetPath.path(state)
-      .states()
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(this::formatState)

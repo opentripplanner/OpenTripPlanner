@@ -38,7 +38,7 @@ public final class DefaultStreetPath implements StreetPath {
   private final List<Edge> edges;
 
   /// Create a path from chronologically ordered states and edges, which run forward in time.
-  DefaultStreetPath(List<State> states, List<Edge> edges) {
+  public DefaultStreetPath(List<State> states, List<Edge> edges) {
     validate(states, edges);
     this.states = states;
     this.edges = edges;
@@ -177,14 +177,14 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   /// Get all the states of this path in chronological order
-  public List<State> states() {
+  public List<State> listStates() {
     return states;
   }
 
   /// Get the last state in the path
   @Deprecated
   State lastState() {
-    return states().getLast();
+    return listStates().getLast();
   }
 
   ElevationProfile elevation(boolean geoidElevation, double ellipsoidToGeoidDifference) {
@@ -240,7 +240,7 @@ public final class DefaultStreetPath implements StreetPath {
   /// @param startIdx the first state index (inclusive)
   /// @param endIdx the end state index (exclusive)
   DefaultStreetPath subPath(int startIdx, int endIdx) {
-    var subStates = states().subList(startIdx, endIdx);
+    var subStates = listStates().subList(startIdx, endIdx);
     var subEdges = edges.subList(startIdx, endIdx - 1);
     return new DefaultStreetPath(subStates, subEdges);
   }

@@ -42,7 +42,7 @@ class DefaultSerializableStreetPathTest {
 
     var reTraversed = (DefaultStreetPath) subject.reTraverse(request).orElseThrow();
 
-    assertThat(reTraversed.states()).hasSize(3);
+    assertThat(reTraversed.listStates()).hasSize(3);
     assertThat(reTraversed.startTime()).isEqualTo(LATER);
     assertThat(reTraversed.duration()).isEqualTo(Duration.ofSeconds(30));
     assertThat(reTraversed.toSerializable()).isEqualTo(subject);

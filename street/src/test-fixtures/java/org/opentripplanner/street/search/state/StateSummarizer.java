@@ -19,7 +19,7 @@ public class StateSummarizer {
   /// case for both depart-at and arrive-by searches.
   public static List<String> summarize(State state) {
     return ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath())
-      .states()
+      .listStates()
       .stream()
       .filter(s -> s.getBackEdge() != null)
       .map(StateSummarizer::toString)
