@@ -7,10 +7,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
+import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.StreetTraversalPermission;
 import org.opentripplanner.street.search.state.State;
@@ -27,7 +30,7 @@ class NearbyStopFinderVisitorTest {
 
   @Test
   void collectsTransitStops() {
-    var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false);
+    var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false, StreetMode.WALK);
 
     var state = TestStateBuilder.ofWalking().streetEdge().stop(STOP).build();
     visitor.visitVertex(state);
@@ -36,11 +39,70 @@ class NearbyStopFinderVisitorTest {
     assertEquals(List.of(expected), visitor.transitStopsFound());
   }
 
+  @ParameterizedTest
+  @EnumSource(
+    names = {
+      "NOT_SET",
+      "WALK",
+      "BIKE",
+      "CAR",
+      "BIKE_TO_PARK",
+      "CAR_TO_PARK",
+      "CARPOOL",
+      "FLEXIBLE",
+    }
+  )
+  void collectsEachTransitStopOnlyOnce(StreetMode mode) {
+    var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false, mode);
+
+    // States on different "planes" do not dominate each other, so the same stop can be visited
+    // more than once. The first one visited has the lowest weight and should be kept.
+    var first = TestStateBuilder.ofWalking().streetEdge("short", 10).stop(STOP).build();
+    var second = TestStateBuilder.ofWalking().streetEdge("long", 100).stop(STOP).build();
+    visitor.visitVertex(first);
+    visitor.visitVertex(second);
+
+    var expected = NearbyStop.nearbyStopForState(first, STOP.getId());
+    assertEquals(List.of(expected), visitor.transitStopsFound());
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+    mode = EnumSource.Mode.EXCLUDE,
+    names = {
+      "NOT_SET",
+      "WALK",
+      "BIKE",
+      "CAR",
+      "BIKE_TO_PARK",
+      "CAR_TO_PARK",
+      "CARPOOL",
+      "FLEXIBLE",
+    }
+  )
+  void collectsTransitStopMoreThanOnceForRentalAndPickup(StreetMode mode) {
+    var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false, mode);
+
+    // For these modes, e.g. a walk-only and a rental path to the same stop are different options
+    var first = TestStateBuilder.ofWalking().streetEdge("short", 10).stop(STOP).build();
+    var second = TestStateBuilder.ofWalking().streetEdge("long", 100).stop(STOP).build();
+    visitor.visitVertex(first);
+    visitor.visitVertex(second);
+
+    assertEquals(
+      List.of(
+        NearbyStop.nearbyStopForState(first, STOP.getId()),
+        NearbyStop.nearbyStopForState(second, STOP.getId())
+      ),
+      visitor.transitStopsFound()
+    );
+  }
+
   @Test
   void skipsOriginVertices() {
     var state = TestStateBuilder.ofWalking().streetEdge().stop(STOP).build();
     var originVertices = Set.of(state.getVertex());
-    var visitor = new NearbyStopFinderVisitor(originVertices, Set.of(), false);
+    var visitor = new NearbyStopFinderVisitor(originVertices, Set.of(), false, StreetMode.WALK);
 
     visitor.visitVertex(state);
 
@@ -51,7 +113,7 @@ class NearbyStopFinderVisitorTest {
   void skipsIgnoreStops() {
     var state = TestStateBuilder.ofWalking().streetEdge().stop(STOP).build();
     var ignoreStops = Set.of(STOP.getId());
-    var visitor = new NearbyStopFinderVisitor(Set.of(), ignoreStops, false);
+    var visitor = new NearbyStopFinderVisitor(Set.of(), ignoreStops, false, StreetMode.WALK);
 
     visitor.visitVertex(state);
 
@@ -60,7 +122,7 @@ class NearbyStopFinderVisitorTest {
 
   @Test
   void skipsNonTransitVertices() {
-    var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false);
+    var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false, StreetMode.WALK);
 
     // State at a regular intersection, not a transit stop
     var state = TestStateBuilder.ofWalking().streetEdge().build();
@@ -78,7 +140,7 @@ class NearbyStopFinderVisitorTest {
       vertex.addAreaStops(Set.of(AREA_STOP_ID));
 
       var state = new State(vertex, StreetSearchRequest.of().withStartTime(Instant.EPOCH).build());
-      var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false);
+      var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false, StreetMode.WALK);
       visitor.visitVertex(state);
 
       assertEquals(1, visitor.statesForAreaStopIds().size());
@@ -98,7 +160,7 @@ class NearbyStopFinderVisitorTest {
       vertex.addAreaStops(Set.of(AREA_STOP_ID));
 
       var state = new State(vertex, StreetSearchRequest.of().withStartTime(Instant.EPOCH).build());
-      var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false);
+      var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), false, StreetMode.WALK);
       visitor.visitVertex(state);
 
       assertTrue(visitor.statesForAreaStopIds().isEmpty());
@@ -115,7 +177,7 @@ class NearbyStopFinderVisitorTest {
       vertex.addAreaStops(Set.of(AREA_STOP_ID));
 
       var state = new State(vertex, StreetSearchRequest.of().withStartTime(Instant.EPOCH).build());
-      var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), true);
+      var visitor = new NearbyStopFinderVisitor(Set.of(), Set.of(), true, StreetMode.WALK);
       visitor.visitVertex(state);
 
       assertEquals(1, visitor.statesForAreaStopIds().size());
