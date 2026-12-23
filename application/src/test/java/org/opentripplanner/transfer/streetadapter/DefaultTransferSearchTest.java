@@ -2,21 +2,17 @@ package org.opentripplanner.transfer.streetadapter;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
-import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
-import org.opentripplanner._support.geometry.Coordinates;
-import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.NearbyStopFinder;
 import org.opentripplanner.place.api.NearbyStop;
@@ -26,18 +22,13 @@ import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.cost.CostLimit;
 import org.opentripplanner.routing.linking.TransitStopVertexBuilderFactory;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
-import org.opentripplanner.street.api.path.StreetPath;
+import org.opentripplanner.street.api.path.TestSerializableStreetPath;
+import org.opentripplanner.street.api.path.TestStreetLeg;
 import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.api.path.VertexArrival;
-import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.StreetModelForTest;
-import org.opentripplanner.street.model.StreetTraversalPermission;
-import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.edge.ElevatorHopEdge;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.search.state.EdgeTraverser;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.AllowedMode;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.BicycleMaxDurations;
@@ -180,20 +171,9 @@ class DefaultTransferSearchTest {
   }
 
   @Test
-  void theClosableFacilityIdsOfAPathAreTheIdsOfItsElevators() {
-    var v0 = intersectionVertex(Coordinates.BERLIN);
-    var v1 = intersectionVertex(Coordinates.BERLIN_BRANDENBURG_GATE);
-    var v2 = intersectionVertex(Coordinates.BERLIN);
-    var v3 = intersectionVertex(Coordinates.BERLIN_BRANDENBURG_GATE);
-    var v4 = intersectionVertex(Coordinates.BERLIN);
-    var edges = List.<Edge>of(
-      elevator(v0, v1, "e1"),
-      elevator(v1, v2, "e1"),
-      elevator(v2, v3, "e2"),
-      elevator(v3, v4, null)
-    );
-    var path = EdgeTraverser.createPath(edges, StreetSearchRequest.of().build()).orElseThrow();
-    finder.add(PLAIN, path.toVertexArrival());
+  void theClosableFacilityIdsAreTheOnesOfThePath() {
+    var path = TestSerializableStreetPath.ofLegs().withClosableFacilities("e1", "e2");
+    finder.add(PLAIN, TestVertexArrival.ofWalking().withSerializablePath(path).build());
     var subject = subject(StreetMode.WALK, MODES, FROM);
 
     var result = subject.findNearbyStops(FROM, MaxDurationsPreference.of(Duration.ofMinutes(30)));
@@ -261,26 +241,15 @@ class DefaultTransferSearchTest {
     private final DefaultTransferSearch subject = subject(StreetMode.WALK, Map.of(), FROM);
 
     @Test
-    void theCostOfAVeryLongPathWithEdgesIsCapped() {
-      // A single edge from Berlin to Boston
-      var edge = StreetModelForTest.streetEdge(
-        intersectionVertex(Coordinates.BERLIN),
-        intersectionVertex(Coordinates.BOSTON)
-      );
-      var path = streetPath(edge).toSerializable();
-
-      assertThat(criteria(path).c1()).isEqualTo(MAX_RAPTOR_C1);
+    void theCostOfAVeryExpensiveStreetPathIsCapped() {
+      assertThat(criteria(streetPath(CostLimit.MAX_COST + 1)).c1()).isEqualTo(MAX_RAPTOR_C1);
     }
 
     @Test
-    void theCostOfAShortPathWithEdgesIsNotCapped() {
-      var edge = StreetModelForTest.streetEdge(
-        intersectionVertex(Coordinates.BERLIN),
-        intersectionVertex(Coordinates.BERLIN_BRANDENBURG_GATE)
+    void theCostOfAStreetPathIsNotCapped() {
+      assertThat(criteria(streetPath(1200)).c1()).isEqualTo(
+        RaptorCostConverter.toRaptorCost(1200.0)
       );
-      var path = streetPath(edge).toSerializable();
-
-      assertThat(criteria(path).c1()).isLessThan(MAX_RAPTOR_C1);
     }
 
     @Test
@@ -307,11 +276,10 @@ class DefaultTransferSearchTest {
       return subject.computePathCriteria(path).orElseThrow();
     }
 
-    private static StreetPath streetPath(Edge edge) {
-      return EdgeTraverser.createPath(
-        List.of(edge),
-        StreetSearchRequest.of().build()
-      ).orElseThrow();
+    private static SerializableStreetPath streetPath(int generalizedCost) {
+      return TestSerializableStreetPath.ofLegs(
+        TestStreetLeg.of().withGeneralizedCost(generalizedCost).build()
+      );
     }
 
     private static SerializableStreetPath withoutEdges(double distanceMeters) {
@@ -403,26 +371,6 @@ class DefaultTransferSearchTest {
       )
       .buildDefault();
     return new DefaultTransferSearch(graph, finder, isSource, isTarget, lookup, request);
-  }
-
-  private static ElevatorHopEdge elevator(Vertex from, Vertex to, String id) {
-    ElevatorHopEdge.bidirectional(
-      from,
-      to,
-      StreetTraversalPermission.ALL,
-      Accessibility.POSSIBLE,
-      1,
-      -1,
-      id
-    );
-    return from
-      .getOutgoing()
-      .stream()
-      .filter(ElevatorHopEdge.class::isInstance)
-      .map(ElevatorHopEdge.class::cast)
-      .filter(e -> e.getToVertex() == to && e.id().equals(Optional.ofNullable(id)))
-      .findFirst()
-      .orElseThrow();
   }
 
   private static List<FeedScopedId> stopIds(

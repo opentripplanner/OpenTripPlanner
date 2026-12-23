@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.raptorlegacy._data.RaptorTestConstants.BOARD_SLACK;
-import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
-import static org.opentripplanner.street.model.StreetModelForTest.streetEdge;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -23,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner._support.time.ZoneIds;
-import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.FlexAccessEgress;
 import org.opentripplanner.ext.flex.FlexPathDurations;
@@ -55,21 +52,17 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.FlexAccessEgr
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.cost.DefaultCostCalculator;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.linking.TransitStopVertexBuilderFactory;
 import org.opentripplanner.routing.via.model.ViaCoordinateTransfer;
 import org.opentripplanner.service.shape.ShapeTestFactory;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
+import org.opentripplanner.street.api.path.TestSerializableStreetPath;
+import org.opentripplanner.street.api.path.TestStreetLeg;
 import org.opentripplanner.street.api.path.TestVertexArrival;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.model.StreetTraversalPermission;
-import org.opentripplanner.street.model.edge.Edge;
-import org.opentripplanner.street.model.edge.ElevatorHopEdge;
-import org.opentripplanner.street.model.edge.StreetTransitStopLink;
-import org.opentripplanner.street.path.DefaultSerializableStreetPath;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
@@ -212,143 +205,99 @@ public class RaptorPathToItineraryMapperTest {
   }
 
   @Test
-  void transferWithTraversableEdges() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var edges = List.<Edge>of(streetEdge(a, b), streetEdge(b, c));
+  void transferWithStreetLegs() {
+    var streetLeg = TestStreetLeg.of().withDistanceMeters(123).build();
 
-    var legs = mapTransferLegs(edges);
+    var legs = mapTransferLegs(TestSerializableStreetPath.ofLegs(streetLeg));
 
     assertThat(legs).hasSize(1);
     var leg = legs.getFirst();
-    assertThat(leg.listWalkSteps()).isNotEmpty();
-    assertThat(leg.legGeometry().getCoordinates()).hasLength(3);
+    assertEquals(123, leg.distanceMeters());
+    assertEquals(streetLeg.geometry(), leg.legGeometry());
   }
 
   /**
-   * Two platforms may be linked to the same place in the street network. The path between them is
-   * then only made up of link edges, which are not walked, so it has no street legs. The transfer
-   * must still be part of the itinerary.
+   * Two platforms may be linked to the same place in the street network. The path between them has
+   * no street legs then, but the transfer must still be part of the itinerary.
    */
   @Test
-  void transferBetweenStopsLinkedToTheSameVertex() {
-    var stop1 = TransitStopVertexBuilderFactory.ofStop(S1).build();
-    var stop2 = TransitStopVertexBuilderFactory.ofStop(S2).build();
-    var street = intersectionVertex("A", 0.0, 0.0);
-    var edges = List.<Edge>of(
-      StreetTransitStopLink.createStreetTransitStopLink(stop1, street),
-      StreetTransitStopLink.createStreetTransitStopLink(street, stop2)
-    );
+  void transferWithoutStreetLegs() {
+    var legs = mapTransferLegs(TestSerializableStreetPath.ofLegs());
 
-    var legs = mapTransferLegs(edges);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertEquals(S1, leg.from().stop);
-    assertEquals(S2, leg.to().stop);
-    assertThat(leg.listWalkSteps()).isEmpty();
+    assertSingleTransferLeg(legs, TestSerializableStreetPath.DISTANCE);
+    assertEquals(TestSerializableStreetPath.GEOMETRY, legs.getFirst().legGeometry());
   }
 
   /**
-   * The path of a regular transfer may contain an edge the transfer request can not traverse, for
-   * example if the path was found under other preferences. The leg is then created from the times
-   * of the Raptor path.
+   * The request may not be able to traverse the path of a regular transfer, for example if it was
+   * found under other preferences, or if an elevator on it went out of service.
    */
   @Test
-  void transferWithAnEdgeTheRequestCanNotTraverse() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var d = intersectionVertex("D", 0.0, 0.003);
-    var edges = List.<Edge>of(
-      streetEdge(a, b),
-      streetEdge(b, c, StreetTraversalPermission.CAR),
-      streetEdge(c, d)
+  void transferTheRequestCanNotTraverse() {
+    var legs = mapTransferLegs(TestSerializableStreetPath.notTraversable());
+
+    assertSingleTransferLeg(legs, TestSerializableStreetPath.DISTANCE);
+    assertEquals(TestSerializableStreetPath.GEOMETRY, legs.getFirst().legGeometry());
+  }
+
+  @Test
+  void viaCoordinateTransferTheRequestCanNotTraverse() {
+    var legs = mapViaTransferLegs(
+      TestSerializableStreetPath.ofLegs(TestStreetLeg.of().build()),
+      TestSerializableStreetPath.notTraversable()
     );
 
-    var legs = mapTransferLegs(edges);
+    assertSingleTransferLeg(legs, 2 * TestSerializableStreetPath.DISTANCE);
+  }
 
+  @Test
+  void viaCoordinateTransferAlongStraightLines() {
+    var legs = mapViaTransferLegs(
+      SerializableStreetPath.straightLine(100),
+      SerializableStreetPath.straightLine(200)
+    );
+
+    assertSingleTransferLeg(legs, 300);
+  }
+
+  /**
+   * The transfer is a single leg from S1 to S2 with the times of the Raptor path.
+   */
+  private static void assertSingleTransferLeg(List<Leg> legs, double distance) {
     assertThat(legs).hasSize(1);
     var leg = legs.getFirst();
     assertEquals(S1, leg.from().stop);
     assertEquals(S2, leg.to().stop);
     assertEquals(Duration.ofSeconds(TRANSIT_END - TRANSIT_START), leg.duration());
-    assertThat(leg.listWalkSteps()).isEmpty();
-    assertThat(leg.legGeometry().getCoordinates()).hasLength(4);
-  }
-
-  /**
-   * An elevator on the path of a regular transfer may go out of service before the transfers are
-   * updated. The leg is then created from the times of the Raptor path.
-   */
-  @Test
-  void transferThroughAnElevatorOutOfService() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var elevator = ElevatorHopEdge.createElevatorHopEdge(
-      b,
-      c,
-      StreetTraversalPermission.ALL,
-      Accessibility.POSSIBLE
-    );
-    elevator.setOutOfService(true);
-    var edges = List.<Edge>of(streetEdge(a, b), elevator);
-
-    var legs = mapTransferLegs(edges);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertEquals(Duration.ofSeconds(TRANSIT_END - TRANSIT_START), leg.duration());
+    assertEquals(distance, leg.distanceMeters());
     assertThat(leg.listWalkSteps()).isEmpty();
   }
 
-  /**
-   * An elevator on the way to or from a via coordinate may go out of service after the transfer
-   * was found. The transfer is then a single leg with the times of the Raptor path.
-   */
-  @Test
-  void viaCoordinateTransferThroughAnElevatorOutOfService() {
-    var a = intersectionVertex("A", 0.0, 0.0);
-    var b = intersectionVertex("B", 0.0, 0.001);
-    var c = intersectionVertex("C", 0.0, 0.002);
-    var elevator = ElevatorHopEdge.createElevatorHopEdge(
-      b,
-      c,
-      StreetTraversalPermission.ALL,
-      Accessibility.POSSIBLE
-    );
-    elevator.setOutOfService(true);
+  private List<Leg> mapViaTransferLegs(
+    SerializableStreetPath fromPath,
+    SerializableStreetPath toPath
+  ) {
     var transfer = new ViaCoordinateTransfer(
       WgsCoordinate.GREENWICH,
       S1.getIndex(),
       S2.getIndex(),
-      new DefaultSerializableStreetPath(List.of(streetEdge(a, b))),
-      new DefaultSerializableStreetPath(List.of(elevator)),
+      fromPath,
+      toPath,
       TRANSIT_END - TRANSIT_START,
       300
     );
-
-    var legs = mapTransferLegs(getRaptorPathToItineraryMapper(), transfer);
-
-    assertThat(legs).hasSize(1);
-    var leg = legs.getFirst();
-    assertEquals(S1, leg.from().stop);
-    assertEquals(S2, leg.to().stop);
-    assertEquals(Duration.ofSeconds(TRANSIT_END - TRANSIT_START), leg.duration());
-    assertThat(leg.listWalkSteps()).isEmpty();
+    return mapTransferLegs(getRaptorPathToItineraryMapper(), transfer);
   }
 
   /**
-   * Map a path with a regular transfer from S1 to S2 along the given edges, from
+   * Map a path with a regular transfer from S1 to S2 along the given path, from
    * {@link #TRANSIT_START} to {@link #TRANSIT_END}. The access and the egress are free, so the
    * legs of the itinerary are the legs of the transfer.
    */
-  private List<Leg> mapTransferLegs(List<Edge> edges) {
+  private List<Leg> mapTransferLegs(SerializableStreetPath path) {
     var mapper = getRaptorPathToItineraryMapper(
       FixedRegularTransfers.of()
-        .add(S1, S2, new DefaultSerializableStreetPath(edges))
+        .add(S1, S2, path)
         .snapshot()
         .forRequest(RouteRequest.defaultValue())
     );
