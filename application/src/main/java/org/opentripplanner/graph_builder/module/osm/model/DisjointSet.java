@@ -5,7 +5,7 @@ import com.carrotsearch.hppc.ObjectIntHashMap;
 import com.carrotsearch.hppc.ObjectIntMap;
 import com.carrotsearch.hppc.procedures.ObjectIntProcedure;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,9 +69,9 @@ public class DisjointSet<T> {
    */
   public List<Set<T>> sets() {
     Map<Integer, Set<T>> out = new TreeMap<>();
-    setMapping.forEach(
-      (ObjectIntProcedure<T>) (k, v) -> out.computeIfAbsent(compact(v), i -> new HashSet<>()).add(k)
-    );
+    var elements = new TreeMap<Integer, T>();
+    setMapping.forEach((ObjectIntProcedure<T>) (k, v) -> elements.put(v, k));
+    elements.forEach((v, k) -> out.computeIfAbsent(compact(v), i -> new LinkedHashSet<>()).add(k));
     return new ArrayList<>(out.values());
   }
 

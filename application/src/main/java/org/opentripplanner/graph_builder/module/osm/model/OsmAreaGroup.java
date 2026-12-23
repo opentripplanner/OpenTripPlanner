@@ -1,6 +1,6 @@
 package org.opentripplanner.graph_builder.module.osm.model;
 
-import com.google.common.collect.HashMultimap;
+import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -123,7 +123,7 @@ public class OsmAreaGroup {
     Multimap<OsmNode, OsmWay> barriers
   ) {
     DisjointSet<OsmArea> groups = new DisjointSet<>();
-    Multimap<OsmNodePair, OsmArea> areasForNodePair = HashMultimap.create();
+    Multimap<OsmNodePair, OsmArea> areasForNodePair = LinkedHashMultimap.create();
     Map<OsmArea, Map<OsmWay, Set<OsmNodePair>>> barriersForArea = new HashMap<>();
     for (OsmArea area : areasLevels.keySet()) {
       for (Ring ring : area.outermostRings) {

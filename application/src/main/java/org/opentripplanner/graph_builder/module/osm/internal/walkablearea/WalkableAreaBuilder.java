@@ -2,10 +2,12 @@ package org.opentripplanner.graph_builder.module.osm.internal.walkablearea;
 
 import static org.opentripplanner.graph_builder.module.osm.model.LinearBarrierNodeType.SPLIT;
 
+import com.google.common.collect.ImmutableSet;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -62,7 +64,7 @@ public class WalkableAreaBuilder {
   private final Graph graph;
   private final OsmDatabase osmdb;
   private final OsmInfoGraphBuildRepository osmInfoGraphBuildRepository;
-  private final Map<OsmEntity, WayProperties> wayPropertiesCache = new HashMap<>();
+  private final Map<OsmEntity, WayProperties> wayPropertiesCache = new LinkedHashMap<>();
 
   private final VertexGenerator vertexBuilder;
 
@@ -111,7 +113,7 @@ public class WalkableAreaBuilder {
   public void buildWithoutVisibility(OsmAreaGroup group) {
     for (Ring ring : group.outermostRings) {
       // Phase 1: collect visibility vertices from ring nodes (before creating edges)
-      Set<IntersectionVertex> vertices = new HashSet<>();
+      Set<IntersectionVertex> vertices = new LinkedHashSet<>();
       for (OsmArea area : group.areas) {
         if (!ring.jtsPolygon.contains(area.jtsMultiPolygon.getGeometry())) {
           continue;
@@ -135,7 +137,7 @@ public class WalkableAreaBuilder {
       recordLevel(areaGroup, group);
 
       // Phase 3: create ring edges
-      HashSet<NodeEdge> alreadyAddedEdges = new HashSet<>();
+      HashSet<NodeEdge> alreadyAddedEdges = new LinkedHashSet<>();
       for (OsmArea area : group.areas) {
         if (!ring.jtsPolygon.contains(area.jtsMultiPolygon.getGeometry())) {
           continue;
@@ -176,10 +178,10 @@ public class WalkableAreaBuilder {
     List<VisibilityPair> visiblePairs = computeVisiblePairs(ringSetData);
     VisibilityEdgesResult visEdges = addVisibilityEdges(visiblePairs, group);
 
-    Set<Edge> allEdges = new HashSet<>(ringSetData.allEdges());
+    Set<Edge> allEdges = new LinkedHashSet<>(ringSetData.allEdges());
     allEdges.addAll(visEdges.allEdges());
 
-    Set<Edge> edgesToKeep = new HashSet<>(ringSetData.ringEdges());
+    Set<Edge> edgesToKeep = new LinkedHashSet<>(ringSetData.ringEdges());
     edgesToKeep.addAll(visEdges.platformLinkedEdges());
 
     pruneAreaEdges(ringSetData.startingVertices(), allEdges, edgesToKeep);
@@ -192,17 +194,17 @@ public class WalkableAreaBuilder {
    * immutable AreaGroups, then create ring edges. Returns combined data for subsequent phases.
    */
   private RingSetData buildAllRingEdges(OsmAreaGroup group, Set<Long> osmWayIds) {
-    Set<Edge> allEdges = new HashSet<>();
-    Set<Edge> ringEdges = new HashSet<>();
-    Set<Vertex> startingVertices = new HashSet<>();
-    Map<IntersectionVertex, AreaGroup> vertexToAreaGroup = new HashMap<>();
+    Set<Edge> allEdges = new LinkedHashSet<>();
+    Set<Edge> ringEdges = new LinkedHashSet<>();
+    Set<Vertex> startingVertices = new LinkedHashSet<>();
+    Map<IntersectionVertex, AreaGroup> vertexToAreaGroup = new LinkedHashMap<>();
     List<PerRingData> perRingData = new ArrayList<>();
 
     for (Ring ring : group.outermostRings) {
       Polygon polygon = ring.jtsPolygon;
-      HashSet<IntersectionVertex> platformLinkingVertices = new HashSet<>();
-      HashSet<IntersectionVertex> visibilityVertices = new HashSet<>();
-      Set<Vertex> ringStartingVertices = new HashSet<>();
+      HashSet<IntersectionVertex> platformLinkingVertices = new LinkedHashSet<>();
+      HashSet<IntersectionVertex> visibilityVertices = new LinkedHashSet<>();
+      Set<Vertex> ringStartingVertices = new LinkedHashSet<>();
 
       // Phase 1a: collect visibility vertex candidates without creating edges
       for (OsmArea area : group.areas) {
@@ -291,7 +293,7 @@ public class WalkableAreaBuilder {
       startingVertices.addAll(ringStartingVertices);
 
       // Phase 1c: create ring edges using the immutable AreaGroup
-      HashSet<NodeEdge> alreadyAddedEdges = new HashSet<>();
+      HashSet<NodeEdge> alreadyAddedEdges = new LinkedHashSet<>();
       for (OsmArea area : group.areas) {
         if (!group.isSimpleAreaGroup() && !polygon.contains(area.jtsMultiPolygon.getGeometry())) {
           continue;
@@ -392,8 +394,8 @@ public class WalkableAreaBuilder {
    * that must survive pruning because they connect platform-linking vertices.
    */
   private VisibilityEdgesResult addVisibilityEdges(List<VisibilityPair> pairs, OsmAreaGroup group) {
-    Set<AreaEdge> allEdges = new HashSet<>();
-    Set<AreaEdge> platformLinkedEdges = new HashSet<>();
+    Set<AreaEdge> allEdges = new LinkedHashSet<>();
+    Set<AreaEdge> platformLinkedEdges = new LinkedHashSet<>();
     for (VisibilityPair pair : pairs) {
       Set<AreaEdge> segments = createSegments(
         pair.from(),
@@ -436,7 +438,7 @@ public class WalkableAreaBuilder {
     }
     // TODO: This is incorrect, the configured defaults are not used.
     var request = StreetSearchRequest.of().withMode(mode).build();
-    Set<Edge> usedEdges = new HashSet<>();
+    Set<Edge> usedEdges = new LinkedHashSet<>();
     for (Vertex vertex : startingVertices) {
       ShortestPathTree<State, Edge, Vertex> spt = StreetSearchBuilder.of()
         .withPreStartHook(OTPRequestTimeoutException::checkForTimeout)
@@ -594,7 +596,7 @@ public class WalkableAreaBuilder {
     AreaEdge street = streetEdgeBuilder.buildAndConnect();
     AreaEdge backStreet = backStreetEdgeBuilder.buildAndConnect();
     safetyValueApplier.applyWayProperties(street, backStreet, wayData, wayData, parent);
-    return Set.of(street, backStreet);
+    return ImmutableSet.of(street, backStreet);
   }
 
   /**

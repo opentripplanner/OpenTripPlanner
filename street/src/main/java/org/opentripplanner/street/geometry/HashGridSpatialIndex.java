@@ -8,7 +8,7 @@ import com.carrotsearch.hppc.procedures.LongProcedure;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -103,7 +103,7 @@ public class HashGridSpatialIndex<T> implements Serializable {
   }
 
   public final List<T> query(Envelope envelope) {
-    final Set<T> ret = new HashSet<>(1024);
+    final Set<T> ret = new LinkedHashSet<>(1024);
     visit(envelope, false, (bin, mapKey) -> {
       ret.addAll(bin);
       return false;
@@ -178,7 +178,7 @@ public class HashGridSpatialIndex<T> implements Serializable {
    * common case — adjacent segments always share at least one bin via their shared endpoint).
    */
   public Set<T> queryAlongLineStrings(Collection<LineString> lineStrings) {
-    Set<T> result = new HashSet<>(1024);
+    Set<T> result = new LinkedHashSet<>(1024);
     LongSet keys = new LongHashSet(256);
     for (LineString ls : lineStrings) {
       CoordinateSequence seq = ls.getCoordinateSequence();

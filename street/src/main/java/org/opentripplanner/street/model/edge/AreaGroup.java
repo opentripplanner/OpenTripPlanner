@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import org.locationtech.jts.geom.Geometry;
@@ -24,7 +25,7 @@ public class AreaGroup implements Serializable {
   private AreaGroup(Builder builder) {
     this.geometry = builder.geometry;
     this.areas = List.copyOf(builder.areas);
-    this.visibilityVertices = new HashSet<>(builder.visibilityVertices);
+    this.visibilityVertices = new LinkedHashSet<>(builder.visibilityVertices);
   }
 
   public static Builder of(Polygon geometry) {

@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -172,7 +174,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
       .filter(AreaEdge.class::isInstance)
       .map(AreaEdge.class::cast)
       .map(AreaEdge::getArea)
-      .collect(Collectors.toSet());
+      .collect(Collectors.toCollection(LinkedHashSet::new));
 
     // Find a nearby area representing transit stop in OSM, linking to it if
     // stop code or id in ref= tag matches the GTFS stop code of this StopVertex.
@@ -203,7 +205,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
    * @return if the vertex has been connected
    */
   private boolean connectVertexToWay(TransitStopVertex ts, RegularStop stop, Graph graph) {
-    var nearbyEdges = new HashMap<Platform, List<Edge>>();
+    var nearbyEdges = new LinkedHashMap<Platform, List<Edge>>();
 
     for (var edge : graph.findEdges(getEnvelope(ts))) {
       platforms.findPlatform(edge).ifPresent(platform -> {
@@ -222,7 +224,11 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
           ts,
           stop,
           entry.getKey(),
-          entry.getValue().stream().map(StreetEdge.class::cast).collect(Collectors.toSet())
+          entry
+            .getValue()
+            .stream()
+            .map(StreetEdge.class::cast)
+            .collect(Collectors.toCollection(LinkedHashSet::new))
         )
       )
       .orElse(false);
@@ -307,7 +313,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
       .stream()
       .filter(OsmBoardingLocationVertex.class::isInstance)
       .map(OsmBoardingLocationVertex.class::cast)
-      .collect(Collectors.toSet());
+      .collect(Collectors.toCollection(LinkedHashSet::new));
 
     for (var boardingLocation : nearbyBoardingLocations) {
       if (matchesReference(stop, boardingLocation.references)) {
@@ -507,7 +513,7 @@ public class OsmBoardingLocationsModule implements GraphBuilderModule {
           SphericalDistanceLibrary.distance(attachmentPoint, v.getCoordinate()) <=
           SAME_ATTACHMENT_POINT_TOLERANCE_METERS
       )
-      .collect(Collectors.toSet());
+      .collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
   /** An edge of the real distance between a boarding location and the street network. */
