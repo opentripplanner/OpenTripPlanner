@@ -2,6 +2,7 @@ package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.street.search.TraverseMode;
 
@@ -13,6 +14,7 @@ public final class TestVertexArrival implements VertexArrival {
   private final double distance;
   private final boolean containsModeCar;
   private final boolean containsOnlyWalkMode;
+  private final SerializableStreetPath serializablePath;
 
   private TestVertexArrival(Builder builder) {
     this.duration = builder.duration;
@@ -20,6 +22,10 @@ public final class TestVertexArrival implements VertexArrival {
     this.distance = builder.distance;
     this.containsModeCar = builder.containsModeCar;
     this.containsOnlyWalkMode = builder.containsOnlyWalkMode;
+    this.serializablePath =
+      builder.serializablePath == null
+        ? SerializableStreetPath.straightLine(builder.distance)
+        : builder.serializablePath;
   }
 
   /// A builder for an arrival on foot.
@@ -91,7 +97,7 @@ public final class TestVertexArrival implements VertexArrival {
 
   @Override
   public SerializableStreetPath toSerializable() {
-    return SerializableStreetPath.straightLine(distance);
+    return serializablePath;
   }
 
   @Override
@@ -107,6 +113,9 @@ public final class TestVertexArrival implements VertexArrival {
     private boolean containsModeCar = false;
     private boolean containsOnlyWalkMode = true;
 
+    @Nullable
+    private SerializableStreetPath serializablePath;
+
     private Builder() {}
 
     public Builder withDurationSeconds(int seconds) {
@@ -121,6 +130,12 @@ public final class TestVertexArrival implements VertexArrival {
 
     public Builder withDistance(double meters) {
       this.distance = meters;
+      return this;
+    }
+
+    /// By default, this is a straight line of the distance of the arrival.
+    public Builder withSerializablePath(SerializableStreetPath path) {
+      this.serializablePath = path;
       return this;
     }
 
