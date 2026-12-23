@@ -36,6 +36,7 @@ import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.basic.MainAndSubMode;
 import org.opentripplanner.transit.model.basic.SubMode;
 import org.opentripplanner.transit.model.basic.TransitMode;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 import org.opentripplanner.transit.model.framework.Deduplicator;
 import org.opentripplanner.transit.model.network.BikeAccess;
 import org.opentripplanner.transit.model.network.CarAccess;
@@ -58,6 +59,8 @@ class DefaultTransitDataProviderFilterTest {
   private static final Route ROUTE = TransitRepositoryForTest.route("1").build();
 
   private static final FeedScopedId TRIP_ID = FeedScopedIdForTestFactory.id("T1");
+
+  private static final LocalDate SERVICE_DATE = LocalDate.of(2026, 12, 2);
 
   private static final RegularStop STOP_FOR_TEST = TEST_MODEL.stop("TEST:STOP", 0, 0).build();
 
@@ -202,7 +205,12 @@ class DefaultTransitDataProviderFilterTest {
     TripPatternForDate tripPatternForDate = createTestTripPatternForDate();
     var filter = DefaultTransitDataProviderFilterBuilder.ofRequest(request).build();
 
-    assertNull(filter.createTripFilter(tripPatternForDate.getTripPattern().getPattern()));
+    assertNull(
+      filter.createTripFilter(
+        tripPatternForDate.getTripPattern().getPattern(),
+        tripPatternForDate.getServiceDate()
+      )
+    );
   }
 
   @Test
@@ -214,7 +222,10 @@ class DefaultTransitDataProviderFilterTest {
       .build();
 
     boolean valid =
-      filter.createTripFilter(tripPatternForDate.getTripPattern().getPattern()) != null;
+      filter.createTripFilter(
+        tripPatternForDate.getTripPattern().getPattern(),
+        tripPatternForDate.getServiceDate()
+      ) != null;
 
     assertTrue(valid);
   }
@@ -232,7 +243,10 @@ class DefaultTransitDataProviderFilterTest {
       .build();
 
     boolean valid =
-      filter.createTripFilter(tripPatternForDate.getTripPattern().getPattern()) != null;
+      filter.createTripFilter(
+        tripPatternForDate.getTripPattern().getPattern(),
+        tripPatternForDate.getServiceDate()
+      ) != null;
 
     assertFalse(valid);
   }
@@ -667,6 +681,40 @@ class DefaultTransitDataProviderFilterTest {
   }
 
   @Test
+  void includePlannedCancellationsOnServiceDateTest() {
+    var patternAndTimes = createPatternAndTimes(
+      TRIP_ID,
+      ROUTE,
+      BikeAccess.NOT_ALLOWED,
+      CarAccess.NOT_ALLOWED,
+      TransitMode.BUS,
+      null,
+      Accessibility.NOT_POSSIBLE,
+      TripAlteration.PLANNED
+    );
+    var trip = patternAndTimes
+      .tripTimes()
+      .getTrip()
+      .copy()
+      .withNetexCanceledOrReplacedDates(ServiceDateSet.of(List.of(SERVICE_DATE)))
+      .build();
+    var cancelledOnServiceDate = patternAndTimes.withTimes(
+      TripTimesFactory.tripTimes(trip, List.of(new StopTime()), new Deduplicator())
+    );
+
+    var includeFilter = DefaultTransitDataProviderFilter.of()
+      .withIncludePlannedCancellations(true)
+      .build();
+    var excludeFilter = DefaultTransitDataProviderFilter.of()
+      .withIncludePlannedCancellations(false)
+      .build();
+
+    assertTrue(validate(includeFilter, cancelledOnServiceDate, SERVICE_DATE));
+    assertFalse(validate(excludeFilter, cancelledOnServiceDate, SERVICE_DATE));
+    assertTrue(validate(excludeFilter, cancelledOnServiceDate, SERVICE_DATE.plusDays(1)));
+  }
+
+  @Test
   void includeRealtimeCancellationsTest() {
     var patternTimes = createPatternAndTimes(
       TRIP_ID,
@@ -884,7 +932,7 @@ class DefaultTransitDataProviderFilterTest {
       .withFilters(filterForModes(allowedModes))
       .build();
 
-    var timesFilter = filter.createTripFilter(patternAndTimes.pattern());
+    var timesFilter = filter.createTripFilter(patternAndTimes.pattern(), SERVICE_DATE);
     if (timesFilter == null) {
       return false;
     }
@@ -1099,7 +1147,15 @@ class DefaultTransitDataProviderFilterTest {
     DefaultTransitDataProviderFilter filter,
     PatternAndTimes patternAndTimes
   ) {
-    var tripTimesFilter = filter.createTripFilter(patternAndTimes.pattern());
+    return validate(filter, patternAndTimes, SERVICE_DATE);
+  }
+
+  private boolean validate(
+    DefaultTransitDataProviderFilter filter,
+    PatternAndTimes patternAndTimes,
+    LocalDate serviceDate
+  ) {
+    var tripTimesFilter = filter.createTripFilter(patternAndTimes.pattern(), serviceDate);
     if (tripTimesFilter == null) {
       return false;
     }

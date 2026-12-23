@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
@@ -12,6 +14,7 @@ import org.opentripplanner.core.model.id.FeedScopedIdForTestFactory;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.basic.SubMode;
 import org.opentripplanner.transit.model.basic.TransitMode;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 import org.opentripplanner.transit.model.network.BikeAccess;
 import org.opentripplanner.transit.model.network.CarAccess;
 import org.opentripplanner.transit.model.network.Route;
@@ -30,6 +33,10 @@ class TripTest {
   private static final TransitMode TRANSIT_MODE = TransitMode.BUS;
   private static final String BLOCK_ID = "blockId";
   private static final TripAlteration TRIP_ALTERATION = TripAlteration.CANCELLATION;
+  private static final LocalDate SERVICE_DATE = LocalDate.of(2026, 12, 2);
+  private static final ServiceDateSet CANCELED_OR_REPLACED_DATES = ServiceDateSet.of(
+    List.of(SERVICE_DATE)
+  );
   private static final String NETEX_SUBMODE_NAME = "submode";
   private static final SubMode NETEX_SUBMODE = SubMode.of(NETEX_SUBMODE_NAME);
   private static final String NETEX_INTERNAL_PLANNING_CODE = "internalPlanningCode";
@@ -52,6 +59,7 @@ class TripTest {
     .withMode(TRANSIT_MODE)
     .withGtfsBlockId(BLOCK_ID)
     .withNetexAlteration(TRIP_ALTERATION)
+    .withNetexCanceledOrReplacedDates(CANCELED_OR_REPLACED_DATES)
     .withNetexSubmode(NETEX_SUBMODE_NAME)
     .withNetexInternalPlanningCode(NETEX_INTERNAL_PLANNING_CODE)
     .withVehicleAssignment(VEHICLE_ASSIGNMENT)
@@ -124,6 +132,9 @@ class TripTest {
     assertFalse(
       SUBJECT.sameAs(SUBJECT.copy().withNetexAlteration(TripAlteration.REPLACED).build())
     );
+    assertFalse(
+      SUBJECT.sameAs(SUBJECT.copy().withNetexCanceledOrReplacedDates(ServiceDateSet.of()).build())
+    );
     assertFalse(SUBJECT.sameAs(SUBJECT.copy().withNetexSubmode("X").build()));
     assertFalse(SUBJECT.sameAs(SUBJECT.copy().withNetexInternalPlanningCode("X").build()));
     assertFalse(
@@ -146,5 +157,48 @@ class TripTest {
     assertFalse(
       SUBJECT.sameAs(SUBJECT.copy().withShapeId(FeedScopedId.of("x", "otherShapeId")).build())
     );
+  }
+
+  @Test
+  void isCanceledOrReplacedOnCanceledServiceDate() {
+    var trip = Trip.of(FeedScopedIdForTestFactory.id(ID))
+      .withRoute(ROUTE)
+      .withNetexCanceledOrReplacedDates(CANCELED_OR_REPLACED_DATES)
+      .build();
+
+    assertTrue(trip.isNetexCanceledOrReplaced(SERVICE_DATE));
+    assertFalse(trip.isNetexCanceledOrReplaced(SERVICE_DATE.plusDays(1)));
+  }
+
+  @Test
+  void isCanceledOrReplacedOnEveryServiceDateWhenTheTripIs() {
+    for (var alteration : List.of(TripAlteration.CANCELLATION, TripAlteration.REPLACED)) {
+      var trip = Trip.of(FeedScopedIdForTestFactory.id(ID))
+        .withRoute(ROUTE)
+        .withNetexAlteration(alteration)
+        .build();
+
+      assertTrue(trip.isNetexCanceledOrReplaced(SERVICE_DATE));
+    }
+  }
+
+  @Test
+  void isNotCanceledOrReplacedByDefault() {
+    var trip = Trip.of(FeedScopedIdForTestFactory.id(ID)).withRoute(ROUTE).build();
+
+    assertFalse(trip.isNetexCanceledOrReplaced(SERVICE_DATE));
+  }
+
+  @Test
+  void copyKeepsTheCanceledOrReplacedDates() {
+    var trip = Trip.of(FeedScopedIdForTestFactory.id(ID))
+      .withRoute(ROUTE)
+      .withNetexCanceledOrReplacedDates(CANCELED_OR_REPLACED_DATES)
+      .build();
+
+    var copy = trip.copy().build();
+
+    assertTrue(copy.isNetexCanceledOrReplaced(SERVICE_DATE));
+    assertFalse(copy.isNetexCanceledOrReplaced(SERVICE_DATE.plusDays(1)));
   }
 }

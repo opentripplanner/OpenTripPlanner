@@ -4,6 +4,7 @@ import org.opentripplanner.core.model.accessibility.Accessibility;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.transit.model.basic.TransitMode;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 import org.opentripplanner.transit.model.framework.AbstractEntityBuilder;
 import org.opentripplanner.transit.model.network.BikeAccess;
 import org.opentripplanner.transit.model.network.CarAccess;
@@ -28,6 +29,7 @@ public class TripBuilder extends AbstractEntityBuilder<Trip, TripBuilder> {
   private String netexInternalPlanningCode;
   private VehicleAssignment vehicleAssignment;
   private TripAlteration netexAlteration;
+  private ServiceDateSet netexCanceledOrReplacedDates;
 
   TripBuilder(FeedScopedId id) {
     super(id);
@@ -194,6 +196,18 @@ public class TripBuilder extends AbstractEntityBuilder<Trip, TripBuilder> {
 
   public TripBuilder withNetexAlteration(TripAlteration netexAlteration) {
     this.netexAlteration = netexAlteration;
+    return this;
+  }
+
+  ServiceDateSet getNetexCanceledOrReplacedDates() {
+    return netexCanceledOrReplacedDates;
+  }
+
+  /**
+   * The service dates on which the planned data cancels or replaces the trip.
+   */
+  public TripBuilder withNetexCanceledOrReplacedDates(ServiceDateSet netexCanceledOrReplacedDates) {
+    this.netexCanceledOrReplacedDates = netexCanceledOrReplacedDates;
     return this;
   }
 

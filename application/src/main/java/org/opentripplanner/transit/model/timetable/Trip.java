@@ -5,6 +5,7 @@ import static java.util.Objects.requireNonNull;
 import static java.util.Objects.requireNonNullElse;
 import static org.opentripplanner.utils.lang.ObjectUtils.ifNotNull;
 
+import java.time.LocalDate;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.accessibility.Accessibility;
@@ -12,6 +13,7 @@ import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.transit.model.basic.SubMode;
 import org.opentripplanner.transit.model.basic.TransitMode;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 import org.opentripplanner.transit.model.framework.AbstractTransitEntity;
 import org.opentripplanner.transit.model.framework.LogInfo;
 import org.opentripplanner.transit.model.network.BikeAccess;
@@ -29,8 +31,9 @@ import org.opentripplanner.utils.lang.StringUtils;
  * <p>
  * A Trip can run on multiple service dates.
  * <p>
- * The service dates on which a trip is running are identified by its service id and can be
- * looked up with {@link org.opentripplanner.model.calendar.CalendarService}.
+ * The service dates of a trip are identified by its service id and can be looked up with
+ * {@link org.opentripplanner.model.calendar.CalendarService}. The trip runs on these dates, unless
+ * it is canceled or replaced, see {@link #isNetexCanceledOrReplaced(LocalDate)}.
  * <p>
  * Trips that follow the same sequence of stops are grouped under a
  * {@link org.opentripplanner.transit.model.network.TripPattern} via a {@link Timetable}
@@ -48,6 +51,7 @@ public final class Trip extends AbstractTransitEntity<Trip, TripBuilder> impleme
 
   private final SubMode netexSubmode;
   private final TripAlteration netexAlteration;
+  private final ServiceDateSet netexCanceledOrReplacedDates;
 
   @Nullable
   private final Operator operator;
@@ -91,6 +95,10 @@ public final class Trip extends AbstractTransitEntity<Trip, TripBuilder> impleme
       Accessibility.NO_INFORMATION
     );
     this.netexAlteration = requireNonNullElse(builder.getNetexAlteration(), TripAlteration.PLANNED);
+    this.netexCanceledOrReplacedDates = requireNonNullElse(
+      builder.getNetexCanceledOrReplacedDates(),
+      ServiceDateSet.of()
+    );
 
     // Optional fields
 
@@ -210,6 +218,17 @@ public final class Trip extends AbstractTransitEntity<Trip, TripBuilder> impleme
   }
 
   /**
+   * Return {@code true} if the planned data cancels or replaces this trip on the given service
+   * date. A trip that is canceled or replaced as a whole, see {@link #getNetexAlteration()}, is
+   * so on every date.
+   */
+  public boolean isNetexCanceledOrReplaced(LocalDate serviceDate) {
+    return (
+      netexAlteration.isCanceledOrReplaced() || netexCanceledOrReplacedDates.contains(serviceDate)
+    );
+  }
+
+  /**
    * Return human friendly name to identify the trip when mode, from/to stop and times are known.
    * This method is meant for debug/logging, and should not be exposed in any API.
    */
@@ -245,12 +264,13 @@ public final class Trip extends AbstractTransitEntity<Trip, TripBuilder> impleme
       Objects.equals(this.bikesAllowed, other.bikesAllowed) &&
       Objects.equals(this.carsAllowed, other.carsAllowed) &&
       Objects.equals(this.wheelchairBoarding, other.wheelchairBoarding) &&
-      Objects.equals(this.netexAlteration, other.netexAlteration)
+      Objects.equals(this.netexAlteration, other.netexAlteration) &&
+      Objects.equals(this.netexCanceledOrReplacedDates, other.netexCanceledOrReplacedDates)
     );
   }
 
   @Override
   public TripBuilder copy() {
-    return new TripBuilder(this);
+    return new TripBuilder(this).withNetexCanceledOrReplacedDates(netexCanceledOrReplacedDates);
   }
 }

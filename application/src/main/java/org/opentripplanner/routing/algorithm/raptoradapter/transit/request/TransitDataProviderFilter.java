@@ -1,5 +1,6 @@
 package org.opentripplanner.routing.algorithm.raptoradapter.transit.request;
 
+import java.time.LocalDate;
 import java.util.BitSet;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
@@ -23,10 +24,10 @@ public interface TransitDataProviderFilter {
   /**
    * For performance reasons filtering is done in a two-step process. First you apply the pattern.
    * If it doesn't match you get a null value. If it does match you get a Predicate&lt;TripTimes&gt;
-   * that you use to match a TripTimes object.
+   * that you use to match a TripTimes object running on the given service date.
    */
   @Nullable
-  Predicate<TripTimes<?>> createTripFilter(TripPattern tripPattern);
+  Predicate<TripTimes<?>> createTripFilter(TripPattern tripPattern, LocalDate serviceDate);
 
   /**
    * Check if boarding/alighting is possible at each stop. If the values differ from the default

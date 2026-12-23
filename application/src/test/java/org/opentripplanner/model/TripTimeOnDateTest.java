@@ -16,10 +16,12 @@ import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransit
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.basic.TransitMode;
+import org.opentripplanner.transit.model.calendar.ServiceDateSet;
 import org.opentripplanner.transit.model.framework.Deduplicator;
 import org.opentripplanner.transit.model.network.StopPattern;
 import org.opentripplanner.transit.model.timetable.ScheduledTripTimes;
 import org.opentripplanner.transit.model.timetable.Timetable;
+import org.opentripplanner.transit.model.timetable.TripAlteration;
 import org.opentripplanner.transit.model.timetable.TripTimes;
 import org.opentripplanner.transit.model.timetable.TripTimesFactory;
 import org.opentripplanner.transit.repository.DefaultTimetableRepository;
@@ -171,6 +173,37 @@ class TripTimeOnDateTest {
       .build();
     var tripTimes = TripTimesFactory.tripTimes(trip, stopTimes, new Deduplicator());
     return new TripTimeOnDate(tripTimes, 2, pattern, DATE, MIDNIGHT);
+  }
+
+  @Test
+  void isCanceledEffectivelyOnCanceledServiceDate() {
+    var pattern = TEST_MODEL.pattern(TransitMode.BUS).build();
+    var trip = TransitRepositoryForTest.trip("123")
+      .withNetexCanceledOrReplacedDates(ServiceDateSet.of(List.of(DATE)))
+      .build();
+    var stopTimes = TEST_MODEL.stopTimesEvery5Minutes(3, trip, "11:00");
+    var tripTimes = TripTimesFactory.tripTimes(trip, stopTimes, new Deduplicator());
+    var nextDate = DATE.plusDays(1);
+    var nextMidnight = ServiceDateUtils.asStartOfService(nextDate, ZoneIds.BERLIN).toInstant();
+
+    assertTrue(new TripTimeOnDate(tripTimes, 2, pattern, DATE, MIDNIGHT).isCanceledEffectively());
+    assertFalse(
+      new TripTimeOnDate(tripTimes, 2, pattern, nextDate, nextMidnight).isCanceledEffectively()
+    );
+    assertFalse(new TripTimeOnDate(tripTimes, 2, pattern).isCanceledEffectively());
+  }
+
+  @Test
+  void isCanceledEffectivelyWhenTripIsCanceledAsAWhole() {
+    var pattern = TEST_MODEL.pattern(TransitMode.BUS).build();
+    var trip = TransitRepositoryForTest.trip("123")
+      .withNetexAlteration(TripAlteration.CANCELLATION)
+      .build();
+    var stopTimes = TEST_MODEL.stopTimesEvery5Minutes(3, trip, "11:00");
+    var tripTimes = TripTimesFactory.tripTimes(trip, stopTimes, new Deduplicator());
+
+    assertTrue(new TripTimeOnDate(tripTimes, 2, pattern, DATE, MIDNIGHT).isCanceledEffectively());
+    assertTrue(new TripTimeOnDate(tripTimes, 2, pattern).isCanceledEffectively());
   }
 
   @Test
