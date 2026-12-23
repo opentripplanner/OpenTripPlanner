@@ -67,8 +67,8 @@ public class StreetLinkerModule implements GraphBuilderModule {
     graph.requestIndex();
 
     if (graph.hasStreets) {
-      linkTransitStops(graph, transitRepository);
-      linkTransitEntrances(graph);
+      linkTransitStops(transitRepository);
+      linkTransitEntrances();
       linkStationCentroids(graph);
       linkVehicleParks(graph, issueStore);
     }
@@ -77,7 +77,7 @@ public class StreetLinkerModule implements GraphBuilderModule {
     graph.calculateConvexHull();
   }
 
-  public void linkTransitStops(Graph graph, TransitRepository transitRepository) {
+  public void linkTransitStops(TransitRepository transitRepository) {
     var vertices = graph.findVertices(TransitStopVertex.class);
     var progress = ProgressTracker.track(
       "Linking transit stops to graph",
@@ -145,9 +145,16 @@ public class StreetLinkerModule implements GraphBuilderModule {
     }
   }
 
-  private void linkTransitEntrances(Graph graph) {
+  /**
+   * Link the transit entrances to the street network. Entrances which already have street links are
+   * skipped, so this can be called again to relink the ones that island pruning has unlinked.
+   */
+  public void linkTransitEntrances() {
     LOG.info("Linking transit entrances to graph...");
     for (var v : graph.findVertices(TransitEntranceVertex.class)) {
+      if (v.isLinkedToStreet()) {
+        continue;
+      }
       var entrance = transitRepository.getSiteRepository().getEntrance(v.getId());
       linker.linkTransitEntrance(v, entrance.getLevelIndex());
     }
