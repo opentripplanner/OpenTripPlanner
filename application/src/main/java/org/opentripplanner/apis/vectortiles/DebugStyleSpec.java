@@ -210,7 +210,7 @@ public class DebugStyleSpec {
       StyleBuilder.ofId("pathway-stairs")
         .group(PATHWAYS)
         .typeLine()
-        .lineCap("butt")
+        .lineCapButt()
         .vectorSourceLayer(edges)
         .lineColor(TEAL)
         .lineDashArray(2, 2)
@@ -224,7 +224,7 @@ public class DebugStyleSpec {
       StyleBuilder.ofId("pathway-escalator")
         .group(PATHWAYS)
         .typeLine()
-        .lineCap("butt")
+        .lineCapButt()
         .vectorSourceLayer(edges)
         .lineColor(TEAL)
         .lineDashArray(4, 4)
@@ -378,6 +378,20 @@ public class DebugStyleSpec {
         .lineColor(ORANGE)
         .lineWidth(LINE_WIDTH)
         .lineOffset(LINE_OFFSET)
+        .minZoom(6)
+        .maxZoom(MAX_ZOOM)
+        .intiallyHidden(),
+      // An elevator hop is short, often only the shift EdgeGeometryMapper adds, so the round cap
+      // makes it visible as a dot.
+      StyleBuilder.ofId("elevator-out-of-service")
+        .group(VERTICAL_TRANSPORTATION)
+        .typeLine()
+        .vectorSourceLayer(edges)
+        .edgeFilter(ElevatorHopEdge.class)
+        .propertyFilter("outOfService", true)
+        .lineColor(RED)
+        .lineCapRound()
+        .lineWidth(LINE_WIDTH)
         .minZoom(6)
         .maxZoom(MAX_ZOOM)
         .intiallyHidden(),
@@ -672,7 +686,7 @@ public class DebugStyleSpec {
             streetTraversalPermission.name(),
             StreetTraversalPermission.ALL.name()
           )
-          .lineCap("butt")
+          .lineCapButt()
           .lineColorMatch("permission", permissionColors(), BLACK)
           .lineWidth(LINE_WIDTH)
           .lineOffset(LINE_OFFSET)
@@ -708,7 +722,7 @@ public class DebugStyleSpec {
             streetTraversalPermission.name(),
             StreetTraversalPermission.ALL.name()
           )
-          .lineCap("butt")
+          .lineCapButt()
           .lineColorMatch("noThruTraffic", permissionColors(), BLACK)
           .lineWidth(LINE_WIDTH)
           .lineOffset(LINE_OFFSET)

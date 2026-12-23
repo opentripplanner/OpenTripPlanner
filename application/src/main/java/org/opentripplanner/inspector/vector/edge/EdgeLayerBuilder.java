@@ -8,6 +8,7 @@ import org.opentripplanner.inspector.vector.LayerParameters;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 
 /**
  * Selects all edges to be displayed for debugging.
@@ -19,10 +20,11 @@ public class EdgeLayerBuilder extends LayerBuilder<Edge> {
   public EdgeLayerBuilder(
     Graph graph,
     LayerParameters layerParameters,
-    StreetDetailsService streetDetailsService
+    StreetDetailsService streetDetailsService,
+    ElevatorStatusService elevatorStatusService
   ) {
     super(
-      new EdgePropertyMapper(streetDetailsService),
+      new EdgePropertyMapper(streetDetailsService, elevatorStatusService),
       layerParameters.name(),
       layerParameters.expansionFactor()
     );

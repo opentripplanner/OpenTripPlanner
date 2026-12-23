@@ -102,8 +102,7 @@ public class StyleBuilder {
 
   public StyleBuilder typeLine() {
     type(LayerType.Line);
-    layout.put("line-cap", "round");
-    return this;
+    return lineCapRound();
   }
 
   public StyleBuilder typeFill() {
@@ -188,7 +187,23 @@ public class StyleBuilder {
   }
 
   // Line styling
-  public StyleBuilder lineCap(String lineCap) {
+
+  /**
+   * End the line with a half circle around its end point, so even a very short line is visible as
+   * a dot. This is the default for lines.
+   */
+  public StyleBuilder lineCapRound() {
+    return lineCap("round");
+  }
+
+  /**
+   * End the line exactly at its end point, for example so the gaps of a dashed line stay visible.
+   */
+  public StyleBuilder lineCapButt() {
+    return lineCap("butt");
+  }
+
+  private StyleBuilder lineCap(String lineCap) {
     layout.put("line-cap", lineCap);
     return this;
   }

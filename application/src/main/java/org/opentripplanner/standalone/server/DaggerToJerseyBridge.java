@@ -26,6 +26,7 @@ import org.opentripplanner.standalone.configure.RequestScopedFactory;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
+import org.opentripplanner.transit.elevatorstatus.ElevatorStatusService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.api.report.RegularTransferCacheReport;
 
@@ -80,6 +81,7 @@ final class DaggerToJerseyBridge extends BlindBinder {
       RequestScopedFactory::regularTransferCacheReport,
       RegularTransferCacheReport.class
     );
+    bridge(factory, RequestScopedFactory::elevatorStatusService, ElevatorStatusService.class);
     bridge(factory, RequestScopedFactory::vectorTileConfig, VectorTileConfig.class);
     bridge(factory, RequestScopedFactory::gtfsApiParameters, GtfsApiParameters.class);
     bridge(factory, RequestScopedFactory::transmodelAPIParameters, TransmodelAPIParameters.class);
