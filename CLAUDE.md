@@ -155,8 +155,9 @@ Highlights below; full guidelines in `DEVELOPMENT_DECISION_RECORDS.md`.
 
 - Scout Rule: leave code better than you found it
 - Follow naming conventions from GTFS, NeTEx, or existing OTP code
-- Write JavaDoc for public types, methods and fields; document business intention, not just logic
-- Use comments sparingly — only for complex code
+- Comment only where needed. Keep comments clear and concise, and describe the current state, not
+  how it got there (version control has that). Write short JavaDoc for public types, methods and
+  fields, documenting business intention rather than mechanics.
 
 **Architecture**
 
