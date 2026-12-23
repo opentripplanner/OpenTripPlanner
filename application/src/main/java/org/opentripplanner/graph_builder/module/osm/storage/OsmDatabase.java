@@ -643,13 +643,13 @@ public class OsmDatabase {
   }
 
   /**
-   * Handle route=road and route=bicycle relations.
+   * Add the networks of bicycle routes to their ways. Other routes are ignored.
    */
   private void processRoute(OsmRelation relation) {
     if (relation.isBicycleRoute()) {
-      // we treat networks without known network type like local networks
-      var network = relation.getTagOpt("network").orElse("lcn");
-      setNetworkForAllMembers(relation, network);
+      for (var network : relation.bicycleNetworks()) {
+        setNetworkForAllMembers(relation, network);
+      }
     }
   }
 

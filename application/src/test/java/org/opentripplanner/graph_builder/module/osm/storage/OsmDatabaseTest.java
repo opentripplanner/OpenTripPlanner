@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.osm.DefaultOsmProvider;
@@ -38,6 +39,33 @@ public class OsmDatabaseTest {
 
     assertEquals("yes", way.getTag("lcn"));
     assertEquals("Gärtringer Weg", way.getTag("name"));
+  }
+
+  /**
+   * A route relation that is shared by several modes and networks must have the same effect on its
+   * ways as a separate relation for each of them.
+   */
+  @Test
+  void sharedBicycleRouteRelation() {
+    var shared = wayInRoutes(route(1, "bicycle;foot", "ncn;lcn;rwn"));
+    var separate = wayInRoutes(
+      route(1, "bicycle", "ncn"),
+      route(2, "bicycle", "lcn"),
+      route(3, "foot", "rwn")
+    );
+
+    assertEquals(Map.of("highway", "path", "ncn", "yes", "lcn", "yes"), separate.getTags());
+    assertEquals(separate.getTags(), shared.getTags());
+  }
+
+  /**
+   * The networks become tags of the way, so an unknown value of a list must not get there.
+   */
+  @Test
+  void unknownNetworkInListIsNotAddedToWay() {
+    var way = wayInRoutes(route(1, "bicycle;foot", "rwn;unknown"));
+
+    assertEquals(Map.of("highway", "path", "lcn", "yes"), way.getTags());
   }
 
   /**
@@ -193,5 +221,31 @@ public class OsmDatabaseTest {
 
     // innerRingWithBarrier should not be polluted with the highway tag when fetched from the way
     assertFalse(osmdb.getWay(innerRingWithBarrier.getId()).hasTag("highway"));
+  }
+
+  private static OsmRelation route(long id, String route, String network) {
+    var member = new OsmRelationMember();
+    member.setType(OsmMemberType.WAY);
+    member.setRef(1);
+    return OsmRelation.of()
+      .withId(id)
+      .addTag("type", "route")
+      .addTag("route", route)
+      .addTag("network", network)
+      .addMember(member)
+      .build();
+  }
+
+  /**
+   * Load a single way that is a member of all the given routes.
+   */
+  private static OsmWay wayInRoutes(OsmRelation... routes) {
+    var osmdb = new OsmDatabase(DataImportIssueStore.NOOP);
+    for (var route : routes) {
+      osmdb.addRelation(route);
+    }
+    osmdb.addWay(OsmWay.of().withId(1).withTag("highway", "path").addNodeRef(1, 2).build());
+    osmdb.postLoad();
+    return osmdb.getWay(1L);
   }
 }
