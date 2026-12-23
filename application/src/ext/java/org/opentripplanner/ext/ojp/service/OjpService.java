@@ -3,22 +3,17 @@ package org.opentripplanner.ext.ojp.service;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.Optional;
 import org.opentripplanner.api.model.transit.FeedScopedIdMapper;
-import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.ojp.mapping.RouteRequestMapper;
+import org.opentripplanner.ext.ojp.mapping.StopEventLocationMapper;
 import org.opentripplanner.ext.ojp.mapping.StopEventParamsMapper;
 import org.opentripplanner.ext.ojp.mapping.StopEventResponseMapper;
 import org.opentripplanner.ext.ojp.mapping.TripResponseMapper;
 import org.opentripplanner.ojp.schema.ojp.OJP;
 import org.opentripplanner.ojp.schema.ojp.OJPStopEventRequestStructure;
 import org.opentripplanner.ojp.schema.ojp.OJPTripRequestStructure;
-import org.opentripplanner.ojp.schema.ojp.PlaceContextStructure;
-import org.opentripplanner.ojp.schema.ojp.PlaceRefStructure;
-import org.opentripplanner.ojp.schema.siri.StopPointRefStructure;
 import org.opentripplanner.routing.api.RoutingService;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.street.geometry.WgsCoordinate;
 
 /**
  * Takes raw OJP requests, extracts information and forwards it to the underlying services.
@@ -43,8 +38,9 @@ public class OjpService {
   }
 
   public OJP handleStopEventRequest(OJPStopEventRequestStructure ser) {
-    var stopId = stopPointRef(ser);
-    var coordinate = coordinate(ser);
+    var locationMapper = new StopEventLocationMapper(idMapper);
+    var stopId = locationMapper.stopId(ser);
+    var coordinate = locationMapper.coordinate(ser);
 
     var seMapper = new StopEventParamsMapper(zoneId, idMapper);
     var params = seMapper.extractStopEventParams(ser);
@@ -71,22 +67,5 @@ public class OjpService {
     var tripPlan = routingService.route(rr);
     var mapper = new TripResponseMapper(idMapper, optionalFeatures);
     return mapper.mapTripPlan(tripPlan, ZonedDateTime.now());
-  }
-
-  private Optional<FeedScopedId> stopPointRef(OJPStopEventRequestStructure ser) {
-    return placeRefStructure(ser)
-      .map(PlaceRefStructure::getStopPointRef)
-      .map(StopPointRefStructure::getValue)
-      .flatMap(idMapper::parse);
-  }
-
-  private Optional<WgsCoordinate> coordinate(OJPStopEventRequestStructure ser) {
-    return placeRefStructure(ser)
-      .map(PlaceRefStructure::getGeoPosition)
-      .map(c -> new WgsCoordinate(c.getLatitude(), c.getLongitude()));
-  }
-
-  private static Optional<PlaceRefStructure> placeRefStructure(OJPStopEventRequestStructure ser) {
-    return Optional.ofNullable(ser.getLocation()).map(PlaceContextStructure::getPlaceRef);
   }
 }

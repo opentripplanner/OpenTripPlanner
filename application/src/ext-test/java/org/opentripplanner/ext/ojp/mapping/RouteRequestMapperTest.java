@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.INTERMEDIATE_STOPS;
 import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.LEG_PROJECTIONS;
+import static org.opentripplanner.ext.ojp.mapping.TripResponseMapper.OptionalFeature.TURN_DESCRIPTIONS;
 
 import java.time.Duration;
 import java.util.List;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opentripplanner.api.model.transit.DefaultFeedIdMapper;
 import org.opentripplanner.ojp.schema.ojp.LineDirectionFilterStructure;
 import org.opentripplanner.ojp.schema.ojp.ModeAndModeOfOperationFilterStructure;
@@ -34,6 +36,7 @@ import org.opentripplanner.ojp.schema.siri.OperatorRefStructure;
 import org.opentripplanner.ojp.schema.siri.StopPointRefStructure;
 import org.opentripplanner.ojp.schema.siri.VehicleModesOfTransportEnumeration;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.routing.api.request.preference.WalkPreferences;
 import org.opentripplanner.street.model.StreetMode;
 
 class RouteRequestMapperTest {
@@ -256,6 +259,41 @@ class RouteRequestMapperTest {
     assertEquals(Duration.ofMinutes(10), routeRequest.preferences().transfer().slack());
   }
 
+  private static Stream<Arguments> walkSpeedCases() {
+    var defaultSpeed = WalkPreferences.DEFAULT.speed();
+    return Stream.of(
+      Arguments.of(null, defaultSpeed),
+      Arguments.of(new TripParamStructure(), defaultSpeed),
+      Arguments.of(new TripParamStructure().withWalkSpeed(100), defaultSpeed),
+      // the speed is a percentage of the default (1.35 m/s), rounded to steps of 0.05 m/s
+      Arguments.of(new TripParamStructure().withWalkSpeed(50), 0.7),
+      Arguments.of(new TripParamStructure().withWalkSpeed(80), 1.1),
+      Arguments.of(new TripParamStructure().withWalkSpeed(200), 2.7),
+      // the limits of the allowed range
+      Arguments.of(new TripParamStructure().withWalkSpeed(10), 0.15),
+      Arguments.of(new TripParamStructure().withWalkSpeed(500), 6.8)
+    );
+  }
+
+  @ParameterizedTest
+  @MethodSource("walkSpeedCases")
+  void walkSpeed(TripParamStructure params, double expectedSpeed) {
+    var tripRequest = baseRequest().withParams(params);
+
+    var routeRequest = mapper.map(tripRequest);
+
+    assertEquals(expectedSpeed, routeRequest.preferences().walk().speed());
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = { -50, 0, 9, 501, 1000 })
+  void throwsExceptionForWalkSpeedOutOfRange(int walkSpeed) {
+    var tripRequest = baseRequest().withParams(new TripParamStructure().withWalkSpeed(walkSpeed));
+
+    var exception = assertThrows(IllegalArgumentException.class, () -> mapper.map(tripRequest));
+    assertThat(exception.getMessage()).contains("WalkSpeed must be between 10 and 500");
+  }
+
   private static List<Arguments> personalModeCase() {
     return List.of(
       Arguments.of(PersonalModesEnumeration.FOOT, StreetMode.WALK),
@@ -312,25 +350,38 @@ class RouteRequestMapperTest {
 
   private static Stream<Arguments> optionalFeaturesCases() {
     return Stream.of(
-      Arguments.of(null, Set.of()),
-      Arguments.of(new TripParamStructure(), Set.of()),
+      // TURN_DESCRIPTIONS is on by default, also when params are absent
+      Arguments.of(null, Set.of(TURN_DESCRIPTIONS)),
+      Arguments.of(new TripParamStructure(), Set.of(TURN_DESCRIPTIONS)),
       Arguments.of(
         new TripParamStructure()
           .withIncludeIntermediateStops(false)
           .withIncludeLegProjection(false),
-        Set.of()
+        Set.of(TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeIntermediateStops(true),
-        Set.of(INTERMEDIATE_STOPS)
+        Set.of(INTERMEDIATE_STOPS, TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeLegProjection(true),
-        Set.of(LEG_PROJECTIONS)
+        Set.of(LEG_PROJECTIONS, TURN_DESCRIPTIONS)
       ),
       Arguments.of(
         new TripParamStructure().withIncludeIntermediateStops(true).withIncludeLegProjection(true),
-        Set.of(INTERMEDIATE_STOPS, LEG_PROJECTIONS)
+        Set.of(INTERMEDIATE_STOPS, LEG_PROJECTIONS, TURN_DESCRIPTIONS)
+      ),
+      Arguments.of(
+        new TripParamStructure().withIncludeTurnDescription(true),
+        Set.of(TURN_DESCRIPTIONS)
+      ),
+      // ... but it can be explicitly turned off
+      Arguments.of(new TripParamStructure().withIncludeTurnDescription(false), Set.of()),
+      Arguments.of(
+        new TripParamStructure()
+          .withIncludeIntermediateStops(true)
+          .withIncludeTurnDescription(false),
+        Set.of(INTERMEDIATE_STOPS)
       )
     );
   }

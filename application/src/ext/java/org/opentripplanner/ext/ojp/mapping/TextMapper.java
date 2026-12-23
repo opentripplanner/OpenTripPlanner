@@ -7,6 +7,10 @@ import org.opentripplanner.ojp.schema.siri.NaturalLanguageStringStructure;
 
 class TextMapper {
 
+  public static NaturalLanguageStringStructure naturalLanguage(String name) {
+    return new NaturalLanguageStringStructure().withValue(name);
+  }
+
   public static InternationalTextStructure internationalText(I18NString name) {
     return internationalText(name, null);
   }

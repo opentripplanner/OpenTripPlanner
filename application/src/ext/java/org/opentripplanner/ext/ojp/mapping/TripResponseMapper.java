@@ -53,6 +53,7 @@ public class TripResponseMapper {
   public enum OptionalFeature {
     INTERMEDIATE_STOPS,
     LEG_PROJECTIONS,
+    TURN_DESCRIPTIONS,
   }
 
   private final StopRefMapper stopPointRefMapper;
@@ -63,7 +64,10 @@ public class TripResponseMapper {
   public TripResponseMapper(FeedScopedIdMapper idMapper, Set<OptionalFeature> optionalFeatures) {
     this.stopPointRefMapper = new StopRefMapper(idMapper);
     this.optionalFeatures = optionalFeatures;
-    this.contextMapper = new TripResponseContextMapper(stopPointRefMapper);
+    this.contextMapper = new TripResponseContextMapper(
+      stopPointRefMapper,
+      new OperatorMapper(idMapper)
+    );
     this.journeyMapper = new DatedJourneyMapper(idMapper);
   }
 
@@ -91,15 +95,17 @@ public class TripResponseMapper {
   }
 
   private TripResultStructure mapItinerary(Itinerary itinerary) {
-    return new TripResultStructure().withId(tripId(itinerary)).withTrip(
-      new TripStructure()
-        .withId(tripId(itinerary))
-        .withDuration(Duration.between(itinerary.startTime(), itinerary.endTime()))
-        .withTransfers(itinerary.legs().size() - 1)
-        .withStartTime(new XmlDateTime(itinerary.startTime()))
-        .withEndTime(new XmlDateTime(itinerary.endTime()))
-        .withLeg(mapLegs(itinerary))
-    );
+    return new TripResultStructure()
+      .withId(tripId(itinerary))
+      .withTrip(
+        new TripStructure()
+          .withId(tripId(itinerary))
+          .withDuration(Duration.between(itinerary.startTime(), itinerary.endTime()))
+          .withTransfers(itinerary.numberOfTransfers())
+          .withStartTime(new XmlDateTime(itinerary.startTime()))
+          .withEndTime(new XmlDateTime(itinerary.endTime()))
+          .withLeg(mapLegs(itinerary))
+      );
   }
 
   private List<LegStructure> mapLegs(Itinerary itinerary) {
@@ -130,6 +136,10 @@ public class TripResponseMapper {
       .withDuration(sl.duration())
       .withLength((int) sl.distanceMeters())
       .withService(mapContinuousService(sl));
+
+    if (optionalFeatures.contains(OptionalFeature.TURN_DESCRIPTIONS)) {
+      cl.withPathGuidance(PathGuidanceMapper.map(sl));
+    }
 
     if (optionalFeatures.contains(LEG_PROJECTIONS)) {
       cl.withLegTrack(mapLegTrack(sl));
