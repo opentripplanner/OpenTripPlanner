@@ -31,8 +31,8 @@ import org.opentripplanner.street.service.StreetLimitationParametersService;
  */
 public class EuclideanRemainingWeightHeuristic implements RemainingWeightHeuristic<State> {
 
-  private double lat;
-  private double lon;
+  private double[] lats;
+  private double[] lons;
   private double minimumCostPerDistance;
   private double walkingCostPerDistance;
 
@@ -49,23 +49,42 @@ public class EuclideanRemainingWeightHeuristic implements RemainingWeightHeurist
     this.streetLimitationParametersService = streetLimitationParametersService;
   }
 
-  // TODO This currently only uses the first toVertex. If there are multiple toVertices, it will
-  //      not work correctly.
   public void initialize(Set<Vertex> toVertices, StreetSearchRequest req) {
-    Vertex target = toVertices.iterator().next();
     minimumCostPerDistance = getMinimumCostPerDistance(req);
     walkingCostPerDistance = getWalkingCostPerDistance(req.walk());
     this.arriveBy = req.arriveBy();
 
+    lats = new double[toVertices.size()];
+    lons = new double[toVertices.size()];
+    int i = 0;
+    for (Vertex toVertex : toVertices) {
+      var target = resolveTarget(toVertex);
+      lats[i] = target.getLat();
+      lons[i] = target.getLon();
+      i++;
+    }
+  }
+
+  private static Vertex resolveTarget(Vertex target) {
     if (target.getDegreeIn() == 1) {
       Edge edge = target.getIncoming().iterator().next();
       if (edge instanceof FreeEdge) {
-        target = edge.getFromVertex();
+        return edge.getFromVertex();
       }
     }
+    return target;
+  }
 
-    lat = target.getLat();
-    lon = target.getLon();
+  /** The distance to the closest target, so that the estimate is a lower bound for all of them. */
+  private double distanceToClosestTarget(Vertex vertex) {
+    double min = Double.MAX_VALUE;
+    for (int i = 0; i < lats.length; i++) {
+      min = Math.min(
+        min,
+        SphericalDistanceLibrary.fastDistance(vertex.getLat(), vertex.getLon(), lats[i], lons[i])
+      );
+    }
+    return min;
   }
 
   /**
@@ -73,13 +92,7 @@ public class EuclideanRemainingWeightHeuristic implements RemainingWeightHeurist
    */
   @Override
   public double estimateRemainingWeight(State s) {
-    Vertex sv = s.getVertex();
-    double euclideanDistance = SphericalDistanceLibrary.fastDistance(
-      sv.getLat(),
-      sv.getLon(),
-      lat,
-      lon
-    );
+    double euclideanDistance = distanceToClosestTarget(s.getVertex());
 
     // After parking or finishing the rental of a vehicle, you can't ever move faster than walking speed.
     boolean useWalkSpeed;
