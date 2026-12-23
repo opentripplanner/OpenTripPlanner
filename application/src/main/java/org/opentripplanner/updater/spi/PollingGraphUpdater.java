@@ -135,9 +135,14 @@ public abstract class PollingGraphUpdater<C> implements GraphUpdater<C> {
    * times during one polling cycle. This is the sole way for polling updater implementations to
    * submit real-time update tasks, while technical details about the execution of these tasks
    * (frequency, concurrency, waiting, ...) are encapsulated in this parent class.
+   *
+   * @return the {@link Future} of the submitted task, which completes when the task has run. Errors
+   *         thrown by the task are logged by the graph writer and do not complete the future
+   *         exceptionally.
    */
-  protected final void updateGraph(GraphWriterRunnable<C> task) {
+  protected final Future<?> updateGraph(GraphWriterRunnable<C> task) {
     previousTask = saveResultOnGraph.execute(task);
+    return previousTask;
   }
 
   /**

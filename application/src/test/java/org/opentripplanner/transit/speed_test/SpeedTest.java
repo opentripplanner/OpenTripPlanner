@@ -28,7 +28,6 @@ import org.opentripplanner.routing.api.RoutingService;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.response.RoutingResponse;
 import org.opentripplanner.routing.framework.DebugTimingAggregator;
-import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.VertexLinkerTestFactory;
 import org.opentripplanner.routing.service.DefaultRoutingService;
 import org.opentripplanner.service.realtimevehicles.internal.DefaultRealtimeVehicleRepository;
@@ -37,6 +36,9 @@ import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.shape.internal.DefaultShapeRepository;
 import org.opentripplanner.service.shape.internal.DefaultShapeService;
 import org.opentripplanner.service.shape.internal.ShapeRepositoryLifecycle;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
+import org.opentripplanner.service.transitalert.internal.DefaultTransitAlertRepository;
+import org.opentripplanner.service.transitalert.internal.TransitAlertRepositoryLifecycle;
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingRepository;
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalRepository;
 import org.opentripplanner.standalone.OtpStartupInfo;
@@ -162,6 +164,10 @@ public class SpeedTest {
       shapeRepository,
       new ShapeRepositoryLifecycle(shapeRepository)
     );
+    var transitAlertHandle = registry.registerRepository(
+      new DefaultTransitAlertRepository(),
+      new TransitAlertRepositoryLifecycle()
+    );
     // Registered before the updaters start, registration is not thread-safe
     var regularTransferHandle = StreetTransferFactory.registerRepository(
       registry,
@@ -215,7 +221,7 @@ public class SpeedTest {
           regularTransferHandle
         ),
       regularTransferHandle,
-      new DelegatingTransitAlertServiceImpl(),
+      transitAlertHandle,
       routerConfig.updaterConfig(),
       // The speed test does not use GBFS vehicle rental.
       GbfsNetworkOverrides.none()
@@ -248,7 +254,7 @@ public class SpeedTest {
       TestServerContext.createStreetDetailsService(),
       TransferServiceTestFactory.transferService(transferRepository),
       regularTransferHandle.repositorySnapshot(transactionScope),
-      new DelegatingTransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       routerConfig.flexParameters(),
       List.of(),
       null,

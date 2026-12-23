@@ -23,9 +23,9 @@ import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.request.StreetRequest;
 import org.opentripplanner.routing.api.request.via.PassThroughViaLocation;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
@@ -391,7 +391,7 @@ class ItineraryReferenceMapperTest {
       GRAPH,
       TRANSIT_ENV.transitService(),
       TRANSIT_ENV.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       FixedRegularTransfers.of().snapshot(),
       null,
       linkingContextFactory,

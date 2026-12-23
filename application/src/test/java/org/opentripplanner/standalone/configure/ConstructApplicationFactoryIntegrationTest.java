@@ -28,13 +28,14 @@ import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepositorySnapshot;
 import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepositorySnapshot;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalRepository;
@@ -75,7 +76,6 @@ class ConstructApplicationFactoryIntegrationTest {
     of(ConfigModel.class),
     of(DataImportIssueSummary.class),
     of(DeduplicatorService.class),
-    of(DelegatingTransitAlertServiceImpl.class),
     of(FareServiceFactory.class),
     of(ElevatorStatusUpdateService.class),
     of(Graph.class),
@@ -94,6 +94,9 @@ class ConstructApplicationFactoryIntegrationTest {
       new GenericType<
         RepositoryHandle<ElevatorStatusRepositorySnapshot, ElevatorStatusRepository>
       >() {}
+    ),
+    of(
+      new GenericType<RepositoryHandle<TransitAlertRepositorySnapshot, TransitAlertRepository>>() {}
     ),
     of(new GenericType<RegularTransferBuildRepository<NearbyStop>>() {}),
     of(

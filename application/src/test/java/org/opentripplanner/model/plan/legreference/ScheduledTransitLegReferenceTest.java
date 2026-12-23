@@ -15,11 +15,11 @@ import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.id.FeedScopedIdForTestFactory;
 import org.opentripplanner.model.calendar.CalendarServiceData;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLeg;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.shape.ShapeTestFactory;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
 import org.opentripplanner.service.shape.model.CompactLineStringSequence;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.standalone.api.TestServerContext;
 import org.opentripplanner.transit.dataimport.TimetableDataImport;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
@@ -162,7 +162,7 @@ class ScheduledTransitLegReferenceTest {
     ScheduledTransitLeg leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
@@ -187,7 +187,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -207,7 +207,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -227,7 +227,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -249,7 +249,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -268,7 +268,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(TRIP_ID_WITH_MULTIPLE_CALLS, leg.trip().getId());
@@ -293,7 +293,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(LOOP_TRIP_ID, leg.trip().getId());
@@ -318,7 +318,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
@@ -341,7 +341,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
@@ -364,7 +364,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
@@ -388,7 +388,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -408,7 +408,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
@@ -463,7 +463,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -483,7 +483,7 @@ class ScheduledTransitLegReferenceTest {
       scheduledTransitLegReference.getLeg(
         transitService,
         shapeService,
-        new TransitAlertServiceImpl()
+        TransitAlertServiceTestFactory.empty()
       )
     );
   }
@@ -502,7 +502,7 @@ class ScheduledTransitLegReferenceTest {
     ScheduledTransitLeg leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(SIMPLE_TRIP_ID, leg.trip().getId());
@@ -528,7 +528,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(0, leg.boardStopPosInPattern());
@@ -553,7 +553,7 @@ class ScheduledTransitLegReferenceTest {
     var leg = scheduledTransitLegReference.getLeg(
       transitService,
       shapeService,
-      new TransitAlertServiceImpl()
+      TransitAlertServiceTestFactory.empty()
     );
     assertNotNull(leg);
     assertEquals(0, leg.boardStopPosInPattern());

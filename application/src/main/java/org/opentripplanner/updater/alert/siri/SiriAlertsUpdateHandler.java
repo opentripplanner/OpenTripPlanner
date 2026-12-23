@@ -4,10 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.i18n.TranslatedString;
@@ -18,10 +16,11 @@ import org.opentripplanner.routing.alertpatch.AlertUrl;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
 import org.opentripplanner.routing.alertpatch.TransitAlertBuilder;
-import org.opentripplanner.routing.services.TransitAlertService;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
 import org.opentripplanner.updater.alert.siri.mapping.AffectsMapper;
 import org.opentripplanner.updater.alert.siri.mapping.SiriSeverityMapper;
+import org.opentripplanner.utils.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.org.siri.siri21.DefaultedTextStructure;
@@ -37,66 +36,70 @@ import uk.org.siri.siri21.WorkflowStatusEnumeration;
  * This updater applies the equivalent of GTFS Alerts, but from SIRI Situation Exchange (SX) feeds.
  * As the incoming SIRI SX messages are mapped to internal TransitAlerts, their FeedScopedIds will
  * be the single feed ID associated with this update handler, plus the situation number provided in
- * the SIRI SX message. This class cannot handle situations where incoming messages are being
- * applied to multiple static feeds with different IDs. For now it may only work in single-feed
- * regions. A possible workaround is to assign the same feed ID to multiple static feeds where it is
- * known that their entity IDs are all drawn from the same namespace (i.e. they are functionally
- * fragments of the same feed).
- * <p>
- * TODO RT_AB: Internal FeedScopedId creation strategy should probably be pluggable or
- * configurable. TG has indicated this is a necessary condition for moving this updater out of
- * sandbox.
- * <p>
+ * the SIRI SX message.
+ * This class cannot handle situations where incoming messages are being applied to multiple static
+ * feeds with different IDs. For now it may only work in single-feed regions. A possible workaround
+ * is to assign the same feed ID to multiple static feeds where it is known that their entity IDs
+ * are all drawn from the same namespace (i.e. they are functionally fragments of the same feed).
+ * TODO RT_AB: Internal FeedScopedId creation strategy should probably be pluggable or configurable.
+ *   TG has indicated this is a necessary condition for moving this updater out of sandbox.
  * TODO RT_AB: The name should be clarified, as there is no such thing as "SIRI Alerts", and it
- * is referencing the internal model concept of "Alerts" which are derived from GTFS terminology.
+ *   is referencing the internal model concept of "Alerts" which are derived from GTFS terminology.
  */
 public class SiriAlertsUpdateHandler {
 
   private static final Logger LOG = LoggerFactory.getLogger(SiriAlertsUpdateHandler.class);
+
   private final String feedId;
-  private final Set<TransitAlert> alerts = new HashSet<>();
-  private final TransitAlertService transitAlertService;
+
   private final Duration earlyStart;
 
   /**
+   * @param feedId the feed the incoming situations belong to
    * @param earlyStart display the alerts to users this long before their activePeriod begins
    */
-  public SiriAlertsUpdateHandler(
-    String feedId,
-    TransitAlertService transitAlertService,
-    Duration earlyStart
-  ) {
+  public SiriAlertsUpdateHandler(String feedId, Duration earlyStart) {
     this.feedId = feedId;
-    this.transitAlertService = transitAlertService;
     this.earlyStart = earlyStart;
   }
 
+  /**
+   * Apply a SIRI-SX service delivery to the alert repository of the current transaction.
+   * <p>
+   * The handler is stateless: the repository carries the alerts committed by previous updates
+   * forward. The mapped situations are merged into the existing ones and situations with progress
+   * {@code CLOSED} are removed.
+   */
   public void update(ServiceDelivery delivery, TransitRealTimeUpdateContext context) {
+    TransitAlertRepository repository = context.transitAlertRepository();
+
     for (SituationExchangeDeliveryStructure sxDelivery : delivery.getSituationExchangeDeliveries()) {
       SituationExchangeDeliveryStructure.Situations situations = sxDelivery.getSituations();
       if (situations != null) {
         long t1 = System.currentTimeMillis();
-        int addedCounter = 0;
-        int expiredCounter = 0;
+        var updatedAlerts = new ArrayList<TransitAlert>();
+        var expiredAlertIds = new ArrayList<FeedScopedId>();
+
         for (PtSituationElement sxElement : situations.getPtSituationElements()) {
           boolean expireSituation =
             sxElement.getProgress() != null &&
             sxElement.getProgress().equals(WorkflowStatusEnumeration.CLOSED);
 
-          if (sxElement.getSituationNumber() == null) {
+          if (
+            sxElement.getSituationNumber() == null ||
+            StringUtils.hasNoValue(sxElement.getSituationNumber().getValue())
+          ) {
             continue;
           }
           String situationNumber = sxElement.getSituationNumber().getValue();
           FeedScopedId id = new FeedScopedId(feedId, situationNumber);
 
           if (expireSituation) {
-            alerts.removeIf(transitAlert -> transitAlert.getId().equals(id));
-            expiredCounter++;
+            expiredAlertIds.add(id);
           } else {
             TransitAlert alert = null;
             try {
               alert = mapSituationToAlert(sxElement, context);
-              addedCounter++;
             } catch (Exception e) {
               LOG.info(
                 "Caught exception when processing situation with situationNumber {}: {}",
@@ -105,20 +108,20 @@ public class SiriAlertsUpdateHandler {
               );
             }
             if (alert != null) {
-              alerts.removeIf(transitAlert -> transitAlert.getId().equals(id));
-              alerts.add(alert);
+              updatedAlerts.add(alert);
             }
           }
         }
 
-        transitAlertService.setAlerts(alerts);
+        repository.addOrUpdateAlerts(feedId, updatedAlerts);
+        repository.removeAlerts(feedId, expiredAlertIds);
 
         LOG.info(
           "Added {} alerts, expired {} alerts based on {} situations, current alert-count: {}, elapsed time {}ms",
-          addedCounter,
-          expiredCounter,
+          updatedAlerts.size(),
+          expiredAlertIds.size(),
           situations.getPtSituationElements().size(),
-          transitAlertService.getAllAlerts().size(),
+          repository.getAlertCount(feedId),
           System.currentTimeMillis() - t1
         );
       }
@@ -126,9 +129,9 @@ public class SiriAlertsUpdateHandler {
   }
 
   /**
-   * Build an internal model Alert from an incoming SIRI situation exchange element. May return null
-   * if the header, description, and detail text are all empty or missing in the SIRI message. In
-   * all other cases it will return a valid TransitAlert instance.
+   * Build an internal model Alert from an incoming SIRI situation exchange element.
+   * May return null if the header, description, and detail text are all empty or missing in the
+   * SIRI message. In all other cases it will return a valid TransitAlert instance.
    */
   private TransitAlert mapSituationToAlert(
     PtSituationElement situation,
@@ -277,7 +280,7 @@ public class SiriAlertsUpdateHandler {
 
   /**
    * @return True if list have at least one element. {@code false} is returned if the given list is
-   *         empty or {@code null}.
+   * empty or {@code null}.
    */
   private boolean isNotEmpty(List<?> list) {
     return list != null && !list.isEmpty();
