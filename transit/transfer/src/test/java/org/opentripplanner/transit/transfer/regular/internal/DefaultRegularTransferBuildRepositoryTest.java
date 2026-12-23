@@ -85,6 +85,25 @@ class DefaultRegularTransferBuildRepositoryTest {
     }
   }
 
+  /**
+   * A configured profile may find no transfers at graph build, for example car when no stop can
+   * be reached from another by car. This is valid, and the model stores the profile with no
+   * paths. See issue #8332.
+   */
+  @Test
+  void aGeneratedProfileWithoutTransfersIsStoredWithNoPaths() {
+    var buildRepository = createBuildRepository();
+    var empty = WalkPreferences.of().withReluctance(Reluctance.of(4.0)).build();
+
+    buildRepository.setGeneratedProfiles(Set.of(WALK, empty), false);
+
+    assertEquals(Set.of(WALK, empty), buildRepository.storedProfiles());
+    assertThat(buildRepository.calculateNumberOfTransferPaths(empty)).isEqualTo(0);
+    var snapshot = TestLifecycles.initialSnapshot(buildRepository, WALK, empty);
+    assertNull(snapshot.forRequest(empty).findPath(A, B));
+    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
+  }
+
   @Test
   void createRuntimeRepositorySealsTheBuildRepository() {
     var buildRepository = createBuildRepository();

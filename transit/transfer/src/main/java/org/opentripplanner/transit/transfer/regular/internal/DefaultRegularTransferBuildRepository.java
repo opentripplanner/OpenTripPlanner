@@ -64,6 +64,9 @@ public class DefaultRegularTransferBuildRepository<P> implements RegularTransfer
     boolean pathAlternatives
   ) {
     assertNotSealed();
+    synchronized (paths) {
+      profiles.forEach(paths::addProfile);
+    }
     this.generatedProfiles = Set.copyOf(profiles);
     this.pathAlternatives = pathAlternatives;
   }
@@ -77,6 +80,16 @@ public class DefaultRegularTransferBuildRepository<P> implements RegularTransfer
   @Override
   public boolean hasPathAlternatives() {
     return pathAlternatives;
+  }
+
+  /**
+   * The profiles the paths are stored under. This includes the generated profiles without any
+   * path, see {@link #setGeneratedProfiles}.
+   */
+  Set<AbstractUserPreferences<?>> storedProfiles() {
+    synchronized (paths) {
+      return Set.copyOf(paths.profiles());
+    }
   }
 
   @Override
