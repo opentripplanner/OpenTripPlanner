@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.ext.carpooling.mapping.CarpoolAccessEgress;
@@ -374,7 +375,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     Place to = Place.forStop(transferToStop);
 
     if (pathLeg.viaTransfer() instanceof ViaCoordinateTransfer viaTx) {
-      return mapViaCoordinateTransferLeg(pathLeg, viaTx);
+      return mapViaCoordinateTransferLeg(pathLeg, viaTx, transferMode, from, to);
     }
     // A regular transfer. Recover its street path for the leg's geometry and walk steps.
     var regularTransferPath = findRegularTransferPath(pathLeg.fromStop(), pathLeg.toStop());
@@ -423,8 +424,14 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
   }
 
   /**
-   * Map a regular transfer to a street leg, using the street path recovered with
-   * {@link #findRegularTransferPath}. A path without edges gets an empty line string.
+   * Map a regular transfer to street legs, using the street path recovered with
+   * {@link #findRegularTransferPath}. The edges of the path are traversed again with the transfer
+   * request to create the walk steps.
+   * <p>
+   * The path was found with the preferences of a transfer profile, not the ones of this request,
+   * so the request may not be able to traverse all of its edges. Then, and when the path has no
+   * edges, the transfer is a single leg with the times and the cost of the Raptor path, and no
+   * walk steps. Its geometry is the one of the edges, empty if there are none.
    */
   private List<Leg> mapTransferLeg(
     PathLeg<T> pathLeg,
@@ -433,36 +440,38 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     Place from,
     Place to
   ) {
-    if (path.isEmpty()) {
-      return List.of(
-        StreetLeg.of()
-          .withMode(transferMode)
-          .withStartTime(createZonedDateTime(pathLeg.fromTime()))
-          .withEndTime(createZonedDateTime(pathLeg.toTime()))
-          .withFrom(from)
-          .withTo(to)
-          .withDistanceMeters(path.distance())
-          .withGeneralizedCost(toOtpDomainCost(pathLeg.c1()))
-          .withGeometry(GeometryUtils.getGeometryFactory().createLineString())
-          .withWalkSteps(List.of())
-          .build()
-      );
-    } else {
-      return mapTransferLegWithPath(pathLeg.fromTime(), path);
+    var legs = mapTransferLegWithPath(pathLeg.fromTime(), path);
+    if (!legs.isEmpty()) {
+      return legs;
     }
+    return List.of(
+      mapTransferToSingleLeg(pathLeg, path.geometry(), path.distance(), transferMode, from, to)
+    );
   }
 
+  /**
+   * Map a transfer through a via coordinate to the street legs from the stop to the coordinate and
+   * from the coordinate to the next stop. If the transfer request can not traverse the edges of
+   * one of them, for example because an elevator on the way went out of service after the transfer
+   * was found, the transfer is a single leg, see {@link #mapTransferToSingleLeg}.
+   */
   private List<Leg> mapViaCoordinateTransferLeg(
     PathLeg<T> pathLeg,
-    ViaCoordinateTransfer transfer
+    ViaCoordinateTransfer transfer,
+    TraverseMode transferMode,
+    Place from,
+    Place to
   ) {
     var fromLegs = mapTransferLegWithPath(pathLeg.fromTime(), transfer.fromPath());
     var toLegs = mapTransferLegWithPath(pathLeg.toTime(), transfer.toPath());
 
     if (fromLegs.isEmpty() || toLegs.isEmpty()) {
-      throw new IllegalStateException(
-        "There need to be at least one edge to get from a stop to the via coordinate and back"
+      var geometry = GeometryUtils.concatenateLineStrings(
+        List.of(transfer.fromPath(), transfer.toPath()),
+        SerializableStreetPath::geometry
       );
+      var distance = transfer.fromPath().distance() + transfer.toPath().distance();
+      return List.of(mapTransferToSingleLeg(pathLeg, geometry, distance, transferMode, from, to));
     }
     // We need to timeshift the toLegs
     long toDuration = toLegs
@@ -479,17 +488,42 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
   }
 
   /**
-   * Traverse the pre-computed path of a transfer again with the transfer request, starting at the
-   * given time, and map it to legs.
+   * A transfer as one leg with the times and the cost of the Raptor path, and no walk steps.
+   */
+  private Leg mapTransferToSingleLeg(
+    PathLeg<T> pathLeg,
+    LineString geometry,
+    double distanceMeters,
+    TraverseMode transferMode,
+    Place from,
+    Place to
+  ) {
+    return StreetLeg.of()
+      .withMode(transferMode)
+      .withStartTime(createZonedDateTime(pathLeg.fromTime()))
+      .withEndTime(createZonedDateTime(pathLeg.toTime()))
+      .withFrom(from)
+      .withTo(to)
+      .withDistanceMeters(distanceMeters)
+      .withGeneralizedCost(toOtpDomainCost(pathLeg.c1()))
+      .withGeometry(geometry)
+      .withWalkSteps(List.of())
+      .build();
+  }
+
+  /**
+   * Traverse the path with the transfer request, starting at {@code fromTime}, and map the
+   * resulting street path to legs. Empty if there are no edges, or if the request can not traverse
+   * all of them.
    */
   private List<Leg> mapTransferLegWithPath(int fromTime, SerializableStreetPath path) {
     var transferRequest = StreetSearchRequest.copyOf(transferStreetRequest)
       .withStartTime(createZonedDateTime(fromTime).toInstant())
       .build();
-    var transferPath = path
+    return path
       .reTraverse(transferRequest)
-      .orElseThrow(() -> new IllegalStateException("Can't traverse transfer path " + path));
-    return streetLegMapper.map(transferPath, request);
+      .map(streetPath -> streetLegMapper.map(streetPath, request))
+      .orElse(List.of());
   }
 
   private Itinerary mapUnknownRaptorPath(RaptorPath<T> path) {
