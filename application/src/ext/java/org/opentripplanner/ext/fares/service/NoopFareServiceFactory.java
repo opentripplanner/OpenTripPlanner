@@ -5,7 +5,6 @@ import org.opentripplanner.model.fare.ItineraryFare;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.routing.fares.FareService;
 import org.opentripplanner.routing.fares.FareServiceFactory;
-import tools.jackson.databind.JsonNode;
 
 /**
  * Create a FareServiceFactory which create a noop fare service. That is a fare service that does
@@ -20,9 +19,6 @@ public class NoopFareServiceFactory implements FareServiceFactory {
 
   @Override
   public void processGtfs(FareRulesData a) {}
-
-  @Override
-  public void configure(JsonNode config) {}
 
   @Override
   public String toString() {
