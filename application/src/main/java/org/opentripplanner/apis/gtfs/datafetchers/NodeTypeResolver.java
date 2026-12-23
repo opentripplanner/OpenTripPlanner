@@ -6,9 +6,9 @@ import graphql.language.SelectionSet;
 import graphql.schema.GraphQLObjectType;
 import graphql.schema.GraphQLSchema;
 import graphql.schema.TypeResolver;
+import org.opentripplanner.apis.gtfs.model.StopAtDistance;
 import org.opentripplanner.ext.fares.model.FareRuleSet;
 import org.opentripplanner.model.TripTimeOnDate;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.place.api.PatternAtStop;
 import org.opentripplanner.place.api.PlaceAtDistance;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
@@ -75,7 +75,7 @@ public class NodeTypeResolver implements TypeResolver {
     if (o instanceof TripTimeOnDate) {
       return schema.getObjectType("Stoptime");
     }
-    if (o instanceof NearbyStop) {
+    if (o instanceof StopAtDistance) {
       return schema.getObjectType("stopAtDistance");
     }
     if (o instanceof FareRuleSet) {

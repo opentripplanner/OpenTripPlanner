@@ -16,7 +16,7 @@ import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.TestStreetPath;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 
@@ -177,8 +177,8 @@ public abstract class ParkAndRideTest extends GraphRoutingTest {
       return List.of();
     }
 
-    return new DefaultStreetPath(state)
-      .states()
+    return TestStreetPath.path(state)
+      .listStates()
       .stream()
       .map(s ->
         String.format(

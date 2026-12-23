@@ -13,6 +13,7 @@ import org.opentripplanner.ext.flex.FlexParameters;
 import org.opentripplanner.ext.flex.flexpathcalculator.FlexPath;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.street.api.path.ElevationChange;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.api.path.StreetLeg;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.path.VertexArrival;
@@ -137,6 +138,12 @@ public final class FlexStreetPath implements StreetPath, Serializable {
   @Override
   public double traversalDistance() {
     return flexPath.distanceMeters;
+  }
+
+  /// A flex path has no edges of its own, so it can't be stored as a street path.
+  @Override
+  public SerializableStreetPath toSerializable() {
+    throw new UnsupportedOperationException("A flex path is not the result of a street search.");
   }
 
   @Override

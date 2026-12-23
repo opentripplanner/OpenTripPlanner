@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.place.api.TestNearbyStopFactory;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.network.TripPattern;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -123,6 +124,6 @@ class PatternNearbyStopFilterTest {
   }
 
   private static NearbyStop nearby(RegularStop stop, double distance) {
-    return new NearbyStop(stop.getId(), distance, List.of(), null);
+    return TestNearbyStopFactory.nearbyStop(stop.getId(), distance);
   }
 }

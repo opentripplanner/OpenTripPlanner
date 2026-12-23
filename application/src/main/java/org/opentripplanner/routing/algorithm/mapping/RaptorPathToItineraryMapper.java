@@ -7,7 +7,9 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.core.model.basic.Cost;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.ext.carpooling.mapping.CarpoolAccessEgress;
@@ -23,7 +25,6 @@ import org.opentripplanner.model.plan.leg.FrequencyTransitLegBuilder;
 import org.opentripplanner.model.plan.leg.ScheduledTransitLegBuilder;
 import org.opentripplanner.model.plan.leg.StreetLeg;
 import org.opentripplanner.model.plan.leg.UnknownPathLeg;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.model.RaptorStartOnBoardAccess;
 import org.opentripplanner.raptor.api.path.AccessPathLeg;
@@ -40,13 +41,13 @@ import org.opentripplanner.routing.algorithm.transferoptimization.api.OptimizedP
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.via.model.ViaCoordinateTransfer;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
+import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.search.state.EdgeTraverser;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.streetadapter.StreetSearchRequestMapper;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;
@@ -67,7 +68,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
 
   private final RaptorTransitData raptorTransitData;
 
-  private final RegularTransfersService<NearbyStop> regularTransfers;
+  private final RegularTransfersService<SerializableStreetPath> regularTransfers;
 
   private final RouteRequest request;
   private final StreetSearchRequest transferStreetRequest;
@@ -99,7 +100,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     ShapeService shapeService,
     StreetDetailsService streetDetailsService,
     RaptorTransitData raptorTransitData,
-    RegularTransfersService<NearbyStop> regularTransfers,
+    RegularTransfersService<SerializableStreetPath> regularTransfers,
     ZonedDateTime transitSearchTimeZero,
     RouteRequest request,
     @Nullable TaxiService taxiService
@@ -169,7 +170,10 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
 
     // Map egress leg
     EgressPathLeg<T> egressPathLeg = pathLeg.asEgressLeg();
-    var egressLegs = mapEgressLeg(egressPathLeg);
+    // Building the street path of an egress reverses the search states, so it is built only once
+    // and used for both the legs and the rental status at the destination
+    var egressPath = streetPath(egressPathLeg.egress()).orElse(null);
+    var egressLegs = mapEgressLeg(egressPathLeg, egressPath);
     legs.addAll(egressLegs);
 
     var generalizedCost = Cost.costOfCentiSeconds(path.c1()).normalize();
@@ -182,11 +186,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
       .withEgressPenalty(egressPenalty);
 
     // Map general itinerary fields
-    var arrivedOnRental = egressPathLeg
-      .egress()
-      .findOriginal(RoutingAccessEgress.class)
-      .stream()
-      .anyMatch(RoutingAccessEgress::isRentingVehicleFromStation);
+    var arrivedOnRental = egressPath != null && egressPath.arrivesWithRentedVehicleFromStation();
     builder.withArrivedAtDestinationWithRentedVehicle(arrivedOnRental);
 
     if (optimizedPath != null) {
@@ -226,7 +226,10 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     }
 
     int fromTime = accessPathLeg.fromTime();
-    var legs = mapAccessEgressToLegs(accessPathLeg.access(), createZonedDateTime(fromTime));
+    var legs = mapAccessEgressToLegs(
+      streetPath(accessPathLeg.access()).orElseThrow(),
+      createZonedDateTime(fromTime)
+    );
     if (taxiService != null && request.journey().access().mode() == StreetMode.TAXI) {
       return taxiService.decorateAccessEgressLegs(
         legs,
@@ -390,11 +393,15 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
    * request's.
    */
   @Nullable
-  private NearbyStop findRegularTransferPath(int fromStop, int toStop) {
+  private SerializableStreetPath findRegularTransferPath(int fromStop, int toStop) {
     return regularTransfers.findPath(fromStop, toStop);
   }
 
-  private List<Leg> mapEgressLeg(EgressPathLeg<T> egressPathLeg) {
+  /**
+   * @param egressPath The street path of the egress, or null if it isn't based on a street path,
+   *                   see {@link #streetPath(RaptorAccessEgress)}.
+   */
+  private List<Leg> mapEgressLeg(EgressPathLeg<T> egressPathLeg, @Nullable StreetPath egressPath) {
     if (isFree(egressPathLeg)) {
       return List.of();
     }
@@ -405,7 +412,7 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     }
 
     var startTime = createZonedDateTime(egressPathLeg.fromTime());
-    var legs = mapAccessEgressToLegs(egressPathLeg.egress(), startTime);
+    var legs = mapAccessEgressToLegs(Objects.requireNonNull(egressPath), startTime);
     if (taxiService != null && request.journey().egress().mode() == StreetMode.TAXI) {
       return taxiService.decorateAccessEgressLegs(
         legs,
@@ -428,18 +435,17 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
    */
   private List<Leg> mapTransferLeg(
     PathLeg<T> pathLeg,
-    NearbyStop transfer,
+    SerializableStreetPath path,
     TraverseMode transferMode,
     Place from,
     Place to
   ) {
-    List<Edge> edges = transfer.edges() == null ? List.of() : transfer.edges();
-    var legs = mapTransferLegWithEdges(pathLeg.fromTime(), edges);
+    var legs = mapTransferLegWithPath(pathLeg.fromTime(), path);
     if (!legs.isEmpty()) {
       return legs;
     }
     return List.of(
-      mapTransferToSingleLeg(pathLeg, edges, transfer.distance(), transferMode, from, to)
+      mapTransferToSingleLeg(pathLeg, path.geometry(), path.distance(), transferMode, from, to)
     );
   }
 
@@ -456,13 +462,16 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     Place from,
     Place to
   ) {
-    var fromLegs = mapTransferLegWithEdges(pathLeg.fromTime(), transfer.fromEdges());
-    var toLegs = mapTransferLegWithEdges(pathLeg.toTime(), transfer.toEdges());
+    var fromLegs = mapTransferLegWithPath(pathLeg.fromTime(), transfer.fromPath());
+    var toLegs = mapTransferLegWithPath(pathLeg.toTime(), transfer.toPath());
 
     if (fromLegs.isEmpty() || toLegs.isEmpty()) {
-      var edges = ListUtils.combine(transfer.fromEdges(), transfer.toEdges());
-      var distance = edges.stream().mapToDouble(Edge::getDistanceMeters).sum();
-      return List.of(mapTransferToSingleLeg(pathLeg, edges, distance, transferMode, from, to));
+      var geometry = GeometryUtils.concatenateLineStrings(
+        List.of(transfer.fromPath(), transfer.toPath()),
+        SerializableStreetPath::geometry
+      );
+      var distance = transfer.fromPath().distance() + transfer.toPath().distance();
+      return List.of(mapTransferToSingleLeg(pathLeg, geometry, distance, transferMode, from, to));
     }
     // We need to timeshift the toLegs
     long toDuration = toLegs
@@ -479,12 +488,11 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
   }
 
   /**
-   * A transfer as one leg with the times and the cost of the Raptor path, and no walk steps. Its
-   * geometry is the one of the edges, empty if there are none.
+   * A transfer as one leg with the times and the cost of the Raptor path, and no walk steps.
    */
   private Leg mapTransferToSingleLeg(
     PathLeg<T> pathLeg,
-    List<Edge> edges,
+    LineString geometry,
     double distanceMeters,
     TraverseMode transferMode,
     Place from,
@@ -498,22 +506,23 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
       .withTo(to)
       .withDistanceMeters(distanceMeters)
       .withGeneralizedCost(toOtpDomainCost(pathLeg.c1()))
-      .withGeometry(GeometryUtils.concatenateLineStrings(edges, Edge::getGeometry))
+      .withGeometry(geometry)
       .withWalkSteps(List.of())
       .build();
   }
 
   /**
-   * Traverse the edges with the transfer request, starting at {@code fromTime}, and map the
+   * Traverse the path with the transfer request, starting at {@code fromTime}, and map the
    * resulting street path to legs. Empty if there are no edges, or if the request can not traverse
    * all of them.
    */
-  private List<Leg> mapTransferLegWithEdges(int fromTime, List<Edge> edges) {
+  private List<Leg> mapTransferLegWithPath(int fromTime, SerializableStreetPath path) {
     var transferRequest = StreetSearchRequest.copyOf(transferStreetRequest)
       .withStartTime(createZonedDateTime(fromTime).toInstant())
       .build();
-    return EdgeTraverser.createPath(edges, transferRequest)
-      .map(path -> streetLegMapper.map(path, request))
+    return path
+      .reTraverse(transferRequest)
+      .map(streetPath -> streetLegMapper.map(streetPath, request))
       .orElse(List.of());
   }
 
@@ -557,15 +566,19 @@ public class RaptorPathToItineraryMapper<T extends TripSchedule> {
     );
   }
 
-  private List<Leg> mapAccessEgressToLegs(
-    RaptorAccessEgress accessEgress,
-    ZonedDateTime startTime
-  ) {
+  private List<Leg> mapAccessEgressToLegs(StreetPath path, ZonedDateTime startTime) {
+    return streetLegMapper.map(path, request, startTime);
+  }
+
+  /**
+   * The street path of an access or egress, or empty if it isn't based on a street path, like
+   * carpooling. Building the path is expensive for egress, see
+   * {@link DefaultAccessEgress#streetPath()}.
+   */
+  private static Optional<StreetPath> streetPath(RaptorAccessEgress accessEgress) {
     return accessEgress
       .findOriginal(DefaultAccessEgress.class)
-      .map(DefaultAccessEgress::streetPath)
-      .map(path -> streetLegMapper.map(path, request, startTime))
-      .orElseThrow();
+      .map(DefaultAccessEgress::streetPath);
   }
 
   private TimeAndCost mapAccessEgressPenalty(RaptorAccessEgress accessEgress) {

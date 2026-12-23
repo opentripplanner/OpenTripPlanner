@@ -103,7 +103,7 @@ public class FlexDirectPathFactory {
     int accessAlightStopPosition = accessTemplate.alightStopPosition;
     int requestedBookingTime = accessTemplate.requestedBookingTime;
 
-    var flexToVertex = egress.state().getVertex();
+    var flexToVertex = egress.vertex();
 
     if (!isRouteable(accessTemplate, flexToVertex)) {
       return Optional.empty();
@@ -118,7 +118,7 @@ public class FlexDirectPathFactory {
     // The street search continues along the egress path after the flex ride
     var egressPath = AbstractFlexTemplate.vertexArrival(accessNearbyStop).continueSearchAfter(
       flexPath.duration(),
-      AbstractFlexTemplate.vertexArrival(egress)
+      egress.arrival()
     );
 
     if (egressPath.isEmpty()) {
@@ -183,12 +183,12 @@ public class FlexDirectPathFactory {
   }
 
   protected boolean isRouteable(FlexAccessTemplate accessTemplate, Vertex flexVertex) {
-    if (accessTemplate.accessEgress.state().getVertex() == flexVertex) {
+    if (accessTemplate.accessEgress.vertex() == flexVertex) {
       return false;
     } else {
       return (
         accessTemplate.calculator.calculateFlexPath(
-          accessTemplate.accessEgress.state().getVertex(),
+          accessTemplate.accessEgress.vertex(),
           flexVertex,
           accessTemplate.boardStopPosition,
           accessTemplate.alightStopPosition

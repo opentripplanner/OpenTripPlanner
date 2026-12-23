@@ -20,7 +20,6 @@ import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.graph_builder.GraphBuilder;
 import org.opentripplanner.graph_builder.GraphBuilderDataSources;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.raptor.RaptorServiceFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.RaptorTransitData;
 import org.opentripplanner.routing.algorithm.raptoradapter.transit.TripSchedule;
@@ -48,6 +47,7 @@ import org.opentripplanner.standalone.server.GrizzlyServer.ActuatorEndpoint;
 import org.opentripplanner.standalone.server.JerseyComponents;
 import org.opentripplanner.standalone.server.OTPWebApplication;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.osminfo.OsmInfoGraphBuildRepository;
@@ -115,7 +115,7 @@ public class ConstructApplication {
     TimetableDataImport timetableDataImport,
     ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
-    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository,
     WorldEnvelopeRepository worldEnvelopeRepository,
     ConfigModel config,
     GraphBuilderDataSources graphBuilderDataSources,
@@ -361,7 +361,7 @@ public class ConstructApplication {
     return factory.transferRepository();
   }
 
-  public RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository() {
+  public RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository() {
     return factory.regularTransferBuildRepository();
   }
 

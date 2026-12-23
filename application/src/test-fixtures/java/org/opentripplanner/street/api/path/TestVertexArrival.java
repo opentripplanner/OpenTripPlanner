@@ -2,26 +2,30 @@ package org.opentripplanner.street.api.path;
 
 import java.time.Duration;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.basic.Cost;
+import org.opentripplanner.street.search.TraverseMode;
 
 /// A [VertexArrival] for tests with the given values, instead of one from a street search.
-///
-/// The arrival has no path: [#toPath()] throws. Use the arrival of a real search, like
-/// `DefaultVertexArrival.of(state)`, if the test needs the path.
 public final class TestVertexArrival implements VertexArrival {
 
   private final Duration duration;
   private final Cost generalizedCost;
+  private final double distance;
   private final boolean containsModeCar;
   private final boolean containsOnlyWalkMode;
-  private final boolean rentingVehicleFromStation;
+  private final SerializableStreetPath serializablePath;
 
   private TestVertexArrival(Builder builder) {
     this.duration = builder.duration;
     this.generalizedCost = builder.generalizedCost;
+    this.distance = builder.distance;
     this.containsModeCar = builder.containsModeCar;
     this.containsOnlyWalkMode = builder.containsOnlyWalkMode;
-    this.rentingVehicleFromStation = builder.rentingVehicleFromStation;
+    this.serializablePath =
+      builder.serializablePath == null
+        ? SerializableStreetPath.straightLine(builder.distance)
+        : builder.serializablePath;
   }
 
   /// A builder for an arrival on foot.
@@ -37,11 +41,9 @@ public final class TestVertexArrival implements VertexArrival {
     return builder;
   }
 
-  /// A builder for an arrival with a car rented from a station.
+  /// A builder for an arrival with a rented car. It is the same as [#ofDriving()].
   public static Builder ofCarRental() {
-    var builder = ofDriving();
-    builder.rentingVehicleFromStation = true;
-    return builder;
+    return ofDriving();
   }
 
   @Override
@@ -55,21 +57,6 @@ public final class TestVertexArrival implements VertexArrival {
   }
 
   @Override
-  public Instant startTime() {
-    return Instant.EPOCH;
-  }
-
-  @Override
-  public Instant endTime() {
-    return Instant.EPOCH.plus(duration);
-  }
-
-  @Override
-  public double traversalDistance() {
-    return 0;
-  }
-
-  @Override
   public boolean containsModeCar() {
     return containsModeCar;
   }
@@ -80,13 +67,37 @@ public final class TestVertexArrival implements VertexArrival {
   }
 
   @Override
-  public boolean isRentingVehicleFromStation() {
-    return rentingVehicleFromStation;
+  public Instant startTime() {
+    return Instant.EPOCH;
   }
 
   @Override
+  public Instant endTime() {
+    return startTime().plus(duration);
+  }
+
+  @Override
+  public double traversalDistance() {
+    return distance;
+  }
+
+  /// A path with a single leg, which has the values of this arrival.
+  @Override
   public StreetPath toPath() {
-    throw new UnsupportedOperationException("A test arrival has no path");
+    return TestStreetPath.of(
+      TestStreetLeg.of()
+        .withMode(containsModeCar ? TraverseMode.CAR : TraverseMode.WALK)
+        .withStartTime(startTime())
+        .withDuration(duration)
+        .withDistanceMeters(distance)
+        .withGeneralizedCost(generalizedCost.toSeconds())
+        .build()
+    );
+  }
+
+  @Override
+  public SerializableStreetPath toSerializable() {
+    return serializablePath;
   }
 
   @Override
@@ -98,9 +109,12 @@ public final class TestVertexArrival implements VertexArrival {
 
     private Duration duration = Duration.ZERO;
     private Cost generalizedCost = Cost.ZERO;
+    private double distance = 0;
     private boolean containsModeCar = false;
     private boolean containsOnlyWalkMode = true;
-    private boolean rentingVehicleFromStation = false;
+
+    @Nullable
+    private SerializableStreetPath serializablePath;
 
     private Builder() {}
 
@@ -111,6 +125,17 @@ public final class TestVertexArrival implements VertexArrival {
 
     public Builder withGeneralizedCost(Cost generalizedCost) {
       this.generalizedCost = generalizedCost;
+      return this;
+    }
+
+    public Builder withDistance(double meters) {
+      this.distance = meters;
+      return this;
+    }
+
+    /// By default, this is a straight line of the distance of the arrival.
+    public Builder withSerializablePath(SerializableStreetPath path) {
+      this.serializablePath = path;
       return this;
     }
 

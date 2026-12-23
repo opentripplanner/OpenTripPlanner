@@ -19,7 +19,6 @@ import org.opentripplanner.ext.vehiclerentalservicedirectory.api.VehicleRentalSe
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.framework.io.OtpHttpClientFactory;
 import org.opentripplanner.gbfs.network.GbfsNetworkOverrides;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.impl.DelegatingTransitAlertServiceImpl;
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
@@ -28,6 +27,7 @@ import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.vehicleparking.VehicleParkingRepository;
 import org.opentripplanner.service.vehiclerental.VehicleRentalRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.model.openinghours.OpeningHoursCalendarService;
@@ -110,8 +110,8 @@ public class UpdaterConfigurator {
   > elevatorStatusRepositoryHandle;
   private final Supplier<ElevatorStatusUpdateService> elevatorStatusUpdateService;
   private final RepositoryHandle<
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-    RegularTransferRepository<NearbyStop>
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+    RegularTransferRepository<SerializableStreetPath>
   > regularTransferRepositoryHandle;
   private final RepositoryHandle<
     TimetableRepositorySnapshot,
@@ -148,8 +148,8 @@ public class UpdaterConfigurator {
     > elevatorStatusRepositoryHandle,
     Supplier<ElevatorStatusUpdateService> elevatorStatusUpdateService,
     RepositoryHandle<
-      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-      RegularTransferRepository<NearbyStop>
+      RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+      RegularTransferRepository<SerializableStreetPath>
     > regularTransferRepositoryHandle,
     DelegatingTransitAlertServiceImpl transitAlertService,
     UpdatersParameters updatersParameters,
@@ -203,8 +203,8 @@ public class UpdaterConfigurator {
     > elevatorStatusRepositoryHandle,
     Supplier<ElevatorStatusUpdateService> elevatorStatusUpdateService,
     RepositoryHandle<
-      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-      RegularTransferRepository<NearbyStop>
+      RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+      RegularTransferRepository<SerializableStreetPath>
     > regularTransferRepositoryHandle,
     DelegatingTransitAlertServiceImpl transitAlertService,
     UpdatersParameters updatersParameters,

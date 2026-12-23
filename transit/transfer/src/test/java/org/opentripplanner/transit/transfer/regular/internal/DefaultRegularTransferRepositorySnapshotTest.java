@@ -164,12 +164,12 @@ class DefaultRegularTransferRepositorySnapshotTest {
     closeFacilities(Set.of("e1"));
     var closed = freeze().forRequest(REQUEST);
     assertThat(closed.findPath(A, B)).isSameInstanceAs(detour);
-    assertThat(closed.findPathsFrom(A)).containsExactly(detour, path(A, C, 200));
+    assertThat(closed.findPathsFrom(A)).containsExactly(B, detour, C, path(A, C, 200));
 
     closeFacilities(Set.of());
     var reopened = freeze().forRequest(REQUEST);
     assertThat(reopened.findPath(A, B)).isSameInstanceAs(best);
-    assertThat(reopened.findPathsFrom(A)).containsExactly(best, path(A, C, 200));
+    assertThat(reopened.findPathsFrom(A)).containsExactly(B, best, C, path(A, C, 200));
   }
 
   @Test
@@ -190,7 +190,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
     var service = closed.forRequest(REQUEST);
 
     assertThat(service.findPath(A, B)).isNull();
-    assertThat(service.findPathsFrom(A)).containsExactly(path(A, C, 200));
+    assertThat(service.findPathsFrom(A)).containsExactly(C, path(A, C, 200));
     assertThat(from(service.raptorTransfers(), A)).containsExactly(tx(C, 400));
     assertSameAsCreatedFromScratch(closed, service.raptorTransfers());
   }
@@ -470,7 +470,7 @@ class DefaultRegularTransferRepositorySnapshotTest {
   void findPathsFromReadsAllPathsFromTheStop() {
     var transfers = initial.forRequest(REQUEST);
 
-    assertThat(transfers.findPathsFrom(A)).containsExactly(path(A, B, 100), path(A, C, 200));
+    assertThat(transfers.findPathsFrom(A)).containsExactly(B, path(A, B, 100), C, path(A, C, 200));
     assertThat(transfers.findPathsFrom(C)).isEmpty();
   }
 
@@ -489,8 +489,8 @@ class DefaultRegularTransferRepositorySnapshotTest {
     repository.replaceTransfersFrom(PROFILE, A, Map.of(D, newPath));
     var next = freeze();
 
-    assertThat(next.forRequest(REQUEST).findPathsFrom(A)).containsExactly(newPath);
-    assertThat(initial.forRequest(REQUEST).findPathsFrom(A)).contains(path(A, B, 100));
+    assertThat(next.forRequest(REQUEST).findPathsFrom(A)).containsExactly(D, newPath);
+    assertThat(initial.forRequest(REQUEST).findPathsFrom(A)).containsEntry(B, path(A, B, 100));
   }
 
   @Test

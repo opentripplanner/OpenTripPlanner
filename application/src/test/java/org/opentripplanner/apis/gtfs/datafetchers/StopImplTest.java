@@ -12,10 +12,11 @@ import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.apis.gtfs.TestGtfsGraphQLRequestContext;
+import org.opentripplanner.apis.gtfs.model.StopAtDistance;
 import org.opentripplanner.apis.support.graphql.DataFetchingSupport;
 import org.opentripplanner.core.model.id.FeedScopedId;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transfer.regular.TransferServiceTestFactory;
@@ -39,12 +40,14 @@ class StopImplTest {
   private final AreaStop AREA = envBuilder.areaStop("Area");
   private final AreaStop AREA_2 = envBuilder.areaStop("Area2");
 
-  private final RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers =
-    FixedRegularTransfers.of()
-      .add(STOP_A, STOP_B, path(STOP_B, 100))
-      .add(STOP_A, STOP_C, path(STOP_C, 50))
-      .add(STOP_B, STOP_C, path(STOP_C, 70))
-      .snapshot();
+  private final RegularTransferRepositorySnapshot<
+    SerializableStreetPath,
+    RouteRequest
+  > regularTransfers = FixedRegularTransfers.of()
+    .add(STOP_A, STOP_B, path(STOP_B, 100))
+    .add(STOP_A, STOP_C, path(STOP_C, 50))
+    .add(STOP_B, STOP_C, path(STOP_C, 70))
+    .snapshot();
 
   private final FlexTransferService flexTransfers = flexTransfers(
     flexTransfer(AREA, STOP_B, 120),
@@ -139,14 +142,22 @@ class StopImplTest {
   }
 
   private static PathTransfer flexTransfer(StopLocation from, StopLocation to, double distance) {
-    return new PathTransfer(from, to, distance, List.of(), EnumSet.of(StreetMode.WALK));
+    return new PathTransfer(
+      from,
+      to,
+      distance,
+      SerializableStreetPath.straightLine(distance),
+      EnumSet.of(StreetMode.WALK)
+    );
   }
 
-  private static NearbyStop path(RegularStop to, double distance) {
-    return new NearbyStop(to.getId(), distance, List.of(), null);
+  private static SerializableStreetPath path(RegularStop to, double distance) {
+    return SerializableStreetPath.straightLine(distance);
   }
 
-  private static List<FeedScopedId> toStopIds(Iterable<NearbyStop> transfers) {
-    return StreamSupport.stream(transfers.spliterator(), false).map(NearbyStop::stopId).toList();
+  private static List<FeedScopedId> toStopIds(Iterable<StopAtDistance> transfers) {
+    return StreamSupport.stream(transfers.spliterator(), false)
+      .map(StopAtDistance::stopId)
+      .toList();
   }
 }

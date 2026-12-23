@@ -14,6 +14,7 @@ import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.model.plan.TestItineraryBuilder;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.place.api.TestNearbyStopFactory;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.street.geometry.WgsCoordinate;
@@ -217,6 +218,6 @@ class TaxiRouterAccessEgressTest implements PlanTestConstants {
   }
 
   private static NearbyStop nearbyStop(RegularStop stop) {
-    return new NearbyStop(stop.getId(), 0, null, null);
+    return TestNearbyStopFactory.nearbyStop(stop.getId(), 0);
   }
 }

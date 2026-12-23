@@ -16,7 +16,7 @@ import org.opentripplanner._support.time.ZoneIds;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.flex.trip.FlexTrip;
 import org.opentripplanner.ext.flex.trip.UnscheduledTrip;
-import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.place.api.TestNearbyStopFactory;
 import org.opentripplanner.street.model.vertex.TransitStopVertex;
 import org.opentripplanner.transfer.regular.model.PathTransfer;
 import org.opentripplanner.transit.api.request.TripRequest;
@@ -101,7 +101,7 @@ class ClosestTripTest {
   private static Collection<ClosestTrip> closestTrips(Matcher<Trip> matcher) {
     return ClosestTrip.of(
       ADAPTER,
-      List.of(new NearbyStop(STOP.getId(), 100, List.of(), null)),
+      List.of(TestNearbyStopFactory.nearbyStop(STOP.getId(), 100)),
       matcher,
       List.of(FSD),
       true

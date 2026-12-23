@@ -21,6 +21,7 @@ import org.opentripplanner.street.model.edge.StreetEdgeBuilder;
 import org.opentripplanner.street.model.vertex.StreetVertex;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.path.DefaultStreetPath;
+import org.opentripplanner.street.path.DefaultVertexArrival;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.intersection_model.ConstantIntersectionTraversalCalculator;
 import org.opentripplanner.street.search.intersection_model.IntersectionTraversalCalculator;
@@ -184,7 +185,7 @@ public class TurnCostTest {
       .getShortestPathTree();
     State state = tree.getState(bottomLeft);
     assertNotNull(state);
-    List<State> states = new DefaultStreetPath(state).states();
+    List<State> states = ((DefaultStreetPath) DefaultVertexArrival.of(state).toPath()).listStates();
 
     // Without turn costs, this path costs 2x100 + 2x50 = 300.
     assertEquals(expectedDuration, states.getLast().getElapsedTimeSeconds());

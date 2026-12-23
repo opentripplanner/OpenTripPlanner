@@ -4,7 +4,6 @@ import graphql.schema.GraphQLSchema;
 import org.opentripplanner.apis.gtfs.GtfsGraphQLRequestContext;
 import org.opentripplanner.place.NearbyPlaceFinder;
 import org.opentripplanner.place.NearbyStopFinder;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.place.nearbystopfinder.StraightLineNearbyStopFinder;
 import org.opentripplanner.place.nearbystopfinder.StreetNearbyStopFinder;
 import org.opentripplanner.place.placefinder.StreetNearbyPlaceFinder;
@@ -17,6 +16,7 @@ import org.opentripplanner.service.realtimevehicles.RealtimeVehicleService;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.vehicleparking.VehicleParkingService;
 import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
@@ -61,7 +61,10 @@ final class DaggerGtfsGraphQLRequestContext implements GtfsGraphQLRequestContext
   }
 
   @Override
-  public RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers() {
+  public RegularTransferRepositorySnapshot<
+    SerializableStreetPath,
+    RouteRequest
+  > regularTransfers() {
     return factory.regularTransfers();
   }
 

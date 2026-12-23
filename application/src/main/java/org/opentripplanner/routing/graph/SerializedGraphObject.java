@@ -25,7 +25,6 @@ import org.opentripplanner.framework.application.OtpAppException;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueSummary;
 import org.opentripplanner.model.projectinfo.GraphFileHeader;
 import org.opentripplanner.model.projectinfo.OtpProjectInfo;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.fares.FareServiceFactory;
 import org.opentripplanner.routing.graph.kryosupport.KryoBuilder;
 import org.opentripplanner.service.shape.dataimport.ShapeDataImport;
@@ -34,6 +33,7 @@ import org.opentripplanner.service.worldenvelope.WorldEnvelopeRepository;
 import org.opentripplanner.standalone.config.BuildConfig;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.street.StreetRepository;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.geometry.CompactElevationProfile;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.edge.Edge;
@@ -86,7 +86,7 @@ public class SerializedGraphObject implements Serializable {
   public final TimetableDataImport timetableDataImport;
   public final ShapeDataImport shapeDataImport;
   public final TransferRepository transferRepository;
-  public final RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository;
+  public final RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository;
   public final WorldEnvelopeRepository worldEnvelopeRepository;
 
   /**
@@ -123,7 +123,7 @@ public class SerializedGraphObject implements Serializable {
     TimetableDataImport timetableDataImport,
     ShapeDataImport shapeDataImport,
     TransferRepository transferRepository,
-    RegularTransferBuildRepository<NearbyStop> regularTransferBuildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> regularTransferBuildRepository,
     WorldEnvelopeRepository worldEnvelopeRepository,
     VehicleParkingRepository parkingRepository,
     BuildConfig buildConfig,

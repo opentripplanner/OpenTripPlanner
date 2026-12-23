@@ -1,6 +1,6 @@
 package org.opentripplanner.transit.transfer.regular.api;
 
-import java.util.Collection;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.data.transfers.regular.RaptorRegularTransferService;
 import org.opentripplanner.transit.transfer.regular.RegularTransferRepositorySnapshot;
@@ -40,10 +40,9 @@ public interface RegularTransfersService<P> {
   P findPath(int fromStop, int toStop);
 
   /**
-   * All paths from {@code fromStop}, one per stop they lead to. The paths are read from the paths
-   * stored under the profile closest to the user preferences of the request, like
-   * {@link #findPath}. The collection is unmodifiable, in no particular order, and empty if there
-   * are no paths from the stop.
+   * All paths from {@code fromStop}, by the index of the stop they lead to. The paths are read from
+   * the paths stored under the profile closest to the user preferences of the request, like
+   * {@link #findPath}. The map is unmodifiable, and empty if there are no paths from the stop.
    */
-  Collection<P> findPathsFrom(int fromStop);
+  Map<Integer, P> findPathsFrom(int fromStop);
 }

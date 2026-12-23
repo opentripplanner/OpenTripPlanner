@@ -8,9 +8,9 @@ import org.opentripplanner.core.framework.transaction.configure.TransitDomain;
 import org.opentripplanner.core.model.transaction.RepositoryHandle;
 import org.opentripplanner.core.model.transaction.RepositoryRegistry;
 import org.opentripplanner.framework.application.OTPFeature;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.standalone.config.RouterConfig;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.transfer.regular.RegularTransferBuildRepository;
@@ -49,11 +49,11 @@ public class RegularTransferRepositoryModule {
   @Provides
   @Singleton
   public static RepositoryHandle<
-    RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-    RegularTransferRepository<NearbyStop>
+    RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+    RegularTransferRepository<SerializableStreetPath>
   > regularTransferRepositoryHandle(
     @TransitDomain RepositoryRegistry repositoryRegistry,
-    RegularTransferBuildRepository<NearbyStop> buildRepository,
+    RegularTransferBuildRepository<SerializableStreetPath> buildRepository,
     TransferParameters<RouteRequest> transferParameters,
     RouterConfig routerConfig,
     Graph graph,
@@ -112,8 +112,8 @@ public class RegularTransferRepositoryModule {
   public static RegularTransferCacheMetrics regularTransferCacheMetrics(
     @TransitDomain RepositoryRegistry repositoryRegistry,
     RepositoryHandle<
-      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-      RegularTransferRepository<NearbyStop>
+      RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+      RegularTransferRepository<SerializableStreetPath>
     > regularTransferRepositoryHandle
   ) {
     return regularTransferRepositoryHandle
@@ -130,8 +130,8 @@ public class RegularTransferRepositoryModule {
   public static RegularTransferChangeMetrics regularTransferChangeMetrics(
     @TransitDomain RepositoryRegistry repositoryRegistry,
     RepositoryHandle<
-      RegularTransferRepositorySnapshot<NearbyStop, RouteRequest>,
-      RegularTransferRepository<NearbyStop>
+      RegularTransferRepositorySnapshot<SerializableStreetPath, RouteRequest>,
+      RegularTransferRepository<SerializableStreetPath>
     > regularTransferRepositoryHandle
   ) {
     return regularTransferRepositoryHandle

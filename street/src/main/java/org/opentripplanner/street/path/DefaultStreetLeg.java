@@ -81,7 +81,7 @@ final class DefaultStreetLeg implements StreetLeg {
   public TraverseMode computeMode() {
     return (
       path
-        .states()
+        .listStates()
         .stream()
         // The first state is part of the previous leg
         .skip(1)
@@ -106,12 +106,12 @@ final class DefaultStreetLeg implements StreetLeg {
 
   @Override
   public Instant endTime() {
-    return path.endTime();
+    return path.lastState().getTime();
   }
 
   @Override
   public StreetLegPlace from() {
-    return StreetLegPlace.of(path.states().getFirst());
+    return StreetLegPlace.of(path.listStates().getFirst());
   }
 
   @Override
@@ -138,7 +138,7 @@ final class DefaultStreetLeg implements StreetLeg {
   @Nullable
   public ElevationProfile elevationProfile() {
     return path.elevation(
-      path.states().getFirst().getRequest().geoidElevation(),
+      path.listStates().getFirst().getRequest().geoidElevation(),
       ellipsoidToGeoidDifference
     );
   }
@@ -147,7 +147,7 @@ final class DefaultStreetLeg implements StreetLeg {
   public List<StreetStep> computeSteps() {
     if (steps == null) {
       steps = new StatesToStreetStepsMapper(
-        path.states(),
+        path.listStates(),
         previousStep(),
         ellipsoidToGeoidDifference,
         streetDetailsService
@@ -179,18 +179,18 @@ final class DefaultStreetLeg implements StreetLeg {
    * edge is not included.
    */
   private Stream<Edge> edges() {
-    return path.states().stream().skip(1).map(State::getBackEdge).filter(Objects::nonNull);
+    return path.listStates().stream().skip(1).map(State::getBackEdge).filter(Objects::nonNull);
   }
 
   @Override
   public boolean rentedVehicle() {
-    return path.states().getFirst().isRentingVehicle();
+    return path.listStates().getFirst().isRentingVehicle();
   }
 
   @Override
   @Nullable
   public String vehicleRentalNetwork() {
-    var firstState = path.states().getFirst();
+    var firstState = path.listStates().getFirst();
     return firstState.isRentingVehicle() ? firstState.getVehicleRentalNetwork() : null;
   }
 

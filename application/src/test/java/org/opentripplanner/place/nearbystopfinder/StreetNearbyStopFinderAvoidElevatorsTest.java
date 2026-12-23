@@ -5,7 +5,6 @@ import static com.google.common.truth.Truth.assertThat;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.accessibility.Accessibility;
@@ -132,11 +131,6 @@ class StreetNearbyStopFinderAvoidElevatorsTest extends GraphRoutingTest {
       .filter(it -> it.stopId().equals(stopId))
       .findFirst()
       .orElseThrow();
-    return path
-      .edges()
-      .stream()
-      .filter(ElevatorHopEdge.class::isInstance)
-      .map(edge -> ((ElevatorHopEdge) edge).id().orElseThrow())
-      .collect(Collectors.toSet());
+    return path.toSerializablePath().closableFacilities();
   }
 }

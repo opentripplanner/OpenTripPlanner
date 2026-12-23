@@ -2,11 +2,10 @@ package org.opentripplanner.transfer.regular.model;
 
 import java.io.Serializable;
 import java.util.EnumSet;
-import java.util.List;
+import java.util.Objects;
 import org.locationtech.jts.geom.LineString;
-import org.opentripplanner.street.geometry.GeometryUtils;
+import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.transfer.constrained.model.ConstrainedTransfer;
 import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
@@ -16,11 +15,21 @@ import org.opentripplanner.utils.tostring.ToStringBuilder;
  * it.
  * <p>
  * Do not confuse this with {@link ConstrainedTransfer}.
- *
+ * <p>
+ * This is the transfer of the flex transfers, which are created by the {@code
+ * FlexTransferGenerator} and stored in the {@code TransferRepository}. They are used by flex
+ * routing, also to and from area and group stops, and by the APIs and the debug layers. Since a
+ * transfer is found for several modes, it holds its stops and the set of modes it is valid for.
+ * <p>
+ * The regular transfers used by Raptor are stored as {@link SerializableStreetPath}s, the same type
+ * of street path. They are keyed by stop and mode in their repository, so they do not repeat the
+ * stops and the modes.
  * <p>
  * <pre>
- * TODO Should we just store the NearbyStop as a field here, or even switch to using it instead
- *      where this class is used
+ * TODO: This type and the regular transfers will be unified. The plan is to move the flex
+ *       transfers to the regular-transfer pipeline, so this type, the FlexTransferGenerator and
+ *       the TransferRepository can be removed. Before that, flex needs transfers to and from area
+ *       and group stops in that pipeline.
  * </pre>
  */
 public class PathTransfer implements Serializable {
@@ -31,7 +40,11 @@ public class PathTransfer implements Serializable {
 
   private final double distanceMeters;
 
-  private final List<Edge> edges;
+  /**
+   * The street path of the transfer, a straight line if the transfer has no path through the
+   * street network.
+   */
+  private final SerializableStreetPath path;
 
   private final EnumSet<StreetMode> modes;
 
@@ -39,13 +52,13 @@ public class PathTransfer implements Serializable {
     StopLocation from,
     StopLocation to,
     double distanceMeters,
-    List<Edge> edges,
+    SerializableStreetPath path,
     EnumSet<StreetMode> modes
   ) {
     this.from = from;
     this.to = to;
     this.distanceMeters = distanceMeters;
-    this.edges = edges;
+    this.path = Objects.requireNonNull(path);
     this.modes = modes;
   }
 
@@ -53,8 +66,8 @@ public class PathTransfer implements Serializable {
     return distanceMeters;
   }
 
-  public List<Edge> getEdges() {
-    return edges;
+  public SerializableStreetPath getPath() {
+    return path;
   }
 
   public EnumSet<StreetMode> getModes() {
@@ -65,15 +78,11 @@ public class PathTransfer implements Serializable {
   public PathTransfer withAddedMode(StreetMode mode) {
     EnumSet<StreetMode> newModes = EnumSet.copyOf(modes);
     newModes.add(mode);
-    return new PathTransfer(from, to, distanceMeters, edges, newModes);
+    return new PathTransfer(from, to, distanceMeters, path, newModes);
   }
 
   public LineString getGeometry() {
-    if (edges == null) {
-      return GeometryUtils.getGeometryFactory().createLineString();
-    } else {
-      return GeometryUtils.concatenateLineStrings(edges, Edge::getGeometry);
-    }
+    return path.geometry();
   }
 
   @Override
@@ -82,7 +91,7 @@ public class PathTransfer implements Serializable {
       .addObj("from", from)
       .addObj("to", to)
       .addNum("distance", distanceMeters)
-      .addColSize("edges", edges)
+      .addObj("path", path)
       .addColSize("modes", modes)
       .toString();
   }

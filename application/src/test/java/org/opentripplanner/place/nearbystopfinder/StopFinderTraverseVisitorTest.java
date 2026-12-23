@@ -22,7 +22,7 @@ class StopFinderTraverseVisitorTest {
 
     visitor.visitVertex(state1);
 
-    final NearbyStop nearbyStop = NearbyStop.nearbyStopForState(state1, STOP.getId());
+    final NearbyStop nearbyStop = NearbyStopFactory.nearbyStopForState(state1, STOP.getId());
 
     assertEquals(List.of(nearbyStop), visitor.stopsFound());
 
