@@ -10,6 +10,7 @@ import static org.opentripplanner.generate.doc.framework.TemplateUtil.replaceJso
 import static org.opentripplanner.generate.doc.framework.TemplateUtil.replaceParametersDetails;
 import static org.opentripplanner.generate.doc.framework.TemplateUtil.replaceParametersTable;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeFromResource;
+import static org.opentripplanner.standalone.config.framework.json.JsonSupport.newNodeAdapterForExample;
 import static org.opentripplanner.utils.text.MarkdownFormatter.HEADER_3;
 
 import java.io.File;
@@ -67,7 +68,7 @@ public class RouterConfigurationDocTest {
 
   private NodeAdapter readRouterConfig() {
     var json = jsonNodeFromResource(CONFIG_PATH);
-    var conf = new RouterConfig(json, CONFIG_PATH, true);
+    var conf = new RouterConfig(newNodeAdapterForExample(json, CONFIG_PATH), true);
     return conf.asNodeAdapter();
   }
 

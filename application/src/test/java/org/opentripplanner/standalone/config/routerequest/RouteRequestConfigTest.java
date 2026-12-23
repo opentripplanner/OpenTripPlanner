@@ -2,6 +2,7 @@ package org.opentripplanner.standalone.config.routerequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.newNodeAdapterForTest;
 
@@ -9,6 +10,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.opentripplanner.framework.application.OtpAppException;
 import org.opentripplanner.street.model.StreetMode;
 
 class RouteRequestConfigTest {
@@ -100,10 +102,16 @@ class RouteRequestConfigTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "99", "\"99s\"", "\"1m39s\"", "\"PT1m39s\"" })
-  public void transferSlackAsIntOrDuration(String input) {
+  @ValueSource(strings = { "\"99s\"", "\"1m39s\"", "\"PT1m39s\"" })
+  public void transferSlackAsDuration(String input) {
     var slack = mapSlack(input);
     assertEquals(Duration.ofSeconds(99), slack);
+  }
+
+  /** A number of seconds is no longer supported, use a duration like "99s". */
+  @Test
+  public void transferSlackAsNumberFails() {
+    assertThrows(OtpAppException.class, () -> mapSlack("99"));
   }
 
   private static Duration mapSlack(String input) {

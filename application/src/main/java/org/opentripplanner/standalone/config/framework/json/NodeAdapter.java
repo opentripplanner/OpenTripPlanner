@@ -61,22 +61,47 @@ public class NodeAdapter {
 
   private final int level;
 
-  private NodeAdapter(JsonNode node, String source, String contextPath, int level) {
+  /** Resolves variables like {@code ${NAME}} in values when they are read. */
+  private final ConfigVariableResolver variableResolver;
+
+  private NodeAdapter(
+    JsonNode node,
+    String source,
+    String contextPath,
+    int level,
+    ConfigVariableResolver variableResolver
+  ) {
     this.json = node;
     this.source = source;
     this.contextPath = contextPath;
     this.level = level;
+    this.variableResolver = variableResolver;
   }
 
+  /**
+   * Create a root adapter. Reading a value fails if it has a variable which does not exist, see
+   * {@link ConfigVariableResolver#FAIL_ON_MISSING}.
+   */
   public NodeAdapter(JsonNode node, String source) {
-    this(node, source, null, 0);
+    this(node, source, ConfigVariableResolver.FAIL_ON_MISSING);
+  }
+
+  /** Create a root adapter, using the given resolver for variables in values. */
+  public NodeAdapter(JsonNode node, String source, ConfigVariableResolver variableResolver) {
+    this(node, source, null, 0, variableResolver);
   }
 
   /**
    * Constructor for nested configuration nodes.
    */
   private NodeAdapter(JsonNode node, NodeAdapter parent, String paramName) {
-    this(node, parent.source, parent.fullPath(paramName), parent.level + 1);
+    this(
+      node,
+      parent.source,
+      parent.fullPath(paramName),
+      parent.level + 1,
+      parent.variableResolver
+    );
     parent.childrenByName.put(paramName, this);
   }
 
@@ -121,10 +146,10 @@ public class NodeAdapter {
 
   /**
    * WARNING! Avoid using this method - it bypasses the build in typesafe parsing support. Only use
-   * it to provide custom parsing.
+   * it to provide custom parsing. Variables like {@code ${NAME}} are resolved.
    */
   public String asText() {
-    return json.asString();
+    return variableResolver.resolve(json, this, null).asString();
   }
 
   /** List all present parameters by name */
@@ -213,6 +238,22 @@ public class NodeAdapter {
   /** Return the node as a pretty JSON string. */
   public String toPrettyString() {
     return json.toPrettyString();
+  }
+
+  /**
+   * Resolve variables like {@code ${NAME}} in the given value of the given parameter. Every value
+   * read through the {@link ParameterBuilder} must be resolved by calling this method.
+   */
+  JsonNode resolveVariables(JsonNode value, String paramName) {
+    return variableResolver.resolve(value, this, paramName);
+  }
+
+  /**
+   * Return {@code true} if the given value has a variable which does not exist, and is kept as is.
+   * See {@link ConfigVariableResolver#keepsMissingVariable(JsonNode)}.
+   */
+  boolean keepsMissingVariable(JsonNode value) {
+    return variableResolver.keepsMissingVariable(value);
   }
 
   NodeAdapter path(String paramName, JsonNode node) {
