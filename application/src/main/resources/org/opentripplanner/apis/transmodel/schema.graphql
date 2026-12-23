@@ -2303,7 +2303,7 @@ scalar DoubleFunction
 "Duration in a lenient ISO-8601 duration format. Example P2DT2H12M40S, 2d2h12m40s or 1h"
 scalar Duration
 
-"Time using the format: HH:mm:SS. Example: 18:25:SS"
+"Time using the format: HH:mm:ss. Example: 18:25:43"
 scalar LocalTime
 
 "A 64-bit signed integer"
