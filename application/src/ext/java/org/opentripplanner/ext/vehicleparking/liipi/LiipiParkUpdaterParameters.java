@@ -20,7 +20,8 @@ public record LiipiParkUpdaterParameters(
   int utilizationsFrequencySec,
   String utilizationsUrl,
   ZoneId timeZone,
-  String hubsUrl
+  String hubsUrl,
+  Duration timeout
 ) implements VehicleParkingUpdaterParameters {
   @Override
   public Duration frequency() {

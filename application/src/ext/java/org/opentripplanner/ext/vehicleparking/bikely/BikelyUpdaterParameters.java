@@ -17,7 +17,8 @@ public record BikelyUpdaterParameters(
   URI url,
   String feedId,
   Duration frequency,
-  HttpHeaders httpHeaders
+  HttpHeaders httpHeaders,
+  Duration timeout
 ) implements VehicleParkingUpdaterParameters {
   @Override
   public VehicleParkingSourceType sourceType() {

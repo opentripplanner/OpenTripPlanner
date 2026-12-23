@@ -65,6 +65,9 @@ public class LiipiFacilitiesDownloader {
         } catch (JacksonException e) {
           LOG.warn("Error parsing facilities from {} (bad JSON of some sort)", url, e);
         } catch (IOException e) {
+          if (OtpHttpClientException.isTimeout(e)) {
+            throw e;
+          }
           LOG.warn("Error reading facilities from {}", url, e);
         }
         return null;
@@ -75,9 +78,15 @@ public class LiipiFacilitiesDownloader {
     }
   }
 
-  private static String convertStreamToString(InputStream is) {
+  private static String convertStreamToString(InputStream is) throws IOException {
     try (Scanner scanner = new Scanner(is).useDelimiter("\\A")) {
-      return scanner.hasNext() ? scanner.next() : "";
+      String content = scanner.hasNext() ? scanner.next() : "";
+
+      if (scanner.ioException() != null) {
+        throw scanner.ioException();
+      }
+
+      return content;
     }
   }
 

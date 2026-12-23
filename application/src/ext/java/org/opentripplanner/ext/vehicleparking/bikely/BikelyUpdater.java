@@ -2,7 +2,6 @@ package org.opentripplanner.ext.vehicleparking.bikely;
 
 import static org.opentripplanner.service.vehicleparking.model.VehicleParkingState.OPERATIONAL;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
@@ -13,6 +12,7 @@ import org.opentripplanner.core.model.i18n.LocalizedString;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.framework.io.OtpHttpClient;
+import org.opentripplanner.framework.io.OtpHttpClientException;
 import org.opentripplanner.framework.io.OtpHttpClientFactory;
 import org.opentripplanner.framework.json.ObjectMappers;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
@@ -60,7 +60,7 @@ public class BikelyUpdater implements DataSource<VehicleParking> {
     this.lots = httpClient.postJsonAndMap(
       parameters.url(),
       POST_PARAMS,
-      Duration.ofSeconds(30),
+      parameters.timeout(),
       parameters.httpHeaders(),
       response -> {
         try {
@@ -71,6 +71,10 @@ public class BikelyUpdater implements DataSource<VehicleParking> {
 
           return lots.stream().filter(Objects::nonNull).toList();
         } catch (Exception e) {
+          if (OtpHttpClientException.isTimeout(e)) {
+            throw e;
+          }
+
           LOG.error("Could not get Bikely updates", e);
         }
 

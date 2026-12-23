@@ -1,5 +1,6 @@
 package org.opentripplanner.updater.vehicle_parking;
 
+import java.time.Duration;
 import org.opentripplanner.updater.spi.PollingGraphUpdaterParameters;
 
 /**
@@ -9,6 +10,7 @@ import org.opentripplanner.updater.spi.PollingGraphUpdaterParameters;
 public interface VehicleParkingUpdaterParameters extends PollingGraphUpdaterParameters {
   VehicleParkingSourceType sourceType();
   UpdateType updateType();
+  Duration timeout();
 
   enum UpdateType {
     FULL,

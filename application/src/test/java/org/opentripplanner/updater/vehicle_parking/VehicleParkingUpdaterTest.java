@@ -78,6 +78,11 @@ class VehicleParkingUpdaterTest {
       public String configRef() {
         return null;
       }
+
+      @Override
+      public Duration timeout() {
+        return Duration.ofSeconds(5);
+      }
     };
     vehicleParkingUpdater = new VehicleParkingUpdater(
       parameters,

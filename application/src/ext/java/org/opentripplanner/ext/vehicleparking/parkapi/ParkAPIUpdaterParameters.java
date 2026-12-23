@@ -21,7 +21,8 @@ public record ParkAPIUpdaterParameters(
   HttpHeaders httpHeaders,
   List<String> tags,
   VehicleParkingSourceType sourceType,
-  ZoneId timeZone
+  ZoneId timeZone,
+  Duration timeout
 ) implements VehicleParkingUpdaterParameters {
   @Override
   public UpdateType updateType() {

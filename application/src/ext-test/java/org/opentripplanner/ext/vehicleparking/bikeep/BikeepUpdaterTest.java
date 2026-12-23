@@ -19,7 +19,8 @@ class BikeepUpdaterTest {
       uri,
       "bikeep",
       Duration.ofSeconds(30),
-      HttpHeaders.empty()
+      HttpHeaders.empty(),
+      Duration.ofSeconds(5)
     );
     var updater = new BikeepUpdater(parameters);
     updater.update();

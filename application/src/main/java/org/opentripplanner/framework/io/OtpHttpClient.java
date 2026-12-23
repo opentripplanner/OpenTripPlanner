@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.time.Duration;
 import java.util.Arrays;
@@ -63,11 +64,14 @@ public class OtpHttpClient {
 
   private final Logger log;
 
+  private final Duration defaultTimeout;
+
   /**
    * Creates an HTTP client with custom configuration.
    */
-  OtpHttpClient(CloseableHttpClient httpClient, Logger logger) {
+  OtpHttpClient(CloseableHttpClient httpClient, Logger logger, Duration defaultTimeout) {
     this.httpClient = httpClient;
+    this.defaultTimeout = defaultTimeout;
     log = logger;
   }
 
@@ -297,7 +301,11 @@ public class OtpHttpClient {
     try {
       return httpClient.execute(httpRequest, responseHandler);
     } catch (IOException e) {
+      logTimeout(httpRequest, timeout, e);
       throw new OtpHttpClientException(e);
+    } catch (OtpHttpClientException e) {
+      logTimeout(httpRequest, timeout, e);
+      throw e;
     }
   }
 
@@ -420,6 +428,39 @@ public class OtpHttpClient {
       }
     } catch (Exception e) {
       log.debug(e.getMessage());
+    }
+  }
+
+  private void logTimeout(HttpUriRequestBase request, Duration timeout, Throwable exception) {
+    if (!OtpHttpClientException.isTimeout(exception)) {
+      return;
+    }
+
+    Duration effectiveTimeout = timeout != null ? timeout : defaultTimeout;
+
+    log.warn(
+      "HTTP request timed out for {} (request timeout: {}, client timeout: {})",
+      safeEndpoint(request),
+      effectiveTimeout,
+      defaultTimeout
+    );
+  }
+
+  private static String safeEndpoint(HttpUriRequestBase request) {
+    try {
+      URI uri = request.getUri();
+
+      return new URI(
+        uri.getScheme(),
+        null,
+        uri.getHost(),
+        uri.getPort(),
+        uri.getPath(),
+        null,
+        null
+      ).toString();
+    } catch (URISyntaxException e) {
+      return "<unknown endpoint>";
     }
   }
 
