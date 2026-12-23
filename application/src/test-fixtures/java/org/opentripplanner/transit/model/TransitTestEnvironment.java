@@ -39,6 +39,7 @@ import org.opentripplanner.transit.service.DefaultTransitService;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.transfer.regular.NoRegularTransfers;
+import org.opentripplanner.updater.trip.TripUpdateApplier;
 import org.opentripplanner.updater.trip.shape.RealTimeTripShapeFactory;
 import org.opentripplanner.updater.trip.shape.RealTimeTripShapeWriter;
 import org.opentripplanner.utils.time.ServiceDateUtils;
@@ -146,17 +147,20 @@ public final class TransitTestEnvironment {
    * repository backing {@link #transitService()}, so that a subsequent call to that method returns
    * a snapshot reflecting the update. The method will wait for the update to be applied before
    * returning.
+   * <p>
+   * The update is applied by {@link TripUpdateApplier}, like the GTFS-RT and SIRI updaters do. It
+   * therefore also reverts previous real-time changes and hides the trip in its scheduled pattern
+   * if the update asks for it.
    */
   public void applyUpdate(RealTimeTripUpdate update) {
     try {
       var task = updateManager.submit(ctx -> {
         TimetableRepository repository = ctx.repository(timetableHandle);
-        repository.update(update);
-        // Like TripUpdateApplier, give a pattern created in real time a shape
-        new RealTimeTripShapeWriter(
+        var shapeWriter = new RealTimeTripShapeWriter(
           () -> ctx.repository(shapeHandle),
           new RealTimeTripShapeFactory(DeduplicatorService.NOOP)
-        ).ensureTripPatternShape(update.pattern());
+        );
+        TripUpdateApplier.apply(repository, shapeWriter, update);
       });
       // Wait for task to commit - this allows us to proceed with the test
       task.get();
@@ -169,26 +173,41 @@ public final class TransitTestEnvironment {
    * Applies a real-time update that makes the trip call at the given stops on the default service
    * date, instead of the stops of its schedule. The scheduled times are kept, so there must be as
    * many stops as in the schedule. The real-time pattern refers to the scheduled pattern as its
-   * original, and can be fetched with {@link #tripData(String)} after the update.
+   * original, and can be fetched with {@link #tripData(String)} after the update. Like the GTFS-RT
+   * and SIRI updaters do, the trip is marked as deleted in its scheduled pattern.
    */
   public void applyStopPatternUpdate(String tripId, StopLocation... stops) {
-    var tripData = tripData(tripId);
-    var scheduledPattern = tripData.scheduledTripPattern();
     var stopPattern = StopPattern.create(stops.length);
     for (int i = 0; i < stops.length; i++) {
       stopPattern.stops.with(i, stops[i]);
       stopPattern.pickups.with(i, PickDrop.SCHEDULED);
       stopPattern.dropoffs.with(i, PickDrop.SCHEDULED);
     }
+    applyStopPatternUpdate(tripId, stopPattern.build());
+  }
+
+  /**
+   * Applies a real-time update that makes the trip follow the given stop pattern on the default
+   * service date, for example one with changed pick-up or drop-off types. Otherwise the same as
+   * {@link #applyStopPatternUpdate(String, StopLocation...)}.
+   */
+  public void applyStopPatternUpdate(String tripId, StopPattern stopPattern) {
+    var tripData = tripData(tripId);
+    var scheduledPattern = tripData.scheduledTripPattern();
     var realTimePattern = TripPattern.of(id(tripId + "RealTimePattern"))
       .withRoute(scheduledPattern.getRoute())
       .withMode(scheduledPattern.getMode())
-      .withStopPattern(stopPattern.build())
+      .withStopPattern(stopPattern)
       .withRealTimeStopPatternModified()
       .withOriginalTripPattern(scheduledPattern)
       .build();
     var tripTimes = tripData.scheduledTripTimes().createRealTimeFromScheduledTimes().build();
-    applyUpdate(RealTimeTripUpdate.of(realTimePattern, tripTimes, defaultServiceDate).build());
+    applyUpdate(
+      RealTimeTripUpdate.of(realTimePattern, tripTimes, defaultServiceDate)
+        .withRevertPreviousRealTimeUpdates(true)
+        .withHideTripInScheduledPattern(scheduledPattern)
+        .build()
+    );
   }
 
   public String feedId() {
