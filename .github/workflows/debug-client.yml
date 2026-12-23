@@ -19,15 +19,20 @@ on:
     # path filtering not supported https://github.com/orgs/community/discussions/45899
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   debug-client:
     if: github.repository_owner == 'opentripplanner'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
 

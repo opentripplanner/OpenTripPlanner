@@ -8,6 +8,9 @@ on:
   merge_group:
     branches:
       - dev-2.x
+
+permissions:
+  contents: read
  
 jobs:
   validate-gtfs-schema:
@@ -17,13 +20,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          # the fetch below reads the public repository, it needs no stored token
+          persist-credentials: false
 
       - name: 'Fetch dev.2.x for diffing'
         run: |
           git fetch origin dev-2.x --depth 1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
 
@@ -42,13 +48,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          # the fetch below reads the public repository, it needs no stored token
+          persist-credentials: false
 
       - name: 'Fetch dev.2.x for diffing'
         run: |
           git fetch origin dev-2.x --depth 1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
 
