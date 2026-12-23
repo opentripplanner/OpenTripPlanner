@@ -5,7 +5,7 @@ import graphql.schema.DataFetcher;
 import graphql.schema.DataFetchingEnvironment;
 import org.opentripplanner.apis.gtfs.GtfsGraphQLRequestContext;
 import org.opentripplanner.apis.gtfs.generated.GraphQLDataFetchers;
-import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.apis.gtfs.model.StopAtDistance;
 import org.opentripplanner.transit.service.TransitService;
 
 public class stopAtDistanceImpl implements GraphQLDataFetchers.GraphQLStopAtDistance {
@@ -34,7 +34,7 @@ public class stopAtDistanceImpl implements GraphQLDataFetchers.GraphQLStopAtDist
     return environment.<GtfsGraphQLRequestContext>getContext().transitService();
   }
 
-  private NearbyStop getSource(DataFetchingEnvironment environment) {
+  private StopAtDistance getSource(DataFetchingEnvironment environment) {
     return environment.getSource();
   }
 }

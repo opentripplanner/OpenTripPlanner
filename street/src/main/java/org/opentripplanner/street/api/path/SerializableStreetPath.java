@@ -6,7 +6,7 @@ import java.util.Set;
 import org.locationtech.jts.geom.LineString;
 import org.opentripplanner.street.api.request.StreetSearchRequest;
 import org.opentripplanner.street.model.vertex.Vertex;
-import org.opentripplanner.street.path.StraightLineStreetPath;
+import org.opentripplanner.street.path.SerializableStraightLinePath;
 
 /// A street path which can be stored, like a transfer in the graph.
 ///
@@ -16,7 +16,7 @@ public interface SerializableStreetPath extends Serializable {
   /// A path along a straight line of the given length, like a transfer found by a straight-line
   /// search in a graph without streets. It does not follow the street network.
   static SerializableStreetPath straightLine(double distanceMeters) {
-    return new StraightLineStreetPath(distanceMeters);
+    return new SerializableStraightLinePath(distanceMeters);
   }
 
   /// Traverse the path again, starting at the same vertex, using the given request, to get the

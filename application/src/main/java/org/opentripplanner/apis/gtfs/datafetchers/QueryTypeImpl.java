@@ -35,6 +35,7 @@ import org.opentripplanner.apis.gtfs.mapping.CanceledTripsFilterMapper;
 import org.opentripplanner.apis.gtfs.mapping.routerequest.LegacyRouteRequestMapper;
 import org.opentripplanner.apis.gtfs.mapping.routerequest.RouteRequestMapper;
 import org.opentripplanner.apis.gtfs.model.CanceledTripsSummary;
+import org.opentripplanner.apis.gtfs.model.StopAtDistance;
 import org.opentripplanner.apis.gtfs.support.filter.PatternByDateFilterUtil;
 import org.opentripplanner.apis.gtfs.support.sort.AlertsConnectionOrdering;
 import org.opentripplanner.apis.gtfs.support.time.LocalDateRangeUtil;
@@ -54,7 +55,6 @@ import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.model.plan.legreference.LegReferenceSerializer;
 import org.opentripplanner.place.NearbyPlaceFinder;
 import org.opentripplanner.place.NearbyStopFinder;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.place.api.PatternAtStop;
 import org.opentripplanner.place.api.PlaceAtDistance;
 import org.opentripplanner.place.api.PlaceType;
@@ -517,7 +517,7 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
           var stopId = FeedScopedId.parseStrict(parts[1]);
 
           // TODO: Add geometry
-          return new NearbyStop(stopId, Integer.parseInt(parts[0]));
+          return new StopAtDistance(stopId, Integer.parseInt(parts[0]));
         }
         case "TicketType":
           // TODO
@@ -824,19 +824,23 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
   }
 
   @Override
-  public DataFetcher<Connection<NearbyStop>> stopsByRadius() {
+  public DataFetcher<Connection<StopAtDistance>> stopsByRadius() {
     return environment -> {
       // TODO implement rest of the args
       GraphQLQueryTypeStopsByRadiusArgs args = new GraphQLQueryTypeStopsByRadiusArgs(
         environment.getArguments()
       );
 
-      List<NearbyStop> stops;
+      List<StopAtDistance> stops;
       try {
-        stops = getNearbyStopFinder(environment).findNearbyStops(
-          new Coordinate(args.getGraphQLLon(), args.getGraphQLLat()),
-          args.getGraphQLRadius()
-        );
+        stops = getNearbyStopFinder(environment)
+          .findNearbyStops(
+            new Coordinate(args.getGraphQLLon(), args.getGraphQLLat()),
+            args.getGraphQLRadius()
+          )
+          .stream()
+          .map(s -> new StopAtDistance(s.stopId(), s.distance()))
+          .toList();
       } catch (RoutingValidationException e) {
         stops = Collections.emptyList();
       }

@@ -19,6 +19,7 @@ import org.opentripplanner.apis.gtfs.GtfsGraphQLRequestContext;
 import org.opentripplanner.apis.gtfs.generated.GraphQLDataFetchers;
 import org.opentripplanner.apis.gtfs.generated.GraphQLTypes;
 import org.opentripplanner.apis.gtfs.mapping.ArrivalDepartureMapper;
+import org.opentripplanner.apis.gtfs.model.StopAtDistance;
 import org.opentripplanner.apis.gtfs.model.StopCallOnTripOnServiceDate;
 import org.opentripplanner.apis.gtfs.service.ApiTransitService;
 import org.opentripplanner.apis.gtfs.support.filter.PatternByDateFilterUtil;
@@ -28,7 +29,6 @@ import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.time.LocalDateRange;
 import org.opentripplanner.model.StopTimesInPattern;
 import org.opentripplanner.model.TripTimeOnDate;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.EntitySelector.StopAndRoute;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
@@ -464,7 +464,7 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
   }
 
   @Override
-  public DataFetcher<Iterable<NearbyStop>> transfers() {
+  public DataFetcher<Iterable<StopAtDistance>> transfers() {
     return environment ->
       getValue(
         environment,
@@ -475,7 +475,7 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
 
           return findTransfers(environment.getContext(), stop)
             .filter(transfer -> maxDistance == null || transfer.distance() < maxDistance)
-            .sorted(Comparator.comparingDouble(NearbyStop::distance))
+            .sorted(Comparator.comparingDouble(StopAtDistance::distance))
             .collect(Collectors.toList());
         },
         station -> null
@@ -486,7 +486,7 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
    * The transfers from {@code stop} to regular stops. A regular stop has the regular transfers of
    * the default route request; an area or group stop only has the flex transfers.
    */
-  private static Stream<NearbyStop> findTransfers(
+  private static Stream<StopAtDistance> findTransfers(
     GtfsGraphQLRequestContext context,
     StopLocation stop
   ) {
@@ -498,7 +498,7 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
         .entrySet()
         .stream()
         .map(e ->
-          new NearbyStop(
+          new StopAtDistance(
             context.transitService().getStopLocation(e.getKey()).getId(),
             e.getValue().distance()
           )
@@ -509,7 +509,7 @@ public class StopImpl implements GraphQLDataFetchers.GraphQLStop {
       .findTransfersByStop(stop)
       .stream()
       .filter(transfer -> transfer.to instanceof RegularStop)
-      .map(transfer -> new NearbyStop(transfer.to.getId(), transfer.getDistanceMeters()));
+      .map(transfer -> new StopAtDistance(transfer.to.getId(), transfer.getDistanceMeters()));
   }
 
   @Override

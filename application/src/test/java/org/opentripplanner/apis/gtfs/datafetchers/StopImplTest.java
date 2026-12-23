@@ -12,9 +12,9 @@ import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.apis.gtfs.TestGtfsGraphQLRequestContext;
+import org.opentripplanner.apis.gtfs.model.StopAtDistance;
 import org.opentripplanner.apis.support.graphql.DataFetchingSupport;
 import org.opentripplanner.core.model.id.FeedScopedId;
-import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.street.api.path.SerializableStreetPath;
 import org.opentripplanner.street.model.StreetMode;
@@ -155,7 +155,9 @@ class StopImplTest {
     return SerializableStreetPath.straightLine(distance);
   }
 
-  private static List<FeedScopedId> toStopIds(Iterable<NearbyStop> transfers) {
-    return StreamSupport.stream(transfers.spliterator(), false).map(NearbyStop::stopId).toList();
+  private static List<FeedScopedId> toStopIds(Iterable<StopAtDistance> transfers) {
+    return StreamSupport.stream(transfers.spliterator(), false)
+      .map(StopAtDistance::stopId)
+      .toList();
   }
 }
