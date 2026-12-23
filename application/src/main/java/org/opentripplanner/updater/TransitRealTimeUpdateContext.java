@@ -2,6 +2,7 @@ package org.opentripplanner.updater;
 
 import org.opentripplanner.service.realtimevehicles.RealtimeVehicleRepository;
 import org.opentripplanner.service.shape.ShapeRepository;
+import org.opentripplanner.service.transitalert.TransitAlertRepository;
 import org.opentripplanner.transit.elevatorstatus.ElevatorStatusRepository;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
@@ -45,6 +46,9 @@ public interface TransitRealTimeUpdateContext {
    * written.
    */
   ShapeRepository shapeRepository();
+
+  /** Return the mutable transit-alert repository for this update task. */
+  TransitAlertRepository transitAlertRepository();
 
   /**
    * Return a GTFS-RT fuzzy trip matcher that can look up both scheduled and real-time data.

@@ -1,9 +1,10 @@
-package org.opentripplanner.routing.services;
+package org.opentripplanner.service.transitalert;
 
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.routing.alertpatch.StopCondition;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
@@ -30,8 +31,6 @@ import org.opentripplanner.transit.model.timetable.Direction;
  * careful indexing to ensure their presence or absence on each object can be determined quickly.
  */
 public interface TransitAlertService {
-  void setAlerts(Collection<TransitAlert> alerts);
-
   Collection<TransitAlert> getAllAlerts();
 
   /**
@@ -46,6 +45,10 @@ public interface TransitAlertService {
     return alerts.stream().filter(matcher::match).toList();
   }
 
+  /**
+   * Return the alert with the given id, or {@code null} if no such alert exists.
+   */
+  @Nullable
   TransitAlert getAlertById(FeedScopedId id);
 
   default Collection<TransitAlert> getStopAlerts(FeedScopedId stop) {

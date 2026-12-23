@@ -41,7 +41,8 @@ class ElevatorStatusUpdaterTest {
           () -> {
             transferRepositoryLookups++;
             return null;
-          }
+          },
+          () -> null
         )
       );
       return CompletableFuture.completedFuture(null);
