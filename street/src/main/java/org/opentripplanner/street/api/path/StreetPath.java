@@ -18,8 +18,8 @@ import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 /// Use [#toVertexArrival()] where a path is needed as an arrival, like for a flex access
 /// or egress.
 public interface StreetPath {
-  /// A path which is not the result of a street search, used when there is no street path, like
-  /// for a stop found by a straight-line search. It has no edges, no vertices and no cost.
+  /// A path which is not the result of a street search, used when there is no way to
+  /// traverse, like for a stop which is itself the origin. It has no edges, no vertices and no cost.
   StreetPath EMPTY = EmptyStreetPath.INSTANCE;
 
   /// Combine arrivals which follow each other in time into a single path, for example a walk, a
@@ -86,7 +86,8 @@ public interface StreetPath {
   /// The vertex where the path ends, in chronological order.
   Vertex toVertex();
 
-  /// True if the path has no edges, so it starts and ends at the same vertex.
+  /// True if the path has no edges, so it either starts and ends at the same vertex, or does not
+  /// follow the street network, like a straight line.
   boolean isEmpty();
 
   /// The geometry of the path.

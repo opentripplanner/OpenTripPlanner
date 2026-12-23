@@ -10,8 +10,8 @@ import org.opentripplanner.street.api.path.VertexArrival;
 import org.opentripplanner.street.model.vertex.Vertex;
 
 /**
- * A specific stop at a distance, found by a search from an origin. If the stop was found by a
- * street search, it also includes the arrival of that search at the stop.
+ * A specific stop at a distance, found by a search from an origin, together with the
+ * arrival of that search at the stop.
  * <p>
  * The cost and duration of the arrival are cheap to read, so there can be many nearby stops. The
  * street path is only built by {@link VertexArrival#toPath()}, for the stops which are used,
@@ -30,8 +30,8 @@ public class NearbyStop implements Comparable<NearbyStop> {
   private final Vertex vertex;
 
   /**
-   * The arrival of the street search at the stop, from the search origin, or
-   * {@link VertexArrival#EMPTY} if the stop was not found by a street search.
+   * The arrival of the search at the stop, from the search origin, or {@link VertexArrival#EMPTY}
+   * if there is no path to the stop.
    */
   private final VertexArrival arrival;
 
@@ -52,14 +52,7 @@ public class NearbyStop implements Comparable<NearbyStop> {
   }
 
   /**
-   * Create a NearbyStop which was not found by a street search, like with a straight-line search.
-   */
-  public NearbyStop(FeedScopedId stopId, double distance) {
-    this(stopId, distance, null, VertexArrival.EMPTY);
-  }
-
-  /**
-   * Create a NearbyStop with a pre-computed street path, like a transfer between stops.
+   * Create a NearbyStop which was not reached at a vertex, like with a straight-line search.
    */
   public NearbyStop(FeedScopedId stopId, double distance, VertexArrival arrival) {
     this(stopId, distance, null, arrival);
@@ -121,9 +114,8 @@ public class NearbyStop implements Comparable<NearbyStop> {
   }
 
   /**
-   * The arrival of the street search at the stop, from the search origin, or
-   * {@link VertexArrival#EMPTY} if the stop was not found by a street search. Reading its cost and
-   * duration is cheap.
+   * The arrival of the search at the stop, from the search origin, or {@link VertexArrival#EMPTY}
+   * if there is no path to the stop. Reading its cost and duration is cheap.
    */
   public VertexArrival arrival() {
     return arrival;
@@ -131,15 +123,15 @@ public class NearbyStop implements Comparable<NearbyStop> {
 
   /**
    * The path to the stop without the states of the search, to be stored, like in a transfer. It
-   * is a straight line of the distance of the stop if the stop was not found by a street search.
+   * is a straight line if the stop was found by a straight-line search.
    */
   public SerializableStreetPath toSerializablePath() {
     return arrival.toSerializable();
   }
 
   /**
-   * Order by the generalized cost of the arrival, then by distance. Stops which were not found by a
-   * street search all have the same cost, so they are ordered by distance only.
+   * Order by the generalized cost of the arrival, then by distance. Stops without a
+   * path all have the same cost, so they are ordered by distance only.
    */
   @Override
   public int compareTo(NearbyStop other) {

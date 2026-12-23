@@ -98,9 +98,9 @@ config:
     serviceTimeRange: Object
     step: org.opentripplanner.model.plan.walkstep.WalkStep#WalkStep
     Stop: Object # Can be either Stop or Station
-    stopAtDistance: org.opentripplanner.place.api.NearbyStop#NearbyStop
-    stopAtDistanceConnection: graphql.relay.Connection#Connection<NearbyStop>
-    stopAtDistanceEdge: graphql.relay.Edge#Edge<NearbyStop>
+    stopAtDistance: org.opentripplanner.apis.gtfs.model.StopAtDistance#StopAtDistance
+    stopAtDistanceConnection: graphql.relay.Connection#Connection<StopAtDistance>
+    stopAtDistanceEdge: graphql.relay.Edge#Edge<StopAtDistance>
     StopOnRoute: org.opentripplanner.apis.gtfs.model.StopOnRouteModel#StopOnRouteModel
     StopOnTrip: org.opentripplanner.apis.gtfs.model.StopOnTripModel#StopOnTripModel
     Stoptime: org.opentripplanner.model.TripTimeOnDate#TripTimeOnDate

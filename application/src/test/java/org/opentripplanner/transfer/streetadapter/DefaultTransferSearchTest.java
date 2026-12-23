@@ -18,6 +18,7 @@ import org.opentripplanner._support.geometry.Coordinates;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.NearbyStopFinder;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.place.nearbystopfinder.StraightLineNearbyStopFinder;
 import org.opentripplanner.raptor.spi.RaptorCostConverter;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.cost.CostLimit;
@@ -32,6 +33,7 @@ import org.opentripplanner.street.model.StreetModelForTest;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.vertex.Vertex;
 import org.opentripplanner.street.search.state.EdgeTraverser;
+import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.AllowedMode;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.BicycleMaxDurations;
 import org.opentripplanner.transit.transfer.regular.api.maxduration.CarMaxDuration;
@@ -172,6 +174,35 @@ class DefaultTransferSearchTest {
     assertThat(subject.accepts(FROM, PLAIN, new PathCriteria(1000, 601), maxDurations)).isFalse();
   }
 
+  /**
+   * The straight-line finder limits the search with a higher speed than the transfers are costed
+   * with, so it also finds stops which are too far away. They can only be dropped if the transfer
+   * has the real distance to the stop.
+   */
+  @Test
+  void theTransfersFoundByAStraightLineSearchHaveTheDistanceToTheStop() {
+    var testModel = TransitRepositoryForTest.of();
+    var near = testModel.stop("near", 59.0045, 10.0).build();
+    var tooFar = testModel.stop("too-far", 59.0063, 10.0).build();
+    var subject = subject(
+      new StraightLineNearbyStopFinder(envelope -> List.of(near, tooFar)),
+      StreetMode.WALK,
+      MODES,
+      FROM,
+      stopId -> true,
+      stopId -> true
+    );
+
+    var result = subject.findNearbyStops(FROM, MaxDurationsPreference.of(Duration.ofMinutes(10)));
+
+    // 500 m at 1.5 m/s / 1.5 = 500 seconds, the other stop is 701 m away
+    assertThat(stopIds(result)).containsExactly(near.getId());
+    var transfer = result.iterator().next();
+    assertThat(transfer.path().distance()).isEqualTo(500.0);
+    assertThat(transfer.criteria().durationInSeconds()).isEqualTo(500);
+    assertThat(transfer.criteria().c1()).isEqualTo(CostLimit.toRaptorCostWholeSeconds(500 * 2.0));
+  }
+
   /** The cost of a path is capped at the max cost Raptor accepts. */
   @Nested
   class CostLimitOfAPath {
@@ -288,6 +319,17 @@ class DefaultTransferSearchTest {
   }
 
   private DefaultTransferSearch subject(
+    StreetMode mode,
+    Map<FeedScopedId, Set<AllowedMode>> modes,
+    FeedScopedId fromStop,
+    Predicate<FeedScopedId> isSource,
+    Predicate<FeedScopedId> isTarget
+  ) {
+    return subject(finder, mode, modes, fromStop, isSource, isTarget);
+  }
+
+  private static DefaultTransferSearch subject(
+    NearbyStopFinder finder,
     StreetMode mode,
     Map<FeedScopedId, Set<AllowedMode>> modes,
     FeedScopedId fromStop,

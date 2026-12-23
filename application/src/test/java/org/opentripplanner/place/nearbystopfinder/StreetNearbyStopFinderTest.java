@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.place.api.NearbyStop;
+import org.opentripplanner.place.api.TestNearbyStopFactory;
 import org.opentripplanner.routing.algorithm.GraphRoutingTest;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
@@ -78,8 +79,8 @@ class StreetNearbyStopFinderTest extends GraphRoutingTest {
   @Test
   void findClosestStopsByCoordinate() {
     var nearbyStopFinder = StreetNearbyStopFinder.of(linkingContextFactory).build();
-    var ns1 = new NearbyStop(stopA.getId(), 0);
-    var ns2 = new NearbyStop(stopB.getId(), 100);
+    var ns1 = TestNearbyStopFactory.nearbyStop(stopA.getId(), 0);
+    var ns2 = TestNearbyStopFactory.nearbyStop(stopB.getId(), 100);
     var coordinate = ORIGIN.asJtsCoordinate();
 
     assertEquals(List.of(ns1), simplify(nearbyStopFinder.findNearbyStops(coordinate, 10)));
@@ -259,7 +260,7 @@ class StreetNearbyStopFinderTest extends GraphRoutingTest {
   private List<NearbyStop> simplify(List<NearbyStop> closestStops) {
     return closestStops
       .stream()
-      .map(ns -> new NearbyStop(ns.stopId(), ns.distance()))
+      .map(ns -> TestNearbyStopFactory.nearbyStop(ns.stopId(), ns.distance()))
       .collect(Collectors.toList());
   }
 }
