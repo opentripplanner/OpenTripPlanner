@@ -16,6 +16,8 @@ to make sure you follow our contribution process.
   for our schedule. A Google Meet link can be found in the calendar events.
 - Before starting work on a major feature, please reach out to the community beforehand to make sure
   the contribution makes sense and no one else is working on it.
+- New organizations should also introduce themselves to the product owner community in a
+  [product owner meeting](https://calendar.google.com/calendar/u/0/embed?src=ormbltvsqb6adl80ejgudt0glc@group.calendar.google.com).
 - Document and plan features in issues. Issues will not be discussed by the community automatically.
   If you wish to discuss an issue in the developer meetings, add it to a meeting's agenda thread in
   Gitter.
@@ -72,6 +74,10 @@ See [DEVELOPMENT_DECISION_RECORDS.md](DEVELOPMENT_DECISION_RECORDS.md)
 
 ### Short Version
 
+- We have limited capacity for reviews, so we usually only accept pull requests from developers or
+  organizations that build or maintain their own OTP deployment. First-time contributors are asked
+  to introduce themselves and their pull request in a [developer meeting](#developer-meetings) (or
+  in a comment if they can't attend). Pull requests without a response within two weeks are closed.
 - When creating issues and pull requests, please follow the instructions in the template.
 - Do not leave remnants of the instructions in your submitted text.
 - Follow the style guidelines and naming conventions.
