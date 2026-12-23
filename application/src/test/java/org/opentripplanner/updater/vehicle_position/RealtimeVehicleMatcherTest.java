@@ -202,8 +202,9 @@ public class RealtimeVehicleMatcherTest {
     );
   }
 
-  @Test
-  public void sequenceId() {
+  @ParameterizedTest
+  @ValueSource(ints = { 10, 20, 30 })
+  void matchCurrentStopSequence(int stopSequence) {
     var repository = new DefaultRealtimeVehicleRepository();
 
     var tripId = "trip1";
@@ -226,7 +227,7 @@ public class RealtimeVehicleMatcherTest {
 
     var pos = VehiclePosition.newBuilder()
       .setTrip(TripDescriptor.newBuilder().setTripId(tripId).build())
-      .setCurrentStopSequence(20)
+      .setCurrentStopSequence(stopSequence)
       .build();
 
     var positions = List.of(pos);
@@ -237,7 +238,8 @@ public class RealtimeVehicleMatcherTest {
     // ensure that gtfs-rt was matched to an OTP pattern correctly
     assertThat(vehicles(repository, pattern1)).hasSize(1);
     var nextStop = vehicles(repository, pattern1).get(0).stop();
-    assertEquals("F:stop-20", nextStop.get().stop().getId().toString());
+    assertThat(nextStop).isPresent();
+    assertEquals("F:stop-" + stopSequence, nextStop.orElseThrow().stop().getId().toString());
   }
 
   @Test
