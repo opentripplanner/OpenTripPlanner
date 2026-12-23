@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.routing.alertpatch.StopCondition;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
@@ -44,6 +45,10 @@ public interface TransitAlertService {
     return alerts.stream().filter(matcher::match).toList();
   }
 
+  /**
+   * Return the alert with the given id, or {@code null} if no such alert exists.
+   */
+  @Nullable
   TransitAlert getAlertById(FeedScopedId id);
 
   default Collection<TransitAlert> getStopAlerts(FeedScopedId stop) {
