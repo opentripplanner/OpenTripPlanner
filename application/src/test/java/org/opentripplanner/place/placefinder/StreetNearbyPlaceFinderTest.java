@@ -5,8 +5,10 @@ import static com.google.common.truth.Truth.assertThat;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.id.FeedScopedIdForTestFactory;
 import org.opentripplanner.place.api.PatternAtStop;
 import org.opentripplanner.place.api.PlaceAtDistance;
@@ -36,10 +38,12 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
   private TransitStopVertex S1;
   private TransitStopVertex S2;
   private TransitStopVertex S3;
+  private TransitStopVertex S4;
   private IntersectionVertex A;
   private IntersectionVertex B;
   private IntersectionVertex C;
   private IntersectionVertex D;
+  private IntersectionVertex E;
   private VehicleRentalPlaceVertex BR1;
   private VehicleRentalPlaceVertex BR2;
 
@@ -49,6 +53,7 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
   private Route R2;
   private TripPattern TP1;
   private TripPattern TP2;
+  private TripPattern TP3;
   private VehicleParking BP1;
   private VehicleParking PR1;
   private VehicleParking PR2;
@@ -66,7 +71,12 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
 
           S1 = stop("S1", 47.500, 19.001);
           S2 = stop("S2", 47.510, 19.001);
-          S3 = stop("S3", 47.520, 19.001);
+          S3 = stop("S3", b ->
+            b.withId(new FeedScopedId("F2", "S3")).withCoordinate(47.520, 19.001)
+          );
+          S4 = stop("S4", b ->
+            b.withId(new FeedScopedId("F2", "S4")).withCoordinate(47.540, 19.001)
+          );
 
           BR1 = vehicleRentalStation("BR1", 47.500, 18.999);
           BR2 = vehicleRentalStation("BR2", 47.520, 18.999);
@@ -75,6 +85,7 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
           B = intersection("B", 47.510, 19.00);
           C = intersection("C", 47.520, 19.00);
           D = intersection("D", 47.530, 19.00);
+          E = intersection("E", 47.540, 19.00);
 
           BP1 = vehicleParking(
             "BP1",
@@ -107,11 +118,13 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
           biLink(A, BR1);
           biLink(B, S2);
           biLink(C, S3);
+          biLink(E, S4);
           biLink(C, BR2);
 
           street(A, B, 100, StreetTraversalPermission.ALL);
           street(B, C, 100, StreetTraversalPermission.ALL);
           street(C, D, 100, StreetTraversalPermission.ALL);
+          street(D, E, 3000, StreetTraversalPermission.ALL);
 
           tripPattern(
             (TP1 = TripPattern.of(FeedScopedIdForTestFactory.id("TP1"))
@@ -123,6 +136,12 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
             (TP2 = TripPattern.of(FeedScopedIdForTestFactory.id("TP2"))
               .withRoute(R2)
               .withStopPattern(new StopPattern(List.of(st(S1), st(S3))))
+              .build())
+          );
+          tripPattern(
+            (TP3 = TripPattern.of(FeedScopedIdForTestFactory.id("TP3"))
+              .withRoute(R2)
+              .withStopPattern(new StopPattern(List.of(st(S4), st(S1))))
               .build())
           );
         }
@@ -253,6 +272,157 @@ class StreetNearbyPlaceFinderTest extends GraphRoutingTest {
         null,
         null,
         null,
+        transitService
+      )
+    );
+  }
+
+  @Test
+  void findClosestPlacesWithAFeedFilter() {
+    var rentals = List.of(
+      new PlaceAtDistance(BR1.getStation(), 0),
+      new PlaceAtDistance(BR2.getStation(), 200)
+    );
+
+    assertPlaces(
+      rentals,
+      nearbyPlaceFinder.findClosestPlaces(
+        47.500,
+        19.000,
+        300.0,
+        100,
+        null,
+        List.of(PlaceType.STOP, PlaceType.PATTERN_AT_STOP, PlaceType.VEHICLE_RENT),
+        null,
+        null,
+        null,
+        null,
+        null,
+        List.of("unknown-feed"),
+        transitService
+      )
+    );
+
+    assertPlaces(
+      List.of(
+        new PlaceAtDistance(stop(S1), 0),
+        new PlaceAtDistance(new PatternAtStop(stop(S1), TP2), 0),
+        new PlaceAtDistance(new PatternAtStop(stop(S1), TP1), 0),
+        new PlaceAtDistance(stop(S2), 100)
+      ),
+      nearbyPlaceFinder.findClosestPlaces(
+        47.500,
+        19.000,
+        200.0,
+        100,
+        null,
+        List.of(PlaceType.STOP, PlaceType.PATTERN_AT_STOP),
+        null,
+        null,
+        null,
+        null,
+        null,
+        List.of(S1.getId().getFeedId()),
+        transitService
+      )
+    );
+
+    assertPlaces(
+      List.of(new PlaceAtDistance(stop(S3), 200)),
+      nearbyPlaceFinder.findClosestPlaces(
+        47.500,
+        19.000,
+        200.0,
+        100,
+        null,
+        List.of(PlaceType.STOP),
+        null,
+        null,
+        null,
+        null,
+        null,
+        List.of(S3.getId().getFeedId()),
+        transitService
+      )
+    );
+  }
+
+  @Test
+  void findPatternsAtStopWithAFeedFilter() {
+    var patternFeed = TP3.getId().getFeedId();
+    var stopFeed = S4.getId().getFeedId();
+    assertThat(patternFeed).isNotEqualTo(stopFeed);
+    Function<List<String>, List<PlaceAtDistance>> findPatterns = feeds ->
+      nearbyPlaceFinder.findClosestPlaces(
+        47.540,
+        19.001,
+        10.0,
+        100,
+        null,
+        List.of(PlaceType.PATTERN_AT_STOP),
+        null,
+        null,
+        null,
+        null,
+        null,
+        feeds,
+        transitService
+      );
+    var pattern = new PlaceAtDistance(new PatternAtStop(stop(S4), TP3), 0);
+
+    assertPlaces(List.of(pattern), findPatterns.apply(null));
+    assertPlaces(List.of(pattern), findPatterns.apply(List.of()));
+    assertPlaces(List.of(), findPatterns.apply(List.of(stopFeed)));
+    assertPlaces(List.of(pattern), findPatterns.apply(List.of(patternFeed)));
+    assertPlaces(List.of(pattern), findPatterns.apply(List.of(stopFeed, patternFeed)));
+    assertPlaces(List.of(), findPatterns.apply(List.of("unknown-feed")));
+  }
+
+  @Test
+  void filterStopsAndPatternsByTheirOwnFeeds() {
+    Function<List<String>, List<PlaceAtDistance>> findPlaces = feeds ->
+      nearbyPlaceFinder.findClosestPlaces(
+        47.540,
+        19.001,
+        10.0,
+        100,
+        null,
+        List.of(PlaceType.STOP, PlaceType.PATTERN_AT_STOP),
+        null,
+        null,
+        null,
+        null,
+        null,
+        feeds,
+        transitService
+      );
+    var stop = new PlaceAtDistance(stop(S4), 0);
+    var pattern = new PlaceAtDistance(new PatternAtStop(stop(S4), TP3), 0);
+    var stopFeed = S4.getId().getFeedId();
+    var patternFeed = TP3.getId().getFeedId();
+
+    assertPlaces(List.of(stop), findPlaces.apply(List.of(stopFeed)));
+    assertPlaces(List.of(pattern), findPlaces.apply(List.of(patternFeed)));
+    assertPlaces(List.of(stop, pattern), findPlaces.apply(List.of(stopFeed, patternFeed)));
+  }
+
+  @Test
+  void feedFilterIsAppliedBeforeResultLimit() {
+    assertPlaces(
+      List.of(new PlaceAtDistance(stop(S3), 200)),
+      nearbyPlaceFinder.findClosestPlaces(
+        47.500,
+        19.000,
+        200.0,
+        1,
+        null,
+        List.of(PlaceType.STOP, PlaceType.PATTERN_AT_STOP),
+        null,
+        null,
+        null,
+        null,
+        null,
+        List.of(S3.getId().getFeedId()),
         transitService
       )
     );

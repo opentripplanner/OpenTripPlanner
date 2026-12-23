@@ -351,6 +351,7 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
           ? args.getGraphQLFilterByPlaceTypes().stream().map(GraphQLUtils::toModel).toList()
           : DEFAULT_PLACE_TYPES;
       List<String> filterByNetwork = args.getGraphQLFilterByNetwork();
+      List<String> filterByFeeds = args.getGraphQLFeeds();
 
       List<PlaceAtDistance> places;
       try {
@@ -367,6 +368,7 @@ public class QueryTypeImpl implements GraphQLDataFetchers.GraphQLQueryType {
             filterByRoutes,
             filterByBikeRentalStations,
             filterByNetwork,
+            filterByFeeds,
             getTransitService(environment)
           )
         );

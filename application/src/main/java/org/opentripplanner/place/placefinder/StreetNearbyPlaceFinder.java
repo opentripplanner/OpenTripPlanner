@@ -49,6 +49,7 @@ public class StreetNearbyPlaceFinder implements NearbyPlaceFinder {
     List<FeedScopedId> filterByRoutes,
     List<String> filterByBikeRentalStations,
     List<String> filterByNetwork,
+    List<String> filterByFeeds,
     TransitService transitService
   ) {
     PlaceFinderTraverseVisitor visitor = new PlaceFinderTraverseVisitor(
@@ -60,6 +61,7 @@ public class StreetNearbyPlaceFinder implements NearbyPlaceFinder {
       filterByRoutes,
       filterByBikeRentalStations,
       filterByNetwork,
+      filterByFeeds,
       maxResults,
       radiusMeters
     );

@@ -203,7 +203,7 @@ class GraphQLIntegrationTest {
   private static final Deduplicator DEDUPLICATOR = new Deduplicator();
   private static final VehicleParkingRepository PARKING_REPOSITORY =
     new DefaultVehicleParkingRepository();
-  private static final NearbyPlaceFinder PLACE_FINDER = (_, _, _, _, _, _, _, _, _, _, _, _) -> {
+  private static final NearbyPlaceFinder PLACE_FINDER = (_, _, _, _, _, _, _, _, _, _, _, _, _) -> {
     var stop = TransitRepositoryForTest.of().stop("A").build();
     return List.of(
       new PlaceAtDistance(stop, 0),
