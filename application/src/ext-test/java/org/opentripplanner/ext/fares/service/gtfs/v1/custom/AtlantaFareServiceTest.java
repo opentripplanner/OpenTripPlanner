@@ -13,13 +13,16 @@ import static org.opentripplanner.transit.model.basic.Money.USD;
 import static org.opentripplanner.transit.model.basic.Money.usDollars;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner._support.time.ZoneIds;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.ext.fares.model.FareAttribute;
 import org.opentripplanner.ext.fares.model.FareModelForTest;
 import org.opentripplanner.ext.fares.model.FareRuleSet;
 import org.opentripplanner.model.plan.Itinerary;
@@ -201,6 +204,46 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
   }
 
   @Test
+  void differentPricesHaveDistinctProductIds() {
+    var paid = usDollars(2.50f);
+    var service = new AtlantaFareService(
+      List.of(fareRule("MARTA", paid), fareRule("CobbLinc", Money.ZERO_USD))
+    );
+    var marta = createRoute("MARTA", MARTA_AGENCY_ID, "12");
+    var cobb = createRoute("CobbLinc", COBB_AGENCY_ID, "10");
+    var itinerary = newItinerary(A, T11_00)
+      .bus(marta, 1, T11_00, T11_15, B)
+      .bus(cobb, 2, T11_20, T11_50, C)
+      .build();
+
+    var pricesById = new HashMap<FeedScopedId, Money>();
+    service
+      .calculateFares(itinerary)
+      .getItineraryProducts()
+      .stream()
+      .filter(product -> product.name().equals(FareType.electronicRegular.name()))
+      .forEach(product -> pricesById.put(product.id(), product.price()));
+    assertEquals(Set.of(paid, Money.ZERO_USD), Set.copyOf(pricesById.values()));
+
+    var singleRide = newItinerary(A, T11_00).bus(marta, 1, T11_00, T11_15, B).build();
+    var singleProduct = service
+      .calculateFares(singleRide)
+      .getItineraryProducts()
+      .stream()
+      .filter(product -> product.name().equals(FareType.electronicRegular.name()))
+      .findFirst()
+      .orElseThrow();
+    assertEquals(paid, singleProduct.price());
+    assertEquals(paid, pricesById.get(singleProduct.id()));
+  }
+
+  private static FareRuleSet fareRule(String feedId, Money price) {
+    return new FareRuleSet(
+      FareAttribute.of(new FeedScopedId(feedId, "regular")).withPrice(price).build()
+    );
+  }
+
+  @Test
   void fullItinerary() {
     var itin = createItinerary(MARTA_AGENCY_ID, "1", 0);
     var fares = atlFareService.calculateFares(itin);
@@ -236,10 +279,14 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
         .price()
     );
 
+    var expectedId = new FeedScopedId(
+      "atlanta",
+      "electronicRegular:USD:" + expectedFare.minorUnitAmount()
+    );
     var fareProducts = fare
       .getItineraryProducts()
       .stream()
-      .filter(fp -> fp.id().getId().equals(FareType.electronicRegular.name()))
+      .filter(fp -> fp.id().equals(expectedId))
       .toList();
 
     assertEquals(1, fareProducts.size());
@@ -262,10 +309,6 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
 
   private static Itinerary createItinerary(String agencyId, String shortName, long startTimeMins) {
     var siteRepositoryBuilder = SiteRepository.of();
-    Agency agency = Agency.of(new FeedScopedId(FEED_ID, agencyId))
-      .withName(agencyId)
-      .withTimezone(ZoneIds.NEW_YORK.getId())
-      .build();
 
     // Set up stops
     RegularStop firstStop = siteRepositoryBuilder
@@ -279,18 +322,24 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
       .withName(new NonLocalizedString("last stop"))
       .build();
 
-    FeedScopedId routeFeedScopeId = new FeedScopedId(FEED_ID, "123");
-    Route route = Route.of(routeFeedScopeId)
-      .withAgency(agency)
-      .withShortName(shortName)
-      .withLongName(new NonLocalizedString("123"))
-      .withMode(TransitMode.BUS)
-      .build();
-
+    var route = createRoute(FEED_ID, agencyId, shortName);
     int start = (int) (T11_00 + startTimeMins * 60);
     int end = (int) (T11_00 + (startTimeMins + 12) * 60);
     return newItinerary(Place.forStop(firstStop), start)
       .bus(route, 1, start, end, Place.forStop(lastStop))
+      .build();
+  }
+
+  private static Route createRoute(String feedId, String agencyId, String shortName) {
+    var agency = Agency.of(new FeedScopedId(feedId, agencyId))
+      .withName(agencyId)
+      .withTimezone(ZoneIds.NEW_YORK.getId())
+      .build();
+    return Route.of(new FeedScopedId(feedId, "123"))
+      .withAgency(agency)
+      .withShortName(shortName)
+      .withLongName(new NonLocalizedString("123"))
+      .withMode(TransitMode.BUS)
       .build();
   }
 
