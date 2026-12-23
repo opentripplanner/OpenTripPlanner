@@ -1,8 +1,8 @@
 package org.opentripplanner.graph_builder.module;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,8 +38,8 @@ public class TurnRestrictionModule implements GraphBuilderModule {
   ) {
     this.graph = graph;
     this.osmInfoGraphBuildRepository = osmInfoGraphBuildRepository;
-    this.subsidiaryVertices = new HashMap<>();
-    this.mainVertices = new HashMap<>();
+    this.subsidiaryVertices = new LinkedHashMap<>();
+    this.mainVertices = new LinkedHashMap<>();
     initializeMainAndSubsidiaryVertices();
   }
 
@@ -48,7 +48,7 @@ public class TurnRestrictionModule implements GraphBuilderModule {
       Vertex parent = vertex.getParent();
       if (parent instanceof IntersectionVertex intersectionVertex) {
         mainVertices.put(vertex, intersectionVertex);
-        subsidiaryVertices.computeIfAbsent(parent, k -> new HashSet<>()).add(vertex);
+        subsidiaryVertices.computeIfAbsent(parent, k -> new LinkedHashSet<>()).add(vertex);
       }
     }
   }
@@ -199,7 +199,7 @@ public class TurnRestrictionModule implements GraphBuilderModule {
           processVertex(subVertex, turnRestriction);
         }
       } else {
-        subsidiaryVertices.put(vertex, new HashSet<>());
+        subsidiaryVertices.put(vertex, new LinkedHashSet<>());
       }
       processVertex(intersectionVertex, turnRestriction);
     } else {

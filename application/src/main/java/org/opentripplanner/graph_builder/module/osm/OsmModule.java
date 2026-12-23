@@ -14,6 +14,7 @@ import com.google.common.collect.Multimap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -247,7 +248,7 @@ public class OsmModule implements GraphBuilderModule {
     Collection<OsmArea> areas,
     Multimap<OsmNode, OsmWay> barriers
   ) {
-    Map<OsmArea, Set<OsmLevel>> areasLevels = HashMap.newHashMap(areas.size());
+    Map<OsmArea, Set<OsmLevel>> areasLevels = LinkedHashMap.newLinkedHashMap(areas.size());
     for (OsmArea area : areas) {
       areasLevels.put(area, osmdb.getLevelSetForEntity(area.parent));
     }

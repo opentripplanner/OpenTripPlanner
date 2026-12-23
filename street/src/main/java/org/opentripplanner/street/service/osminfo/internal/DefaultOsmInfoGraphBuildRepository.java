@@ -5,7 +5,7 @@ import jakarta.inject.Inject;
 import java.io.Serializable;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,7 +27,7 @@ public class DefaultOsmInfoGraphBuildRepository
   private static final double MULTIPLE_LEVELS = Double.NaN;
   private final Map<Edge, Platform> platforms = new HashMap<>();
   private final Map<Area, Platform> areaPlatforms = new HashMap<>();
-  private final Set<TurnRestriction> turnRestrictions = new HashSet<>();
+  private final Set<TurnRestriction> turnRestrictions = new LinkedHashSet<>();
   private final ObjectDoubleHashMap<Edge> levels = new ObjectDoubleHashMap<>();
   private final ObjectDoubleHashMap<AreaGroup> areaGroupLevels = new ObjectDoubleHashMap<>();
 
