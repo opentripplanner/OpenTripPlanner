@@ -220,6 +220,9 @@ https://otp-performance.leonard.io/.
   manually; when a change alters the graph format, add the `+Bump Serialization Id` label to the PR,
   and a bot bumps it after merge.
 - Client code: `client/src/` (MapLibre-based JS test client)
+- `.github/reviewer-assignment.json` maps code paths (glob patterns) to PR reviewers. When moving,
+  renaming or splitting packages, modules or files, update the matching `paths` there. Otherwise the
+  reviewer rules silently stop matching.
 
 ## Key Dependencies
 
