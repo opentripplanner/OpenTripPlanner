@@ -20,6 +20,7 @@ import org.opentripplanner.TestOtpModel;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.core.model.time.LocalDateRange;
 import org.opentripplanner.framework.application.OTPFeature;
+import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.module.TestStreetLinkerModule;
 import org.opentripplanner.gtfs.graphbuilder.GtfsBundleTestFactory;
 import org.opentripplanner.gtfs.graphbuilder.GtfsModule;
@@ -232,7 +233,7 @@ public class FlexIntegrationTest {
     TestStreetLinkerModule.link(graph, transitRepository, timetableDataImport);
 
     // link flex locations to streets
-    new AreaStopsToVerticesMapper(graph, transitRepository).buildGraph();
+    new AreaStopsToVerticesMapper(graph, transitRepository, DataImportIssueStore.NOOP).buildGraph();
 
     // generate direct transfers
     var req = RouteRequest.defaultValue();

@@ -2,11 +2,15 @@ package org.opentripplanner.ext.flex;
 
 import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableMultimap;
+import com.google.common.html.HtmlEscapers;
 import jakarta.inject.Inject;
 import java.util.stream.Stream;
+import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
+import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.graph.Graph;
@@ -28,10 +32,17 @@ public class AreaStopsToVerticesMapper implements GraphBuilderModule {
   private final Graph graph;
   private final TransitRepository transitRepository;
 
+  private final DataImportIssueStore issueStore;
+
   @Inject
-  public AreaStopsToVerticesMapper(Graph graph, TransitRepository transitRepository) {
+  public AreaStopsToVerticesMapper(
+    Graph graph,
+    TransitRepository transitRepository,
+    DataImportIssueStore issueStore
+  ) {
     this.graph = graph;
     this.transitRepository = transitRepository;
+    this.issueStore = issueStore;
   }
 
   @Override
@@ -53,10 +64,13 @@ public class AreaStopsToVerticesMapper implements GraphBuilderModule {
       .listAreaStops()
       .parallelStream()
       .flatMap(areaStop -> {
-        var matchedVertices = matchingVerticesForStop(graph, areaStop);
+        var matchedVertices = matchingVerticesForStop(graph, areaStop).toList();
+        if (matchedVertices.isEmpty()) {
+          issueStore.add(new UnlinkedFlexAreaStop(areaStop));
+        }
         // Keep lambda! A method-ref would cause incorrect class and line number to be logged
         progress.step(m -> LOG.info(m));
-        return matchedVertices;
+        return matchedVertices.stream();
       });
 
     ImmutableMultimap<StreetVertex, FeedScopedId> mappedResults = results.collect(
@@ -94,4 +108,23 @@ public class AreaStopsToVerticesMapper implements GraphBuilderModule {
    * The result of an area stop being matched with a vertex.
    */
   private record MatchResult(StreetVertex vertex, AreaStop stop) {}
+
+  private record UnlinkedFlexAreaStop(AreaStop stop) implements DataImportIssue {
+    @Override
+    public String getMessage() {
+      return "Flexible stop area %s has no street vertex eligible for pickup or drop-off.".formatted(
+        stop.getId()
+      );
+    }
+
+    @Override
+    public String getHTMLMessage() {
+      return HtmlEscapers.htmlEscaper().escape(getMessage());
+    }
+
+    @Override
+    public Geometry getGeometry() {
+      return stop.getGeometry();
+    }
+  }
 }
