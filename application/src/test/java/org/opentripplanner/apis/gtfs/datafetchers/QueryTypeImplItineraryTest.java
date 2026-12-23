@@ -21,11 +21,11 @@ import org.opentripplanner.model.plan.itineraryreference.ItineraryReference;
 import org.opentripplanner.model.plan.itineraryreference.ItineraryReferenceSerializer;
 import org.opentripplanner.model.plan.legreference.ScheduledTransitLegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.routing.refetch.ItineraryReferenceMapper;
 import org.opentripplanner.routing.refetch.ItineraryRefetchService;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
@@ -227,7 +227,7 @@ class QueryTypeImplItineraryTest {
       GRAPH,
       TRANSIT_ENV.transitService(),
       TRANSIT_ENV.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       FixedRegularTransfers.of().snapshot(),
       null,
       linkingContextFactory,

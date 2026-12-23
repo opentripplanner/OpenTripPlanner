@@ -13,8 +13,8 @@ import org.opentripplanner.model.plan.legreference.LegReference;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.refetch.ItineraryRefetchException;
 import org.opentripplanner.routing.refetch.ItineraryRefetchService;
-import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.service.shape.ShapeService;
+import org.opentripplanner.service.transitalert.TransitAlertService;
 import org.opentripplanner.transit.model.site.StopLocation;
 import org.opentripplanner.transit.service.TransitService;
 

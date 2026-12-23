@@ -3,11 +3,10 @@ package org.opentripplanner.ext.siri.updater.azure;
 import java.time.Duration;
 import java.util.concurrent.Future;
 import org.jspecify.annotations.Nullable;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
-import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.updater.TransitRealTimeUpdateContext;
 import org.opentripplanner.updater.alert.siri.SiriAlertsUpdateHandler;
 import org.opentripplanner.updater.spi.WriteToGraphCallback;
+import org.opentripplanner.updater.trip.UpdateIncrementality;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.org.siri.siri21.ServiceDelivery;
@@ -16,17 +15,11 @@ public class SiriAzureSXUpdater implements SiriAzureMessageHandler {
 
   private final Logger LOG = LoggerFactory.getLogger(getClass());
   private final SiriAlertsUpdateHandler updateHandler;
-  private final TransitAlertService transitAlertService;
 
   private WriteToGraphCallback<TransitRealTimeUpdateContext> saveResultOnGraph;
 
   public SiriAzureSXUpdater(SiriAzureSXUpdaterParameters config) {
-    this.transitAlertService = new TransitAlertServiceImpl();
-    this.updateHandler = new SiriAlertsUpdateHandler(
-      config.feedId(),
-      transitAlertService,
-      Duration.ZERO
-    );
+    this.updateHandler = new SiriAlertsUpdateHandler(config.feedId(), Duration.ZERO);
   }
 
   @Override
@@ -42,11 +35,11 @@ public class SiriAzureSXUpdater implements SiriAzureMessageHandler {
       LOG.info("Empty Siri SX message {}", messageId);
       return null;
     } else {
-      return saveResultOnGraph.execute(context -> updateHandler.update(serviceDelivery, context));
+      // Each message received over the Azure Service Bus, as well as the history fetched at
+      // startup, contains only the situations that changed.
+      return saveResultOnGraph.execute(context ->
+        updateHandler.update(serviceDelivery, UpdateIncrementality.DIFFERENTIAL, context)
+      );
     }
-  }
-
-  public TransitAlertService getTransitAlertService() {
-    return this.transitAlertService;
   }
 }

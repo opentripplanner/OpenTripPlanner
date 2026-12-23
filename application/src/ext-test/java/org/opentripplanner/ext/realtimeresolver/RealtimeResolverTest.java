@@ -25,12 +25,12 @@ import org.opentripplanner.routing.alertpatch.AlertCalendar;
 import org.opentripplanner.routing.alertpatch.EntitySelector;
 import org.opentripplanner.routing.alertpatch.TransitAlert;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.impl.TransitAlertServiceImpl;
 import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.linking.internal.VertexCreationService;
 import org.opentripplanner.routing.refetch.ItineraryRefetchService;
 import org.opentripplanner.routing.refetch.ItineraryRefetchServiceTest;
-import org.opentripplanner.routing.services.TransitAlertService;
+import org.opentripplanner.service.transitalert.TransitAlertService;
+import org.opentripplanner.service.transitalert.TransitAlertServiceTestFactory;
 import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.VertexLinker;
@@ -138,7 +138,7 @@ class RealtimeResolverTest {
   @Test
   void populateLegsWithNoRealTime() {
     var transitEnv = TRANSIT_ENV.build();
-    var refetchService = createRefetchService(new TransitAlertServiceImpl(), transitEnv);
+    var refetchService = createRefetchService(TransitAlertServiceTestFactory.empty(), transitEnv);
     TripOnDateDataFetcher trip1 = transitEnv.tripData("trip1");
     TripOnDateDataFetcher trip2 = transitEnv.tripData("trip4");
 
@@ -165,7 +165,7 @@ class RealtimeResolverTest {
       refetchService,
       transitEnv.transitService(),
       transitEnv.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       routeRequest()
     );
 
@@ -180,7 +180,7 @@ class RealtimeResolverTest {
   @Test
   void populateLegsWithRealTimeAndChangeQuay() {
     var transitEnv = TRANSIT_ENV.build();
-    var refetchService = createRefetchService(new TransitAlertServiceImpl(), transitEnv);
+    var refetchService = createRefetchService(TransitAlertServiceTestFactory.empty(), transitEnv);
     TripOnDateDataFetcher trip1 = transitEnv.tripData("trip1");
     TripOnDateDataFetcher trip2 = transitEnv.tripData("trip4");
 
@@ -226,7 +226,7 @@ class RealtimeResolverTest {
       refetchService,
       transitEnv.transitService(),
       transitEnv.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       routeRequest()
     );
 
@@ -267,7 +267,7 @@ class RealtimeResolverTest {
   @Test
   void keepsTheItineraryIfItCannotBeRefetched() {
     var transitEnv = TRANSIT_ENV.build();
-    var refetchService = createRefetchService(new TransitAlertServiceImpl(), transitEnv);
+    var refetchService = createRefetchService(TransitAlertServiceTestFactory.empty(), transitEnv);
     var siri = SiriTestHelper.of(transitEnv);
     var updates = siri
       .etBuilder()
@@ -301,7 +301,7 @@ class RealtimeResolverTest {
       refetchService,
       transitEnv.transitService(),
       transitEnv.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       routeRequest()
     );
 
@@ -342,12 +342,11 @@ class RealtimeResolverTest {
     assertEquals(1, updateResult.successful());
 
     // Put an alert on stopA
-    var transitAlertService = new TransitAlertServiceImpl();
     var alert = TransitAlert.of(STOP_A.getId())
       .addEntity(new EntitySelector.Stop(STOP_A.getId()))
       .withCalendar(AlertCalendar.ofAlwaysActive())
       .build();
-    transitAlertService.setAlerts(List.of(alert));
+    var transitAlertService = TransitAlertServiceTestFactory.of(List.of(alert));
 
     var itinerariesWithRealtime = RealtimeResolver.populateLegsWithRealtime(
       List.of(itinerary),
@@ -404,7 +403,7 @@ class RealtimeResolverTest {
       null,
       transitService,
       transitEnv.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       routeRequest()
     );
 
@@ -419,7 +418,7 @@ class RealtimeResolverTest {
   @Test
   void populateLegsKeepStaySeated() {
     var transitEnv = TRANSIT_ENV.build();
-    var refetchService = createRefetchService(new TransitAlertServiceImpl(), transitEnv);
+    var refetchService = createRefetchService(TransitAlertServiceTestFactory.empty(), transitEnv);
     TripOnDateDataFetcher trip1 = transitEnv.tripData("trip1");
     TripOnDateDataFetcher trip2 = transitEnv.tripData("trip2");
 
@@ -442,7 +441,7 @@ class RealtimeResolverTest {
       refetchService,
       transitEnv.transitService(),
       transitEnv.shapeService(),
-      new TransitAlertServiceImpl(),
+      TransitAlertServiceTestFactory.empty(),
       routeRequest()
     );
 
