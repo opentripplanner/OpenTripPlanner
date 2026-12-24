@@ -2,6 +2,7 @@ package org.opentripplanner.ext.fares.service.gtfs.v1.custom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.ext.fares.service.gtfs.v1.custom.AtlantaFareService.COBB_AGENCY_ID;
@@ -9,11 +10,13 @@ import static org.opentripplanner.ext.fares.service.gtfs.v1.custom.AtlantaFareSe
 import static org.opentripplanner.ext.fares.service.gtfs.v1.custom.AtlantaFareService.MARTA_AGENCY_ID;
 import static org.opentripplanner.ext.fares.service.gtfs.v1.custom.AtlantaFareService.XPRESS_AGENCY_ID;
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
+import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeForTest;
 import static org.opentripplanner.transit.model.basic.Money.USD;
 import static org.opentripplanner.transit.model.basic.Money.usDollars;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.opentripplanner.standalone.config.framework.json.JsonSupport.jsonNodeForTest;
 
+import com.esotericsoftware.kryo.io.Input;
+import com.esotericsoftware.kryo.io.Output;
+import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -22,13 +25,20 @@ import org.junit.jupiter.api.Test;
 import org.opentripplanner._support.time.ZoneIds;
 import org.opentripplanner.core.model.i18n.NonLocalizedString;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.ext.fares.FaresConfiguration;
+import org.opentripplanner.ext.fares.model.FareAttribute;
 import org.opentripplanner.ext.fares.model.FareModelForTest;
+import org.opentripplanner.ext.fares.model.FareRule;
 import org.opentripplanner.ext.fares.model.FareRuleSet;
+import org.opentripplanner.ext.fares.model.FareRulesData;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.model.plan.Leg;
 import org.opentripplanner.model.plan.Place;
 import org.opentripplanner.model.plan.PlanTestConstants;
 import org.opentripplanner.routing.core.FareType;
+import org.opentripplanner.routing.fares.FareService;
+import org.opentripplanner.routing.fares.FareServiceFactory;
+import org.opentripplanner.routing.graph.kryosupport.KryoBuilder;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.transit.model.basic.Money;
 import org.opentripplanner.transit.model.basic.TransitMode;
@@ -36,16 +46,6 @@ import org.opentripplanner.transit.model.network.Route;
 import org.opentripplanner.transit.model.organization.Agency;
 import org.opentripplanner.transit.model.site.RegularStop;
 import org.opentripplanner.transit.service.SiteRepository;
-import com.esotericsoftware.kryo.io.Input;
-import com.esotericsoftware.kryo.io.Output;
-import java.io.Serializable;
-import org.opentripplanner.ext.fares.FaresConfiguration;
-import org.opentripplanner.ext.fares.model.FareAttribute;
-import org.opentripplanner.ext.fares.model.FareRule;
-import org.opentripplanner.ext.fares.model.FareRulesData;
-import org.opentripplanner.routing.fares.FareService;
-import org.opentripplanner.routing.fares.FareServiceFactory;
-import org.opentripplanner.routing.graph.kryosupport.KryoBuilder;
 
 public class AtlantaFareServiceTest implements PlanTestConstants {
 
@@ -542,7 +542,7 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
     calculateFare(rides, usDollars(9.47f));
   }
 
-    @Test
+  @Test
   void configuredFactoryLoadsGtfsFareRules() {
     var factory = configuredAtlantaFactory();
 
@@ -556,9 +556,7 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
 
   @Test
   void actualFareLookupWithoutMatchingRules() {
-    var attribute = FareAttribute.of(
-      new FeedScopedId("other-feed", "test-fare")
-    )
+    var attribute = FareAttribute.of(new FeedScopedId("other-feed", "test-fare"))
       .withPrice(usDollars(2.75f))
       .build();
 
@@ -586,10 +584,7 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
   void factorySerializationRoundTrip() {
     var original = configuredAtlantaFactory();
 
-    var restored = serializationRoundTrip(
-      original,
-      FareServiceFactory.class
-    );
+    var restored = serializationRoundTrip(original, FareServiceFactory.class);
 
     assertInstanceOf(AtlantaFareServiceFactory.class, restored);
 
@@ -605,23 +600,16 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
 
     assertInstanceOf(Serializable.class, original);
 
-    var restored = serializationRoundTrip(
-      original,
-      FareService.class
-    );
+    var restored = serializationRoundTrip(original, FareService.class);
 
     assertInstanceOf(AtlantaFareService.class, restored);
     assertLoadedGtfsFare(restored);
   }
 
-    private static FareServiceFactory configuredAtlantaFactory() {
-    var factory = FaresConfiguration.fromConfig(
-      jsonNodeForTest("\"atlanta\"")
-    );
+  private static FareServiceFactory configuredAtlantaFactory() {
+    var factory = FaresConfiguration.fromConfig(jsonNodeForTest("\"atlanta\""));
 
-    var attribute = FareAttribute.of(
-      new FeedScopedId(FEED_ID, "test-fare")
-    )
+    var attribute = FareAttribute.of(new FeedScopedId(FEED_ID, "test-fare"))
       .withPrice(usDollars(2.75f))
       .build();
 
@@ -654,18 +642,11 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
         .toList();
 
       assertEquals(1, products.size(), fareType.name());
-      assertEquals(
-        usDollars(2.75f),
-        products.getFirst().price(),
-        fareType.name()
-      );
+      assertEquals(usDollars(2.75f), products.getFirst().price(), fareType.name());
     }
   }
 
-  private static <T> T serializationRoundTrip(
-    T original,
-    Class<T> type
-  ) {
+  private static <T> T serializationRoundTrip(T original, Class<T> type) {
     byte[] bytes;
 
     try (var output = new Output(4096, -1)) {
@@ -674,9 +655,7 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
     }
 
     try (var input = new Input(bytes)) {
-      return type.cast(
-        KryoBuilder.create().readClassAndObject(input)
-      );
+      return type.cast(KryoBuilder.create().readClassAndObject(input));
     }
   }
 }
