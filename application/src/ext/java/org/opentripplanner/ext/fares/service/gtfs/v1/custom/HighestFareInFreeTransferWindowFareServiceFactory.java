@@ -28,6 +28,7 @@ import tools.jackson.databind.JsonNode;
  */
 public class HighestFareInFreeTransferWindowFareServiceFactory extends GtfsFareServiceFactory {
 
+  // Keep this field separate from the superclass field to preserve the serialized graph layout.
   protected Map<FeedScopedId, FareRuleSet> regularFareRules = new HashMap<>();
 
   // default to 150 minutes to preserve compatibility with legacy pdx fares
@@ -35,6 +36,7 @@ public class HighestFareInFreeTransferWindowFareServiceFactory extends GtfsFareS
   // If true, will also analyze more than just the first trip of an interlined transfer and will use the highest fare
   private boolean analyzeInterlinedTransfers = false;
 
+  @Override
   public FareService makeFareService() {
     return new HighestFareInFreeTransferWindowFareService(
       regularFareRules.values(),
@@ -57,13 +59,13 @@ public class HighestFareInFreeTransferWindowFareServiceFactory extends GtfsFareS
     freeTransferWindow = adapter
       .of("freeTransferWindow")
       .since(NA)
-      .summary("TODO")
+      .summary("Time from the first boarding during which only the highest fare is charged.")
       .asDuration(freeTransferWindow);
 
     analyzeInterlinedTransfers = adapter
       .of("analyzeInterlinedTransfers")
       .since(NA)
-      .summary("TODO")
+      .summary("Evaluate interlined trips separately when determining the highest fare.")
       .asBoolean(analyzeInterlinedTransfers);
   }
 }
