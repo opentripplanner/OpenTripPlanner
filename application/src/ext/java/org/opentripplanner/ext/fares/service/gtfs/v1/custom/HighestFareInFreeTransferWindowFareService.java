@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.Currency;
 import java.util.List;
-import java.util.Optional;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.ext.fares.model.FareRuleSet;
 import org.opentripplanner.ext.fares.service.gtfs.v1.DefaultFareService;
@@ -42,11 +41,9 @@ public class HighestFareInFreeTransferWindowFareService extends DefaultFareServi
   }
 
   /**
-   * The fare calculation is designed to charge the rider incrementally as they use each service.
-   * The total cost of the itinerary will be equal to the leg of the journey that had the maximum
-   * fare. Additionally, a free transfer window is taken into account that will apply the current
-   * highest cost within the free transfer window and then reset to a new window and calculate
-   * additional free transfers from there.
+   * Charge the highest fare in each transfer window. The first boarding opens the window,
+   * even if no fare rule matches that leg. Transfers up to and including the end of the
+   * window do not extend it.
    */
   @Override
   protected ItineraryFare calculateFaresForType(
@@ -56,45 +53,31 @@ public class HighestFareInFreeTransferWindowFareService extends DefaultFareServi
     Collection<FareRuleSet> fareRules
   ) {
     var zero = Money.ofFractionalAmount(currency, 0);
-    Money cost = zero;
-    Money currentTransferWindowCost = zero;
-    // The initial value of -1 indicates that the free transfer window end time has not yet been set
-    long freeTransferWindowEndTimeEpochSeconds = -1;
+    var total = zero;
+    var highestFareInWindow = zero;
+    long windowEndEpochSecond = Long.MIN_VALUE;
+
     for (var leg : legs) {
-      Optional<Money> rideCost = calculateCost(fareType, List.of(leg), fareRules);
-
-      if (leg.startTime().toEpochSecond() > freeTransferWindowEndTimeEpochSeconds) {
-        // free transfer window has expired or has not yet been initialized. Reset some items and add to the
-        // overall cost. This is fine to do if the free transfer window hasn't been initialized since the
-        // overall cost will be 0.
-        cost = cost.plus(currentTransferWindowCost);
-        // reset current window cost
-        currentTransferWindowCost = zero;
-        // reset transfer window end time to trigger recalculation in next block
-        freeTransferWindowEndTimeEpochSeconds = -1;
+      var boardingTime = leg.startTime();
+      if (boardingTime.toEpochSecond() > windowEndEpochSecond) {
+        total = total.plus(highestFareInWindow);
+        highestFareInWindow = zero;
+        windowEndEpochSecond = boardingTime.plus(freeTransferWindow).toEpochSecond();
       }
 
-      // recalculate free transfer window if needed
-      if (freeTransferWindowEndTimeEpochSeconds == -1) {
-        // the new transfer window end time should be calculated by adding the ride's start time (which is in
-        // seconds past the epoch) and the number of equivalent seconds in the free transfer window minutes.
-        freeTransferWindowEndTimeEpochSeconds = leg
-          .startTime()
-          .plus(freeTransferWindow)
-          .toEpochSecond();
-      }
-
-      currentTransferWindowCost = Money.max(currentTransferWindowCost, rideCost.orElse(zero));
+      var legFare = calculateCost(fareType, List.of(leg), fareRules).orElse(zero);
+      highestFareInWindow = Money.max(highestFareInWindow, legFare);
     }
-    cost = cost.plus(currentTransferWindowCost);
-    var fp = FareProduct.of(
-      new FeedScopedId("fares", fareType.name()),
-      fareType.name(),
-      cost
-    ).build();
+
+    return toItineraryFare(fareType, total.plus(highestFareInWindow));
+  }
+
+  private static ItineraryFare toItineraryFare(FareType fareType, Money total) {
     var fare = ItineraryFare.empty();
-    if (cost.greaterThan(zero)) {
-      fare.addItineraryProducts(List.of(fp));
+    if (total.isPositive()) {
+      var id = new FeedScopedId("fares", fareType.name());
+      var product = FareProduct.of(id, fareType.name(), total).build();
+      fare.addItineraryProducts(List.of(product));
     }
     return fare;
   }
