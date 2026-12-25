@@ -56,7 +56,7 @@ The classes and their maintainers are as follows:
 | HighestFareInFreeTransferWindowFareService | IBI Group ([David Emory](mailto:david.emory@ibigroup.com))       |
 | AtlantaFareService                         | IBI Group ([David Emory](mailto:david.emory@ibigroup.com))       |
 | CombinedInterlinedLegsFareService          | IBI Group ([David Emory](mailto:david.emory@ibigroup.com))       |
-| HSLFareServiceImpl                         | HSL ([Viljami Nurminen](mailto:viljami.nurminen@cgi.com))        |
+| HSLFareService                             | HSL ([Viljami Nurminen](mailto:viljami.nurminen@cgi.com))        |
 | OrcaFareService                            | IBI Group ([Daniel Heppner](mailto:daniel.heppner@ibigroup.com)) |
 
 For more complex scenarios, it is necessary to manually configure fares using the `fares` section in
