@@ -11,6 +11,7 @@ import tools.jackson.databind.JsonNode;
 
 public class AtlantaFareServiceFactory extends GtfsFareServiceFactory {
 
+  // Keep this field separate from the superclass field to preserve the serialized graph layout.
   protected Map<FeedScopedId, FareRuleSet> regularFareRules = new HashMap<>();
 
   @Override
@@ -27,7 +28,7 @@ public class AtlantaFareServiceFactory extends GtfsFareServiceFactory {
   }
 
   /**
-   * There is no configuration code in DefaultFareServiceFactory. We override the super class's
+   * There is no configuration code in GtfsFareServiceFactory. We override the super class's
    * method just in case it changes.
    */
   @Override
