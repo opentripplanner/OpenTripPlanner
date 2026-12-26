@@ -28,6 +28,7 @@ import org.opentripplanner.transit.model.network.Route;
 public class AtlantaFareService extends DefaultFareService {
 
   private static final ZoneId NEW_YORK_ZONE_ID = ZoneId.of("America/New_York");
+  private static final Duration TRANSFER_WINDOW = Duration.ofHours(3);
   public static final String COBB_AGENCY_ID = "2";
   public static final String XPRESS_AGENCY_ID = "6";
   public static final String MARTA_AGENCY_ID = "5";
@@ -100,41 +101,23 @@ public class AtlantaFareService extends DefaultFareService {
     public boolean addLeg(Leg leg, Money defaultFare) {
       // A transfer will always contain at least one ride.
       RideType toRideType = classify(leg);
-      if (legs.size() == 0) {
+      if (legs.isEmpty()) {
         legs.add(leg);
         fares.put(fareType, defaultFare);
         lastFareWithTransfer = defaultFare;
         maxRides = getMaxTransfers(toRideType);
-        transferWindow = getTransferWindow(toRideType);
+        transferWindow = TRANSFER_WINDOW;
         return true;
       }
 
-      Leg latestRide = legs.get(legs.size() - 1);
-      // TODO: Potential problem if the first trip of a transfer is a pay on exit?
-      var transferStartTime = legs.get(0).startTime();
-      RideType fromRideType = classify(latestRide);
+      RideType fromRideType = classify(legs.getLast());
       TransferMeta transferClassification = classifyTransfer(
         toRideType,
         fromRideType,
         this.fareType
       );
 
-      var transferUseTime = transferClassification.payOnExit ? leg.endTime() : leg.startTime();
-
-      // If transfer is NO_TRANSFER, it will not have a window or maxTransfers set,
-      // so we only check if it's valid if the transfer is going to be used.
-      if (!transferClassification.type.equals(TransferType.NO_TRANSFER)) {
-        // Consider the conditions under which this transfer will no longer be valid.
-        if (transferClassification.type.equals(TransferType.END_TRANSFER)) {
-          return false;
-        } else if (transferUseTime.isAfter(transferStartTime.plus(transferWindow))) {
-          return false;
-        } else if (legs.size() > maxRides) {
-          return false;
-        }
-      }
-
-      if (transferClassification.type.equals(TransferType.NO_TRANSFER)) {
+      if (transferClassification.type() == TransferType.NO_TRANSFER) {
         fares.put(fareType, defaultFare);
         // Full fare is charged, but transfer is still valid.
         // Ride is not added to rides list since it doesn't count towards transfer limit.
@@ -142,26 +125,41 @@ public class AtlantaFareService extends DefaultFareService {
         return true;
       }
 
+      if (isTransferInvalid(transferClassification, leg)) {
+        return false;
+      }
+
       // All conditions below this point "use" the transfer, so we add the ride.
       legs.add(leg);
-      if (transferClassification.type.equals(TransferType.FREE_TRANSFER)) {
-        fares.put(fareType, Money.ofFractionalAmount(currency, 0));
+      Money transferCost = computeTransferCost(transferClassification, defaultFare);
+      if (transferCost != null) {
+        fares.put(fareType, transferCost);
         lastFareWithTransfer = defaultFare;
-        return true;
-      } else if (transferClassification.type.equals(TransferType.TRANSFER_PAY_DIFFERENCE)) {
-        Money newCost = Money.ZERO_USD;
-        if (defaultFare.greaterThan(lastFareWithTransfer)) {
-          newCost = defaultFare.minus(lastFareWithTransfer);
-        }
-        fares.put(fareType, newCost);
-        lastFareWithTransfer = defaultFare;
-        return true;
-      } else if (transferClassification.type.equals(TransferType.TRANSFER_WITH_UPCHARGE)) {
-        fares.put(fareType, transferClassification.upcharge);
-        lastFareWithTransfer = defaultFare;
-        return true;
       }
       return true;
+    }
+
+    private boolean isTransferInvalid(TransferMeta transferClassification, Leg leg) {
+      if (transferClassification.type() == TransferType.END_TRANSFER) {
+        return true;
+      }
+      var transferStartTime = legs.getFirst().startTime();
+      var transferUseTime = transferClassification.payOnExit() ? leg.endTime() : leg.startTime();
+      return (
+        transferUseTime.isAfter(transferStartTime.plus(transferWindow)) || legs.size() > maxRides
+      );
+    }
+
+    @Nullable
+    private Money computeTransferCost(TransferMeta transferClassification, Money defaultFare) {
+      return switch (transferClassification.type()) {
+        case FREE_TRANSFER -> Money.ofFractionalAmount(currency, 0);
+        case TRANSFER_PAY_DIFFERENCE -> defaultFare.greaterThan(lastFareWithTransfer)
+          ? defaultFare.minus(lastFareWithTransfer)
+          : Money.ZERO_USD;
+        case TRANSFER_WITH_UPCHARGE -> transferClassification.upcharge();
+        default -> null;
+      };
     }
 
     public Money getTotal() {
@@ -177,72 +175,60 @@ public class AtlantaFareService extends DefaultFareService {
     return calculateCost(fareType, List.of(leg), fareRules).orElse(Money.ZERO_USD);
   }
 
-  private static class TransferMeta {
-
-    public final TransferType type;
-    public final Money upcharge;
-    public final boolean payOnExit;
-
-    /**
-     * Create a TransferMeta
-     *
-     * @param type      Type of transfer
-     * @param upcharge  Upcharge for the transfer in cents
-     * @param payOnExit Whether the fare is charged at end of leg
-     */
-    public TransferMeta(TransferType type, Money upcharge, boolean payOnExit) {
-      this.type = type;
-      this.upcharge = upcharge;
-      this.payOnExit = payOnExit;
-    }
-
-    public TransferMeta(TransferType type) {
+  /**
+   * Metadata describing how a transfer leg should be priced.
+   *
+   * @param type      Type of transfer
+   * @param upcharge  Upcharge for the transfer
+   * @param payOnExit Whether the fare is charged at end of leg
+   */
+  private record TransferMeta(TransferType type, Money upcharge, boolean payOnExit) {
+    private TransferMeta(TransferType type) {
       this(type, Money.ZERO_USD, false);
     }
   }
 
   private static RideType classify(Leg ride) {
-    Route getRoute = ride.route();
-    String shortName = getRoute.getShortName();
+    Route route = ride.route();
+    String shortName = route.getShortName();
     if (shortName != null) {
       shortName = shortName.toLowerCase();
     }
 
-    switch (getRoute.getAgency().getId().getId()) {
-      case COBB_AGENCY_ID -> {
-        if (RideType.COBB_EXPRESS.routeNamesContains(shortName)) {
-          return RideType.COBB_EXPRESS;
-        } else if (COBB_FREE_RIDE_SHORT_NAMES.contains(shortName)) {
-          return RideType.FREE_RIDE;
-        }
-        return RideType.COBB_LOCAL;
-      }
-      case XPRESS_AGENCY_ID -> {
-        // Get hour of trip start
-        long hours = ride.startTime().withZoneSameInstant(NEW_YORK_ZONE_ID).getHour();
-        if (hours >= 12) {
-          return RideType.XPRESS_AFTERNOON;
-        } else {
-          return RideType.XPRESS_MORNING;
-        }
-      }
-      case GCT_AGENCY_ID -> {
-        if (RideType.GCT_EXPRESS_Z1.routeNamesContains(shortName)) {
-          return RideType.GCT_EXPRESS_Z1;
-        } else if (RideType.GCT_EXPRESS_Z2.routeNamesContains(shortName)) {
-          return RideType.GCT_EXPRESS_Z2;
-        }
-        return RideType.GCT_LOCAL;
-      }
+    return switch (route.getAgency().getId().getId()) {
+      case COBB_AGENCY_ID -> classifyCobbRide(shortName);
+      case XPRESS_AGENCY_ID -> classifyXpressRide(ride);
+      case GCT_AGENCY_ID -> classifyGctRide(shortName);
       // Also catches MARTA_AGENCY_ID
-      default -> {
-        // Streetcar GTFS published by MARTA
-        if (RideType.STREETCAR.routeNamesContains(shortName)) {
-          return RideType.STREETCAR;
-        }
-        return RideType.MARTA;
-      }
+      default -> RideType.STREETCAR.routeNamesContains(shortName)
+        ? RideType.STREETCAR
+        : RideType.MARTA;
+    };
+  }
+
+  private static RideType classifyCobbRide(@Nullable String shortName) {
+    if (RideType.COBB_EXPRESS.routeNamesContains(shortName)) {
+      return RideType.COBB_EXPRESS;
     }
+    if (shortName != null && COBB_FREE_RIDE_SHORT_NAMES.contains(shortName)) {
+      return RideType.FREE_RIDE;
+    }
+    return RideType.COBB_LOCAL;
+  }
+
+  private static RideType classifyXpressRide(Leg ride) {
+    long hours = ride.startTime().withZoneSameInstant(NEW_YORK_ZONE_ID).getHour();
+    return hours >= 12 ? RideType.XPRESS_AFTERNOON : RideType.XPRESS_MORNING;
+  }
+
+  private static RideType classifyGctRide(@Nullable String shortName) {
+    if (RideType.GCT_EXPRESS_Z1.routeNamesContains(shortName)) {
+      return RideType.GCT_EXPRESS_Z1;
+    }
+    if (RideType.GCT_EXPRESS_Z2.routeNamesContains(shortName)) {
+      return RideType.GCT_EXPRESS_Z2;
+    }
+    return RideType.GCT_LOCAL;
   }
 
   private static int getMaxTransfers(RideType rideType) {
@@ -253,124 +239,140 @@ public class AtlantaFareService extends DefaultFareService {
     };
   }
 
-  private static Duration getTransferWindow(RideType ignored) {
-    return Duration.ofHours(3);
-  }
-
   private static TransferMeta classifyTransfer(
     RideType toRideType,
     RideType fromRideType,
     FareType fareType
   ) {
-    switch (toRideType) {
-      case STREETCAR:
-      case FREE_RIDE:
-        return new TransferMeta(TransferType.NO_TRANSFER);
-      case COBB_LOCAL:
-        if (!isElectronicPayment(fareType)) {
-          if (fromRideType == RideType.COBB_LOCAL || fromRideType == RideType.COBB_EXPRESS) {
-            return new TransferMeta(TransferType.FREE_TRANSFER);
-          }
-          return new TransferMeta(TransferType.END_TRANSFER);
-        }
-        return switch (fromRideType) {
-          case COBB_LOCAL, COBB_EXPRESS, MARTA -> new TransferMeta(TransferType.FREE_TRANSFER);
-          default -> new TransferMeta(TransferType.END_TRANSFER);
-        };
-      case COBB_EXPRESS:
-        if (!isElectronicPayment(fareType)) {
-          return switch (fromRideType) {
-            case COBB_EXPRESS -> new TransferMeta(TransferType.FREE_TRANSFER);
-            case COBB_LOCAL -> new TransferMeta(TransferType.TRANSFER_PAY_DIFFERENCE);
-            default -> new TransferMeta(TransferType.END_TRANSFER);
-          };
-        }
-        // Electronic payment
-        return switch (fromRideType) {
-          case COBB_EXPRESS, MARTA -> new TransferMeta(TransferType.FREE_TRANSFER);
-          case COBB_LOCAL -> new TransferMeta(TransferType.TRANSFER_PAY_DIFFERENCE);
-          default -> new TransferMeta(TransferType.NO_TRANSFER);
-        };
-      case MARTA:
-        if (!isElectronicPayment(fareType)) {
-          return new TransferMeta(TransferType.END_TRANSFER);
-        }
-        return switch (fromRideType) {
-          case
-            MARTA,
-            XPRESS_AFTERNOON,
-            XPRESS_MORNING,
-            COBB_LOCAL,
-            COBB_EXPRESS,
-            GCT_EXPRESS_Z1,
-            GCT_EXPRESS_Z2,
-            GCT_LOCAL -> new TransferMeta(TransferType.FREE_TRANSFER);
-          default -> new TransferMeta(TransferType.END_TRANSFER);
-        };
-      case XPRESS_MORNING:
-      case XPRESS_AFTERNOON:
-        boolean payOnExit = toRideType == RideType.XPRESS_AFTERNOON;
-        if (!isElectronicPayment(fareType)) {
-          return new TransferMeta(TransferType.END_TRANSFER);
-        }
-        return switch (fromRideType) {
-          case
-            MARTA,
-            COBB_EXPRESS,
-            GCT_EXPRESS_Z1,
-            GCT_EXPRESS_Z2,
-            XPRESS_AFTERNOON,
-            XPRESS_MORNING -> new TransferMeta(
-            TransferType.FREE_TRANSFER,
-            Money.ZERO_USD,
-            payOnExit
-          );
-          case COBB_LOCAL -> new TransferMeta(
-            TransferType.TRANSFER_WITH_UPCHARGE,
-            usDollars(1.50f),
-            payOnExit
-          );
-          case GCT_LOCAL -> new TransferMeta(
-            TransferType.TRANSFER_WITH_UPCHARGE,
-            usDollars(1),
-            payOnExit
-          );
-          default -> new TransferMeta(TransferType.END_TRANSFER);
-        };
-      case GCT_LOCAL:
-        if (!isElectronicPayment(fareType)) {
-          return new TransferMeta(TransferType.END_TRANSFER);
-        }
-        return switch (fromRideType) {
-          case MARTA, GCT_LOCAL, GCT_EXPRESS_Z1, GCT_EXPRESS_Z2 -> new TransferMeta(
-            TransferType.FREE_TRANSFER
-          );
-          default -> new TransferMeta(TransferType.END_TRANSFER);
-        };
-      case GCT_EXPRESS_Z1:
-      case GCT_EXPRESS_Z2:
-        if (!isElectronicPayment(fareType)) {
-          return new TransferMeta(TransferType.END_TRANSFER);
-        }
-        return switch (fromRideType) {
-          case MARTA -> new TransferMeta(TransferType.FREE_TRANSFER);
-          case GCT_LOCAL, GCT_EXPRESS_Z1, GCT_EXPRESS_Z2 -> new TransferMeta(
-            TransferType.TRANSFER_PAY_DIFFERENCE
-          );
-          default -> new TransferMeta(TransferType.END_TRANSFER);
-        };
-      default:
-        return new TransferMeta(TransferType.END_TRANSFER);
+    boolean electronic = isElectronicPayment(fareType);
+    return switch (toRideType) {
+      case STREETCAR, FREE_RIDE -> new TransferMeta(TransferType.NO_TRANSFER);
+      case COBB_LOCAL -> classifyCobbLocalTransfer(fromRideType, electronic);
+      case COBB_EXPRESS -> classifyCobbExpressTransfer(fromRideType, electronic);
+      case MARTA -> classifyMartaTransfer(fromRideType, electronic);
+      case XPRESS_MORNING, XPRESS_AFTERNOON -> classifyXpressTransfer(
+        toRideType,
+        fromRideType,
+        electronic
+      );
+      case GCT_LOCAL -> classifyGctLocalTransfer(fromRideType, electronic);
+      case GCT_EXPRESS_Z1, GCT_EXPRESS_Z2 -> classifyGctExpressTransfer(fromRideType, electronic);
+    };
+  }
+
+  private static TransferMeta classifyCobbLocalTransfer(RideType fromRideType, boolean electronic) {
+    if (!electronic) {
+      return switch (fromRideType) {
+        case COBB_LOCAL, COBB_EXPRESS -> new TransferMeta(TransferType.FREE_TRANSFER);
+        default -> new TransferMeta(TransferType.END_TRANSFER);
+      };
     }
+    return switch (fromRideType) {
+      case COBB_LOCAL, COBB_EXPRESS, MARTA -> new TransferMeta(TransferType.FREE_TRANSFER);
+      default -> new TransferMeta(TransferType.END_TRANSFER);
+    };
+  }
+
+  private static TransferMeta classifyCobbExpressTransfer(
+    RideType fromRideType,
+    boolean electronic
+  ) {
+    if (!electronic) {
+      return switch (fromRideType) {
+        case COBB_EXPRESS -> new TransferMeta(TransferType.FREE_TRANSFER);
+        case COBB_LOCAL -> new TransferMeta(TransferType.TRANSFER_PAY_DIFFERENCE);
+        default -> new TransferMeta(TransferType.END_TRANSFER);
+      };
+    }
+    return switch (fromRideType) {
+      case COBB_EXPRESS, MARTA -> new TransferMeta(TransferType.FREE_TRANSFER);
+      case COBB_LOCAL -> new TransferMeta(TransferType.TRANSFER_PAY_DIFFERENCE);
+      default -> new TransferMeta(TransferType.NO_TRANSFER);
+    };
+  }
+
+  private static TransferMeta classifyMartaTransfer(RideType fromRideType, boolean electronic) {
+    if (!electronic) {
+      return new TransferMeta(TransferType.END_TRANSFER);
+    }
+    return switch (fromRideType) {
+      case
+        MARTA,
+        XPRESS_AFTERNOON,
+        XPRESS_MORNING,
+        COBB_LOCAL,
+        COBB_EXPRESS,
+        GCT_EXPRESS_Z1,
+        GCT_EXPRESS_Z2,
+        GCT_LOCAL -> new TransferMeta(TransferType.FREE_TRANSFER);
+      default -> new TransferMeta(TransferType.END_TRANSFER);
+    };
+  }
+
+  private static TransferMeta classifyXpressTransfer(
+    RideType toRideType,
+    RideType fromRideType,
+    boolean electronic
+  ) {
+    if (!electronic) {
+      return new TransferMeta(TransferType.END_TRANSFER);
+    }
+    boolean payOnExit = toRideType == RideType.XPRESS_AFTERNOON;
+    return switch (fromRideType) {
+      case
+        MARTA,
+        COBB_EXPRESS,
+        GCT_EXPRESS_Z1,
+        GCT_EXPRESS_Z2,
+        XPRESS_AFTERNOON,
+        XPRESS_MORNING -> new TransferMeta(TransferType.FREE_TRANSFER, Money.ZERO_USD, payOnExit);
+      case COBB_LOCAL -> new TransferMeta(
+        TransferType.TRANSFER_WITH_UPCHARGE,
+        usDollars(1.50f),
+        payOnExit
+      );
+      case GCT_LOCAL -> new TransferMeta(
+        TransferType.TRANSFER_WITH_UPCHARGE,
+        usDollars(1),
+        payOnExit
+      );
+      default -> new TransferMeta(TransferType.END_TRANSFER);
+    };
+  }
+
+  private static TransferMeta classifyGctLocalTransfer(RideType fromRideType, boolean electronic) {
+    if (!electronic) {
+      return new TransferMeta(TransferType.END_TRANSFER);
+    }
+    return switch (fromRideType) {
+      case MARTA, GCT_LOCAL, GCT_EXPRESS_Z1, GCT_EXPRESS_Z2 -> new TransferMeta(
+        TransferType.FREE_TRANSFER
+      );
+      default -> new TransferMeta(TransferType.END_TRANSFER);
+    };
+  }
+
+  private static TransferMeta classifyGctExpressTransfer(
+    RideType fromRideType,
+    boolean electronic
+  ) {
+    if (!electronic) {
+      return new TransferMeta(TransferType.END_TRANSFER);
+    }
+    return switch (fromRideType) {
+      case MARTA -> new TransferMeta(TransferType.FREE_TRANSFER);
+      case GCT_LOCAL, GCT_EXPRESS_Z1, GCT_EXPRESS_Z2 -> new TransferMeta(
+        TransferType.TRANSFER_PAY_DIFFERENCE
+      );
+      default -> new TransferMeta(TransferType.END_TRANSFER);
+    };
   }
 
   private static boolean isElectronicPayment(FareType fareType) {
-    return (
-      fareType.equals(FareType.electronicRegular) ||
-      fareType.equals(FareType.electronicSenior) ||
-      fareType.equals(FareType.electronicSpecial) ||
-      fareType.equals(FareType.electronicYouth)
-    );
+    return switch (fareType) {
+      case electronicRegular, electronicSenior, electronicSpecial, electronicYouth -> true;
+      default -> false;
+    };
   }
 
   public AtlantaFareService(Collection<FareRuleSet> regularFareRules) {
@@ -406,7 +408,7 @@ public class AtlantaFareService extends DefaultFareService {
       if (transfers.isEmpty()) {
         transfers.add(new ATLTransfer(currency, fareType));
       }
-      ATLTransfer latestTransfer = transfers.get(transfers.size() - 1);
+      ATLTransfer latestTransfer = transfers.getLast();
       if (!latestTransfer.addLeg(ride, defaultFare)) {
         // Transfer is invalid, create a new one.
         ATLTransfer newXfer = new ATLTransfer(currency, fareType);
@@ -415,10 +417,11 @@ public class AtlantaFareService extends DefaultFareService {
       }
     }
 
-    Money cost = Money.ZERO_USD;
-    for (ATLTransfer transfer : transfers) {
-      cost = cost.plus(transfer.getTotal());
-    }
+    Money cost = transfers.stream().map(ATLTransfer::getTotal).reduce(Money.ZERO_USD, Money::plus);
+    return toItineraryFare(fareType, cost);
+  }
+
+  private static ItineraryFare toItineraryFare(FareType fareType, Money cost) {
     var fareProduct = FareProduct.of(
       new FeedScopedId(FEED_ID, fareType.name()),
       fareType.name(),

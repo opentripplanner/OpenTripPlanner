@@ -86,6 +86,9 @@ public class AtlantaFareServiceTest implements PlanTestConstants {
   void nullShortName() {
     var legs = List.of(getLeg(GCT_AGENCY_ID, null, 1));
     calculateFare(legs, usDollars(3.49f));
+
+    var cobbLegs = List.of(getLeg(COBB_AGENCY_ID, null, 1));
+    calculateFare(cobbLegs, usDollars(3.49f));
   }
 
   @Test
