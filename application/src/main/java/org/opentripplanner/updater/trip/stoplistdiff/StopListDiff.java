@@ -156,11 +156,11 @@ public final class StopListDiff {
    * kind.
    */
   private static long timeDifference(StopListDiffComparand a, StopListDiffComparand b) {
-    if (a.arrivalTime().isPresent() && b.arrivalTime().isPresent()) {
-      return Math.abs(a.arrivalTime().getAsLong() - b.arrivalTime().getAsLong());
+    if (a.arrivalTime() != null && b.arrivalTime() != null) {
+      return Math.abs(a.arrivalTime() - b.arrivalTime());
     }
-    if (a.departureTime().isPresent() && b.departureTime().isPresent()) {
-      return Math.abs(a.departureTime().getAsLong() - b.departureTime().getAsLong());
+    if (a.departureTime() != null && b.departureTime() != null) {
+      return Math.abs(a.departureTime() - b.departureTime());
     }
     return 0;
   }
@@ -174,11 +174,11 @@ public final class StopListDiff {
     StopListDiffComparand a,
     StopListDiffComparand b
   ) {
-    if (a.arrivalTime().isPresent() && b.arrivalTime().isPresent()) {
-      return OptionalLong.of(a.arrivalTime().getAsLong() - b.arrivalTime().getAsLong());
+    if (a.arrivalTime() != null && b.arrivalTime() != null) {
+      return OptionalLong.of(a.arrivalTime() - b.arrivalTime());
     }
-    if (a.departureTime().isPresent() && b.departureTime().isPresent()) {
-      return OptionalLong.of(a.departureTime().getAsLong() - b.departureTime().getAsLong());
+    if (a.departureTime() != null && b.departureTime() != null) {
+      return OptionalLong.of(a.departureTime() - b.departureTime());
     }
     return OptionalLong.empty();
   }

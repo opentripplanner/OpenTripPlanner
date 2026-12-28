@@ -13,10 +13,9 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -441,50 +440,58 @@ public class OsmEntityTest {
 
   private static List<Arguments> parseIntOrBooleanCases() {
     return List.of(
-      Arguments.of("true", OptionalInt.of(1)),
-      Arguments.of("yes", OptionalInt.of(1)),
-      Arguments.of("no", OptionalInt.of(0)),
-      Arguments.of("false", OptionalInt.of(0)),
-      Arguments.of("0", OptionalInt.of(0)),
-      Arguments.of("12", OptionalInt.of(12)),
-      Arguments.of("", OptionalInt.empty())
+      Arguments.of("true", 1),
+      Arguments.of("yes", 1),
+      Arguments.of("no", 0),
+      Arguments.of("false", 0),
+      Arguments.of("0", 0),
+      Arguments.of("12", 12),
+      Arguments.of("", null)
     );
   }
 
   @ParameterizedTest
   @MethodSource("parseIntOrBooleanCases")
-  void parseIntOrBoolean(String value, OptionalInt expected) {
+  void parseIntOrBoolean(String value, @Nullable Integer expected) {
     var key = "capacity:disabled";
     var way = new OsmTestEntity(key, value);
     var maybeInt = way.parseIntOrBoolean(key, i -> {});
-    assertEquals(expected, maybeInt);
+    if (expected == null) {
+      assertThat(maybeInt).isEmpty();
+    } else {
+      assertThat(maybeInt).hasValue(expected);
+    }
   }
 
   private static List<Arguments> parseTagAsDurationCases() {
     return List.of(
-      Arguments.of("00:11", Optional.of(Duration.ofMinutes(11))),
-      Arguments.of("11", Optional.of(Duration.ofMinutes(11))),
-      Arguments.of("1:22:33", Optional.of(Duration.ofHours(1).plusMinutes(22).plusSeconds(33))),
-      Arguments.of("82", Optional.of(Duration.ofMinutes(82))),
-      Arguments.of("25:00", Optional.of(Duration.ofHours(25))),
-      Arguments.of("25:00:00", Optional.of(Duration.ofHours(25))),
-      Arguments.of("22:60", Optional.empty()),
-      Arguments.of("10:61:40", Optional.empty()),
-      Arguments.of("10:59:60", Optional.empty()),
-      Arguments.of("1:12:34", Optional.of(Duration.ofHours(1).plusMinutes(12).plusSeconds(34))),
-      Arguments.of("1:2:34", Optional.empty()),
-      Arguments.of("1:12:3", Optional.empty()),
-      Arguments.of("1:2", Optional.empty())
+      Arguments.of("00:11", Duration.ofMinutes(11)),
+      Arguments.of("11", Duration.ofMinutes(11)),
+      Arguments.of("1:22:33", Duration.ofHours(1).plusMinutes(22).plusSeconds(33)),
+      Arguments.of("82", Duration.ofMinutes(82)),
+      Arguments.of("25:00", Duration.ofHours(25)),
+      Arguments.of("25:00:00", Duration.ofHours(25)),
+      Arguments.of("22:60", null),
+      Arguments.of("10:61:40", null),
+      Arguments.of("10:59:60", null),
+      Arguments.of("1:12:34", Duration.ofHours(1).plusMinutes(12).plusSeconds(34)),
+      Arguments.of("1:2:34", null),
+      Arguments.of("1:12:3", null),
+      Arguments.of("1:2", null)
     );
   }
 
   @ParameterizedTest
   @MethodSource("parseTagAsDurationCases")
-  void parseTagAsDuration(String value, Optional<Duration> expected) {
+  void parseTagAsDuration(String value, @Nullable Duration expected) {
     var key = "duration";
     var way = new OsmTestEntity(key, value);
     var duration = way.getTagValueAsDuration(key, i -> {});
-    assertEquals(expected, duration);
+    if (expected == null) {
+      assertThat(duration).isEmpty();
+    } else {
+      assertThat(duration).hasValue(expected);
+    }
   }
 
   @ParameterizedTest

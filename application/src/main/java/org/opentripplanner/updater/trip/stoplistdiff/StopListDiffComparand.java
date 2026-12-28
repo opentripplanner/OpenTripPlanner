@@ -1,6 +1,6 @@
 package org.opentripplanner.updater.trip.stoplistdiff;
 
-import java.util.OptionalLong;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.transit.model.site.StopLocation;
 
 /**
@@ -10,11 +10,11 @@ import org.opentripplanner.transit.model.site.StopLocation;
  * are compared like for like: arrival with arrival, or departure with departure if not both stops
  * have an arrival. The unit does not matter as long as it is the same for both lists.
  *
- * @param arrivalTime   the scheduled arrival time of the stop. Empty if not known.
- * @param departureTime the scheduled departure time of the stop. Empty if not known.
+ * @param arrivalTime   the scheduled arrival time of the stop. Null if not known.
+ * @param departureTime the scheduled departure time of the stop. Null if not known.
  */
 public record StopListDiffComparand(
   StopLocation stop,
-  OptionalLong arrivalTime,
-  OptionalLong departureTime
+  @Nullable Long arrivalTime,
+  @Nullable Long departureTime
 ) {}
