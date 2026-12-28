@@ -2,6 +2,7 @@ package org.opentripplanner.graph_builder.module.boardinglocations.moduletests;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.OSM;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.TRANSIT;
 import static org.opentripplanner.osm.model.NodeBuilder.node;
@@ -50,10 +51,12 @@ class PlatformWayTest {
     result
       .connectors(stop)
       .forEach(c ->
-        assertWithMessage("the offset onto the platform costs its length")
-          .that(c.getDistanceMeters())
-          .isWithin(0.5)
-          .of(12)
+        assertEquals(
+          12,
+          c.getDistanceMeters(),
+          0.5,
+          "the offset onto the platform costs its length"
+        )
       );
     assertThat(result.issueTypes()).contains("StopFarFromBoardingLocation");
   }

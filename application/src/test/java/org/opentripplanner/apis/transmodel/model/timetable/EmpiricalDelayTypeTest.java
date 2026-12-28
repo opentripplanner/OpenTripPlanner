@@ -1,7 +1,7 @@
 package org.opentripplanner.apis.transmodel.model.timetable;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ class EmpiricalDelayTypeTest {
     var subject = EmpiricalDelayType.create();
 
     assertEquals(EmpiricalDelayType.NAME, subject.getName());
-    assertThat(subject.getDescription()).isNotEmpty();
+    assertFalse(subject.getDescription().isEmpty());
 
     var p50 = subject.getFieldDefinition("p50");
     assertNotNull(p50);

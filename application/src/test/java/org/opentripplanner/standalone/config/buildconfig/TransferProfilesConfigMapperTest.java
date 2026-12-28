@@ -1,7 +1,9 @@
 package org.opentripplanner.standalone.config.buildconfig;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.standalone.config.framework.json.JsonSupport.newNodeAdapterForTest;
@@ -47,9 +49,9 @@ class TransferProfilesConfigMapperTest {
 
     assertThat(subject.profiles()).hasSize(1);
     var walk = subject.profiles().getFirst();
-    assertThat(walk.id()).isEqualTo("walk");
-    assertThat(walk.userPreferences()).isNull();
-    assertThat(walk.routingRequest()).isEqualTo(RouteRequest.defaultValue());
+    assertEquals("walk", walk.id());
+    assertNull(walk.userPreferences());
+    assertEquals(RouteRequest.defaultValue(), walk.routingRequest());
   }
 
   @Test
@@ -57,7 +59,7 @@ class TransferProfilesConfigMapperTest {
     var subject = map("{ transfers: { walk: { maxDuration: '30m' } } }");
 
     assertThat(subject.profiles()).hasSize(1);
-    assertThat(subject.profiles().getFirst().id()).isEqualTo("walk");
+    assertEquals("walk", subject.profiles().getFirst().id());
   }
 
   @Test
@@ -79,12 +81,13 @@ class TransferProfilesConfigMapperTest {
 
     assertThat(subject.profiles()).hasSize(1);
     var profile = subject.profiles().getFirst();
-    assertThat(profile.id()).isEqualTo("slow walk");
-    assertThat(profile.userPreferences()).isEqualTo(
+    assertEquals("slow walk", profile.id());
+    assertEquals(
       WalkPreferences.of()
         .withSpeed(Speed.ofMetersPerSecond(1.1))
         .withReluctance(Reluctance.of(3.0))
-        .build()
+        .build(),
+      profile.userPreferences()
     );
   }
 
@@ -94,7 +97,7 @@ class TransferProfilesConfigMapperTest {
       "{ transfers: { walk: { maxDuration: '30m', profiles: [{ id: 'walk' }] } } }"
     );
 
-    assertThat(subject.profiles().getFirst().userPreferences()).isNull();
+    assertNull(subject.profiles().getFirst().userPreferences());
   }
 
   @Test
@@ -115,11 +118,11 @@ class TransferProfilesConfigMapperTest {
 
     var request = subject.profiles().getFirst().routingRequest();
     var walk = request.preferences().walk();
-    assertThat(walk.stairsReluctance()).isEqualTo(3.0);
-    assertThat(walk.stairsTimeFactor()).isEqualTo(2.0);
-    assertThat(walk.escalator().speed()).isEqualTo(0.5);
-    assertThat(walk.escalator().reluctance()).isEqualTo(1.5);
-    assertThat(request.journey().wheelchair()).isFalse();
+    assertEquals(3.0, walk.stairsReluctance());
+    assertEquals(2.0, walk.stairsTimeFactor());
+    assertEquals(0.5, walk.escalator().speed());
+    assertEquals(1.5, walk.escalator().reluctance());
+    assertFalse(request.journey().wheelchair());
   }
 
   @Test
@@ -142,14 +145,14 @@ class TransferProfilesConfigMapperTest {
     );
 
     var wheelchair = subject.profiles().getFirst().routingRequest().preferences().wheelchair();
-    assertThat(wheelchair.stop().onlyConsiderAccessible()).isFalse();
-    assertThat(wheelchair.stop().unknownCost()).isEqualTo(100);
-    assertThat(wheelchair.stop().inaccessibleCost()).isEqualTo(1000);
-    assertThat(wheelchair.elevator().onlyConsiderAccessible()).isTrue();
-    assertThat(wheelchair.inaccessibleStreetReluctance()).isEqualTo(10.0);
-    assertThat(wheelchair.maxSlope()).isEqualTo(0.1);
-    assertThat(wheelchair.slopeExceededReluctance()).isEqualTo(2.0);
-    assertThat(wheelchair.stairsReluctance()).isEqualTo(50.0);
+    assertFalse(wheelchair.stop().onlyConsiderAccessible());
+    assertEquals(100, wheelchair.stop().unknownCost());
+    assertEquals(1000, wheelchair.stop().inaccessibleCost());
+    assertTrue(wheelchair.elevator().onlyConsiderAccessible());
+    assertEquals(10.0, wheelchair.inaccessibleStreetReluctance());
+    assertEquals(0.1, wheelchair.maxSlope());
+    assertEquals(2.0, wheelchair.slopeExceededReluctance());
+    assertEquals(50.0, wheelchair.stairsReluctance());
   }
 
   @Test
@@ -157,7 +160,7 @@ class TransferProfilesConfigMapperTest {
     var subject = map("{ transfers: { wheelchair: {} } }");
 
     var wheelchair = subject.profiles().getFirst().routingRequest().preferences().wheelchair();
-    assertThat(wheelchair.stop().onlyConsiderAccessible()).isTrue();
+    assertTrue(wheelchair.stop().onlyConsiderAccessible());
   }
 
   @Test
@@ -175,17 +178,18 @@ class TransferProfilesConfigMapperTest {
     );
 
     var walking = subject.profiles().getFirst().routingRequest().preferences().bike().walking();
-    assertThat(walking.stairsReluctance()).isEqualTo(4.0);
-    assertThat(walking.mountDismountCost().toSeconds()).isEqualTo(5);
-    assertThat(walking.mountDismountTime()).isEqualTo(Duration.ofSeconds(10));
+    assertEquals(4.0, walking.stairsReluctance());
+    assertEquals(5, walking.mountDismountCost().toSeconds());
+    assertEquals(Duration.ofSeconds(10), walking.mountDismountTime());
   }
 
   @Test
   void theCarSectionHasNoRequestParameters() {
     var subject = map("{ transfers: { car: {} } }");
 
-    assertThat(subject.profiles().getFirst().routingRequest().preferences().car()).isEqualTo(
-      RouteRequest.defaultValue().preferences().car()
+    assertEquals(
+      RouteRequest.defaultValue().preferences().car(),
+      subject.profiles().getFirst().routingRequest().preferences().car()
     );
   }
 
@@ -209,7 +213,7 @@ class TransferProfilesConfigMapperTest {
 
     for (var id : List.of("walk", "slow")) {
       var request = profile(subject, id).routingRequest();
-      assertThat(request.preferences().walk().stairsReluctance()).isEqualTo(3.0);
+      assertEquals(3.0, request.preferences().walk().stairsReluctance());
     }
   }
 
@@ -267,7 +271,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("walk");
+    assertThat(ex.getMessage()).contains("walk");
   }
 
   @Test
@@ -289,8 +293,8 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("'a'");
-    assertThat(ex).hasMessageThat().contains("'b'");
+    assertThat(ex.getMessage()).contains("'a'");
+    assertThat(ex.getMessage()).contains("'b'");
   }
 
   @Test
@@ -323,8 +327,8 @@ class TransferProfilesConfigMapperTest {
       RouteRequest.defaultValue()
     );
     var slow = (WalkPreferences) profile(subject, "slow").userPreferences();
-    assertThat(slow.speed()).isEqualTo(request.speed());
-    assertThat(slow.reluctance()).isEqualTo(Reluctance.of(5.0));
+    assertEquals(request.speed(), slow.speed());
+    assertEquals(Reluctance.of(5.0), slow.reluctance());
   }
 
   @Test
@@ -340,8 +344,8 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("'walk'");
-    assertThat(ex).hasMessageThat().contains("'copy'");
+    assertThat(ex.getMessage()).contains("'walk'");
+    assertThat(ex.getMessage()).contains("'copy'");
   }
 
   @Test
@@ -349,7 +353,7 @@ class TransferProfilesConfigMapperTest {
     var subject = map("{ transfers: { walk: { profiles: [{ id: 'walk' }] } } }");
 
     // The limit is the default, see TransferProfileState
-    assertThat(subject.profiles().getFirst().reuseLimit()).isNull();
+    assertNull(subject.profiles().getFirst().reuseLimit());
   }
 
   @Test
@@ -368,9 +372,9 @@ class TransferProfilesConfigMapperTest {
     );
 
     var limit = profile(subject, "child").reuseLimit();
-    assertThat(limit.constant()).isEqualTo(Cost.costOfSeconds(10));
-    assertThat(limit.coefficient()).isEqualTo(0.01);
-    assertThat(profile(subject, "walk").reuseLimit()).isNull();
+    assertEquals(Cost.costOfSeconds(10), limit.constant());
+    assertEquals(0.01, limit.coefficient());
+    assertNull(profile(subject, "walk").reuseLimit());
   }
 
   @Test
@@ -380,7 +384,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("walk");
+    assertThat(ex.getMessage()).contains("walk");
   }
 
   @Test
@@ -400,11 +404,12 @@ class TransferProfilesConfigMapperTest {
 
     assertThat(subject.warmup()).hasSize(1);
     var entry = subject.warmup().getFirst();
-    assertThat(entry.id()).isEqualTo("avoid");
-    assertThat(entry.userPreferences().reluctance().value()).isEqualTo(9.0);
+    assertEquals("avoid", entry.id());
+    assertEquals(9.0, entry.userPreferences().reluctance().value());
     // Not set on the entry, so the default, and not the one of the profile
-    assertThat(((WalkPreferences) entry.userPreferences()).speed()).isEqualTo(
-      WalkPreferences.DEFAULT.speed()
+    assertEquals(
+      WalkPreferences.DEFAULT.speed(),
+      ((WalkPreferences) entry.userPreferences()).speed()
     );
   }
 
@@ -426,10 +431,10 @@ class TransferProfilesConfigMapperTest {
     );
 
     var entry = (BicyclePreferences) subject.warmup().getFirst().userPreferences();
-    assertThat(entry.speed()).isEqualTo(Speed.ofMetersPerSecond(8.0));
+    assertEquals(Speed.ofMetersPerSecond(8.0), entry.speed());
     // Not set on the entry, so the defaults, and not the values of the profile
-    assertThat(entry.optimize()).isEqualTo(BicyclePreferences.DEFAULT.optimize());
-    assertThat(entry.walk()).isEqualTo(BicyclePreferences.DEFAULT.walk());
+    assertEquals(BicyclePreferences.DEFAULT.optimize(), entry.optimize());
+    assertEquals(BicyclePreferences.DEFAULT.walk(), entry.walk());
   }
 
   @Test
@@ -445,7 +450,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     assertThat(subject.warmup()).hasSize(1);
-    assertThat(subject.profiles().getFirst().id()).isEqualTo("walk");
+    assertEquals("walk", subject.profiles().getFirst().id());
   }
 
   @Test
@@ -469,8 +474,8 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("'a'");
-    assertThat(ex).hasMessageThat().contains("userPreferences");
+    assertThat(ex.getMessage()).contains("'a'");
+    assertThat(ex.getMessage()).contains("userPreferences");
   }
 
   @Test
@@ -489,7 +494,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("walk");
+    assertThat(ex.getMessage()).contains("walk");
   }
 
   @Test
@@ -508,13 +513,13 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("'walk'");
-    assertThat(ex).hasMessageThat().contains("'copy'");
+    assertThat(ex.getMessage()).contains("'walk'");
+    assertThat(ex.getMessage()).contains("'copy'");
   }
 
   @Test
   void theDefaultMaxDurationIsThirtyMinutes() {
-    assertThat(maxDuration(map("{}"))).isEqualTo(Duration.ofMinutes(30));
+    assertEquals(Duration.ofMinutes(30), maxDuration(map("{}")));
   }
 
   @Test
@@ -522,9 +527,10 @@ class TransferProfilesConfigMapperTest {
     var subject = map("{ transfers: { wheelchair: {} } }");
 
     assertThat(profileIds(subject)).containsExactly("wheelchair");
-    assertThat(subject.profiles().getFirst().type()).isEqualTo(TransferProfileType.WHEELCHAIR);
-    assertThat(subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()).isEqualTo(
-      TransferParameters.DEFAULT_MAX_DURATION
+    assertEquals(TransferProfileType.WHEELCHAIR, subject.profiles().getFirst().type());
+    assertEquals(
+      TransferParameters.DEFAULT_MAX_DURATION,
+      subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()
     );
   }
 
@@ -533,8 +539,9 @@ class TransferProfilesConfigMapperTest {
     var subject = map("{ transfers: { wheelchair: { maxDuration: '20m' } } }");
 
     assertThat(profileIds(subject)).containsExactly("wheelchair");
-    assertThat(subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()).isEqualTo(
-      Duration.ofMinutes(20)
+    assertEquals(
+      Duration.ofMinutes(20),
+      subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()
     );
   }
 
@@ -574,8 +581,9 @@ class TransferProfilesConfigMapperTest {
   void theMaxDurationOfATypeWithProfilesDefaultsToTheDefaultMaxDuration() {
     var subject = map("{ transfers: { wheelchair: { profiles: [{ id: 'wheelchair' }] } } }");
 
-    assertThat(subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()).isEqualTo(
-      TransferParameters.DEFAULT_MAX_DURATION
+    assertEquals(
+      TransferParameters.DEFAULT_MAX_DURATION,
+      subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()
     );
   }
 
@@ -588,7 +596,7 @@ class TransferProfilesConfigMapperTest {
         type == TransferProfileType.WALK
           ? Duration.ofMinutes(45)
           : TransferParameters.DEFAULT_MAX_DURATION;
-      assertThat(subject.maxDurations(type).longestDuration()).isEqualTo(expected);
+      assertEquals(expected, subject.maxDurations(type).longestDuration());
     }
   }
 
@@ -596,14 +604,14 @@ class TransferProfilesConfigMapperTest {
   void theMaxDurationOfATypeIsUsedByTheImplicitWalkProfile() {
     var subject = map("{ transfers: { walk: { maxDuration: '45m' } } }");
 
-    assertThat(maxDuration(subject)).isEqualTo(Duration.ofMinutes(45));
+    assertEquals(Duration.ofMinutes(45), maxDuration(subject));
   }
 
   @Test
   void theDefaultMaxDurationParameterIsNotSupported() {
     var subject = map("{ transfers: { defaultMaxDuration: '20m' } }");
 
-    assertThat(maxDuration(subject)).isEqualTo(Duration.ofMinutes(30));
+    assertEquals(Duration.ofMinutes(30), maxDuration(subject));
   }
 
   @Test
@@ -625,7 +633,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     assertThat(subject.profiles()).hasSize(2);
-    assertThat(maxDuration(subject)).isEqualTo(Duration.ofMinutes(10));
+    assertEquals(Duration.ofMinutes(10), maxDuration(subject));
   }
 
   @Test
@@ -641,11 +649,13 @@ class TransferProfilesConfigMapperTest {
       """
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.WALK).longestDuration()).isEqualTo(
-      Duration.ofMinutes(45)
+    assertEquals(
+      Duration.ofMinutes(45),
+      subject.maxDurations(TransferProfileType.WALK).longestDuration()
     );
-    assertThat(subject.maxDurations(TransferProfileType.BICYCLE).longestDuration()).isEqualTo(
-      Duration.ofMinutes(20)
+    assertEquals(
+      Duration.ofMinutes(20),
+      subject.maxDurations(TransferProfileType.BICYCLE).longestDuration()
     );
   }
 
@@ -666,12 +676,13 @@ class TransferProfilesConfigMapperTest {
       """
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.BICYCLE)).isEqualTo(
+    assertEquals(
       new BicycleMaxDurations(
         Duration.ofMinutes(20),
         Duration.ofMinutes(40),
         Duration.ofMinutes(60)
-      )
+      ),
+      subject.maxDurations(TransferProfileType.BICYCLE)
     );
   }
 
@@ -687,8 +698,9 @@ class TransferProfilesConfigMapperTest {
       """
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.BICYCLE)).isEqualTo(
-      new BicycleMaxDurations(null, null, Duration.ofHours(3))
+    assertEquals(
+      new BicycleMaxDurations(null, null, Duration.ofHours(3)),
+      subject.maxDurations(TransferProfileType.BICYCLE)
     );
   }
 
@@ -702,7 +714,7 @@ class TransferProfilesConfigMapperTest {
       );
 
       var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-      assertThat(ex).hasMessageThat().contains(parameter);
+      assertThat(ex.getMessage()).contains(parameter);
     }
   }
 
@@ -723,12 +735,13 @@ class TransferProfilesConfigMapperTest {
       """
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.BICYCLE)).isEqualTo(
+    assertEquals(
       new BicycleMaxDurations(
         Duration.ofMinutes(10),
         Duration.ofMinutes(60),
         Duration.ofMinutes(30)
-      )
+      ),
+      subject.maxDurations(TransferProfileType.BICYCLE)
     );
   }
 
@@ -741,8 +754,8 @@ class TransferProfilesConfigMapperTest {
         );
 
         var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-        assertThat(ex).hasMessageThat().contains(parameter);
-        assertThat(ex).hasMessageThat().contains(type);
+        assertThat(ex.getMessage()).contains(parameter);
+        assertThat(ex.getMessage()).contains(type);
       }
     }
   }
@@ -751,7 +764,7 @@ class TransferProfilesConfigMapperTest {
   void theOldMaxDurationsListIsNotUsed() {
     var subject = map("{ transfers: { walk: { maxDurations: [{ maxDuration: '45m' }] } } }");
 
-    assertThat(maxDuration(subject)).isEqualTo(Duration.ofMinutes(30));
+    assertEquals(Duration.ofMinutes(30), maxDuration(subject));
   }
 
   @Test
@@ -760,8 +773,9 @@ class TransferProfilesConfigMapperTest {
       "{ transfers: { car: { maxDuration: '30m', profiles: [{ id: 'car' }], maxDuration: '3h' } } }"
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.CAR)).isEqualTo(
-      new CarMaxDuration(Duration.ofHours(3))
+    assertEquals(
+      new CarMaxDuration(Duration.ofHours(3)),
+      subject.maxDurations(TransferProfileType.CAR)
     );
   }
 
@@ -786,18 +800,21 @@ class TransferProfilesConfigMapperTest {
 
     assertThat(subject.profiles()).hasSize(2);
     var wheelchair = profile(subject, "wheelchair");
-    assertThat(wheelchair.type()).isEqualTo(TransferProfileType.WHEELCHAIR);
-    assertThat(wheelchair.userPreferences()).isEqualTo(
+    assertEquals(TransferProfileType.WHEELCHAIR, wheelchair.type());
+    assertEquals(
       WheelchairPreferences.of()
         .withSpeed(Speed.ofMetersPerSecond(0.9))
         .withReluctance(Reluctance.of(4.0))
-        .build()
+        .build(),
+      wheelchair.userPreferences()
     );
-    assertThat(subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()).isEqualTo(
-      Duration.ofMinutes(45)
+    assertEquals(
+      Duration.ofMinutes(45),
+      subject.maxDurations(TransferProfileType.WHEELCHAIR).longestDuration()
     );
-    assertThat(subject.maxDurations(TransferProfileType.WALK).longestDuration()).isEqualTo(
-      Duration.ofMinutes(30)
+    assertEquals(
+      Duration.ofMinutes(30),
+      subject.maxDurations(TransferProfileType.WALK).longestDuration()
     );
   }
 
@@ -829,8 +846,8 @@ class TransferProfilesConfigMapperTest {
       TransferProfileType.WHEELCHAIR,
       RouteRequest.defaultValue()
     );
-    assertThat(wheelchair.speed()).isEqualTo(((WheelchairPreferences) request).speed());
-    assertThat(wheelchair.reluctance()).isEqualTo(Reluctance.of(5.0));
+    assertEquals(((WheelchairPreferences) request).speed(), wheelchair.speed());
+    assertEquals(Reluctance.of(5.0), wheelchair.reluctance());
   }
 
   @Test
@@ -840,7 +857,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     assertThat(subject.profiles()).hasSize(1);
-    assertThat(subject.profiles().getFirst().type()).isEqualTo(TransferProfileType.WHEELCHAIR);
+    assertEquals(TransferProfileType.WHEELCHAIR, subject.profiles().getFirst().type());
   }
 
   @Test
@@ -863,15 +880,17 @@ class TransferProfilesConfigMapperTest {
     );
 
     var bicycle = profile(subject, "bicycle");
-    assertThat(bicycle.type()).isEqualTo(TransferProfileType.BICYCLE);
-    assertThat(bicycle.userPreferences()).isEqualTo(
+    assertEquals(TransferProfileType.BICYCLE, bicycle.type());
+    assertEquals(
       BicyclePreferences.of()
         .withSpeed(Speed.ofMetersPerSecond(6.0))
         .withReluctance(Reluctance.of(3.0))
-        .build()
+        .build(),
+      bicycle.userPreferences()
     );
-    assertThat(subject.maxDurations(TransferProfileType.BICYCLE).longestDuration()).isEqualTo(
-      Duration.ofMinutes(20)
+    assertEquals(
+      Duration.ofMinutes(20),
+      subject.maxDurations(TransferProfileType.BICYCLE).longestDuration()
     );
   }
 
@@ -903,8 +922,8 @@ class TransferProfilesConfigMapperTest {
       TransferProfileType.BICYCLE,
       RouteRequest.defaultValue()
     );
-    assertThat(bicycle.speed()).isEqualTo(Speed.ofMetersPerSecond(5.5));
-    assertThat(bicycle.reluctance()).isEqualTo(request.reluctance());
+    assertEquals(Speed.ofMetersPerSecond(5.5), bicycle.speed());
+    assertEquals(request.reluctance(), bicycle.reluctance());
   }
 
   @Test
@@ -930,11 +949,11 @@ class TransferProfilesConfigMapperTest {
       TransferProfileType.BICYCLE,
       RouteRequest.defaultValue()
     );
-    assertThat(first.speed()).isEqualTo(Speed.ofMetersPerSecond(6.0));
-    assertThat(first.reluctance()).isEqualTo(request.reluctance());
+    assertEquals(Speed.ofMetersPerSecond(6.0), first.speed());
+    assertEquals(request.reluctance(), first.reluctance());
     // Not inherited from the first profile
-    assertThat(second.speed()).isEqualTo(request.speed());
-    assertThat(second.reluctance()).isEqualTo(Reluctance.of(7.0));
+    assertEquals(request.speed(), second.speed());
+    assertEquals(Reluctance.of(7.0), second.reluctance());
   }
 
   @Test
@@ -954,12 +973,14 @@ class TransferProfilesConfigMapperTest {
     );
 
     var car = profile(subject, "car");
-    assertThat(car.type()).isEqualTo(TransferProfileType.CAR);
-    assertThat(car.userPreferences()).isEqualTo(
-      CarPreferences.of().withReluctance(Reluctance.of(3.0)).build()
+    assertEquals(TransferProfileType.CAR, car.type());
+    assertEquals(
+      CarPreferences.of().withReluctance(Reluctance.of(3.0)).build(),
+      car.userPreferences()
     );
-    assertThat(subject.maxDurations(TransferProfileType.CAR).longestDuration()).isEqualTo(
-      Duration.ofHours(3)
+    assertEquals(
+      Duration.ofHours(3),
+      subject.maxDurations(TransferProfileType.CAR).longestDuration()
     );
   }
 
@@ -983,11 +1004,12 @@ class TransferProfilesConfigMapperTest {
 
     var root = (BicyclePreferences) profile(subject, "root").userPreferences();
     var child = (BicyclePreferences) profile(subject, "child").userPreferences();
-    assertThat(root.walk().speed()).isEqualTo(Speed.ofMetersPerSecond(1.0));
-    assertThat(root.walk().reluctance()).isEqualTo(BicyclePreferences.DEFAULT.walk().reluctance());
+    assertEquals(Speed.ofMetersPerSecond(1.0), root.walk().speed());
+    assertEquals(BicyclePreferences.DEFAULT.walk().reluctance(), root.walk().reluctance());
     // The speed is not set on the child, so it is not the one of the root
-    assertThat(child.walk()).isEqualTo(
-      BicycleWalk.of(BicyclePreferences.DEFAULT.walk().speed(), Reluctance.of(8.0))
+    assertEquals(
+      BicycleWalk.of(BicyclePreferences.DEFAULT.walk().speed(), Reluctance.of(8.0)),
+      child.walk()
     );
   }
 
@@ -1011,9 +1033,9 @@ class TransferProfilesConfigMapperTest {
 
     var walk = (WalkPreferences) profile(subject, "walk").userPreferences();
     var child = (WalkPreferences) profile(subject, "child").userPreferences();
-    assertThat(walk.safetyFactor()).isEqualTo(Ratio.of(0.5).normalize());
+    assertEquals(Ratio.of(0.5).normalize(), walk.safetyFactor());
     // Not set on the child, so not the one of the first profile
-    assertThat(child.safetyFactor()).isEqualTo(WalkPreferences.DEFAULT.safetyFactor());
+    assertEquals(WalkPreferences.DEFAULT.safetyFactor(), child.safetyFactor());
   }
 
   @Test
@@ -1032,7 +1054,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("safetyFactor");
+    assertThat(ex.getMessage()).contains("safetyFactor");
   }
 
   @Test
@@ -1055,17 +1077,11 @@ class TransferProfilesConfigMapperTest {
       """
     );
 
-    assertThat(optimize(subject, "time")).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0)
-    );
-    assertThat(optimize(subject, "mix")).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(0.2, 0.3, 0.5)
-    );
+    assertEquals(TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0), optimize(subject, "time"));
+    assertEquals(TimeSlopeSafetyTrianglePreference.of(0.2, 0.3, 0.5), optimize(subject, "mix"));
     // The one of the request when it is not set, the values that are not set are 0.0 when it is set
-    assertThat(optimize(subject, "unset")).isEqualTo(BicyclePreferences.DEFAULT.optimize());
-    assertThat(optimize(subject, "reset")).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0)
-    );
+    assertEquals(BicyclePreferences.DEFAULT.optimize(), optimize(subject, "unset"));
+    assertEquals(TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0), optimize(subject, "reset"));
   }
 
   @Test
@@ -1074,9 +1090,7 @@ class TransferProfilesConfigMapperTest {
       "{ transfers: { bicycle: { maxDuration: '30m', profiles: [{ id: 'b', userPreferences: { speed: 6.0 } }] } } }"
     );
 
-    assertThat(optimize(subject, "b")).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0)
-    );
+    assertEquals(TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0), optimize(subject, "b"));
   }
 
   @Test
@@ -1095,7 +1109,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("optimize");
+    assertThat(ex.getMessage()).contains("optimize");
   }
 
   @Test
@@ -1114,7 +1128,7 @@ class TransferProfilesConfigMapperTest {
     );
 
     var ex = assertThrows(OtpAppException.class, () -> TransferProfilesConfigMapper.map(root));
-    assertThat(ex).hasMessageThat().contains("optimize");
+    assertThat(ex.getMessage()).contains("optimize");
   }
 
   private static TimeSlopeSafetyTrianglePreference optimize(

@@ -1,6 +1,9 @@
 package org.opentripplanner.ext.taxi.routing;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
 import static org.opentripplanner.street.model.StreetModelForTest.streetEdge;
 
@@ -81,9 +84,9 @@ class TaxiRouterDirectRoutingTest implements PlanTestConstants {
     var result = subject.decorateItineraries(List.of(itinerary), PICKUP, DROPOFF).getFirst();
 
     var resultLeg = result.legs().getFirst();
-    assertThat(resultLeg).isInstanceOf(TaxiLeg.class);
+    assertInstanceOf(TaxiLeg.class, resultLeg);
     var leg = (TaxiLeg) resultLeg;
-    assertThat(leg.route()).isEqualTo(ROUTE);
+    assertEquals(ROUTE, leg.route());
   }
 
   @Test
@@ -97,9 +100,9 @@ class TaxiRouterDirectRoutingTest implements PlanTestConstants {
     var result = subject.decorateItineraries(List.of(itinerary), PICKUP, DROPOFF).getFirst();
 
     var resultLeg = result.legs().getFirst();
-    assertThat(resultLeg).isInstanceOf(StreetLeg.class);
-    assertThat(resultLeg).isNotInstanceOf(TaxiLeg.class);
-    assertThat(resultLeg).isEqualTo(originalLeg);
+    assertInstanceOf(StreetLeg.class, resultLeg);
+    assertFalse(TaxiLeg.class.isInstance(resultLeg));
+    assertEquals(originalLeg, resultLeg);
   }
 
   @Test
@@ -124,9 +127,9 @@ class TaxiRouterDirectRoutingTest implements PlanTestConstants {
     assertThat(itineraries).isNotEmpty();
     var itinerary = itineraries.getFirst();
     var resultLeg = itinerary.legs().getFirst();
-    assertThat(resultLeg).isInstanceOf(TaxiLeg.class);
+    assertInstanceOf(TaxiLeg.class, resultLeg);
     var leg = (TaxiLeg) resultLeg;
-    assertThat(leg.route()).isEqualTo(ROUTE);
+    assertEquals(ROUTE, leg.route());
   }
 
   @Test

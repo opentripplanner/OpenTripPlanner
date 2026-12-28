@@ -1,6 +1,7 @@
 package org.opentripplanner.street.linking.moduletests;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -39,14 +40,14 @@ class BoardingLocationTest {
       "(0.0001,0.001) → (0,0.001) PEDESTRIAN_AND_BICYCLE ♿✅"
     );
     for (var connector : boardingLocation.getOutgoingStreetEdges()) {
-      assertThat(connector.getDistanceMeters())
-        .isWithin(0.01)
-        .of(
-          SphericalDistanceLibrary.distance(
-            boardingLocation.getCoordinate(),
-            connector.getToVertex().getCoordinate()
-          )
-        );
+      assertEquals(
+        SphericalDistanceLibrary.distance(
+          boardingLocation.getCoordinate(),
+          connector.getToVertex().getCoordinate()
+        ),
+        connector.getDistanceMeters(),
+        0.01
+      );
     }
   }
 

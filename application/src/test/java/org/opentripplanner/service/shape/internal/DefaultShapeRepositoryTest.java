@@ -143,7 +143,7 @@ class DefaultShapeRepositoryTest {
     var exception = assertThrows(IllegalArgumentException.class, () ->
       repository.setTripPatternShape(OTHER, null)
     );
-    assertThat(exception).hasMessageThat().contains("No shape for trip pattern");
+    assertThat(exception.getMessage()).contains("No shape for trip pattern");
     assertNull(repository.getTripPatternShape(OTHER.getId()));
   }
 
@@ -161,7 +161,7 @@ class DefaultShapeRepositoryTest {
     var exception = assertThrows(IllegalArgumentException.class, () ->
       repository.setTripPatternShape(OTHER, threeHops)
     );
-    assertThat(exception).hasMessageThat().contains("3 hops, expected 1");
+    assertThat(exception.getMessage()).contains("3 hops, expected 1");
     assertNull(repository.getTripPatternShape(OTHER.getId()));
   }
 }

@@ -1,6 +1,8 @@
 package org.opentripplanner.ext.taxi.internal.graphbuilder;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -40,8 +42,8 @@ class TaxiBuilderTest {
 
     assertThat(routes).hasSize(1);
     var taxiRoute = routes.get(0);
-    assertThat(taxiRoute.geometry()).isEqualTo(AREA_1.getGeometry());
-    assertThat(taxiRoute.route()).isEqualTo(TRIP.getRoute());
+    assertEquals(AREA_1.getGeometry(), taxiRoute.geometry());
+    assertEquals(TRIP.getRoute(), taxiRoute.route());
     assertThat(issueStore.listIssues()).isEmpty();
   }
 
@@ -204,9 +206,9 @@ class TaxiBuilderTest {
     var issues = issueStore.listIssues();
     assertThat(issues).hasSize(1);
     var issue = issues.get(0);
-    assertThat(issue).isInstanceOf(TaxiTripSkipped.class);
+    assertInstanceOf(TaxiTripSkipped.class, issue);
     var skipped = (TaxiTripSkipped) issue;
-    assertThat(skipped.tripId()).isEqualTo(tripId);
+    assertEquals(tripId, skipped.tripId());
     assertThat(skipped.getMessage()).contains(expectedReasonFragment);
   }
 

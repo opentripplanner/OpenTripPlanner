@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.transfer.regular.api.parameters;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
@@ -12,8 +14,8 @@ class TransferProfileTest {
   void aProfileWithoutPreferencesHasNoTypeConflict() {
     var subject = new TransferProfile<>("walk", TransferProfileType.WALK, null, "r");
 
-    assertThat(subject.userPreferences()).isNull();
-    assertThat(subject.type()).isEqualTo(TransferProfileType.WALK);
+    assertNull(subject.userPreferences());
+    assertEquals(TransferProfileType.WALK, subject.type());
   }
 
   @Test
@@ -25,7 +27,7 @@ class TransferProfileTest {
       "r"
     );
 
-    assertThat(subject.userPreferences().type()).isEqualTo(subject.type());
+    assertEquals(subject.type(), subject.userPreferences().type());
   }
 
   @Test

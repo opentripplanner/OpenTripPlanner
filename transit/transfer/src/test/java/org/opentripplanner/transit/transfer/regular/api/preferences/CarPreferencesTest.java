@@ -1,6 +1,9 @@
 package org.opentripplanner.transit.transfer.regular.api.preferences;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Reluctance;
@@ -17,29 +20,29 @@ class CarPreferencesTest {
     var subject = preferences(3.0);
     var same = preferences(3.0);
 
-    assertThat(same).isNotSameInstanceAs(subject);
-    assertThat(same).isEqualTo(subject);
-    assertThat(same.hashCode()).isEqualTo(subject.hashCode());
+    assertNotSame(subject, same);
+    assertEquals(subject, same);
+    assertEquals(subject.hashCode(), same.hashCode());
   }
 
   @Test
   void preferencesWithDifferentValuesAreNotEqual() {
-    assertThat(preferences(3.0)).isNotEqualTo(preferences(2.0));
+    assertNotEquals(preferences(2.0), preferences(3.0));
   }
 
   @Test
   void theTypeIsCar() {
-    assertThat(CarPreferences.DEFAULT.type()).isEqualTo(TransferProfileType.CAR);
+    assertEquals(TransferProfileType.CAR, CarPreferences.DEFAULT.type());
   }
 
   @Test
   void distanceIncreasesWithTheDifferenceInReluctance() {
     var subject = preferences(2.0);
 
-    assertThat(subject.normalizedDistance(preferences(2.0))).isEqualTo(0.0);
-    assertThat(subject.normalizedDistance(preferences(3.0))).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(preferences(6.0))).isGreaterThan(
-      subject.normalizedDistance(preferences(3.0))
+    assertEquals(0.0, subject.normalizedDistance(preferences(2.0)));
+    assertTrue(subject.normalizedDistance(preferences(3.0)) > 0.0);
+    assertTrue(
+      subject.normalizedDistance(preferences(6.0)) > subject.normalizedDistance(preferences(3.0))
     );
   }
 
@@ -48,8 +51,8 @@ class CarPreferencesTest {
     var subject = preferences(2.0);
     var bicycle = BicyclePreferences.of().withReluctance(Reluctance.of(2.0)).build();
 
-    assertThat(subject).isNotEqualTo(bicycle);
-    assertThat(subject.normalizedDistance(bicycle)).isGreaterThan(100.0);
+    assertNotEquals(bicycle, subject);
+    assertTrue(subject.normalizedDistance(bicycle) > 100.0);
   }
 
   private static CarPreferences preferences(double reluctance) {

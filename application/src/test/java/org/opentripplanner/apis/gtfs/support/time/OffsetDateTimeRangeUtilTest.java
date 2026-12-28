@@ -1,6 +1,7 @@
 package org.opentripplanner.apis.gtfs.support.time;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -47,8 +48,9 @@ class OffsetDateTimeRangeUtilTest {
     var exception = assertThrows(InvalidInputException.class, () ->
       OffsetDateTimeRangeUtil.mapRanges(List.of(), FIELD)
     );
-    assertThat(exception.getMessage()).isEqualTo(
-      "Time range filter 'runningTimeRanges' must be either null or have at least one entry."
+    assertEquals(
+      "Time range filter 'runningTimeRanges' must be either null or have at least one entry.",
+      exception.getMessage()
     );
   }
 
@@ -57,8 +59,9 @@ class OffsetDateTimeRangeUtilTest {
     var exception = assertThrows(InvalidInputException.class, () ->
       OffsetDateTimeRangeUtil.mapRange(END, START, FIELD)
     );
-    assertThat(exception.getMessage()).isEqualTo(
-      "The start of the time range 'runningTimeRanges' must not be after its end."
+    assertEquals(
+      "The start of the time range 'runningTimeRanges' must not be after its end.",
+      exception.getMessage()
     );
   }
 }

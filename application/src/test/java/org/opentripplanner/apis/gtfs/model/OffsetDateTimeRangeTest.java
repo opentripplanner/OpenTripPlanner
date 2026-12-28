@@ -1,6 +1,8 @@
 package org.opentripplanner.apis.gtfs.model;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -21,16 +23,16 @@ class OffsetDateTimeRangeTest {
   void convertBoundedPeriod() {
     var subject = OffsetDateTimeRange.of(TimePeriod.of(START, END), ZONE_ID);
 
-    assertThat(subject.start()).isEqualTo(OffsetDateTime.parse("2023-02-15T12:03:28+01:00"));
-    assertThat(subject.end()).isEqualTo(OffsetDateTime.parse("2023-02-16T12:03:28+01:00"));
+    assertEquals(OffsetDateTime.parse("2023-02-15T12:03:28+01:00"), subject.start());
+    assertEquals(OffsetDateTime.parse("2023-02-16T12:03:28+01:00"), subject.end());
   }
 
   @Test
   void convertUnboundedPeriod() {
     var subject = OffsetDateTimeRange.of(TimePeriod.ofUnbounded(), ZONE_ID);
 
-    assertThat(subject.start()).isNull();
-    assertThat(subject.end()).isNull();
+    assertNull(subject.start());
+    assertNull(subject.end());
   }
 
   @Test

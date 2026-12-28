@@ -1,6 +1,6 @@
 package org.opentripplanner.core.framework.transaction.internal;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.binder.jvm.ExecutorServiceMetrics;
@@ -36,7 +36,7 @@ class UpdateManagerMetricsTest {
       ).bindTo(registry);
 
       var queuedTasks = registry.find("executor.queued").tag("name", "graphUpdateScheduler");
-      assertThat(queuedTasks.gauge()).isNotNull();
+      assertNotNull(queuedTasks.gauge());
     } finally {
       updateManager.shutdown();
     }

@@ -1,6 +1,11 @@
 package org.opentripplanner.ext.taxi.model;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -34,31 +39,31 @@ class TaxiLegTest implements PlanTestConstants {
   @Test
   void modeIsTaxi() {
     var leg = taxiLeg();
-    assertThat(leg.mode()).isEqualTo(TransitMode.TAXI);
+    assertEquals(TransitMode.TAXI, leg.mode());
   }
 
   @Test
   void agencyComesFromTaxiRoute() {
     var leg = taxiLeg();
-    assertThat(leg.agency()).isEqualTo(ROUTE.getAgency());
+    assertEquals(ROUTE.getAgency(), leg.agency());
   }
 
   @Test
   void routeComesFromTaxiRoute() {
     var leg = taxiLeg();
-    assertThat(leg.route()).isEqualTo(ROUTE);
+    assertEquals(ROUTE, leg.route());
   }
 
   @Test
   void isTransitLeg() {
     var leg = taxiLeg();
-    assertThat(leg.isTransitLeg()).isFalse();
+    assertFalse(leg.isTransitLeg());
   }
 
   @Test
   void isStreetLeg() {
     var leg = taxiLeg();
-    assertThat(leg.isStreetLeg()).isTrue();
+    assertTrue(leg.isStreetLeg());
   }
 
   @Test
@@ -70,40 +75,40 @@ class TaxiLegTest implements PlanTestConstants {
   @Test
   void serviceDateIsNull() {
     var leg = taxiLeg();
-    assertThat(leg.serviceDate()).isNull();
+    assertNull(leg.serviceDate());
   }
 
   @Test
   void boardAndAlightStopPositionsAreFixed() {
     var leg = taxiLeg();
-    assertThat(leg.boardStopPosInPattern()).isEqualTo(0);
-    assertThat(leg.alightStopPosInPattern()).isEqualTo(1);
+    assertEquals(0, leg.boardStopPosInPattern());
+    assertEquals(1, leg.alightStopPosInPattern());
   }
 
   @Test
   void bookingInfoComesFromTaxiRoute() {
     var leg = taxiLeg();
-    assertThat(leg.pickupBookingInfo()).isEqualTo(PICKUP_BOOKING_INFO);
-    assertThat(leg.dropOffBookingInfo()).isEqualTo(DROP_OFF_BOOKING_INFO);
+    assertEquals(PICKUP_BOOKING_INFO, leg.pickupBookingInfo());
+    assertEquals(DROP_OFF_BOOKING_INFO, leg.dropOffBookingInfo());
   }
 
   @Test
   void withEmissionPerPersonRetainsType() {
     var leg = taxiLeg();
     var updated = leg.withEmissionPerPerson(Emission.ofCo2Gram(5));
-    assertThat(updated).isInstanceOf(TaxiLeg.class);
+    assertInstanceOf(TaxiLeg.class, updated);
     var castLeg = (TaxiLeg) updated;
-    assertThat(castLeg.taxiRoute()).isEqualTo(leg.taxiRoute());
-    assertThat(castLeg.emissionPerPerson()).isEqualTo(Emission.ofCo2Gram(5));
+    assertEquals(leg.taxiRoute(), castLeg.taxiRoute());
+    assertEquals(Emission.ofCo2Gram(5), castLeg.emissionPerPerson());
   }
 
   @Test
   void withTimeShiftRetainsType() {
     var leg = taxiLeg();
     var updated = leg.withTimeShift(Duration.ofMinutes(5));
-    assertThat(updated).isInstanceOf(TaxiLeg.class);
+    assertInstanceOf(TaxiLeg.class, updated);
     var castLeg = (TaxiLeg) updated;
-    assertThat(castLeg.taxiRoute()).isEqualTo(leg.taxiRoute());
+    assertEquals(leg.taxiRoute(), castLeg.taxiRoute());
   }
 
   @Test
@@ -115,27 +120,27 @@ class TaxiLegTest implements PlanTestConstants {
   @Test
   void accessibilityScoreIsNull() {
     var leg = taxiLeg();
-    assertThat(leg.accessibilityScore()).isNull();
+    assertNull(leg.accessibilityScore());
   }
 
   @Test
   void rentalFieldsAreNotUsed() {
     var leg = taxiLeg();
-    assertThat(leg.rentedVehicle()).isFalse();
-    assertThat(leg.vehicleRentalNetwork()).isNull();
+    assertFalse(leg.rentedVehicle());
+    assertNull(leg.vehicleRentalNetwork());
   }
 
   @Test
   void hasSameModeTrueForMatchingTaxiLeg() {
     var leg = taxiLeg();
     var other = taxiLeg();
-    assertThat(leg.hasSameMode(other)).isTrue();
+    assertTrue(leg.hasSameMode(other));
   }
 
   @Test
   void hasSameModeFalseForPlainStreetLeg() {
     var leg = taxiLeg();
-    assertThat(leg.hasSameMode(driveLeg())).isFalse();
+    assertFalse(leg.hasSameMode(driveLeg()));
   }
 
   private static StreetLeg driveLeg() {

@@ -1,6 +1,9 @@
 package org.opentripplanner.transit.transfer.regular.api.preferences;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Ratio;
@@ -18,25 +21,25 @@ class WalkPreferencesTest {
     var subject = preferences(1.3, 2.0);
     var same = preferences(1.3, 2.0);
 
-    assertThat(same).isNotSameInstanceAs(subject);
-    assertThat(same).isEqualTo(subject);
-    assertThat(same.hashCode()).isEqualTo(subject.hashCode());
+    assertNotSame(subject, same);
+    assertEquals(subject, same);
+    assertEquals(subject.hashCode(), same.hashCode());
   }
 
   @Test
   void preferencesWithDifferentValuesAreNotEqual() {
     var subject = preferences(1.3, 2.0);
 
-    assertThat(preferences(1.3, 3.0)).isNotEqualTo(subject);
-    assertThat(preferences(1.5, 2.0)).isNotEqualTo(subject);
+    assertNotEquals(subject, preferences(1.3, 3.0));
+    assertNotEquals(subject, preferences(1.5, 2.0));
   }
 
   @Test
   void distanceToSelfIsZero() {
     var subject = preferences(1.3, 2.0);
 
-    assertThat(subject.normalizedDistance(subject)).isEqualTo(0.0);
-    assertThat(subject.normalizedDistance(preferences(1.3, 2.0))).isEqualTo(0.0);
+    assertEquals(0.0, subject.normalizedDistance(subject));
+    assertEquals(0.0, subject.normalizedDistance(preferences(1.3, 2.0)));
   }
 
   @Test
@@ -46,11 +49,9 @@ class WalkPreferencesTest {
     AbstractUserPreferences<?> sameReluctance = preferences(1.5, 2.0);
     AbstractUserPreferences<?> bothDiffer = preferences(1.5, 3.0);
 
-    assertThat(subject.normalizedDistance(sameSpeed)).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(sameReluctance)).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(bothDiffer)).isGreaterThan(
-      subject.normalizedDistance(sameSpeed)
-    );
+    assertTrue(subject.normalizedDistance(sameSpeed) > 0.0);
+    assertTrue(subject.normalizedDistance(sameReluctance) > 0.0);
+    assertTrue(subject.normalizedDistance(bothDiffer) > subject.normalizedDistance(sameSpeed));
   }
 
   @Test
@@ -59,9 +60,7 @@ class WalkPreferencesTest {
     var other = preferences(1.5, 3.0);
     AbstractUserPreferences<?> abstractSubject = subject;
 
-    assertThat(subject.normalizedDistance(other)).isEqualTo(
-      abstractSubject.normalizedDistance(other)
-    );
+    assertEquals(abstractSubject.normalizedDistance(other), subject.normalizedDistance(other));
   }
 
   @Test
@@ -70,14 +69,14 @@ class WalkPreferencesTest {
     var lessSafe = subject.copyOf().withSafetyFactor(Ratio.of(0.5).normalize()).build();
     var same = subject.copyOf().withSafetyFactor(subject.safetyFactor()).build();
 
-    assertThat(lessSafe).isNotEqualTo(subject);
-    assertThat(same).isEqualTo(subject);
-    assertThat(subject.normalizedDistance(lessSafe)).isGreaterThan(0.0);
+    assertNotEquals(subject, lessSafe);
+    assertEquals(subject, same);
+    assertTrue(subject.normalizedDistance(lessSafe) > 0.0);
   }
 
   @Test
   void theDefaultSafetyFactorIsOne() {
-    assertThat(WalkPreferences.DEFAULT.safetyFactor().asDouble()).isEqualTo(1.0);
+    assertEquals(1.0, WalkPreferences.DEFAULT.safetyFactor().asDouble());
   }
 
   private static WalkPreferences preferences(double speed, double reluctance) {
@@ -104,10 +103,10 @@ class WalkPreferencesTest {
     var avoidWalking = base.copyOf().withReluctance(Reluctance.of(2.5)).build();
     var safer = base.copyOf().withSafetyFactor(Ratio.of(0.6).normalize()).build();
 
-    assertThat(base.normalizedDistance(faster)).isWithin(1e-9).of(SPEED_AND_RELUCTANCE_STEP);
-    assertThat(base.normalizedDistance(avoidWalking)).isWithin(1e-9).of(SPEED_AND_RELUCTANCE_STEP);
+    assertEquals(SPEED_AND_RELUCTANCE_STEP, base.normalizedDistance(faster), 1e-9);
+    assertEquals(SPEED_AND_RELUCTANCE_STEP, base.normalizedDistance(avoidWalking), 1e-9);
     // The user wants less safety than the profile has, a step of the safety factor counts as one
-    assertThat(base.normalizedDistance(safer)).isWithin(1e-9).of(STEP);
+    assertEquals(STEP, base.normalizedDistance(safer), 1e-9);
   }
 
   @Test
@@ -116,8 +115,9 @@ class WalkPreferencesTest {
     var rightSpeedWrongSafety = user.copyOf().withSafetyFactor(Ratio.of(1.0).normalize()).build();
     var wrongSpeedRightSafety = user.copyOf().withSpeed(Speed.ofMetersPerSecond(1.8)).build();
 
-    assertThat(user.normalizedDistance(wrongSpeedRightSafety)).isLessThan(
-      user.normalizedDistance(rightSpeedWrongSafety)
+    assertTrue(
+      user.normalizedDistance(wrongSpeedRightSafety) <
+        user.normalizedDistance(rightSpeedWrongSafety)
     );
   }
 
@@ -127,9 +127,7 @@ class WalkPreferencesTest {
     var lessSafe = user.copyOf().withSafetyFactor(Ratio.of(0.5).normalize()).build();
     var moreSafe = user.copyOf().withSafetyFactor(Ratio.of(0.7).normalize()).build();
 
-    assertThat(user.normalizedDistance(lessSafe))
-      .isWithin(1e-9)
-      .of(2 * STEP);
-    assertThat(user.normalizedDistance(moreSafe)).isWithin(1e-9).of(STEP);
+    assertEquals(2 * STEP, user.normalizedDistance(lessSafe), 1e-9);
+    assertEquals(STEP, user.normalizedDistance(moreSafe), 1e-9);
   }
 }

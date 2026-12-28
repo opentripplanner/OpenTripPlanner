@@ -1,7 +1,12 @@
 package org.opentripplanner.transit.model.basic;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -14,12 +19,12 @@ class NarrowedTransitModeTest {
   void defaults() {
     var subject = NarrowedTransitMode.of(TransitMode.RAIL).build();
 
-    assertThat(subject.getMode()).isEqualTo(TransitMode.RAIL);
-    assertThat(subject.getSubMode()).isNull();
-    assertThat(subject.getReplacement()).isEqualTo(ReplacementRequirement.IGNORED);
+    assertEquals(TransitMode.RAIL, subject.getMode());
+    assertNull(subject.getSubMode());
+    assertEquals(ReplacementRequirement.IGNORED, subject.getReplacement());
     assertThat(subject.getDistanceCategories()).isNull();
-    assertThat(subject.isMainModeOnly()).isTrue();
-    assertThat(subject.isConvertibleToMainAndSubMode()).isTrue();
+    assertTrue(subject.isMainModeOnly());
+    assertTrue(subject.isConvertibleToMainAndSubMode());
   }
 
   @Test
@@ -28,13 +33,12 @@ class NarrowedTransitModeTest {
       new MainAndSubMode(TransitMode.RAIL, REGIONAL_RAIL)
     );
 
-    assertThat(subject).isEqualTo(
-      NarrowedTransitMode.of(TransitMode.RAIL).withSubMode(REGIONAL_RAIL).build()
+    assertEquals(
+      NarrowedTransitMode.of(TransitMode.RAIL).withSubMode(REGIONAL_RAIL).build(),
+      subject
     );
-    assertThat(subject.isMainModeOnly()).isFalse();
-    assertThat(subject.toMainAndSubMode()).isEqualTo(
-      new MainAndSubMode(TransitMode.RAIL, REGIONAL_RAIL)
-    );
+    assertFalse(subject.isMainModeOnly());
+    assertEquals(new MainAndSubMode(TransitMode.RAIL, REGIONAL_RAIL), subject.toMainAndSubMode());
   }
 
   @Test
@@ -43,10 +47,10 @@ class NarrowedTransitModeTest {
       .withDistanceCategories(List.of(DistanceCategory.REGIONAL))
       .build();
 
-    assertThat(subject.isMainModeOnly()).isFalse();
-    assertThat(subject.isConvertibleToMainAndSubMode()).isFalse();
+    assertFalse(subject.isMainModeOnly());
+    assertFalse(subject.isConvertibleToMainAndSubMode());
     assertThrows(IllegalArgumentException.class, subject::toMainAndSubMode);
-    assertThat(subject.toString()).isEqualTo("RAIL::::IGNORED::[REGIONAL]");
+    assertEquals("RAIL::::IGNORED::[REGIONAL]", subject.toString());
   }
 
   @Test
@@ -58,28 +62,29 @@ class NarrowedTransitModeTest {
       .withDistanceCategories(List.of(DistanceCategory.REGIONAL))
       .build();
 
-    assertThat(regional).isEqualTo(sameRegional);
-    assertThat(regional.hashCode()).isEqualTo(sameRegional.hashCode());
-    assertThat(regional).isNotEqualTo(
+    assertEquals(sameRegional, regional);
+    assertEquals(sameRegional.hashCode(), regional.hashCode());
+    assertNotEquals(
       NarrowedTransitMode.of(TransitMode.RAIL)
         .withDistanceCategories(List.of(DistanceCategory.LOCAL))
-        .build()
+        .build(),
+      regional
     );
-    assertThat(regional).isNotEqualTo(
+    assertNotEquals(
       NarrowedTransitMode.of(TransitMode.RAIL)
         .withReplacement(ReplacementRequirement.FORBIDDEN)
         .withDistanceCategories(List.of(DistanceCategory.REGIONAL))
-        .build()
+        .build(),
+      regional
     );
-    assertThat(regional).isNotEqualTo(NarrowedTransitMode.of(TransitMode.RAIL).build());
+    assertNotEquals(NarrowedTransitMode.of(TransitMode.RAIL).build(), regional);
     // The order of the categories does not matter
-    assertThat(
-      NarrowedTransitMode.of(TransitMode.RAIL)
-        .withDistanceCategories(List.of(DistanceCategory.REGIONAL, DistanceCategory.LOCAL))
-        .build()
-    ).isEqualTo(
+    assertEquals(
       NarrowedTransitMode.of(TransitMode.RAIL)
         .withDistanceCategories(List.of(DistanceCategory.LOCAL, DistanceCategory.REGIONAL))
+        .build(),
+      NarrowedTransitMode.of(TransitMode.RAIL)
+        .withDistanceCategories(List.of(DistanceCategory.REGIONAL, DistanceCategory.LOCAL))
         .build()
     );
   }

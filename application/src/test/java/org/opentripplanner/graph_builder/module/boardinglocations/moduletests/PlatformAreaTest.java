@@ -2,6 +2,9 @@ package org.opentripplanner.graph_builder.module.boardinglocations.moduletests;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.OSM;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.TRANSIT;
 import static org.opentripplanner.osm.model.NodeBuilder.node;
@@ -66,9 +69,10 @@ class PlatformAreaTest {
       );
     // The summary only shows coordinates: the vertex the stop is linked to must be the one that
     // carries the visibility edges, not a co-located one.
-    assertWithMessage("the two stops should be connected across the platform")
-      .that(result.boardingLocation(westStop).isConnected(result.boardingLocation(eastStop)))
-      .isTrue();
+    assertTrue(
+      result.boardingLocation(westStop).isConnected(result.boardingLocation(eastStop)),
+      "the two stops should be connected across the platform"
+    );
     assertThat(result.issueTypes()).isEmpty();
   }
 
@@ -105,9 +109,11 @@ class PlatformAreaTest {
         "(53.550072,10) → (53.550072,10.000606) PEDESTRIAN ♿✅"
       );
     // A second, co-located centroid would print the same coordinates.
-    assertWithMessage("both stops should share the platform centroid")
-      .that(result.boardingLocation(westStop))
-      .isSameInstanceAs(result.boardingLocation(eastStop));
+    assertSame(
+      result.boardingLocation(eastStop),
+      result.boardingLocation(westStop),
+      "both stops should share the platform centroid"
+    );
   }
 
   /**
@@ -155,12 +161,15 @@ class PlatformAreaTest {
     var connector = result.connectors(outsideStop).getFirst();
     // The summary only shows coordinates: the connector must lead to the vertex the area edges
     // start from, not to a co-located one.
-    assertWithMessage("the access point should be as well connected as a stop inside the platform")
-      .that(result.areaEdgeCount(connector.getToVertex()))
-      .isEqualTo(result.areaEdgeCount(result.boardingLocation(insideStop)));
-    assertWithMessage("a 5 cm discrepancy should cost a centimetre-scale walk")
-      .that(connector.getDistanceMeters())
-      .isLessThan(1.0);
+    assertEquals(
+      result.areaEdgeCount(result.boardingLocation(insideStop)),
+      result.areaEdgeCount(connector.getToVertex()),
+      "the access point should be as well connected as a stop inside the platform"
+    );
+    assertTrue(
+      connector.getDistanceMeters() < 1.0,
+      "a 5 cm discrepancy should cost a centimetre-scale walk"
+    );
     assertThat(result.issueTypes()).isEmpty();
   }
 
@@ -196,10 +205,12 @@ class PlatformAreaTest {
         "(53.550002,10.000303) → (53.54973,10.000303) PEDESTRIAN ♿✅"
       );
     // The length is not part of the edge summary above.
-    assertWithMessage("the walk onto the platform should be the real distance")
-      .that(result.connectors(farStop).getFirst().getDistanceMeters())
-      .isWithin(1)
-      .of(30);
+    assertEquals(
+      30,
+      result.connectors(farStop).getFirst().getDistanceMeters(),
+      1,
+      "the walk onto the platform should be the real distance"
+    );
     assertThat(result.issueTypes()).contains("StopFarFromBoardingLocation");
   }
 
@@ -237,12 +248,12 @@ class PlatformAreaTest {
         "(53.550072,10) → (53.550072,10.003027) PEDESTRIAN ♿✅"
       );
     // The length is not part of the edge summary above.
-    assertWithMessage(
+    assertEquals(
+      2.2,
+      result.connectors(besideStop).getFirst().getDistanceMeters(),
+      0.3,
       "the access point should sit next to the stop, not where an oblique line crosses the boundary"
-    )
-      .that(result.connectors(besideStop).getFirst().getDistanceMeters())
-      .isWithin(0.3)
-      .of(2.2);
+    );
   }
 
   /**
@@ -288,9 +299,11 @@ class PlatformAreaTest {
         "(53.550002,10.000303) → (53.549973,10.000303) PEDESTRIAN ♿❌"
       );
     // The safety factor is not part of the edge summary above.
-    assertWithMessage("the connector should inherit the platform's walk safety factor")
-      .that(result.connectors(outsideStop).getFirst().getWalkSafetyFactor())
-      .isEqualTo(areaEdgeOf(result, outsideStop).getWalkSafetyFactor());
+    assertEquals(
+      areaEdgeOf(result, outsideStop).getWalkSafetyFactor(),
+      result.connectors(outsideStop).getFirst().getWalkSafetyFactor(),
+      "the connector should inherit the platform's walk safety factor"
+    );
   }
 
   /** One of the area's own edges, to compare the connector's inherited properties against. */

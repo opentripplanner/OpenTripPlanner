@@ -1,7 +1,13 @@
 package org.opentripplanner.raptor.data.transfers.regular;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -73,16 +79,16 @@ class RaptorTransferStoreTest {
       .build();
 
     var it = subject.getTransfersFromStop(STOP_A);
-    assertThat(it.hasNext()).isTrue();
-    assertThat(it.hasNext()).isTrue();
+    assertTrue(it.hasNext());
+    assertTrue(it.hasNext());
     var first = it.next();
     var second = it.next();
 
     // The same object is reused, only the second transfer is visible after the second next()
-    assertThat(first).isSameInstanceAs(second);
-    assertThat(first.stop()).isEqualTo(STOP_C);
-    assertThat(it.hasNext()).isFalse();
-    assertThat(it.hasNext()).isFalse();
+    assertSame(second, first);
+    assertEquals(STOP_C, first.stop());
+    assertFalse(it.hasNext());
+    assertFalse(it.hasNext());
   }
 
   @Test
@@ -97,12 +103,12 @@ class RaptorTransferStoreTest {
     var materialized = first.materialize();
     it.next();
 
-    assertThat(materialized).isNotSameInstanceAs(first);
-    assertThat(materialized.stop()).isEqualTo(STOP_B);
-    assertThat(materialized.durationInSeconds()).isEqualTo(TIME_AB);
-    assertThat(materialized.c1()).isEqualTo(C1_AB);
-    assertThat(materialized.materialize()).isSameInstanceAs(materialized);
-    assertThat(materialized).isEqualTo(new DefaultRaptorTransfer(STOP_B, TIME_AB, C1_AB));
+    assertNotSame(first, materialized);
+    assertEquals(STOP_B, materialized.stop());
+    assertEquals(TIME_AB, materialized.durationInSeconds());
+    assertEquals(C1_AB, materialized.c1());
+    assertSame(materialized, materialized.materialize());
+    assertEquals(new DefaultRaptorTransfer(STOP_B, TIME_AB, C1_AB), materialized);
   }
 
   @Test
@@ -113,7 +119,7 @@ class RaptorTransferStoreTest {
 
     var it = subject.getTransfersFromStop(STOP_A);
     // toString is safe before the first next(), and next() fails after the last
-    assertThat(it.toString()).isNotEmpty();
+    assertFalse(it.toString().isEmpty());
     it.next();
     assertThat(it.toString()).contains("On-Street");
     assertThrows(NoSuchElementException.class, it::next);
@@ -125,7 +131,7 @@ class RaptorTransferStoreTest {
       .addTransfer(STOP_A, STOP_B, 100, 10)
       .build();
 
-    assertThat(subject.getTransfersFromStop(STOP_C).hasNext()).isFalse();
+    assertFalse(subject.getTransfersFromStop(STOP_C).hasNext());
   }
 
   @Test
@@ -134,8 +140,9 @@ class RaptorTransferStoreTest {
       .addTransfer(STOP_A, STOP_B, TIME_AB, C1_AB)
       .build();
 
-    assertThat(subject.toString()).isEqualTo(
-      "RaptorTransferStore{fromStops: RaptorTransfers{size: 3}, toStops: RaptorTransfers{size: 3}}"
+    assertEquals(
+      "RaptorTransferStore{fromStops: RaptorTransfers{size: 3}, toStops: RaptorTransfers{size: 3}}",
+      subject.toString()
     );
   }
 
@@ -146,9 +153,9 @@ class RaptorTransferStoreTest {
       .addTransfer(STOP_A, STOP_B, TIME_AB, C1_AB)
       .build();
 
-    assertThat(a).isEqualTo(a);
-    assertThat(a.hashCode()).isEqualTo(a.hashCode());
-    assertThat(a).isNotEqualTo(sameTransfers);
+    assertEquals(a, a);
+    assertEquals(a.hashCode(), a.hashCode());
+    assertNotEquals(sameTransfers, a);
   }
 
   private static List<TxEntry> collect(Iterator<? extends RaptorTransfer> it) {

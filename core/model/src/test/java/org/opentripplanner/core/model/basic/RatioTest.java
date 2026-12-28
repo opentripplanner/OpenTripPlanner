@@ -1,6 +1,8 @@
 package org.opentripplanner.core.model.basic;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
@@ -13,7 +15,7 @@ class RatioTest {
   @ParameterizedTest
   @ValueSource(doubles = { 0.0, 0.25, 0.5, 1.0 })
   void aRatioInTheRangeIsKept(double value) {
-    assertThat(Ratio.of(value).asDouble()).isEqualTo(value);
+    assertEquals(value, Ratio.of(value).asDouble());
   }
 
   @ParameterizedTest
@@ -49,38 +51,38 @@ class RatioTest {
 
     assertThat(Ratio.ofBoxed(null, errors::add)).isEmpty();
     assertThat(errors).isEmpty();
-    assertThat(Ratio.ofBoxed(0.4, errors::add).orElseThrow().asDouble()).isEqualTo(0.4);
+    assertEquals(0.4, Ratio.ofBoxed(0.4, errors::add).orElseThrow().asDouble());
   }
 
   @Test
   void theRatioIsRoundedToThreeDecimals() {
-    assertThat(Ratio.of(0.12345).asDouble()).isEqualTo(0.123);
-    assertThat(Ratio.of(0.12351).asDouble()).isEqualTo(0.124);
+    assertEquals(0.123, Ratio.of(0.12345).asDouble());
+    assertEquals(0.124, Ratio.of(0.12351).asDouble());
   }
 
   @Test
   void equalRatiosAreEqual() {
-    assertThat(Ratio.of(0.5)).isEqualTo(Ratio.of(0.5));
-    assertThat(Ratio.of(0.5).hashCode()).isEqualTo(Ratio.of(0.5).hashCode());
-    assertThat(Ratio.of(0.5)).isNotEqualTo(Ratio.of(0.6));
-    assertThat(Ratio.of(0.5)).isNotEqualTo(null);
+    assertEquals(Ratio.of(0.5), Ratio.of(0.5));
+    assertEquals(Ratio.of(0.5).hashCode(), Ratio.of(0.5).hashCode());
+    assertNotEquals(Ratio.of(0.6), Ratio.of(0.5));
+    assertNotEquals(null, Ratio.of(0.5));
   }
 
   @Test
   void aRatioIsNotEqualToTheNormalizedRatioOfTheSameValue() {
-    assertThat(Ratio.of(0.5)).isNotEqualTo(Ratio.of(0.5).normalize());
+    assertNotEquals(Ratio.of(0.5).normalize(), Ratio.of(0.5));
   }
 
   @Test
   void toStringIsTheValue() {
-    assertThat(Ratio.of(0.5).toString()).isEqualTo("0.5");
+    assertEquals("0.5", Ratio.of(0.5).toString());
   }
 
   @Test
   void normalizeRoundsToAStepOfFiveHundredths() {
-    assertThat(Ratio.of(0.12).normalize().asDouble()).isEqualTo(0.1);
-    assertThat(Ratio.of(0.13).normalize().asDouble()).isEqualTo(0.15);
-    assertThat(Ratio.of(0.0).normalize().asDouble()).isEqualTo(0.0);
-    assertThat(Ratio.of(1.0).normalize().asDouble()).isEqualTo(1.0);
+    assertEquals(0.1, Ratio.of(0.12).normalize().asDouble());
+    assertEquals(0.15, Ratio.of(0.13).normalize().asDouble());
+    assertEquals(0.0, Ratio.of(0.0).normalize().asDouble());
+    assertEquals(1.0, Ratio.of(1.0).normalize().asDouble());
   }
 }

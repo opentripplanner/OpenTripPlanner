@@ -1,6 +1,7 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Duration;
@@ -55,8 +56,8 @@ class TransferProfilesTest {
     );
 
     var profile = profiles.iterator().next();
-    assertThat(profile.id()).isEqualTo("derived");
-    assertThat(profile.userPreferences()).isEqualTo(request);
+    assertEquals("derived", profile.id());
+    assertEquals(request, profile.userPreferences());
   }
 
   @Test
@@ -77,8 +78,8 @@ class TransferProfilesTest {
     var ex = assertThrows(IllegalArgumentException.class, () ->
       TransferProfiles.of(parameters, new FakeTransferPathProvider(), FakeRequestMapper.INSTANCE)
     );
-    assertThat(ex).hasMessageThat().contains("'a'");
-    assertThat(ex).hasMessageThat().contains("'b'");
+    assertThat(ex.getMessage()).contains("'a'");
+    assertThat(ex.getMessage()).contains("'b'");
   }
 
   @Test
@@ -95,7 +96,7 @@ class TransferProfilesTest {
       FakeRequestMapper.INSTANCE
     );
 
-    assertThat(walk.id()).isEqualTo("my-walk");
+    assertEquals("my-walk", walk.id());
     assertThat(walk.toString()).contains("my-walk");
   }
 
@@ -158,8 +159,8 @@ class TransferProfilesTest {
     var ex = assertThrows(IllegalArgumentException.class, () ->
       TransferProfiles.of(parameters, new FakeTransferPathProvider(), FakeRequestMapper.INSTANCE)
     );
-    assertThat(ex).hasMessageThat().contains("'walk'");
-    assertThat(ex).hasMessageThat().contains("'same'");
+    assertThat(ex.getMessage()).contains("'walk'");
+    assertThat(ex.getMessage()).contains("'same'");
   }
 
   @Test
@@ -223,7 +224,7 @@ class TransferProfilesTest {
   void aProfileWithoutALimitUsesTheDefaultLimit() {
     var limits = reuseLimits(List.of(walk("walk", 2.0, null)));
 
-    assertThat(limits.get("walk")).isEqualTo(TransferParameters.DEFAULT_REUSE_LIMIT);
+    assertEquals(TransferParameters.DEFAULT_REUSE_LIMIT, limits.get("walk"));
   }
 
   @Test
@@ -232,8 +233,8 @@ class TransferProfilesTest {
       List.of(walk("walk", 2.0, LIMIT_A), walk("other", 3.0, LIMIT_B), walk("last", 4.0, null))
     );
 
-    assertThat(limits.get("walk")).isEqualTo(LIMIT_A);
-    assertThat(limits.get("other")).isEqualTo(LIMIT_B);
-    assertThat(limits.get("last")).isEqualTo(TransferParameters.DEFAULT_REUSE_LIMIT);
+    assertEquals(LIMIT_A, limits.get("walk"));
+    assertEquals(LIMIT_B, limits.get("other"));
+    assertEquals(TransferParameters.DEFAULT_REUSE_LIMIT, limits.get("last"));
   }
 }

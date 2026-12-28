@@ -1,6 +1,9 @@
 package org.opentripplanner.transfer.configure;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.transit.model._data.TransitRepositoryForTest.stopPattern;
 import static org.opentripplanner.transit.model._data.TransitRepositoryForTest.tripPattern;
 
@@ -40,65 +43,61 @@ class StreetTransferFactoryTest {
 
   @Test
   void aStopVisitedByAScheduledPatternIsATransferSource() {
-    assertThat(isSource(SCHEDULED)).isTrue();
+    assertTrue(isSource(SCHEDULED));
   }
 
   @Test
   void aStopNoPatternVisitsIsNotATransferSource() {
-    assertThat(isSource(UNUSED)).isFalse();
+    assertFalse(isSource(UNUSED));
   }
 
   @Test
   void aStopUsedByRealtimeOnlyIsATransferSourceWhenTheFeatureIsOn() {
     OTPFeature.IncludeStopsUsedRealTimeInTransfers.testOn(() ->
-      assertThat(isSource(REALTIME_ONLY)).isTrue()
+      assertTrue(isSource(REALTIME_ONLY))
     );
   }
 
   @Test
   void aStopUsedByRealtimeOnlyIsNotATransferSourceWhenTheFeatureIsOff() {
     OTPFeature.IncludeStopsUsedRealTimeInTransfers.testOff(() ->
-      assertThat(isSource(REALTIME_ONLY)).isFalse()
+      assertFalse(isSource(REALTIME_ONLY))
     );
   }
 
   @Test
   void anUnusedStopIsNotATransferSourceEvenWhenTheFeatureIsOn() {
-    OTPFeature.IncludeStopsUsedRealTimeInTransfers.testOn(() ->
-      assertThat(isSource(UNUSED)).isFalse()
-    );
+    OTPFeature.IncludeStopsUsedRealTimeInTransfers.testOn(() -> assertFalse(isSource(UNUSED)));
   }
 
   @Test
   void everyStopIsATransferSourceWhenConsideringPatternsIsOff() {
     OTPFeature.ConsiderPatternsForDirectTransfers.testOff(() -> {
-      assertThat(isSource(SCHEDULED)).isTrue();
-      assertThat(isSource(UNUSED)).isTrue();
-      assertThat(isSource(REALTIME_ONLY)).isTrue();
+      assertTrue(isSource(SCHEDULED));
+      assertTrue(isSource(UNUSED));
+      assertTrue(isSource(REALTIME_ONLY));
     });
   }
 
   @Test
   void aStopThatDoesNotAllowTransfersIsNeverATransferSource() {
     OTPFeature.ConsiderPatternsForDirectTransfers.testOff(() ->
-      assertThat(isSource(NO_TRANSFERS)).isFalse()
+      assertFalse(isSource(NO_TRANSFERS))
     );
-    OTPFeature.ConsiderPatternsForDirectTransfers.testOn(() ->
-      assertThat(isSource(NO_TRANSFERS)).isFalse()
-    );
+    OTPFeature.ConsiderPatternsForDirectTransfers.testOn(() -> assertFalse(isSource(NO_TRANSFERS)));
   }
 
   @Test
   void thePatternFilterKeepsOnlyTheClosestStopWithoutAlternativePaths() {
-    assertThat(StreetTransferFactory.mayBeClosed(parameters(false))).isNull();
+    assertNull(StreetTransferFactory.mayBeClosed(parameters(false)));
   }
 
   @Test
   void thePatternFilterKnowsThePathsThatMayBeClosedWithAlternativePaths() {
     var mayBeClosed = StreetTransferFactory.mayBeClosed(parameters(true));
 
-    assertThat(mayBeClosed).isNotNull();
-    assertThat(mayBeClosed.test(new NearbyStop(SCHEDULED.getId(), 0, List.of(), null))).isFalse();
+    assertNotNull(mayBeClosed);
+    assertFalse(mayBeClosed.test(new NearbyStop(SCHEDULED.getId(), 0, List.of(), null)));
   }
 
   private static TransferParameters<RouteRequest> parameters(boolean pathAlternatives) {

@@ -1,6 +1,6 @@
 package org.opentripplanner.updater.alert.siri.mapping;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.updater.alert.siri.mapping.SiriSeverityMapper.getAlertSeverityForSiriSeverity;
 
 import org.junit.jupiter.api.Test;
@@ -11,7 +11,7 @@ class SiriSeverityMapperTest {
 
   @Test
   void mapNullToWarning() {
-    assertThat(getAlertSeverityForSiriSeverity(null)).isEqualTo(AlertSeverity.WARNING);
+    assertEquals(AlertSeverity.WARNING, getAlertSeverityForSiriSeverity(null));
   }
 
   /**
@@ -20,33 +20,35 @@ class SiriSeverityMapperTest {
    */
   @Test
   void mapUndefinedToWarning() {
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.UNDEFINED)).isEqualTo(
-      AlertSeverity.WARNING
+    assertEquals(
+      AlertSeverity.WARNING,
+      getAlertSeverityForSiriSeverity(SeverityEnumeration.UNDEFINED)
     );
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.NORMAL)).isEqualTo(
-      AlertSeverity.WARNING
+    assertEquals(
+      AlertSeverity.WARNING,
+      getAlertSeverityForSiriSeverity(SeverityEnumeration.NORMAL)
     );
   }
 
   @Test
   void mapSeverities() {
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.UNKNOWN)).isEqualTo(
-      AlertSeverity.UNKNOWN_SEVERITY
+    assertEquals(
+      AlertSeverity.UNKNOWN_SEVERITY,
+      getAlertSeverityForSiriSeverity(SeverityEnumeration.UNKNOWN)
     );
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.NO_IMPACT)).isEqualTo(
-      AlertSeverity.INFO
+    assertEquals(
+      AlertSeverity.INFO,
+      getAlertSeverityForSiriSeverity(SeverityEnumeration.NO_IMPACT)
     );
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.VERY_SLIGHT)).isEqualTo(
-      AlertSeverity.VERY_SLIGHT
+    assertEquals(
+      AlertSeverity.VERY_SLIGHT,
+      getAlertSeverityForSiriSeverity(SeverityEnumeration.VERY_SLIGHT)
     );
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.SLIGHT)).isEqualTo(
-      AlertSeverity.SLIGHT
-    );
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.SEVERE)).isEqualTo(
-      AlertSeverity.SEVERE
-    );
-    assertThat(getAlertSeverityForSiriSeverity(SeverityEnumeration.VERY_SEVERE)).isEqualTo(
-      AlertSeverity.VERY_SEVERE
+    assertEquals(AlertSeverity.SLIGHT, getAlertSeverityForSiriSeverity(SeverityEnumeration.SLIGHT));
+    assertEquals(AlertSeverity.SEVERE, getAlertSeverityForSiriSeverity(SeverityEnumeration.SEVERE));
+    assertEquals(
+      AlertSeverity.VERY_SEVERE,
+      getAlertSeverityForSiriSeverity(SeverityEnumeration.VERY_SEVERE)
     );
   }
 }

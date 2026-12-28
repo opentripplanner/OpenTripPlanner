@@ -1,6 +1,6 @@
 package org.opentripplanner.core.model.basic;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
@@ -22,16 +22,16 @@ class LogaritmicScaleTest {
     double half = 4.099021;
     var subject = new LogaritmicScale(0.0, 25.0);
 
-    assertThat(subject.normalizedDistance(0.0, 0.0)).isZero();
-    assertThat(subject.normalizedDistance(10.0, 10.0)).isZero();
-    assertThat(subject.normalizedDistance(25.0, 25.0)).isZero();
+    assertEquals(0.0, subject.normalizedDistance(0.0, 0.0));
+    assertEquals(0.0, subject.normalizedDistance(10.0, 10.0));
+    assertEquals(0.0, subject.normalizedDistance(25.0, 25.0));
 
-    assertThat(subject.normalizedDistance(0.0, 25.0)).isWithin(EPSILON).of(1.0);
-    assertThat(subject.normalizedDistance(25.0, 0.0)).isWithin(EPSILON).of(1.0);
+    assertEquals(1.0, subject.normalizedDistance(0.0, 25.0), EPSILON);
+    assertEquals(1.0, subject.normalizedDistance(25.0, 0.0), EPSILON);
 
-    assertThat(subject.normalizedDistance(0.0, half)).isWithin(EPSILON).of(0.5);
-    assertThat(subject.normalizedDistance(half, 0.0)).isWithin(EPSILON).of(0.5);
-    assertThat(subject.normalizedDistance(half, 25.0)).isWithin(EPSILON).of(0.5);
-    assertThat(subject.normalizedDistance(25.0, half)).isWithin(EPSILON).of(0.5);
+    assertEquals(0.5, subject.normalizedDistance(0.0, half), EPSILON);
+    assertEquals(0.5, subject.normalizedDistance(half, 0.0), EPSILON);
+    assertEquals(0.5, subject.normalizedDistance(half, 25.0), EPSILON);
+    assertEquals(0.5, subject.normalizedDistance(25.0, half), EPSILON);
   }
 }

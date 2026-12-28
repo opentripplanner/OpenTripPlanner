@@ -53,8 +53,8 @@ class ImmutableTrieMapTest {
     assertThat(subject).containsExactly("A", 1, "B", 2);
     assertEquals(2, subject.size());
     assertEquals(1, subject.get("A"));
-    assertThat(subject.containsKey("B")).isTrue();
-    assertThat(subject.containsKey("C")).isFalse();
+    assertTrue(subject.containsKey("B"));
+    assertFalse(subject.containsKey("C"));
   }
 
   @Test

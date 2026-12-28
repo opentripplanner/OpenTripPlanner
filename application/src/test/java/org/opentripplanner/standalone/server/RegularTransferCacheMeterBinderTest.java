@@ -1,6 +1,7 @@
 package org.opentripplanner.standalone.server;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -28,19 +29,15 @@ class RegularTransferCacheMeterBinderTest {
     metrics.loadFailures.set(1);
     metrics.loadNanos.set(TimeUnit.SECONDS.toNanos(10));
 
-    assertThat(registry.get("cache.size").gauge().value()).isEqualTo(7.0);
-    assertThat(registry.get("cache.gets").tag("result", "hit").functionCounter().count()).isEqualTo(
-      30.0
-    );
-    assertThat(
-      registry.get("cache.gets").tag("result", "miss").functionCounter().count()
-    ).isEqualTo(5.0);
-    assertThat(registry.get("cache.puts").functionCounter().count()).isEqualTo(4.0);
-    assertThat(registry.get("cache.evictions").functionCounter().count()).isEqualTo(2.0);
+    assertEquals(7.0, registry.get("cache.size").gauge().value());
+    assertEquals(30.0, registry.get("cache.gets").tag("result", "hit").functionCounter().count());
+    assertEquals(5.0, registry.get("cache.gets").tag("result", "miss").functionCounter().count());
+    assertEquals(4.0, registry.get("cache.puts").functionCounter().count());
+    assertEquals(2.0, registry.get("cache.evictions").functionCounter().count());
     var load = registry.get("cache.load.duration").functionTimer();
     // The creations and the failures
-    assertThat(load.count()).isEqualTo(5.0);
-    assertThat(load.totalTime(TimeUnit.SECONDS)).isEqualTo(10.0);
+    assertEquals(5.0, load.count());
+    assertEquals(10.0, load.totalTime(TimeUnit.SECONDS));
 
     // Nothing is tagged by key, so the number of meters does not depend on the requests
     assertThat(registry.getMeters()).hasSize(6);

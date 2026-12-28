@@ -1,7 +1,10 @@
 package org.opentripplanner.transfer.streetadapter;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Ratio;
@@ -35,11 +38,11 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(PREFERENCES, base);
 
-    assertThat(request.preferences().walk().speed()).isEqualTo(1.1);
-    assertThat(request.preferences().walk().reluctance()).isEqualTo(3.0);
-    assertThat(request.journey().transfer().mode()).isEqualTo(StreetMode.WALK);
+    assertEquals(1.1, request.preferences().walk().speed());
+    assertEquals(3.0, request.preferences().walk().reluctance());
+    assertEquals(StreetMode.WALK, request.journey().transfer().mode());
     // The rest of the base request is kept
-    assertThat(request.numItineraries()).isEqualTo(7);
+    assertEquals(7, request.numItineraries());
   }
 
   @Test
@@ -51,15 +54,15 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(PREFERENCES, base);
 
-    assertThat(request.preferences().walk().speed()).isEqualTo(1.1);
-    assertThat(request.preferences().walk().reluctance()).isEqualTo(3.0);
+    assertEquals(1.1, request.preferences().walk().speed());
+    assertEquals(3.0, request.preferences().walk().reluctance());
   }
 
   @Test
   void toUserPreferencesIsTheInverseOfToRequest() {
     var request = SUBJECT.toRequest(PREFERENCES, RouteRequest.defaultValue());
 
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(PREFERENCES);
+    assertEquals(PREFERENCES, SUBJECT.toUserPreferences(request));
   }
 
   @Test
@@ -69,11 +72,12 @@ class RegularTransferPreferencesMapperTest {
       .withPreferences(p -> p.withWalk(w -> w.withSpeed(1.2).withReluctance(4.0)))
       .buildDefault();
 
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(
+    assertEquals(
       WalkPreferences.of()
         .withSpeed(Speed.ofMetersPerSecond(1.2))
         .withReluctance(Reluctance.of(4.0))
-        .build()
+        .build(),
+      SUBJECT.toUserPreferences(request)
     );
   }
 
@@ -89,12 +93,13 @@ class RegularTransferPreferencesMapperTest {
       )
       .buildDefault();
 
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(
+    assertEquals(
       WheelchairPreferences.of()
         .withSpeed(Speed.ofMetersPerSecond(0.9))
         .withReluctance(Reluctance.of(4.0))
         .withSafetyFactor(Ratio.of(0.4).normalize())
-        .build()
+        .build(),
+      SUBJECT.toUserPreferences(request)
     );
   }
 
@@ -108,12 +113,12 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(preferences, RouteRequest.defaultValue());
 
-    assertThat(request.journey().wheelchair()).isTrue();
-    assertThat(request.journey().transfer().mode()).isEqualTo(StreetMode.WALK);
-    assertThat(request.preferences().wheelchair().speed()).isEqualTo(0.9);
-    assertThat(request.preferences().wheelchair().reluctance()).isEqualTo(4.0);
-    assertThat(request.preferences().wheelchair().safetyFactor()).isEqualTo(0.4);
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(preferences);
+    assertTrue(request.journey().wheelchair());
+    assertEquals(StreetMode.WALK, request.journey().transfer().mode());
+    assertEquals(0.9, request.preferences().wheelchair().speed());
+    assertEquals(4.0, request.preferences().wheelchair().reluctance());
+    assertEquals(0.4, request.preferences().wheelchair().safetyFactor());
+    assertEquals(preferences, SUBJECT.toUserPreferences(request));
   }
 
   @Test
@@ -125,7 +130,7 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(PREFERENCES, base);
 
-    assertThat(request.journey().wheelchair()).isFalse();
+    assertFalse(request.journey().wheelchair());
   }
 
   @Test
@@ -152,11 +157,12 @@ class RegularTransferPreferencesMapperTest {
       )
       .buildDefault();
 
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(
+    assertEquals(
       BicyclePreferences.of()
         .withSpeed(Speed.ofMetersPerSecond(6.0))
         .withReluctance(Reluctance.of(3.0))
-        .build()
+        .build(),
+      SUBJECT.toUserPreferences(request)
     );
   }
 
@@ -169,11 +175,11 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(preferences, RouteRequest.defaultValue());
 
-    assertThat(request.journey().transfer().mode()).isEqualTo(StreetMode.BIKE);
-    assertThat(request.journey().wheelchair()).isFalse();
-    assertThat(request.preferences().bike().speed()).isEqualTo(6.0);
-    assertThat(request.preferences().bike().reluctance()).isEqualTo(3.0);
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(preferences);
+    assertEquals(StreetMode.BIKE, request.journey().transfer().mode());
+    assertFalse(request.journey().wheelchair());
+    assertEquals(6.0, request.preferences().bike().speed());
+    assertEquals(3.0, request.preferences().bike().reluctance());
+    assertEquals(preferences, SUBJECT.toUserPreferences(request));
   }
 
   @Test
@@ -190,8 +196,8 @@ class RegularTransferPreferencesMapperTest {
     );
     var walk = (WalkPreferences) SUBJECT.toUserPreferences(TransferProfileType.WALK, request);
 
-    assertThat(bicycle.speed()).isEqualTo(Speed.ofMetersPerSecond(6.0));
-    assertThat(walk.speed()).isEqualTo(Speed.ofMetersPerSecond(1.0));
+    assertEquals(Speed.ofMetersPerSecond(6.0), bicycle.speed());
+    assertEquals(Speed.ofMetersPerSecond(1.0), walk.speed());
   }
 
   @Test
@@ -202,8 +208,9 @@ class RegularTransferPreferencesMapperTest {
       .withPreferences(p -> p.withCar(c -> c.withReluctance(3.0)))
       .buildDefault();
 
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(
-      CarPreferences.of().withReluctance(Reluctance.of(3.0)).build()
+    assertEquals(
+      CarPreferences.of().withReluctance(Reluctance.of(3.0)).build(),
+      SUBJECT.toUserPreferences(request)
     );
   }
 
@@ -213,10 +220,10 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(preferences, RouteRequest.defaultValue());
 
-    assertThat(request.journey().transfer().mode()).isEqualTo(StreetMode.CAR);
-    assertThat(request.journey().wheelchair()).isFalse();
-    assertThat(request.preferences().car().reluctance()).isEqualTo(3.0);
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(preferences);
+    assertEquals(StreetMode.CAR, request.journey().transfer().mode());
+    assertFalse(request.journey().wheelchair());
+    assertEquals(3.0, request.preferences().car().reluctance());
+    assertEquals(preferences, SUBJECT.toUserPreferences(request));
   }
 
   @Test
@@ -233,9 +240,7 @@ class RegularTransferPreferencesMapperTest {
 
     var bicycle = (BicyclePreferences) SUBJECT.toUserPreferences(request);
 
-    assertThat(bicycle.walk()).isEqualTo(
-      BicycleWalk.of(Speed.ofMetersPerSecond(0.9), Reluctance.of(7.0))
-    );
+    assertEquals(BicycleWalk.of(Speed.ofMetersPerSecond(0.9), Reluctance.of(7.0)), bicycle.walk());
   }
 
   @Test
@@ -246,9 +251,9 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(preferences, RouteRequest.defaultValue());
 
-    assertThat(request.preferences().bike().walking().speed()).isEqualTo(0.9);
-    assertThat(request.preferences().bike().walking().reluctance()).isEqualTo(7.0);
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(preferences);
+    assertEquals(0.9, request.preferences().bike().walking().speed());
+    assertEquals(7.0, request.preferences().bike().walking().reluctance());
+    assertEquals(preferences, SUBJECT.toUserPreferences(request));
   }
 
   @Test
@@ -260,7 +265,7 @@ class RegularTransferPreferencesMapperTest {
 
     var walk = (WalkPreferences) SUBJECT.toUserPreferences(walkRequest);
 
-    assertThat(walk.safetyFactor()).isEqualTo(Ratio.of(0.4).normalize());
+    assertEquals(Ratio.of(0.4).normalize(), walk.safetyFactor());
   }
 
   @Test
@@ -275,8 +280,9 @@ class RegularTransferPreferencesMapperTest {
       .withPreferences(p -> p.withWalk(w -> w.withSafetyFactor(0.4)))
       .buildDefault();
 
-    assertThat(SUBJECT.toUserPreferences(safeWheelchairRequest)).isEqualTo(
-      SUBJECT.toUserPreferences(wheelchairRequest)
+    assertEquals(
+      SUBJECT.toUserPreferences(wheelchairRequest),
+      SUBJECT.toUserPreferences(safeWheelchairRequest)
     );
   }
 
@@ -291,22 +297,25 @@ class RegularTransferPreferencesMapperTest {
     var walkRequest = SUBJECT.toRequest(walk, RouteRequest.defaultValue());
     var wheelchairRequest = SUBJECT.toRequest(WheelchairPreferences.DEFAULT, base);
 
-    assertThat(walkRequest.preferences().walk().safetyFactor()).isEqualTo(0.4);
+    assertEquals(0.4, walkRequest.preferences().walk().safetyFactor());
     // The safety factor of the base request is kept for a wheelchair request
-    assertThat(wheelchairRequest.preferences().walk().safetyFactor()).isEqualTo(0.2);
-    assertThat(SUBJECT.toUserPreferences(walkRequest)).isEqualTo(walk);
+    assertEquals(0.2, wheelchairRequest.preferences().walk().safetyFactor());
+    assertEquals(walk, SUBJECT.toUserPreferences(walkRequest));
   }
 
   @Test
   void theOptimizationTypesOfABikeRequestAreTrianglesWithOneValueOfOne() {
-    assertThat(optimizeOf(VehicleRoutingOptimizeType.SHORTEST_DURATION)).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0)
+    assertEquals(
+      TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0),
+      optimizeOf(VehicleRoutingOptimizeType.SHORTEST_DURATION)
     );
-    assertThat(optimizeOf(VehicleRoutingOptimizeType.FLAT_STREETS)).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0)
+    assertEquals(
+      TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0),
+      optimizeOf(VehicleRoutingOptimizeType.FLAT_STREETS)
     );
-    assertThat(optimizeOf(VehicleRoutingOptimizeType.SAFE_STREETS)).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0)
+    assertEquals(
+      TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0),
+      optimizeOf(VehicleRoutingOptimizeType.SAFE_STREETS)
     );
   }
 
@@ -326,7 +335,7 @@ class RegularTransferPreferencesMapperTest {
 
     var bicycle = (BicyclePreferences) SUBJECT.toUserPreferences(request);
 
-    assertThat(bicycle.optimize()).isEqualTo(TimeSlopeSafetyTrianglePreference.of(0.2, 0.3, 0.5));
+    assertEquals(TimeSlopeSafetyTrianglePreference.of(0.2, 0.3, 0.5), bicycle.optimize());
   }
 
   @Test
@@ -345,7 +354,7 @@ class RegularTransferPreferencesMapperTest {
 
     var bicycle = (BicyclePreferences) SUBJECT.toUserPreferences(request);
 
-    assertThat(bicycle.optimize()).isEqualTo(TimeSlopeSafetyTrianglePreference.of(1.0, 1.0, 1.0));
+    assertEquals(TimeSlopeSafetyTrianglePreference.of(1.0, 1.0, 1.0), bicycle.optimize());
   }
 
   @Test
@@ -356,13 +365,11 @@ class RegularTransferPreferencesMapperTest {
 
     var request = SUBJECT.toRequest(preferences, RouteRequest.defaultValue());
 
-    assertThat(request.preferences().bike().optimizeType()).isEqualTo(
-      VehicleRoutingOptimizeType.TRIANGLE
-    );
-    assertThat(request.preferences().bike().optimizeTriangle().time()).isEqualTo(0.2);
-    assertThat(request.preferences().bike().optimizeTriangle().slope()).isEqualTo(0.3);
-    assertThat(request.preferences().bike().optimizeTriangle().safety()).isEqualTo(0.5);
-    assertThat(SUBJECT.toUserPreferences(request)).isEqualTo(preferences);
+    assertEquals(VehicleRoutingOptimizeType.TRIANGLE, request.preferences().bike().optimizeType());
+    assertEquals(0.2, request.preferences().bike().optimizeTriangle().time());
+    assertEquals(0.3, request.preferences().bike().optimizeTriangle().slope());
+    assertEquals(0.5, request.preferences().bike().optimizeTriangle().safety());
+    assertEquals(preferences, SUBJECT.toUserPreferences(request));
   }
 
   private static TimeSlopeSafetyTrianglePreference optimizeOf(VehicleRoutingOptimizeType type) {

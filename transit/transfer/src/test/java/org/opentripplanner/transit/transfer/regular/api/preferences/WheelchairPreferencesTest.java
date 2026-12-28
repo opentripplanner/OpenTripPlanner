@@ -1,6 +1,9 @@
 package org.opentripplanner.transit.transfer.regular.api.preferences;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Reluctance;
@@ -18,25 +21,25 @@ class WheelchairPreferencesTest {
     var subject = preferences(1.3, 2.0);
     var same = preferences(1.3, 2.0);
 
-    assertThat(same).isNotSameInstanceAs(subject);
-    assertThat(same).isEqualTo(subject);
-    assertThat(same.hashCode()).isEqualTo(subject.hashCode());
+    assertNotSame(subject, same);
+    assertEquals(subject, same);
+    assertEquals(subject.hashCode(), same.hashCode());
   }
 
   @Test
   void preferencesWithDifferentValuesAreNotEqual() {
     var subject = preferences(1.3, 2.0);
 
-    assertThat(preferences(1.3, 3.0)).isNotEqualTo(subject);
-    assertThat(preferences(1.5, 2.0)).isNotEqualTo(subject);
+    assertNotEquals(subject, preferences(1.3, 3.0));
+    assertNotEquals(subject, preferences(1.5, 2.0));
   }
 
   @Test
   void distanceToSelfIsZero() {
     var subject = preferences(1.3, 2.0);
 
-    assertThat(subject.normalizedDistance(subject)).isEqualTo(0.0);
-    assertThat(subject.normalizedDistance(preferences(1.3, 2.0))).isEqualTo(0.0);
+    assertEquals(0.0, subject.normalizedDistance(subject));
+    assertEquals(0.0, subject.normalizedDistance(preferences(1.3, 2.0)));
   }
 
   @Test
@@ -46,11 +49,9 @@ class WheelchairPreferencesTest {
     AbstractUserPreferences<?> sameReluctance = preferences(1.5, 2.0);
     AbstractUserPreferences<?> bothDiffer = preferences(1.5, 3.0);
 
-    assertThat(subject.normalizedDistance(sameSpeed)).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(sameReluctance)).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(bothDiffer)).isGreaterThan(
-      subject.normalizedDistance(sameSpeed)
-    );
+    assertTrue(subject.normalizedDistance(sameSpeed) > 0.0);
+    assertTrue(subject.normalizedDistance(sameReluctance) > 0.0);
+    assertTrue(subject.normalizedDistance(bothDiffer) > subject.normalizedDistance(sameSpeed));
   }
 
   @Test
@@ -59,9 +60,7 @@ class WheelchairPreferencesTest {
     var other = preferences(1.5, 3.0);
     AbstractUserPreferences<?> abstractSubject = subject;
 
-    assertThat(subject.normalizedDistance(other)).isEqualTo(
-      abstractSubject.normalizedDistance(other)
-    );
+    assertEquals(abstractSubject.normalizedDistance(other), subject.normalizedDistance(other));
   }
 
   @Test
@@ -72,9 +71,9 @@ class WheelchairPreferencesTest {
       .withReluctance(Reluctance.of(2.0))
       .build();
 
-    assertThat(subject).isNotEqualTo(walk);
-    assertThat(subject.type()).isEqualTo(TransferProfileType.WHEELCHAIR);
-    assertThat(subject.normalizedDistance(walk)).isGreaterThan(100.0);
+    assertNotEquals(walk, subject);
+    assertEquals(TransferProfileType.WHEELCHAIR, subject.type());
+    assertTrue(subject.normalizedDistance(walk) > 100.0);
   }
 
   private static WheelchairPreferences preferences(double speed, double reluctance) {
@@ -93,7 +92,7 @@ class WheelchairPreferencesTest {
     var faster = base.copyOf().withSpeed(Speed.ofMetersPerSecond(1.4)).build();
     var avoidWalking = base.copyOf().withReluctance(Reluctance.of(2.5)).build();
 
-    assertThat(base.normalizedDistance(faster)).isWithin(1e-9).of(0.1);
-    assertThat(base.normalizedDistance(avoidWalking)).isWithin(1e-9).of(0.1);
+    assertEquals(0.1, base.normalizedDistance(faster), 1e-9);
+    assertEquals(0.1, base.normalizedDistance(avoidWalking), 1e-9);
   }
 }

@@ -1,7 +1,10 @@
 package org.opentripplanner.transit.transfer.regular.api.maxduration;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.Set;
@@ -34,12 +37,12 @@ class MaxDurationsPreferenceTest {
 
   @Test
   void keepsTheMaxDuration() {
-    assertThat(MaxDurationsPreference.of(Duration.ofMinutes(45)).longestDuration()).isEqualTo(D45);
+    assertEquals(D45, MaxDurationsPreference.of(Duration.ofMinutes(45)).longestDuration());
   }
 
   @Test
   void equalDurationsAreEqual() {
-    assertThat(MaxDurationsPreference.of(D30)).isEqualTo(MaxDurationsPreference.DEFAULT);
+    assertEquals(MaxDurationsPreference.DEFAULT, MaxDurationsPreference.of(D30));
   }
 
   @Test
@@ -56,17 +59,21 @@ class MaxDurationsPreferenceTest {
 
   @Test
   void theDefaultIsThirtyMinutesInTheWayOfTheType() {
-    assertThat(MaxDurationsPreference.defaultFor(TransferProfileType.WALK)).isEqualTo(
-      new PlainMaxDuration(D30)
+    assertEquals(
+      new PlainMaxDuration(D30),
+      MaxDurationsPreference.defaultFor(TransferProfileType.WALK)
     );
-    assertThat(MaxDurationsPreference.defaultFor(TransferProfileType.WHEELCHAIR)).isEqualTo(
-      new PlainMaxDuration(D30)
+    assertEquals(
+      new PlainMaxDuration(D30),
+      MaxDurationsPreference.defaultFor(TransferProfileType.WHEELCHAIR)
     );
-    assertThat(MaxDurationsPreference.defaultFor(TransferProfileType.BICYCLE)).isEqualTo(
-      new BicycleMaxDurations(null, D30, null)
+    assertEquals(
+      new BicycleMaxDurations(null, D30, null),
+      MaxDurationsPreference.defaultFor(TransferProfileType.BICYCLE)
     );
-    assertThat(MaxDurationsPreference.defaultFor(TransferProfileType.CAR)).isEqualTo(
-      new CarMaxDuration(D30)
+    assertEquals(
+      new CarMaxDuration(D30),
+      MaxDurationsPreference.defaultFor(TransferProfileType.CAR)
     );
   }
 
@@ -75,36 +82,36 @@ class MaxDurationsPreferenceTest {
     var subject = new PlainMaxDuration(D30);
     assertThat(subject.searchLimit(NONE)).hasValue(D30);
     assertThat(subject.searchLimit(CAR)).hasValue(D30);
-    assertThat(subject.hasTransfersFrom(NONE)).isTrue();
-    assertThat(subject.accepts(MIN_30, NONE, NONE)).isTrue();
-    assertThat(subject.accepts(MIN_30 + 1, CAR, CAR)).isFalse();
+    assertTrue(subject.hasTransfersFrom(NONE));
+    assertTrue(subject.accepts(MIN_30, NONE, NONE));
+    assertFalse(subject.accepts(MIN_30 + 1, CAR, CAR));
   }
 
   @Test
   void carHasTransfersBetweenStopsThatAllowCarsOnly() {
     var subject = new CarMaxDuration(Duration.ofHours(3));
-    assertThat(subject.maxDuration()).isEqualTo(Duration.ofHours(3));
+    assertEquals(Duration.ofHours(3), subject.maxDuration());
     assertThat(subject.searchLimit(CAR)).hasValue(Duration.ofHours(3));
     assertThat(subject.searchLimit(BICYCLE_AND_CAR)).hasValue(Duration.ofHours(3));
-    assertThat(subject.hasTransfersFrom(CAR)).isTrue();
+    assertTrue(subject.hasTransfersFrom(CAR));
 
     assertThat(subject.searchLimit(NONE)).isEmpty();
     assertThat(subject.searchLimit(BICYCLE)).isEmpty();
-    assertThat(subject.hasTransfersFrom(NONE)).isFalse();
+    assertFalse(subject.hasTransfersFrom(NONE));
 
-    assertThat(subject.accepts(60, CAR, CAR)).isTrue();
-    assertThat(subject.accepts(3 * 3600, CAR, CAR)).isTrue();
-    assertThat(subject.accepts(3 * 3600 + 1, CAR, CAR)).isFalse();
-    assertThat(subject.accepts(60, CAR, NONE)).isFalse();
-    assertThat(subject.accepts(60, NONE, CAR)).isFalse();
-    assertThat(subject.accepts(60, BICYCLE, BICYCLE)).isFalse();
+    assertTrue(subject.accepts(60, CAR, CAR));
+    assertTrue(subject.accepts(3 * 3600, CAR, CAR));
+    assertFalse(subject.accepts(3 * 3600 + 1, CAR, CAR));
+    assertFalse(subject.accepts(60, CAR, NONE));
+    assertFalse(subject.accepts(60, NONE, CAR));
+    assertFalse(subject.accepts(60, BICYCLE, BICYCLE));
   }
 
   @Test
   void bicycleLongestDurationIsTheLongestOfTheLimits() {
-    assertThat(BICYCLE_ALL.longestDuration()).isEqualTo(D60);
-    assertThat(new BicycleMaxDurations(D20, D45, null).longestDuration()).isEqualTo(D45);
-    assertThat(new BicycleMaxDurations(D20, null, null).longestDuration()).isEqualTo(D20);
+    assertEquals(D60, BICYCLE_ALL.longestDuration());
+    assertEquals(D45, new BicycleMaxDurations(D20, D45, null).longestDuration());
+    assertEquals(D20, new BicycleMaxDurations(D20, null, null).longestDuration());
   }
 
   @Test
@@ -113,45 +120,45 @@ class MaxDurationsPreferenceTest {
     assertThat(BICYCLE_ALL.searchLimit(BICYCLE)).hasValue(D45);
     assertThat(BICYCLE_ALL.searchLimit(CAR)).hasValue(D60);
     assertThat(BICYCLE_ALL.searchLimit(BICYCLE_AND_CAR)).hasValue(D60);
-    assertThat(BICYCLE_ALL.hasTransfersFrom(NONE)).isTrue();
+    assertTrue(BICYCLE_ALL.hasTransfersFrom(NONE));
   }
 
   @Test
   void bicycleAcceptsTheAllStopsLimitBetweenAnyStops() {
-    assertThat(BICYCLE_ALL.accepts(20 * 60, NONE, NONE)).isTrue();
-    assertThat(BICYCLE_ALL.accepts(20 * 60 + 1, NONE, NONE)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(20 * 60 + 1, BICYCLE, NONE)).isFalse();
+    assertTrue(BICYCLE_ALL.accepts(20 * 60, NONE, NONE));
+    assertFalse(BICYCLE_ALL.accepts(20 * 60 + 1, NONE, NONE));
+    assertFalse(BICYCLE_ALL.accepts(20 * 60 + 1, BICYCLE, NONE));
   }
 
   @Test
   void bicycleAcceptsALongerTransferBetweenStopsThatAllowBicycles() {
-    assertThat(BICYCLE_ALL.accepts(MIN_40, BICYCLE, BICYCLE)).isTrue();
-    assertThat(BICYCLE_ALL.accepts(MIN_45, BICYCLE, BICYCLE)).isTrue();
-    assertThat(BICYCLE_ALL.accepts(MIN_45 + 1, BICYCLE, BICYCLE)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_40, BICYCLE, NONE)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_40, NONE, BICYCLE)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_40, BICYCLE, CAR)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_40, BICYCLE, BICYCLE_AND_CAR)).isTrue();
+    assertTrue(BICYCLE_ALL.accepts(MIN_40, BICYCLE, BICYCLE));
+    assertTrue(BICYCLE_ALL.accepts(MIN_45, BICYCLE, BICYCLE));
+    assertFalse(BICYCLE_ALL.accepts(MIN_45 + 1, BICYCLE, BICYCLE));
+    assertFalse(BICYCLE_ALL.accepts(MIN_40, BICYCLE, NONE));
+    assertFalse(BICYCLE_ALL.accepts(MIN_40, NONE, BICYCLE));
+    assertFalse(BICYCLE_ALL.accepts(MIN_40, BICYCLE, CAR));
+    assertTrue(BICYCLE_ALL.accepts(MIN_40, BICYCLE, BICYCLE_AND_CAR));
   }
 
   @Test
   void bicycleAcceptsALongerTransferBetweenStopsThatAllowCars() {
-    assertThat(BICYCLE_ALL.accepts(MIN_60, CAR, CAR)).isTrue();
-    assertThat(BICYCLE_ALL.accepts(MIN_60 + 1, CAR, CAR)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_60, CAR, NONE)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_60, NONE, CAR)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_60, CAR, BICYCLE)).isFalse();
-    assertThat(BICYCLE_ALL.accepts(MIN_60, BICYCLE_AND_CAR, BICYCLE_AND_CAR)).isTrue();
+    assertTrue(BICYCLE_ALL.accepts(MIN_60, CAR, CAR));
+    assertFalse(BICYCLE_ALL.accepts(MIN_60 + 1, CAR, CAR));
+    assertFalse(BICYCLE_ALL.accepts(MIN_60, CAR, NONE));
+    assertFalse(BICYCLE_ALL.accepts(MIN_60, NONE, CAR));
+    assertFalse(BICYCLE_ALL.accepts(MIN_60, CAR, BICYCLE));
+    assertTrue(BICYCLE_ALL.accepts(MIN_60, BICYCLE_AND_CAR, BICYCLE_AND_CAR));
   }
 
   @Test
   void theBicycleAndCarLimitsAreIndependent() {
     var carOnly = new BicycleMaxDurations(D20, null, D60);
-    assertThat(carOnly.accepts(MIN_40, BICYCLE, BICYCLE)).isFalse();
-    assertThat(carOnly.accepts(MIN_40, CAR, CAR)).isTrue();
+    assertFalse(carOnly.accepts(MIN_40, BICYCLE, BICYCLE));
+    assertTrue(carOnly.accepts(MIN_40, CAR, CAR));
     var bicycleOnly = new BicycleMaxDurations(D20, D45, null);
-    assertThat(bicycleOnly.accepts(MIN_40, CAR, CAR)).isFalse();
-    assertThat(bicycleOnly.accepts(MIN_40, BICYCLE, BICYCLE)).isTrue();
+    assertFalse(bicycleOnly.accepts(MIN_40, CAR, CAR));
+    assertTrue(bicycleOnly.accepts(MIN_40, BICYCLE, BICYCLE));
   }
 
   @Test
@@ -159,12 +166,12 @@ class MaxDurationsPreferenceTest {
     var subject = new BicycleMaxDurations(null, D45, D60);
 
     assertThat(subject.searchLimit(NONE)).isEmpty();
-    assertThat(subject.hasTransfersFrom(NONE)).isFalse();
+    assertFalse(subject.hasTransfersFrom(NONE));
     assertThat(subject.searchLimit(BICYCLE)).hasValue(D45);
     assertThat(subject.searchLimit(CAR)).hasValue(D60);
-    assertThat(subject.accepts(60, NONE, NONE)).isFalse();
-    assertThat(subject.accepts(60, BICYCLE, BICYCLE)).isTrue();
-    assertThat(subject.accepts(60, BICYCLE, NONE)).isFalse();
+    assertFalse(subject.accepts(60, NONE, NONE));
+    assertTrue(subject.accepts(60, BICYCLE, BICYCLE));
+    assertFalse(subject.accepts(60, BICYCLE, NONE));
   }
 
   @Test
@@ -179,8 +186,8 @@ class MaxDurationsPreferenceTest {
     assertThrows(IllegalArgumentException.class, () -> new BicycleMaxDurations(D30, null, D30));
     assertThrows(IllegalArgumentException.class, () -> new BicycleMaxDurations(D45, null, D30));
     // The limits of the allowed stops have no relation to each other
-    assertThat(new BicycleMaxDurations(D20, D60, D45).maxDurationAllowsCar()).isEqualTo(D45);
-    assertThat(new BicycleMaxDurations(D20, D45, D60).maxDuration()).isEqualTo(D45);
+    assertEquals(D45, new BicycleMaxDurations(D20, D60, D45).maxDurationAllowsCar());
+    assertEquals(D45, new BicycleMaxDurations(D20, D45, D60).maxDuration());
   }
 
   @Test

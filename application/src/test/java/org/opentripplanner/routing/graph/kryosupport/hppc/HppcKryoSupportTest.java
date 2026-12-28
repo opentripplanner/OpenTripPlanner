@@ -1,6 +1,7 @@
 package org.opentripplanner.routing.graph.kryosupport.hppc;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.opentripplanner.routing.graph.kryosupport.KryoTestHelper.write;
 
@@ -33,8 +34,8 @@ class HppcKryoSupportTest {
   @MethodSource("unsupportedTypes")
   void unsupportedTypeIsRejectedOnWrite(Object container) {
     var ex = assertThrows(RuntimeException.class, () -> write(container));
-    assertThat(rootCause(ex)).isInstanceOf(UnsupportedOperationException.class);
-    assertThat(rootCause(ex)).hasMessageThat().contains(container.getClass().getName());
+    assertInstanceOf(UnsupportedOperationException.class, rootCause(ex));
+    assertThat(rootCause(ex).getMessage()).contains(container.getClass().getName());
   }
 
   @Test

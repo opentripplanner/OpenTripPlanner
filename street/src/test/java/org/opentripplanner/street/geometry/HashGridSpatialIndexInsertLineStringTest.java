@@ -3,6 +3,7 @@ package org.opentripplanner.street.geometry;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.carrotsearch.hppc.LongHashSet;
 import com.carrotsearch.hppc.cursors.LongCursor;
@@ -322,7 +323,7 @@ class HashGridSpatialIndexInsertLineStringTest {
     unitIndex.insert(lineString, "line");
     unitIndex.insert(line(0.0, 0.0, 1.0, 0.0), "other");
 
-    assertThat(unitIndex.remove(lineString.getEnvelopeInternal(), "line")).isTrue();
+    assertTrue(unitIndex.remove(lineString.getEnvelopeInternal(), "line"));
 
     assertThat(unitIndex.query(lineString.getEnvelopeInternal())).containsExactly("other");
     assertThat(unitIndex.toString()).contains("2 bins allocated, 1 objs, 2 entries");
@@ -342,8 +343,8 @@ class HashGridSpatialIndexInsertLineStringTest {
 
     long columns = Math.round(x2 / DEFAULT_X_BIN_SIZE) - Math.round(x1 / DEFAULT_X_BIN_SIZE) + 1;
     long rows = Math.round(y2 / DEFAULT_Y_BIN_SIZE) - Math.round(y1 / DEFAULT_Y_BIN_SIZE) + 1;
-    assertThat(columns * rows).isGreaterThan(24_000_000L);
-    assertThat((long) keys.size()).isAtMost(columns + rows);
+    assertTrue(columns * rows > 24_000_000L);
+    assertTrue((long) keys.size() <= columns + rows);
 
     index.insert(line(x1, y1, x2, y2), "pathway");
     assertThat(index.query(new Envelope(x1, x1, y1, y1))).containsExactly("pathway");

@@ -36,8 +36,8 @@ class DefaultRegularTransferBuildRepositoryTest {
     var other = WalkPreferences.of().withReluctance(Reluctance.of(4.0)).build();
     buildRepository.setPaths(other, A, Map.of(B, PATH_AB));
 
-    assertThat(buildRepository.calculateNumberOfTransferPaths(WALK)).isEqualTo(3);
-    assertThat(buildRepository.calculateNumberOfTransferPaths(other)).isEqualTo(1);
+    assertEquals(3, buildRepository.calculateNumberOfTransferPaths(WALK));
+    assertEquals(1, buildRepository.calculateNumberOfTransferPaths(other));
   }
 
   @Test
@@ -47,18 +47,18 @@ class DefaultRegularTransferBuildRepositoryTest {
     buildRepository.setPaths(WALK, A, Map.of(B, PATH_AB_NEW));
 
     var snapshot = TestLifecycles.initialSnapshot(buildRepository, WALK);
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB_NEW);
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertEquals(PATH_AB_NEW, snapshot.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
   void runtimeRepositoryContainsTheGeneratedPaths() {
     var snapshot = TestLifecycles.initialSnapshot(createBuildRepository(), WALK);
 
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertEquals(PATH_AB, snapshot.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
@@ -94,9 +94,9 @@ class DefaultRegularTransferBuildRepositoryTest {
     var ex = assertThrows(IllegalStateException.class, () ->
       buildRepository.setPaths(WALK, A, Map.of(B, PATH_AB_NEW))
     );
-    assertThat(ex).hasMessageThat().contains("sealed");
+    assertThat(ex.getMessage()).contains("sealed");
     // Reads still work
-    assertThat(buildRepository.calculateNumberOfTransferPaths(WALK)).isEqualTo(3);
+    assertEquals(3, buildRepository.calculateNumberOfTransferPaths(WALK));
   }
 
   @Test
@@ -109,13 +109,12 @@ class DefaultRegularTransferBuildRepositoryTest {
     // replaces the paths from stop A in the runtime repository only
     runtimeRepository.replaceTransfersFrom(WALK, A, Map.of(B, PATH_AB_NEW));
 
-    assertThat(lifecycle.freeze(runtimeRepository).forRequest(WALK).findPath(A, B)).isEqualTo(
-      PATH_AB_NEW
-    );
+    assertEquals(PATH_AB_NEW, lifecycle.freeze(runtimeRepository).forRequest(WALK).findPath(A, B));
     // A new runtime repository starts from the unchanged paths of the build repository
-    assertThat(
+    assertEquals(
+      PATH_AB,
       TestLifecycles.initialSnapshot(buildRepository, WALK).forRequest(WALK).findPath(A, B)
-    ).isEqualTo(PATH_AB);
+    );
   }
 
   private static DefaultRegularTransferBuildRepository<String> createBuildRepository() {

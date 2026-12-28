@@ -79,7 +79,7 @@ class ShapeDataImportTest {
     var exception = assertThrows(IllegalStateException.class, () ->
       subject.setTripPatternShape(PATTERN, TRIP_PATTERN_SHAPE)
     );
-    assertThat(exception).hasMessageThat().contains("frozen");
+    assertThat(exception.getMessage()).contains("frozen");
   }
 
   @Test
@@ -89,7 +89,7 @@ class ShapeDataImportTest {
     var exception = assertThrows(IllegalArgumentException.class, () ->
       subject.setTripPatternShape(PATTERN, null)
     );
-    assertThat(exception).hasMessageThat().contains("No shape for trip pattern");
+    assertThat(exception.getMessage()).contains("No shape for trip pattern");
     assertNull(subject.getTripPatternShape(id("A")));
   }
 
@@ -104,7 +104,7 @@ class ShapeDataImportTest {
     var exception = assertThrows(IllegalArgumentException.class, () ->
       subject.setTripPatternShape(PATTERN, twoHops)
     );
-    assertThat(exception).hasMessageThat().contains("2 hops, expected 1");
+    assertThat(exception.getMessage()).contains("2 hops, expected 1");
     assertNull(subject.getTripPatternShape(id("A")));
   }
 
@@ -119,7 +119,7 @@ class ShapeDataImportTest {
     var exception = assertThrows(IllegalArgumentException.class, () ->
       subject.setTripShape(PATTERN, id("trip"), twoHops)
     );
-    assertThat(exception).hasMessageThat().contains("2 hops, expected 1");
+    assertThat(exception.getMessage()).contains("2 hops, expected 1");
     assertNull(subject.getTripShape(id("A"), id("trip")));
   }
 }

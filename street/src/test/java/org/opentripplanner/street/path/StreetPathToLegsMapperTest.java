@@ -1,6 +1,9 @@
 package org.opentripplanner.street.path;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
@@ -25,10 +28,10 @@ class StreetPathToLegsMapperTest {
 
     assertThat(legs).hasSize(1);
     var leg = legs.getFirst();
-    assertThat(leg.computeMode()).isEqualTo(TraverseMode.WALK);
+    assertEquals(TraverseMode.WALK, leg.computeMode());
     assertThat(leg.computeSteps()).hasSize(2);
-    assertThat(leg.distanceMeters()).isEqualTo(200);
-    assertThat(leg.rentedVehicle()).isFalse();
+    assertEquals(200, leg.distanceMeters());
+    assertFalse(leg.rentedVehicle());
   }
 
   @Test
@@ -63,7 +66,7 @@ class StreetPathToLegsMapperTest {
 
     var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
-    assertThat(hillyEdge.getMaxSlope()).isGreaterThan(0d);
+    assertTrue(hillyEdge.getMaxSlope() > 0d);
     assertThat(leg.maxSlope()).hasValue(hillyEdge.getMaxSlope());
   }
 
@@ -73,7 +76,7 @@ class StreetPathToLegsMapperTest {
 
     var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
-    assertThat(leg.isWheelchairAccessible()).isTrue();
+    assertTrue(leg.isWheelchairAccessible());
   }
 
   @Test
@@ -86,7 +89,7 @@ class StreetPathToLegsMapperTest {
 
     var leg = new DefaultStreetPath(state).computeLegs(0, STREET_DETAILS).getFirst();
 
-    assertThat(leg.isWheelchairAccessible()).isFalse();
+    assertFalse(leg.isWheelchairAccessible());
   }
 
   @Test
@@ -98,10 +101,10 @@ class StreetPathToLegsMapperTest {
     assertThat(legs).hasSize(2);
     var walk = legs.get(0);
     var car = legs.get(1);
-    assertThat(walk.computeMode()).isEqualTo(TraverseMode.WALK);
-    assertThat(car.computeMode()).isEqualTo(TraverseMode.CAR);
-    assertThat(car.rentedVehicle()).isTrue();
-    assertThat(walk.endTime()).isEqualTo(car.startTime());
+    assertEquals(TraverseMode.WALK, walk.computeMode());
+    assertEquals(TraverseMode.CAR, car.computeMode());
+    assertTrue(car.rentedVehicle());
+    assertEquals(car.startTime(), walk.endTime());
   }
 
   @Test

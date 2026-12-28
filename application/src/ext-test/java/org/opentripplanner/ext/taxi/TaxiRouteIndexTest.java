@@ -1,6 +1,7 @@
 package org.opentripplanner.ext.taxi;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,7 @@ class TaxiRouteIndexTest {
     var result = index.findFirstRoute(INSIDE_SQUARE_1_A, INSIDE_SQUARE_1_B);
 
     assertThat(result).isPresent();
-    assertThat(result.get().route()).isEqualTo(ROUTE_1);
+    assertEquals(ROUTE_1, result.get().route());
   }
 
   @Test
@@ -80,9 +81,9 @@ class TaxiRouteIndexTest {
     var resultInSquare2 = index.findFirstRoute(INSIDE_SQUARE_2_A, INSIDE_SQUARE_2_B);
 
     assertThat(resultInSquare1).isPresent();
-    assertThat(resultInSquare1.get().route()).isEqualTo(ROUTE_1);
+    assertEquals(ROUTE_1, resultInSquare1.get().route());
     assertThat(resultInSquare2).isPresent();
-    assertThat(resultInSquare2.get().route()).isEqualTo(ROUTE_2);
+    assertEquals(ROUTE_2, resultInSquare2.get().route());
   }
 
   @Test

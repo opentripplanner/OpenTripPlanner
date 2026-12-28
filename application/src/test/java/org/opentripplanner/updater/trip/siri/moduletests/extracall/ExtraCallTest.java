@@ -145,7 +145,7 @@ class ExtraCallTest implements RealtimeTestConstants {
     );
     var patterns = env.raptorData().summarizePatterns();
     assertThat(patterns).hasSize(1);
-    assertThat(patterns.stream().findFirst().get()).endsWith("[P U]");
+    assertTrue(patterns.stream().findFirst().get().endsWith("[P U]"));
   }
 
   /**

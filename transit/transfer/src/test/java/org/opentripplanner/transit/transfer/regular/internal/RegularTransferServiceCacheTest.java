@@ -1,8 +1,14 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -41,7 +47,7 @@ class RegularTransferServiceCacheTest {
     var first = cache.get(PREFS_1, factory);
     var second = cache.get(withReluctance(1.0), factory);
 
-    assertThat(second).isSameInstanceAs(first);
+    assertSame(first, second);
     assertThat(factory.created).containsExactly("create " + PREFS_1);
   }
 
@@ -50,7 +56,7 @@ class RegularTransferServiceCacheTest {
     var cache = new RegularTransferServiceCache<String>();
     var factory = new TestFactory();
 
-    assertThat(cache.get(PREFS_1, factory)).isNotEqualTo(cache.get(PREFS_2, factory));
+    assertNotEquals(cache.get(PREFS_2, factory), cache.get(PREFS_1, factory));
   }
 
   @Test
@@ -90,7 +96,7 @@ class RegularTransferServiceCacheTest {
       var hit = assertTimeoutPreemptively(Duration.ofSeconds(5), () ->
         cache.get(PREFS_2, new TestFactory())
       );
-      assertThat(hit).isSameInstanceAs(cached);
+      assertSame(cached, hit);
 
       releaseCreation.countDown();
       slowCreation.get(5, TimeUnit.SECONDS);
@@ -117,7 +123,7 @@ class RegularTransferServiceCacheTest {
       var second = executor.submit(() -> cache.get(PREFS_1, factory));
 
       releaseCreation.countDown();
-      assertThat(second.get(5, TimeUnit.SECONDS)).isSameInstanceAs(first.get(5, TimeUnit.SECONDS));
+      assertSame(first.get(5, TimeUnit.SECONDS), second.get(5, TimeUnit.SECONDS));
       assertThat(factory.created).hasSize(1);
     } finally {
       releaseCreation.countDown();
@@ -133,10 +139,10 @@ class RegularTransferServiceCacheTest {
     });
 
     var ex = assertThrows(IllegalStateException.class, () -> cache.get(PREFS_1, failing));
-    assertThat(ex).hasMessageThat().isEqualTo("Expected failure");
+    assertEquals("Expected failure", ex.getMessage());
 
     var factory = new TestFactory();
-    assertThat(cache.get(PREFS_1, factory)).isEqualTo("create " + PREFS_1);
+    assertEquals("create " + PREFS_1, cache.get(PREFS_1, factory));
   }
 
   @Test
@@ -147,7 +153,7 @@ class RegularTransferServiceCacheTest {
 
     var next = cache.carryForward(changed(PROFILE_2, 7));
 
-    assertThat(next.get(PREFS_1, factory)).isSameInstanceAs(value);
+    assertSame(value, next.get(PREFS_1, factory));
     assertThat(factory.created).hasSize(1);
   }
 
@@ -161,11 +167,11 @@ class RegularTransferServiceCacheTest {
     var next = cache.carryForward(changed(PROFILE_1, 7));
     factory.created.clear();
 
-    assertThat(next.get(PREFS_4, factory)).isSameInstanceAs(value4);
-    assertThat(next.get(PREFS_1, factory)).isEqualTo("patch " + PREFS_1 + " " + Set.of(7));
+    assertSame(value4, next.get(PREFS_4, factory));
+    assertEquals("patch " + PREFS_1 + " " + Set.of(7), next.get(PREFS_1, factory));
     assertThat(factory.created).containsExactly("patch " + PREFS_1 + " " + Set.of(7));
     // The cache of the previous snapshot is not changed
-    assertThat(cache.get(PREFS_1, factory)).isSameInstanceAs(value1);
+    assertSame(value1, cache.get(PREFS_1, factory));
   }
 
   @Test
@@ -227,9 +233,9 @@ class RegularTransferServiceCacheTest {
     cache.get(PREFS_1, factory);
     cache.get(PREFS_4, factory);
     assertThat(factory.created).isEmpty();
-    assertThat(cache.contains(PREFS_1)).isTrue();
-    assertThat(cache.contains(PREFS_2)).isFalse();
-    assertThat(cache.contains(PREFS_3)).isTrue();
+    assertTrue(cache.contains(PREFS_1));
+    assertFalse(cache.contains(PREFS_2));
+    assertTrue(cache.contains(PREFS_3));
   }
 
   @Test
@@ -241,8 +247,8 @@ class RegularTransferServiceCacheTest {
 
     assertThrows(IllegalStateException.class, () -> cache.get(PREFS_1, failing));
 
-    assertThat(cache.contains(PREFS_1)).isFalse();
-    assertThat(cache.get(PREFS_1, new TestFactory())).isEqualTo("create " + PREFS_1);
+    assertFalse(cache.contains(PREFS_1));
+    assertEquals("create " + PREFS_1, cache.get(PREFS_1, new TestFactory()));
   }
 
   @Test
@@ -257,8 +263,8 @@ class RegularTransferServiceCacheTest {
     next.get(PREFS_3, factory);
     factory.created.clear();
 
-    assertThat(next.get(PREFS_1, factory)).isSameInstanceAs(value1);
-    assertThat(next.get(PREFS_4, factory)).isEqualTo("create " + PREFS_4);
+    assertSame(value1, next.get(PREFS_1, factory));
+    assertEquals("create " + PREFS_4, next.get(PREFS_4, factory));
     assertThat(factory.created).containsExactly("create " + PREFS_4);
   }
 
@@ -271,7 +277,7 @@ class RegularTransferServiceCacheTest {
     var next = cache.carryForward(changed(PROFILE_1, 7));
     factory.created.clear();
 
-    assertThat(next.get(PREFS_1, factory)).isEqualTo("patch " + PREFS_1 + " " + Set.of(7));
+    assertEquals("patch " + PREFS_1 + " " + Set.of(7), next.get(PREFS_1, factory));
   }
 
   @Test
@@ -283,7 +289,7 @@ class RegularTransferServiceCacheTest {
     var next = cache.carryForward(changed(PROFILE_1, 7), Map.of(PREFS_1, "prepared"));
     factory.created.clear();
 
-    assertThat(next.get(PREFS_1, factory)).isEqualTo("prepared");
+    assertEquals("prepared", next.get(PREFS_1, factory));
     assertThat(factory.created).isEmpty();
   }
 
@@ -298,8 +304,8 @@ class RegularTransferServiceCacheTest {
     factory.created.clear();
 
     // Created again from scratch, not patched
-    assertThat(next.get(PREFS_2, factory)).isEqualTo("create " + PREFS_2);
-    assertThat(next.get(PREFS_4, factory)).isEqualTo("create " + PREFS_4);
+    assertEquals("create " + PREFS_2, next.get(PREFS_2, factory));
+    assertEquals("create " + PREFS_4, next.get(PREFS_4, factory));
     assertThat(factory.patched).isEmpty();
   }
 
@@ -312,8 +318,8 @@ class RegularTransferServiceCacheTest {
 
     var next = cache.carryForward(NOTHING_CHANGED, Map.of());
 
-    assertThat(next.get(PREFS_2, factory)).isSameInstanceAs(value2);
-    assertThat(next.get(PREFS_4, factory)).isSameInstanceAs(value4);
+    assertSame(value2, next.get(PREFS_2, factory));
+    assertSame(value4, next.get(PREFS_4, factory));
   }
 
   @Test
@@ -323,16 +329,18 @@ class RegularTransferServiceCacheTest {
     var value = cache.get(PREFS_1, factory);
     cache.get(PREFS_2, factory);
 
-    assertThat(cache.valueToPatch(PREFS_1)).isEqualTo(
-      new RegularTransferServiceCache.ValueToPatch<>(value, Set.of())
+    assertEquals(
+      new RegularTransferServiceCache.ValueToPatch<>(value, Set.of()),
+      cache.valueToPatch(PREFS_1)
     );
     // Not created yet
-    assertThat(cache.valueToPatch(PREFS_4)).isNull();
+    assertNull(cache.valueToPatch(PREFS_4));
     // Not retained
-    assertThat(cache.valueToPatch(PREFS_2)).isNull();
+    assertNull(cache.valueToPatch(PREFS_2));
     // Stale: the value and the stops changed since
-    assertThat(cache.carryForward(changed(PROFILE_1, 7)).valueToPatch(PREFS_1)).isEqualTo(
-      new RegularTransferServiceCache.ValueToPatch<>(value, Set.of(7))
+    assertEquals(
+      new RegularTransferServiceCache.ValueToPatch<>(value, Set.of(7)),
+      cache.carryForward(changed(PROFILE_1, 7)).valueToPatch(PREFS_1)
     );
     assertThat(cache.retainedKeys()).containsExactly(PREFS_1, PREFS_4);
   }
@@ -348,13 +356,13 @@ class RegularTransferServiceCacheTest {
     // Evicts PREFS_1, the cache holds one value
     cache.get(PREFS_2, factory);
 
-    assertThat(metrics.missCount()).isEqualTo(2);
-    assertThat(metrics.hitCount()).isEqualTo(1);
-    assertThat(metrics.putCount()).isEqualTo(2);
-    assertThat(metrics.evictionCount()).isEqualTo(1);
-    assertThat(metrics.loadFailureCount()).isEqualTo(0);
+    assertEquals(2, metrics.missCount());
+    assertEquals(1, metrics.hitCount());
+    assertEquals(2, metrics.putCount());
+    assertEquals(1, metrics.evictionCount());
+    assertEquals(0, metrics.loadFailureCount());
     // No snapshot has published its cache yet
-    assertThat(metrics.size()).isEqualTo(0);
+    assertEquals(0, metrics.size());
   }
 
   @Test
@@ -366,23 +374,23 @@ class RegularTransferServiceCacheTest {
 
     assertThrows(IllegalStateException.class, () -> cache.get(PREFS_1, failing));
 
-    assertThat(cache.metrics().loadFailureCount()).isEqualTo(1);
-    assertThat(cache.metrics().putCount()).isEqualTo(0);
-    assertThat(cache.size()).isEqualTo(0);
+    assertEquals(1, cache.metrics().loadFailureCount());
+    assertEquals(0, cache.metrics().putCount());
+    assertEquals(0, cache.size());
   }
 
   @Test
   void theSizeCountsRetainedAndBoundedValuesButNotValuesStillBeingCreated() {
     var cache = new RegularTransferServiceCache<String>(2, Set.of(PREFS_1));
     var factory = new TestFactory();
-    assertThat(cache.size()).isEqualTo(0);
+    assertEquals(0, cache.size());
 
     cache.get(PREFS_1, factory);
     cache.get(PREFS_2, factory);
     cache.get(PREFS_3, factory);
     cache.get(PREFS_4, factory);
 
-    assertThat(cache.size()).isEqualTo(3);
+    assertEquals(3, cache.size());
   }
 
   @Test
@@ -395,11 +403,11 @@ class RegularTransferServiceCacheTest {
     var next = cache.carryForward(NOTHING_CHANGED);
     next.get(PREFS_1, factory);
 
-    assertThat(next.metrics()).isSameInstanceAs(cache.metrics());
-    assertThat(counters.missCount()).isEqualTo(1);
-    assertThat(counters.hitCount()).isEqualTo(1);
+    assertSame(cache.metrics(), next.metrics());
+    assertEquals(1, counters.missCount());
+    assertEquals(1, counters.hitCount());
     counters.setLatest(next);
-    assertThat(counters.size()).isEqualTo(1);
+    assertEquals(1, counters.size());
   }
 
   @Test
@@ -430,14 +438,12 @@ class RegularTransferServiceCacheTest {
     }
 
     var metrics = cache.metrics();
-    assertThat(metrics.hitCount() + metrics.missCount()).isEqualTo(
-      (long) threads * requestsPerThread
-    );
+    assertEquals((long) threads * requestsPerThread, metrics.hitCount() + metrics.missCount());
     // Every created value was counted once, whether it stayed in the cache or was evicted
-    assertThat(metrics.putCount()).isEqualTo(factory.created.size());
-    assertThat(metrics.loadFailureCount()).isEqualTo(0);
+    assertEquals(factory.created.size(), metrics.putCount());
+    assertEquals(0, metrics.loadFailureCount());
     // The bounded part never holds more than the max size, and the retained key is one more
-    assertThat(cache.size()).isAtMost(3);
+    assertTrue(cache.size() <= 3);
   }
 
   private static void awaitOrFail(CountDownLatch latch) {

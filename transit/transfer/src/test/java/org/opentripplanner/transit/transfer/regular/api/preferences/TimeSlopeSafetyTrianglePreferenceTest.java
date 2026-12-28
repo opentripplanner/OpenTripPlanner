@@ -1,7 +1,10 @@
 package org.opentripplanner.transit.transfer.regular.api.preferences;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,21 +35,25 @@ class TimeSlopeSafetyTrianglePreferenceTest {
   ) {
     var subject = TimeSlopeSafetyTrianglePreference.of(time, slope, safety);
 
-    assertThat(subject.time().asDouble()).isWithin(EPSILON).of(expectedTime);
-    assertThat(subject.slope().asDouble()).isWithin(EPSILON).of(expectedSlope);
-    assertThat(subject.safety().asDouble()).isWithin(EPSILON).of(expectedSafety);
-    assertThat(subject.time().asDouble() + subject.slope().asDouble() + subject.safety().asDouble())
-      .isWithin(EPSILON)
-      .of(1.0);
+    assertEquals(expectedTime, subject.time().asDouble(), EPSILON);
+    assertEquals(expectedSlope, subject.slope().asDouble(), EPSILON);
+    assertEquals(expectedSafety, subject.safety().asDouble(), EPSILON);
+    assertEquals(
+      1.0,
+      subject.time().asDouble() + subject.slope().asDouble() + subject.safety().asDouble(),
+      EPSILON
+    );
   }
 
   @Test
   void aValueThatIsNotAMultipleOfTheStepIsRoundedAndTheSumIsKept() {
     var subject = TimeSlopeSafetyTrianglePreference.of(0.33, 0.33, 0.34);
 
-    assertThat(subject.time().asDouble() + subject.slope().asDouble() + subject.safety().asDouble())
-      .isWithin(EPSILON)
-      .of(1.0);
+    assertEquals(
+      1.0,
+      subject.time().asDouble() + subject.slope().asDouble() + subject.safety().asDouble(),
+      EPSILON
+    );
   }
 
   @Test
@@ -60,7 +67,7 @@ class TimeSlopeSafetyTrianglePreferenceTest {
           var subject = TimeSlopeSafetyTrianglePreference.of(t / 40.0, sl / 40.0, sa / 40.0);
           double sum =
             subject.time().asDouble() + subject.slope().asDouble() + subject.safety().asDouble();
-          assertThat(sum).isWithin(EPSILON).of(1.0);
+          assertEquals(1.0, sum, EPSILON);
         }
       }
     }
@@ -90,11 +97,12 @@ class TimeSlopeSafetyTrianglePreferenceTest {
   void relativeValuesThatAreTheSameAreEqual() {
     var subject = TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0);
 
-    assertThat(TimeSlopeSafetyTrianglePreference.of(0.1, 0.0, 0.0)).isEqualTo(subject);
-    assertThat(TimeSlopeSafetyTrianglePreference.of(0.1, 0.0, 0.0).hashCode()).isEqualTo(
-      subject.hashCode()
+    assertEquals(subject, TimeSlopeSafetyTrianglePreference.of(0.1, 0.0, 0.0));
+    assertEquals(
+      subject.hashCode(),
+      TimeSlopeSafetyTrianglePreference.of(0.1, 0.0, 0.0).hashCode()
     );
-    assertThat(TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0)).isNotEqualTo(subject);
+    assertNotEquals(subject, TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0));
   }
 
   @Test
@@ -102,9 +110,9 @@ class TimeSlopeSafetyTrianglePreferenceTest {
     var time = TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0);
     var slope = TimeSlopeSafetyTrianglePreference.of(0.0, 1.0, 0.0);
 
-    assertThat(time.normalizedDistance(time)).isEqualTo(0.0);
-    assertThat(time.normalizedDistance(slope)).isWithin(0.0001f).of(2.0);
-    assertThat(time.normalizedDistance(slope)).isEqualTo(slope.normalizedDistance(time));
+    assertEquals(0.0, time.normalizedDistance(time));
+    assertEquals(2.0, time.normalizedDistance(slope), 0.0001f);
+    assertEquals(slope.normalizedDistance(time), time.normalizedDistance(slope));
   }
 
   @Test
@@ -114,13 +122,9 @@ class TimeSlopeSafetyTrianglePreferenceTest {
 
     // The user is the first, the profile is the argument. The time counts 1 in both
     // A user that wants more safety than the profile has: safety weight 8
-    assertThat(safe.normalizedDistance(time))
-      .isWithin(1e-9)
-      .of(1.0 + 8.0);
+    assertEquals(1.0 + 8.0, safe.normalizedDistance(time), 1e-9);
     // A user that wants less safety than the profile has: safety weight 3
-    assertThat(time.normalizedDistance(safe))
-      .isWithin(1e-9)
-      .of(1.0 + 3.0);
+    assertEquals(1.0 + 3.0, time.normalizedDistance(safe), 1e-9);
   }
 
   @Test
@@ -130,7 +134,7 @@ class TimeSlopeSafetyTrianglePreferenceTest {
     var safe = TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0);
     var fast = TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0);
 
-    assertThat(mixed.normalizedDistance(safe)).isLessThan(mixed.normalizedDistance(fast));
+    assertTrue(mixed.normalizedDistance(safe) < mixed.normalizedDistance(fast));
   }
 
   @Test
@@ -139,7 +143,7 @@ class TimeSlopeSafetyTrianglePreferenceTest {
     var safe = TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0);
     var fast = TimeSlopeSafetyTrianglePreference.of(1.0, 0.0, 0.0);
 
-    assertThat(flat.normalizedDistance(fast)).isLessThan(flat.normalizedDistance(safe));
+    assertTrue(flat.normalizedDistance(fast) < flat.normalizedDistance(safe));
   }
 
   @Test

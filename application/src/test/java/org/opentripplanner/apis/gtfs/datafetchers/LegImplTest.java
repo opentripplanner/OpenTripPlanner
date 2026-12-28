@@ -1,6 +1,7 @@
 package org.opentripplanner.apis.gtfs.datafetchers;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.opentripplanner.apis.support.graphql.DataFetchingSupport.dataFetchingEnvironment;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
@@ -165,7 +166,7 @@ class LegImplTest implements PlanTestConstants {
 
     var dfEnv = dataFetchingEnvironment(leg, Map.of(), transitService, env.shapeService());
     var tripOnServiceDate = IMPL.tripOnServiceDate().get(dfEnv);
-    assertThat(tripOnServiceDate).isEqualTo(transitService.getTripOnServiceDate(id("Tosd1")));
+    assertEquals(transitService.getTripOnServiceDate(id("Tosd1")), tripOnServiceDate);
 
     // The TripOnServiceDate returned by the leg is the same one TripOnServiceDateImpl resolves
     // realTimeTripState over, so the real-time state is reachable from the leg.
@@ -175,8 +176,9 @@ class LegImplTest implements PlanTestConstants {
       transitService,
       env.shapeService()
     );
-    assertThat(new TripOnServiceDateImpl().realTimeTripState().get(tosdEnv)).isEqualTo(
-      new RealTimeTripStateModel(false, false, false, false, false)
+    assertEquals(
+      new RealTimeTripStateModel(false, false, false, false, false),
+      new TripOnServiceDateImpl().realTimeTripState().get(tosdEnv)
     );
   }
 

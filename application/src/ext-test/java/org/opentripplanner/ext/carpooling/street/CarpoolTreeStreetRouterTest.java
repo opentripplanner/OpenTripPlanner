@@ -361,7 +361,7 @@ class CarpoolTreeStreetRouterTest extends GraphRoutingTest {
   }
 
   private void assertGeometryRunsFromAToD(RoutedSegment segment) {
-    assertThat(segment).isNotNull();
+    assertNotNull(segment);
     assertThat(List.of(StreetPathUtils.geometry(List.of(segment.path())).getCoordinates()))
       .containsExactly(
         vertexA.getCoordinate(),

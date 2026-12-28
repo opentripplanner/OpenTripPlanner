@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.transfer.regular.api.parameters;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Duration;
@@ -46,7 +48,7 @@ class TransferParametersTest {
     );
 
     var ex = assertThrows(IllegalArgumentException.class, () -> new TransferParameters<>(profiles));
-    assertThat(ex).hasMessageThat().contains("walk");
+    assertThat(ex.getMessage()).contains("walk");
   }
 
   @Test
@@ -68,14 +70,14 @@ class TransferParametersTest {
       "request"
     );
 
-    assertThat(profile.id()).isEqualTo("Walk: 1.3 m/s (åre) #1");
+    assertEquals("Walk: 1.3 m/s (åre) #1", profile.id());
   }
 
   @Test
   void aProfileMayHaveNoUserPreferences() {
     var profile = new TransferProfile<>("walk", TransferProfileType.WALK, null, "request");
 
-    assertThat(profile.userPreferences()).isNull();
+    assertNull(profile.userPreferences());
   }
 
   @Test
@@ -94,8 +96,9 @@ class TransferParametersTest {
       Map.of(TransferProfileType.WALK, MaxDurationsPreference.of(Duration.ofMinutes(45)))
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.WALK).longestDuration()).isEqualTo(
-      Duration.ofMinutes(45)
+    assertEquals(
+      Duration.ofMinutes(45),
+      subject.maxDurations(TransferProfileType.WALK).longestDuration()
     );
   }
 
@@ -118,7 +121,7 @@ class TransferParametersTest {
       )
     );
 
-    assertThat(ex).hasMessageThat().contains("wheelchair");
+    assertThat(ex.getMessage()).contains("wheelchair");
   }
 
   @Test
@@ -174,11 +177,12 @@ class TransferParametersTest {
         car
       )
     );
-    assertThat(subject.maxDurations(TransferProfileType.BICYCLE)).isEqualTo(bicycle);
-    assertThat(subject.maxDurations(TransferProfileType.CAR)).isEqualTo(car);
-    assertThat(
+    assertEquals(bicycle, subject.maxDurations(TransferProfileType.BICYCLE));
+    assertEquals(car, subject.maxDurations(TransferProfileType.CAR));
+    assertEquals(
+      plain,
       new TransferParameters<>(profiles, walk).maxDurations(TransferProfileType.WALK)
-    ).isEqualTo(plain);
+    );
   }
 
   @Test
@@ -187,10 +191,8 @@ class TransferParametersTest {
       List.of(new TransferProfile<>("walk", TransferProfileType.WALK, WALK, "w"))
     );
 
-    assertThat(subject.maxDurations(TransferProfileType.WALK)).isEqualTo(
-      MaxDurationsPreference.DEFAULT
-    );
-    assertThat(MaxDurationsPreference.DEFAULT.longestDuration()).isEqualTo(Duration.ofMinutes(30));
+    assertEquals(MaxDurationsPreference.DEFAULT, subject.maxDurations(TransferProfileType.WALK));
+    assertEquals(Duration.ofMinutes(30), MaxDurationsPreference.DEFAULT.longestDuration());
   }
 
   private static TransferParameters<String> withWarmup(WarmupParameters... warmup) {
@@ -214,8 +216,8 @@ class TransferParametersTest {
     var ex = assertThrows(IllegalArgumentException.class, () ->
       withWarmup(new WarmupParameters("chair", WheelchairPreferences.DEFAULT))
     );
-    assertThat(ex).hasMessageThat().contains("'chair'");
-    assertThat(ex).hasMessageThat().contains("no profile");
+    assertThat(ex.getMessage()).contains("'chair'");
+    assertThat(ex.getMessage()).contains("no profile");
   }
 
   @Test
@@ -223,7 +225,7 @@ class TransferParametersTest {
     var ex = assertThrows(IllegalArgumentException.class, () ->
       withWarmup(new WarmupParameters("walk", OTHER_WALK))
     );
-    assertThat(ex).hasMessageThat().contains("walk");
+    assertThat(ex.getMessage()).contains("walk");
     assertThrows(IllegalArgumentException.class, () ->
       withWarmup(
         new WarmupParameters("a", OTHER_WALK),
@@ -245,8 +247,8 @@ class TransferParametersTest {
   void theDefaultReuseLimitIsTenSecondsAndOnePercent() {
     var limit = TransferParameters.DEFAULT_REUSE_LIMIT;
 
-    assertThat(limit.calculate(Cost.ZERO).toSeconds()).isEqualTo(10);
+    assertEquals(10, limit.calculate(Cost.ZERO).toSeconds());
     // 10 seconds + 1% of 1000 seconds
-    assertThat(limit.calculate(Cost.costOfSeconds(1000)).toSeconds()).isEqualTo(20);
+    assertEquals(20, limit.calculate(Cost.costOfSeconds(1000)).toSeconds());
   }
 }

@@ -1,7 +1,8 @@
 package org.opentripplanner.street.model.elevation;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.street.model.elevation.ElevationProfiles.STEEP_DOWNHILL_PROFILE;
 import static org.opentripplanner.street.model.elevation.ElevationProfiles.STEEP_ELEVATION_PROFILE;
 
@@ -71,7 +72,7 @@ class SlopeCostCalculatorTest {
   @MethodSource("slopeCases")
   void nonNegativeSlopeSpeedFactorOnSteepProfiles(PackedCoordinateSequence seq) {
     var slopeCosts = SlopeCostCalculator.getSlopeCosts(seq);
-    assertThat(slopeCosts.slopeSpeedFactor).isGreaterThan(0);
+    assertTrue(slopeCosts.slopeSpeedFactor > 0);
   }
 
   /**
@@ -83,8 +84,8 @@ class SlopeCostCalculatorTest {
   void maxSlopeReflectsRealSlopeOn35To100PercentBand() {
     var costs = SlopeCostCalculator.getSlopeCosts(STEEP_ELEVATION_PROFILE);
     // STEEP_ELEVATION_PROFILE: segments with slope +0.52 and -0.72.
-    assertThat(costs.maxSlope).isWithin(1e-9).of(0.72);
-    assertThat(costs.flattened).isFalse();
+    assertEquals(0.72, costs.maxSlope, 1e-9);
+    assertFalse(costs.flattened);
   }
 
   /**
@@ -96,7 +97,7 @@ class SlopeCostCalculatorTest {
   void effectiveWalkFactorPenalisesGenuineSteepProfile() {
     var steep = SlopeCostCalculator.getSlopeCosts(STEEP_ELEVATION_PROFILE);
     var flat = SlopeCostCalculator.getSlopeCosts(flatProfile());
-    assertThat(steep.effectiveWalkFactor).isGreaterThan(flat.effectiveWalkFactor);
+    assertTrue(steep.effectiveWalkFactor > flat.effectiveWalkFactor);
   }
 
   /** The bike energy formula is cubic and stays positive — but it must see the real uphill. */
@@ -104,7 +105,7 @@ class SlopeCostCalculatorTest {
   void slopeWorkFactorPenalisesGenuineSteepUphill() {
     var steep = SlopeCostCalculator.getSlopeCosts(STEEP_ELEVATION_PROFILE);
     var flat = SlopeCostCalculator.getSlopeCosts(flatProfile());
-    assertThat(steep.slopeWorkFactor).isGreaterThan(flat.slopeWorkFactor);
+    assertTrue(steep.slopeWorkFactor > flat.slopeWorkFactor);
   }
 
   /**
@@ -114,12 +115,12 @@ class SlopeCostCalculatorTest {
   @Test
   void flattenedFlagSetOnlyAbove100Percent() {
     var genuine = SlopeCostCalculator.getSlopeCosts(STEEP_ELEVATION_PROFILE);
-    assertThat(genuine.flattened).isFalse();
+    assertFalse(genuine.flattened);
 
     var glitch = SlopeCostCalculator.getSlopeCosts(STEEP_DOWNHILL_PROFILE);
-    assertThat(glitch.flattened).isTrue();
+    assertTrue(glitch.flattened);
     // Every segment in STEEP_DOWNHILL_PROFILE exceeds 100%, so all slopes are zeroed.
-    assertThat(glitch.maxSlope).isEqualTo(0.0);
+    assertEquals(0.0, glitch.maxSlope);
   }
 
   private static PackedCoordinateSequence flatProfile() {

@@ -1,7 +1,9 @@
 package org.opentripplanner.core.model.basic;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +28,7 @@ class ReluctanceTest {
     "999999.0, 1000000.0",
   })
   void ofRoundsTheValuesAtTheEdgesOfTheRange(double input, double expected) {
-    assertThat(Reluctance.of(input).value()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, Reluctance.of(input).value(), EPSILON);
   }
 
   @ParameterizedTest(name = "of({0}) = {1}")
@@ -48,7 +50,7 @@ class ReluctanceTest {
     "100000.0, 100000.0",
   })
   void aValueAtTheLowerBoundOfABucketIsNotChanged(double input, double expected) {
-    assertThat(Reluctance.of(input).value()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, Reluctance.of(input).value(), EPSILON);
   }
 
   @ParameterizedTest(name = "of({0}) = {1}")
@@ -70,7 +72,7 @@ class ReluctanceTest {
     "99999.0, 100000.0",
   })
   void aValueJustBelowTheUpperBoundOfABucketIsRoundedUpToTheBound(double input, double expected) {
-    assertThat(Reluctance.of(input).value()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, Reluctance.of(input).value(), EPSILON);
   }
 
   @ParameterizedTest(name = "of({0}) = {1}")
@@ -92,7 +94,7 @@ class ReluctanceTest {
     "149999.0, 100000.0",
   })
   void aValueJustAboveTheLowerBoundOfABucketIsRoundedBackToTheBound(double input, double expected) {
-    assertThat(Reluctance.of(input).value()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, Reluctance.of(input).value(), EPSILON);
   }
 
   @ParameterizedTest(name = "of({0}) = {1}")
@@ -112,7 +114,7 @@ class ReluctanceTest {
     "949999.0, 900000.0",
   })
   void aValueInsideABucketIsRoundedToTheNearestStep(double input, double expected) {
-    assertThat(Reluctance.of(input).value()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, Reluctance.of(input).value(), EPSILON);
   }
 
   @ParameterizedTest(name = "of({0}) = {1}")
@@ -126,15 +128,15 @@ class ReluctanceTest {
     "950000.0, 1000000.0",
   })
   void ofBreaksRoundingTiesTowardsTheEvenNeighbour(double input, double expected) {
-    assertThat(Reluctance.of(input).value()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, Reluctance.of(input).value(), EPSILON);
   }
 
   @Test
   void ofNormalizesRawValuesToTheSameCacheKey() {
     // Two different raw inputs landing in the same step both quantize to 7.0 - the whole point
     // of this class is to let equals()/hashCode() treat them as the same cache key.
-    assertThat(Reluctance.of(7.1)).isEqualTo(Reluctance.of(7.3));
-    assertThat(Reluctance.of(7.1).hashCode()).isEqualTo(Reluctance.of(7.3).hashCode());
+    assertEquals(Reluctance.of(7.3), Reluctance.of(7.1));
+    assertEquals(Reluctance.of(7.3).hashCode(), Reluctance.of(7.1).hashCode());
   }
 
   @Test
@@ -145,43 +147,43 @@ class ReluctanceTest {
 
   @Test
   void ofAcceptsTheInclusiveBoundaries() {
-    assertThat(Reluctance.of(0.0).value()).isWithin(EPSILON).of(0.0);
-    assertThat(Reluctance.of(1_000_000.0).value()).isWithin(EPSILON).of(1_000_000.0);
+    assertEquals(0.0, Reluctance.of(0.0).value(), EPSILON);
+    assertEquals(1_000_000.0, Reluctance.of(1_000_000.0).value(), EPSILON);
   }
 
   @Test
   void equalsAndHashCodeDistinguishDifferentValues() {
-    assertThat(Reluctance.of(2.0)).isNotEqualTo(Reluctance.of(3.0));
-    assertThat(Reluctance.of(2.0)).isNotEqualTo(null);
-    assertThat(Reluctance.of(2.0)).isNotEqualTo("2.0Ω");
+    assertNotEquals(Reluctance.of(3.0), Reluctance.of(2.0));
+    assertNotEquals(null, Reluctance.of(2.0));
+    assertNotEquals("2.0Ω", Reluctance.of(2.0));
   }
 
   @Test
   void compareToOrdersByValue() {
     var low = Reluctance.of(2.0);
     var high = Reluctance.of(10.0);
-    assertThat(low.compareTo(high)).isLessThan(0);
-    assertThat(high.compareTo(low)).isGreaterThan(0);
-    assertThat(low.compareTo(Reluctance.of(2.0))).isEqualTo(0);
+    assertTrue(low.compareTo(high) < 0);
+    assertTrue(high.compareTo(low) > 0);
+    assertEquals(0, low.compareTo(Reluctance.of(2.0)));
   }
 
   @Test
   void toStringIncludesTheOhmSign() {
     // U+2126 OHM SIGN, not U+03A9 GREEK CAPITAL LETTER OMEGA - they look identical.
-    assertThat(Reluctance.of(2.0).toString()).isEqualTo("2.0Ω");
+    assertEquals("2.0Ω", Reluctance.of(2.0).toString());
   }
 
   @Test
   void normalizedDistance() {
     var min = Reluctance.of(0.0);
     var max = Reluctance.of(1_000_000.0);
-    assertThat(min.normalizedDistance(min)).isWithin(EPSILON).of(0.0);
-    assertThat(min.normalizedDistance(max)).isWithin(EPSILON).of(1.0);
-    assertThat(max.normalizedDistance(min)).isWithin(EPSILON).of(1.0);
-    assertThat(max.normalizedDistance(max)).isWithin(EPSILON).of(0.0);
+    assertEquals(0.0, min.normalizedDistance(min), EPSILON);
+    assertEquals(1.0, min.normalizedDistance(max), EPSILON);
+    assertEquals(1.0, max.normalizedDistance(min), EPSILON);
+    assertEquals(0.0, max.normalizedDistance(max), EPSILON);
     // A reluctance an order of magnitude higher is "further" than one twice as high.
     var double_ = Reluctance.of(2.0);
     var tenX = Reluctance.of(10.0);
-    assertThat(min.normalizedDistance(tenX)).isGreaterThan(min.normalizedDistance(double_));
+    assertTrue(min.normalizedDistance(tenX) > min.normalizedDistance(double_));
   }
 }

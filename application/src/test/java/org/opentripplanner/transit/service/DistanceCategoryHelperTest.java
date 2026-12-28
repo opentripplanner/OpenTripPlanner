@@ -1,6 +1,7 @@
 package org.opentripplanner.transit.service;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.transit.model.basic.DistanceCategory.LOCAL;
 import static org.opentripplanner.transit.model.basic.DistanceCategory.LONG_DISTANCE;
 import static org.opentripplanner.transit.model.basic.DistanceCategory.REGIONAL;
@@ -184,8 +185,9 @@ class DistanceCategoryHelperTest {
   })
   void ofGtfsExtendedType(int gtfsType, DistanceCategory expected) {
     var mode = TransitModeMapper.mapMode(gtfsType);
-    assertThat(DistanceCategoryHelper.distanceCategory(mode, SubMode.UNKNOWN, gtfsType)).isEqualTo(
-      expected
+    assertEquals(
+      expected,
+      DistanceCategoryHelper.distanceCategory(mode, SubMode.UNKNOWN, gtfsType)
     );
   }
 
@@ -260,8 +262,9 @@ class DistanceCategoryHelperTest {
     "AIRPLANE, shortHaulInternationalFlight, LONG_DISTANCE",
   })
   void ofNetexSubmode(TransitMode mode, String submode, DistanceCategory expected) {
-    assertThat(DistanceCategoryHelper.distanceCategory(mode, SubMode.of(submode), null)).isEqualTo(
-      expected
+    assertEquals(
+      expected,
+      DistanceCategoryHelper.distanceCategory(mode, SubMode.of(submode), null)
     );
   }
 
@@ -297,15 +300,12 @@ class DistanceCategoryHelperTest {
   void unmappedTripsGetTheDefaultCategoryOfTheirMode(TransitMode mode) {
     var expected = DEFAULT_CATEGORIES.get(mode);
 
-    assertThat(DistanceCategoryHelper.distanceCategory(mode, SubMode.UNKNOWN, null)).isEqualTo(
-      expected
-    );
-    assertThat(
+    assertEquals(expected, DistanceCategoryHelper.distanceCategory(mode, SubMode.UNKNOWN, null));
+    assertEquals(
+      expected,
       DistanceCategoryHelper.distanceCategory(mode, SubMode.of("unknown"), null)
-    ).isEqualTo(expected);
-    assertThat(DistanceCategoryHelper.distanceCategory(mode, SubMode.UNKNOWN, 99999)).isEqualTo(
-      expected
     );
+    assertEquals(expected, DistanceCategoryHelper.distanceCategory(mode, SubMode.UNKNOWN, 99999));
   }
 
   /**
@@ -317,23 +317,29 @@ class DistanceCategoryHelperTest {
   void submodeOrRouteTypeOfOtherModeIsIgnored() {
     var regionalRail = SubMode.of("regionalRail");
     var suburbanRailway = SubMode.of("suburbanRailway");
-    assertThat(
+    assertEquals(
+      LOCAL,
       DistanceCategoryHelper.distanceCategory(TransitMode.BUS, suburbanRailway, null)
-    ).isEqualTo(LOCAL);
-    assertThat(
+    );
+    assertEquals(
+      LONG_DISTANCE,
       DistanceCategoryHelper.distanceCategory(TransitMode.COACH, regionalRail, null)
-    ).isEqualTo(LONG_DISTANCE);
-    assertThat(
+    );
+    assertEquals(
+      LONG_DISTANCE,
       DistanceCategoryHelper.distanceCategory(TransitMode.COACH, suburbanRailway, null)
-    ).isEqualTo(LONG_DISTANCE);
-    assertThat(
+    );
+    assertEquals(
+      REGIONAL,
       DistanceCategoryHelper.distanceCategory(TransitMode.RAIL, SubMode.of("shuttleCoach"), null)
-    ).isEqualTo(REGIONAL);
-    assertThat(
+    );
+    assertEquals(
+      LOCAL,
       DistanceCategoryHelper.distanceCategory(TransitMode.BUS, SubMode.UNKNOWN, 106)
-    ).isEqualTo(LOCAL);
-    assertThat(
+    );
+    assertEquals(
+      REGIONAL,
       DistanceCategoryHelper.distanceCategory(TransitMode.RAIL, SubMode.UNKNOWN, 204)
-    ).isEqualTo(REGIONAL);
+    );
   }
 }

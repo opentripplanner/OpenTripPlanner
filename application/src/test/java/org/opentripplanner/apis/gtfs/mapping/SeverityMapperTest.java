@@ -1,6 +1,6 @@
 package org.opentripplanner.apis.gtfs.mapping;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.apis.gtfs.mapping.SeverityMapper.getGraphQLSeverity;
 
 import org.junit.jupiter.api.Test;
@@ -11,31 +11,26 @@ class SeverityMapperTest {
 
   @Test
   void mapNullToUnknown() {
-    assertThat(getGraphQLSeverity(null)).isEqualTo(GraphQLAlertSeverityLevelType.UNKNOWN_SEVERITY);
+    assertEquals(GraphQLAlertSeverityLevelType.UNKNOWN_SEVERITY, getGraphQLSeverity(null));
   }
 
   @Test
   void mapSeverities() {
-    assertThat(getGraphQLSeverity(AlertSeverity.UNKNOWN_SEVERITY)).isEqualTo(
-      GraphQLAlertSeverityLevelType.UNKNOWN_SEVERITY
+    assertEquals(
+      GraphQLAlertSeverityLevelType.UNKNOWN_SEVERITY,
+      getGraphQLSeverity(AlertSeverity.UNKNOWN_SEVERITY)
     );
-    assertThat(getGraphQLSeverity(AlertSeverity.INFO)).isEqualTo(
-      GraphQLAlertSeverityLevelType.INFO
+    assertEquals(GraphQLAlertSeverityLevelType.INFO, getGraphQLSeverity(AlertSeverity.INFO));
+    assertEquals(
+      GraphQLAlertSeverityLevelType.WARNING,
+      getGraphQLSeverity(AlertSeverity.VERY_SLIGHT)
     );
-    assertThat(getGraphQLSeverity(AlertSeverity.VERY_SLIGHT)).isEqualTo(
-      GraphQLAlertSeverityLevelType.WARNING
-    );
-    assertThat(getGraphQLSeverity(AlertSeverity.SLIGHT)).isEqualTo(
-      GraphQLAlertSeverityLevelType.WARNING
-    );
-    assertThat(getGraphQLSeverity(AlertSeverity.WARNING)).isEqualTo(
-      GraphQLAlertSeverityLevelType.WARNING
-    );
-    assertThat(getGraphQLSeverity(AlertSeverity.SEVERE)).isEqualTo(
-      GraphQLAlertSeverityLevelType.SEVERE
-    );
-    assertThat(getGraphQLSeverity(AlertSeverity.VERY_SEVERE)).isEqualTo(
-      GraphQLAlertSeverityLevelType.SEVERE
+    assertEquals(GraphQLAlertSeverityLevelType.WARNING, getGraphQLSeverity(AlertSeverity.SLIGHT));
+    assertEquals(GraphQLAlertSeverityLevelType.WARNING, getGraphQLSeverity(AlertSeverity.WARNING));
+    assertEquals(GraphQLAlertSeverityLevelType.SEVERE, getGraphQLSeverity(AlertSeverity.SEVERE));
+    assertEquals(
+      GraphQLAlertSeverityLevelType.SEVERE,
+      getGraphQLSeverity(AlertSeverity.VERY_SEVERE)
     );
   }
 }
