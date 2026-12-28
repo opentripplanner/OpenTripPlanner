@@ -57,7 +57,7 @@ public class Package implements ArchComponent {
       .onlyDependOnClassesThat()
       .resideInAnyPackage(allAllowedPackages());
 
-    rule.check(OTP_CLASSES);
+    rule.check(ArchClasses.inPackage(packageIdentifier));
     return this;
   }
 

@@ -3,7 +3,7 @@ package org.opentripplanner.apis;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import org.junit.jupiter.api.Test;
-import org.opentripplanner._support.arch.ArchComponent;
+import org.opentripplanner._support.arch.ArchClasses;
 import org.opentripplanner._support.arch.Package;
 
 /**
@@ -25,7 +25,7 @@ public class ApisArchitectureTest {
       .should()
       .dependOnClassesThat()
       .resideInAPackage(GTFS.packageIdentifier())
-      .check(ArchComponent.OTP_CLASSES);
+      .check(ArchClasses.inPackage(TRANSMODEL.packageIdentifier()));
   }
 
   @Test
@@ -36,6 +36,6 @@ public class ApisArchitectureTest {
       .should()
       .dependOnClassesThat()
       .resideInAPackage(TRANSMODEL.packageIdentifier())
-      .check(ArchComponent.OTP_CLASSES);
+      .check(ArchClasses.inPackage(GTFS.packageIdentifier()));
   }
 }

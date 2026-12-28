@@ -14,7 +14,7 @@ import static org.opentripplanner.OtpArchitectureModules.TRANSIT_MODEL;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner._support.arch.ArchComponent;
+import org.opentripplanner._support.arch.ArchClasses;
 import org.opentripplanner._support.arch.Package;
 
 public class TransitRepositoryArchitectureTest {
@@ -102,6 +102,6 @@ public class TransitRepositoryArchitectureTest {
       .matching(TRANSIT_MODEL.packageIdentifierAllSubPackages())
       .should()
       .beFreeOfCycles()
-      .check(ArchComponent.OTP_CLASSES);
+      .check(ArchClasses.inPackage(TRANSIT_MODEL.packageIdentifier()));
   }
 }
