@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Envelope;
 import org.opentripplanner.astar.spi.AStarRequest;
 import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
+import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.street.model.edge.ExtensionRequestContext;
 import org.opentripplanner.street.model.vertex.Vertex;
@@ -27,6 +29,9 @@ import org.opentripplanner.utils.time.TimeUtils;
 public class StreetSearchRequest implements AStarRequest {
 
   public static final StreetSearchRequest DEFAULT = new StreetSearchRequest();
+
+  /// How close you have to be to the start or end to be considered "close".
+  private static final int MAX_CLOSENESS_METERS = 500;
 
   // the time at which the search started
   private final Instant startTime;
@@ -118,6 +123,16 @@ public class StreetSearchRequest implements AStarRequest {
 
   public static StreetSearchRequestBuilder copyOf(StreetSearchRequest original) {
     return new StreetSearchRequestBuilder(original);
+  }
+
+  /// The area around a coordinate in which vertices are considered close to it. Use it for the
+  /// start and end of a search, see [#isCloseToStartOrEnd(Vertex)].
+  public static Envelope closenessEnvelope(Coordinate coordinate) {
+    double lat = SphericalDistanceLibrary.metersToDegrees(MAX_CLOSENESS_METERS);
+    double lon = SphericalDistanceLibrary.metersToLonDegrees(MAX_CLOSENESS_METERS, coordinate.y);
+    var envelope = new Envelope(coordinate);
+    envelope.expandBy(lon, lat);
+    return envelope;
   }
 
   public Instant startTime() {

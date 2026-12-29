@@ -37,13 +37,9 @@ import org.opentripplanner.street.api.request.WheelchairRequest;
 import org.opentripplanner.street.api.request.filter.ParkingFilter;
 import org.opentripplanner.street.api.request.filter.ParkingSelect;
 import org.opentripplanner.street.api.request.filter.ParkingSelect.TagsSelect;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
 import org.opentripplanner.street.search.intersection_model.IntersectionTraversalCalculator;
 
 public class StreetSearchRequestMapper {
-
-  /// How close to do you have to be to the start or end to be considered "close".
-  private static final int MAX_CLOSENESS_METERS = 500;
 
   /// Maps a [RouteRequest] to a [StreetSearchRequestBuilder] transferring all parameters relevant
   /// for street routing.
@@ -252,13 +248,6 @@ public class StreetSearchRequestMapper {
     if (coordinate == null) {
       return null;
     }
-
-    double lat = SphericalDistanceLibrary.metersToDegrees(MAX_CLOSENESS_METERS);
-    double lon = SphericalDistanceLibrary.metersToLonDegrees(MAX_CLOSENESS_METERS, coordinate.y);
-
-    Envelope env = new Envelope(coordinate);
-    env.expandBy(lon, lat);
-
-    return env;
+    return StreetSearchRequest.closenessEnvelope(coordinate);
   }
 }
