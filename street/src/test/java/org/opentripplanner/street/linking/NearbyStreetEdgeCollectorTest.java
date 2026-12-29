@@ -1,6 +1,8 @@
 package org.opentripplanner.street.linking;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.opentripplanner.street.model.StreetModelFactory.intersectionVertex;
 import static org.opentripplanner.street.model.StreetModelFactory.streetEdge;
 
@@ -37,8 +39,8 @@ class NearbyStreetEdgeCollectorTest {
 
     assertThat(collector.nearbyEdges()).hasSize(1);
     var candidate = collector.nearbyEdges().getFirst();
-    assertThat(candidate.edge()).isSameInstanceAs(edge);
-    assertThat(candidate.squaredDistanceDegreesLat()).isEqualTo(EDGE_SQUARED_DISTANCE);
+    assertSame(edge, candidate.edge());
+    assertEquals(EDGE_SQUARED_DISTANCE, candidate.squaredDistanceDegreesLat());
   }
 
   @Test

@@ -1,6 +1,6 @@
 package org.opentripplanner.apis.vectortiles;
 
-import static com.google.common.truth.Truth.assertWithMessage;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.opentripplanner.framework.io.FileUtils.readFile;
 import static org.opentripplanner.framework.io.FileUtils.writeFile;
 import static org.opentripplanner.test.support.JsonAssertions.assertEqualJson;
@@ -49,9 +49,10 @@ class DebugStyleSpecTest {
     for (var layer : json.path("layers")) {
       var filter = layer.path("filter");
       if (!filter.isMissingNode()) {
-        assertWithMessage("layer '%s' has a legacy filter: %s", layer.path("id").asText(), filter)
-          .that(isLegacyFilter(filter))
-          .isFalse();
+        assertFalse(
+          isLegacyFilter(filter),
+          "layer '%s' has a legacy filter: %s".formatted(layer.path("id").asText(), filter)
+        );
       }
     }
   }

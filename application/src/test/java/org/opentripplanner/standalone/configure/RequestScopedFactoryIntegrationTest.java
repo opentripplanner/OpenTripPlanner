@@ -1,6 +1,7 @@
 package org.opentripplanner.standalone.configure;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.opentripplanner.standalone.configure.DaggerBindingKey.of;
 
@@ -138,15 +139,11 @@ class RequestScopedFactoryIntegrationTest {
     var factory = TestConstructApplicationFactoryBuilder.of().build();
 
     var requestOne = factory.requestScopedFactoryBuilder().build();
-    assertThat(requestOne.gtfsRequestContext().transitService()).isSameInstanceAs(
-      requestOne.transitService()
-    );
-    assertThat(requestOne.gtfsRequestContext().schema()).isSameInstanceAs(requestOne.gtfsSchema());
+    assertSame(requestOne.transitService(), requestOne.gtfsRequestContext().transitService());
+    assertSame(requestOne.gtfsSchema(), requestOne.gtfsRequestContext().schema());
 
     var requestTwo = factory.requestScopedFactoryBuilder().build();
-    assertThat(requestOne.gtfsRequestContext().schema()).isSameInstanceAs(
-      requestTwo.gtfsRequestContext().schema()
-    );
+    assertSame(requestTwo.gtfsRequestContext().schema(), requestOne.gtfsRequestContext().schema());
   }
 
   @Test
@@ -176,7 +173,7 @@ class RequestScopedFactoryIntegrationTest {
 
     var request = factory.requestScopedFactoryBuilder().build();
 
-    assertThat(findPath(request)).isSameInstanceAs(PATH);
+    assertSame(PATH, findPath(request));
     assertThrows(IllegalStateException.class, () ->
       buildRepository.setPaths(WALK, TO_STOP, Map.of(FROM_STOP, PATH))
     );
@@ -199,7 +196,7 @@ class RequestScopedFactoryIntegrationTest {
     var updateManager = factory.transitUpdateManager();
     try {
       var before = factory.requestScopedFactoryBuilder().build();
-      assertThat(findPath(before)).isNull();
+      assertNull(findPath(before));
 
       updateManager
         .submit(ctx ->
@@ -208,8 +205,8 @@ class RequestScopedFactoryIntegrationTest {
         .get();
       var after = awaitRequestSeeing(factory, PATH);
 
-      assertThat(findPath(after)).isSameInstanceAs(PATH);
-      assertThat(findPath(before)).isNull();
+      assertSame(PATH, findPath(after));
+      assertNull(findPath(before));
     } finally {
       updateManager.shutdown();
     }

@@ -1,6 +1,6 @@
 package org.opentripplanner.transit.model.timetable;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
@@ -18,14 +18,14 @@ class VehicleAssignmentTest {
 
   @Test
   void keepsTheKnownReferences() {
-    assertThat(VehicleAssignment.ofNullable(VEHICLE, null)).isEqualTo(
-      new VehicleAssignment(VEHICLE, null)
+    assertEquals(new VehicleAssignment(VEHICLE, null), VehicleAssignment.ofNullable(VEHICLE, null));
+    assertEquals(
+      new VehicleAssignment(null, VEHICLE_TYPE),
+      VehicleAssignment.ofNullable(null, VEHICLE_TYPE)
     );
-    assertThat(VehicleAssignment.ofNullable(null, VEHICLE_TYPE)).isEqualTo(
-      new VehicleAssignment(null, VEHICLE_TYPE)
-    );
-    assertThat(VehicleAssignment.ofNullable(VEHICLE, VEHICLE_TYPE)).isEqualTo(
-      new VehicleAssignment(VEHICLE, VEHICLE_TYPE)
+    assertEquals(
+      new VehicleAssignment(VEHICLE, VEHICLE_TYPE),
+      VehicleAssignment.ofNullable(VEHICLE, VEHICLE_TYPE)
     );
   }
 }

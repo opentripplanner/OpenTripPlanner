@@ -3,6 +3,7 @@ package org.opentripplanner.street.path;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -73,8 +74,8 @@ class CompositeStreetPathTest {
 
   @Test
   void modes() {
-    assertThat(SUBJECT.containsOnlyWalkMode()).isTrue();
-    assertThat(SUBJECT.containsModeCar()).isFalse();
+    assertTrue(SUBJECT.containsOnlyWalkMode());
+    assertFalse(SUBJECT.containsModeCar());
   }
 
   private static TestStateBuilder startState() {

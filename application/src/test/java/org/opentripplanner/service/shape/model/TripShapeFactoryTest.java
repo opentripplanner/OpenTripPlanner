@@ -1,6 +1,5 @@
 package org.opentripplanner.service.shape.model;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -60,15 +59,9 @@ class TripShapeFactoryTest {
     double exactAtoB = exactDistance(STOP_A, STOP_B);
     double exactBtoC = exactDistance(STOP_B, STOP_C);
 
-    assertThat((double) subject.distanceBetween(0, 1))
-      .isWithin(1.0)
-      .of(exactAtoB);
-    assertThat((double) subject.distanceBetween(1, 2))
-      .isWithin(1.0)
-      .of(exactBtoC);
-    assertThat((double) subject.distanceBetween(0, 2))
-      .isWithin(1.0)
-      .of(exactAtoB + exactBtoC);
+    assertEquals(exactAtoB, (double) subject.distanceBetween(0, 1), 1.0);
+    assertEquals(exactBtoC, (double) subject.distanceBetween(1, 2), 1.0);
+    assertEquals(exactAtoB + exactBtoC, (double) subject.distanceBetween(0, 2), 1.0);
   }
 
   @Test
@@ -79,12 +72,8 @@ class TripShapeFactoryTest {
     );
 
     assertEquals(0, subject.distanceBetween(0, 0));
-    assertThat((double) subject.distanceBetween(0, 1))
-      .isWithin(1.0)
-      .of(exactDistance(STOP_A, STOP_B));
-    assertThat((double) subject.distanceBetween(1, 2))
-      .isWithin(1.0)
-      .of(exactDistance(STOP_B, STOP_C));
+    assertEquals(exactDistance(STOP_A, STOP_B), (double) subject.distanceBetween(0, 1), 1.0);
+    assertEquals(exactDistance(STOP_B, STOP_C), (double) subject.distanceBetween(1, 2), 1.0);
   }
 
   @Test
@@ -105,9 +94,7 @@ class TripShapeFactoryTest {
     for (int i = 0; i < numberOfStops - 1; i++) {
       exactSum += exactDistance(stops.get(i), stops.get(i + 1));
     }
-    assertThat((double) subject.distanceBetween(0, numberOfStops - 1))
-      .isWithin(1.0)
-      .of(exactSum);
+    assertEquals(exactSum, (double) subject.distanceBetween(0, numberOfStops - 1), 1.0);
   }
 
   @Test
@@ -128,15 +115,15 @@ class TripShapeFactoryTest {
 
     LineString hop0 = subject.get(0);
     assertEquals(3, hop0.getNumPoints());
-    assertThat(hop0.getCoordinateN(0).y).isWithin(1e-4).of(STOP_A.getCoordinate().latitude());
-    assertThat(hop0.getCoordinateN(0).x).isWithin(1e-4).of(STOP_A.getCoordinate().longitude());
-    assertThat(hop0.getCoordinateN(2).y).isWithin(1e-4).of(STOP_B.getCoordinate().latitude());
-    assertThat(hop0.getCoordinateN(2).x).isWithin(1e-4).of(STOP_B.getCoordinate().longitude());
+    assertEquals(STOP_A.getCoordinate().latitude(), hop0.getCoordinateN(0).y, 1e-4);
+    assertEquals(STOP_A.getCoordinate().longitude(), hop0.getCoordinateN(0).x, 1e-4);
+    assertEquals(STOP_B.getCoordinate().latitude(), hop0.getCoordinateN(2).y, 1e-4);
+    assertEquals(STOP_B.getCoordinate().longitude(), hop0.getCoordinateN(2).x, 1e-4);
 
     LineString hop1 = subject.get(1);
     assertEquals(2, hop1.getNumPoints());
-    assertThat(hop1.getCoordinateN(0).y).isWithin(1e-4).of(STOP_B.getCoordinate().latitude());
-    assertThat(hop1.getCoordinateN(1).y).isWithin(1e-4).of(STOP_C.getCoordinate().latitude());
+    assertEquals(STOP_B.getCoordinate().latitude(), hop1.getCoordinateN(0).y, 1e-4);
+    assertEquals(STOP_C.getCoordinate().latitude(), hop1.getCoordinateN(1).y, 1e-4);
   }
 
   @Test
@@ -159,8 +146,8 @@ class TripShapeFactoryTest {
     LineString full = subject.concatenate(0, 2);
     // Hop 0: A, MID, B (3 points). Hop 1: B, C (2 points). Duplicate B at the join is dropped.
     assertEquals(4, full.getNumPoints());
-    assertThat(full.getCoordinateN(0).y).isWithin(1e-4).of(STOP_A.getCoordinate().latitude());
-    assertThat(full.getCoordinateN(3).y).isWithin(1e-4).of(STOP_C.getCoordinate().latitude());
+    assertEquals(STOP_A.getCoordinate().latitude(), full.getCoordinateN(0).y, 1e-4);
+    assertEquals(STOP_C.getCoordinate().latitude(), full.getCoordinateN(3).y, 1e-4);
 
     assertEquals(3, subject.concatenate(0, 1).getNumPoints());
     assertEquals(2, subject.concatenate(1, 2).getNumPoints());
@@ -188,8 +175,8 @@ class TripShapeFactoryTest {
     assertNotNull(full);
     // Two hops of 2 points each, with the duplicated junction at B dropped → 3 points.
     assertEquals(3, full.getNumPoints());
-    assertThat(full.getCoordinateN(0).y).isWithin(1e-4).of(STOP_A.getCoordinate().latitude());
-    assertThat(full.getCoordinateN(2).y).isWithin(1e-4).of(STOP_C.getCoordinate().latitude());
+    assertEquals(STOP_A.getCoordinate().latitude(), full.getCoordinateN(0).y, 1e-4);
+    assertEquals(STOP_C.getCoordinate().latitude(), full.getCoordinateN(2).y, 1e-4);
   }
 
   @Test

@@ -3,6 +3,7 @@ package org.opentripplanner.apis.gtfs.service;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.transit.realtime.GtfsRealtime.TripDescriptor.ScheduleRelationship.CANCELED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertSuccess;
 import static org.opentripplanner.updater.trip.UpdateIncrementality.FULL_DATASET;
@@ -238,7 +239,7 @@ class ApiTransitServiceTest {
     assertThat(skippedCalls).hasSize(1);
     var call = skippedCalls.getFirst();
     assertEquals(TRIP_1_ID, call.stopCall().getTrip().getId().getId());
-    assertThat(call.stopCall().isCancelledStop()).isTrue();
+    assertTrue(call.stopCall().isCancelledStop());
 
     // Stops that are not skipped and whose trip is not canceled are not returned
     assertThat(

@@ -187,7 +187,7 @@ public class TripTimesOnDateTest {
         .build()
     );
     assertThat(busResult).hasSize(1);
-    assertThat(busResult.getFirst().getTrip().getId().getId()).isEqualTo("replacementBus");
+    assertEquals("replacementBus", busResult.getFirst().getTrip().getId().getId());
 
     // Filtering for RAIL should return only the rail trips
     var railResult = transitService.findTripTimesOnDate(

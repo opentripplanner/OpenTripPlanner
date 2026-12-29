@@ -1,6 +1,6 @@
 package org.opentripplanner.model.fare;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.Serializable;
 import java.lang.reflect.Field;
@@ -41,6 +41,6 @@ class SerializationTest {
   @ParameterizedTest
   @MethodSource("cases")
   void serializable(Class<?> clazz) {
-    assertThat(clazz).isAssignableTo(Serializable.class);
+    assertTrue(Serializable.class.isAssignableFrom(clazz));
   }
 }

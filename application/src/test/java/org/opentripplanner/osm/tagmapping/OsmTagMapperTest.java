@@ -629,17 +629,16 @@ class OsmTagMapperTest {
   void anyCyclewayIsSaferThanNone(String highway) {
     var none = bicycleSafety("highway=" + highway);
     for (var cycleway : List.of("lane", "shared_lane", "track")) {
-      assertThat(bicycleSafety("highway=%s;cycleway=%s".formatted(highway, cycleway))).isLessThan(
-        none
-      );
+      assertTrue(bicycleSafety("highway=%s;cycleway=%s".formatted(highway, cycleway)) < none);
     }
   }
 
   @ParameterizedTest
   @ValueSource(strings = { "residential", "tertiary", "secondary", "primary" })
   void trackIsSaferThanLane(String highway) {
-    assertThat(bicycleSafety("highway=%s;cycleway=track".formatted(highway))).isLessThan(
-      bicycleSafety("highway=%s;cycleway=lane".formatted(highway))
+    assertTrue(
+      bicycleSafety("highway=%s;cycleway=track".formatted(highway)) <
+        bicycleSafety("highway=%s;cycleway=lane".formatted(highway))
     );
   }
 
@@ -650,8 +649,9 @@ class OsmTagMapperTest {
   @ParameterizedTest
   @ValueSource(strings = { "tertiary", "secondary", "primary" })
   void paintedLaneIsSaferThanSharedLaneOnArterials(String highway) {
-    assertThat(bicycleSafety("highway=%s;cycleway=lane".formatted(highway))).isLessThan(
-      bicycleSafety("highway=%s;cycleway=shared_lane".formatted(highway))
+    assertTrue(
+      bicycleSafety("highway=%s;cycleway=lane".formatted(highway)) <
+        bicycleSafety("highway=%s;cycleway=shared_lane".formatted(highway))
     );
   }
 

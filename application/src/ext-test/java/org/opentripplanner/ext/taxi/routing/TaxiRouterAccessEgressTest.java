@@ -1,6 +1,9 @@
 package org.opentripplanner.ext.taxi.routing;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -193,9 +196,9 @@ class TaxiRouterAccessEgressTest implements PlanTestConstants {
       TO_COORDINATE
     );
 
-    assertThat(result.get(0)).isSameInstanceAs(walkLeg);
-    assertThat(result.get(1)).isInstanceOf(TaxiLeg.class);
-    assertThat(((TaxiLeg) result.get(1)).route()).isEqualTo(ROUTE);
+    assertSame(walkLeg, result.get(0));
+    assertInstanceOf(TaxiLeg.class, result.get(1));
+    assertEquals(ROUTE, ((TaxiLeg) result.get(1)).route());
   }
 
   @Test

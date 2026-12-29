@@ -1,6 +1,7 @@
 package org.opentripplanner.apis.gtfs.datafetchers;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.google.common.collect.Iterables;
 import java.time.LocalDate;
@@ -35,7 +36,7 @@ class QueryTypeImplPatternsByIdsTest {
       );
 
     assertThat(result).hasSize(1);
-    assertThat(Iterables.getOnlyElement(result)).isEqualTo(pattern);
+    assertEquals(pattern, Iterables.getOnlyElement(result));
   }
 
   @Test

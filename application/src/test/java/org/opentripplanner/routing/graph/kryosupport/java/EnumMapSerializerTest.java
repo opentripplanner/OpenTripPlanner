@@ -1,6 +1,7 @@
 package org.opentripplanner.routing.graph.kryosupport.java;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.routing.graph.kryosupport.KryoTestHelper.writeAndRead;
 
 import java.time.DayOfWeek;
@@ -63,10 +64,10 @@ class EnumMapSerializerTest {
 
     List<Object> read = writeAndRead(List.<Object>of(empty, "after", nonEmpty, "end"));
 
-    assertThat(read.get(0)).isEqualTo(empty);
-    assertThat(read.get(1)).isEqualTo("after");
-    assertThat(read.get(2)).isEqualTo(nonEmpty);
-    assertThat(read.get(3)).isEqualTo("end");
+    assertEquals(empty, read.get(0));
+    assertEquals("after", read.get(1));
+    assertEquals(nonEmpty, read.get(2));
+    assertEquals("end", read.get(3));
   }
 
   @Test

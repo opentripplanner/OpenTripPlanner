@@ -1,6 +1,8 @@
 package org.opentripplanner.ext.carpooling.street;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -63,7 +65,7 @@ class CarpoolStreetRouterTest extends GraphRoutingTest {
 
   @Test
   void routeBetweenConnectedVertices() {
-    assertThat(ROUTER.route(vertexA, vertexC)).isNotNull();
+    assertNotNull(ROUTER.route(vertexA, vertexC));
   }
 
   /** The itinerary mapper draws the leg from this geometry, so it must run in travel order. */
@@ -78,7 +80,7 @@ class CarpoolStreetRouterTest extends GraphRoutingTest {
 
   @Test
   void returnNullWhenNoPathExists() {
-    assertThat(ROUTER.route(vertexA, vertexDisconnected)).isNull();
+    assertNull(ROUTER.route(vertexA, vertexDisconnected));
   }
 
   /**
@@ -93,6 +95,6 @@ class CarpoolStreetRouterTest extends GraphRoutingTest {
     assertThrows(OTPRequestTimeoutException.class, () -> ROUTER.route(vertexA, vertexC));
     Thread.interrupted();
 
-    assertThat(ROUTER.route(vertexA, vertexC)).isNotNull();
+    assertNotNull(ROUTER.route(vertexA, vertexC));
   }
 }

@@ -1,7 +1,9 @@
 package org.opentripplanner.transit.repository;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
@@ -48,13 +50,13 @@ class ScheduledTimetableDataTest {
     var subject = dataImport.toScheduledTimetableData();
 
     assertThat(subject.getAllTrips()).containsExactly(trip1, trip2);
-    assertThat(subject.getTripForId(trip2.getId())).isEqualTo(trip2);
-    assertThat(subject.getPatternForTrip(trip2)).isEqualTo(pattern2);
-    assertThat(subject.getTripPatternForId(pattern1.getId())).isEqualTo(pattern1);
+    assertEquals(trip2, subject.getTripForId(trip2.getId()));
+    assertEquals(pattern2, subject.getPatternForTrip(trip2));
+    assertEquals(pattern1, subject.getTripPatternForId(pattern1.getId()));
     assertThat(subject.getPatternsForRoute(ROUTE)).containsExactly(pattern1, pattern2);
     assertThat(subject.getPatternsForStop(STOP_1)).containsExactly(pattern1, pattern2);
     assertThat(subject.getRoutesForStop(STOP_2)).containsExactly(ROUTE);
-    assertThat(subject.getRouteForId(ROUTE.getId())).isEqualTo(ROUTE);
+    assertEquals(ROUTE, subject.getRouteForId(ROUTE.getId()));
   }
 
   @Test
@@ -83,9 +85,9 @@ class ScheduledTimetableDataTest {
 
     OTPFeature.FlexRouting.testOn(() -> {
       var subject = dataImport.toScheduledTimetableData();
-      assertThat(subject.getFlexIndex()).isNotNull();
+      assertNotNull(subject.getFlexIndex());
       assertTrue(subject.containsTrip(flexTripId));
-      assertThat(subject.getRouteForId(flexRouteId)).isNotNull();
+      assertNotNull(subject.getRouteForId(flexRouteId));
     });
 
     OTPFeature.FlexRouting.testOff(() -> {

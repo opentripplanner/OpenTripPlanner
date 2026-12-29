@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.HashMap;
@@ -51,9 +53,9 @@ class DefaultRegularTransferRepositoryTest {
   @Test
   void withoutWritesTheSnapshotHasTheGraphBuildPaths() {
     var snapshot = freeze();
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertEquals(PATH_AB, snapshot.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
@@ -61,12 +63,12 @@ class DefaultRegularTransferRepositoryTest {
     repository.replaceTransfersFrom(WALK, A, Map.of(B, PATH_AB_NEW, D, PATH_AD));
 
     var snapshot = freeze();
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB_NEW);
-    assertThat(snapshot.forRequest(WALK).findPath(A, D)).isEqualTo(PATH_AD);
+    assertEquals(PATH_AB_NEW, snapshot.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AD, snapshot.forRequest(WALK).findPath(A, D));
     // A -> C is not in the new paths, so it is gone - replace does not merge
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isNull();
+    assertNull(snapshot.forRequest(WALK).findPath(A, C));
     // Other stops keep their graph-build paths
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
@@ -74,16 +76,16 @@ class DefaultRegularTransferRepositoryTest {
     repository.replaceTransfersFrom(WALK, A, Map.of());
 
     var snapshot = freeze();
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isNull();
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isNull();
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertNull(snapshot.forRequest(WALK).findPath(A, B));
+    assertNull(snapshot.forRequest(WALK).findPath(A, C));
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
   void replaceAddsTransfersFromAStopWithoutGraphBuildPaths() {
     repository.replaceTransfersFrom(WALK, C, Map.of(A, PATH_CA));
 
-    assertThat(freeze().forRequest(WALK).findPath(C, A)).isEqualTo(PATH_CA);
+    assertEquals(PATH_CA, freeze().forRequest(WALK).findPath(C, A));
   }
 
   @Test
@@ -92,8 +94,8 @@ class DefaultRegularTransferRepositoryTest {
     repository.replaceTransfersFrom(WALK, A, Map.of(B, PATH_AB_NEW));
 
     var snapshot = freeze();
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB_NEW);
-    assertThat(snapshot.forRequest(WALK).findPath(A, D)).isNull();
+    assertEquals(PATH_AB_NEW, snapshot.forRequest(WALK).findPath(A, B));
+    assertNull(snapshot.forRequest(WALK).findPath(A, D));
   }
 
   @Test
@@ -104,7 +106,7 @@ class DefaultRegularTransferRepositoryTest {
     repository.replaceTransfersFrom(WALK, A, paths);
     paths.put(D, PATH_AD);
 
-    assertThat(freeze().forRequest(WALK).findPath(A, D)).isNull();
+    assertNull(freeze().forRequest(WALK).findPath(A, D));
   }
 
   @Test
@@ -115,9 +117,9 @@ class DefaultRegularTransferRepositoryTest {
     repository.resetTransfersFrom(WALK, A);
 
     var snapshot = freeze();
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(A, D)).isNull();
+    assertEquals(PATH_AB, snapshot.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertNull(snapshot.forRequest(WALK).findPath(A, D));
   }
 
   @Test
@@ -125,7 +127,7 @@ class DefaultRegularTransferRepositoryTest {
     repository.replaceTransfersFrom(WALK, C, Map.of(A, PATH_CA));
     repository.resetTransfersFrom(WALK, C);
 
-    assertThat(freeze().forRequest(WALK).findPath(C, A)).isNull();
+    assertNull(freeze().forRequest(WALK).findPath(C, A));
   }
 
   @Test
@@ -184,11 +186,11 @@ class DefaultRegularTransferRepositoryTest {
     repository.replaceTransfersFrom(WALK, C, Map.of(A, PATH_CA));
     var second = freeze();
 
-    assertThat(first.forRequest(WALK).findPath(A, D)).isEqualTo(PATH_AD);
-    assertThat(first.forRequest(WALK).findPath(A, B)).isNull();
-    assertThat(first.forRequest(WALK).findPath(C, A)).isNull();
-    assertThat(second.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB_NEW);
-    assertThat(second.forRequest(WALK).findPath(C, A)).isEqualTo(PATH_CA);
+    assertEquals(PATH_AD, first.forRequest(WALK).findPath(A, D));
+    assertNull(first.forRequest(WALK).findPath(A, B));
+    assertNull(first.forRequest(WALK).findPath(C, A));
+    assertEquals(PATH_AB_NEW, second.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_CA, second.forRequest(WALK).findPath(C, A));
   }
 
   @Test
@@ -198,10 +200,10 @@ class DefaultRegularTransferRepositoryTest {
 
     // A new runtime repository starts from the unchanged paths of the build repository
     var snapshot = TestLifecycles.initialSnapshot(buildRepository, WALK);
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(A, D)).isNull();
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertEquals(PATH_AB, snapshot.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertNull(snapshot.forRequest(WALK).findPath(A, D));
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
@@ -215,9 +217,9 @@ class DefaultRegularTransferRepositoryTest {
     repository = (DefaultRegularTransferRepository<String>) lifecycle.copyOnWrite(committed);
 
     var snapshot = freeze();
-    assertThat(snapshot.forRequest(WALK).findPath(A, D)).isEqualTo(PATH_AD);
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isNull();
-    assertThat(snapshot.forRequest(WALK).findPath(C, A)).isNull();
+    assertEquals(PATH_AD, snapshot.forRequest(WALK).findPath(A, D));
+    assertNull(snapshot.forRequest(WALK).findPath(A, B));
+    assertNull(snapshot.forRequest(WALK).findPath(C, A));
   }
 
   @Test
@@ -236,8 +238,8 @@ class DefaultRegularTransferRepositoryTest {
     );
 
     var snapshot = TestLifecycles.<String>pathsOnly(low, high).freeze(repository);
-    assertThat(snapshot.forRequest(withReluctance(1.5)).findPath(A, B)).isEqualTo(PATH_AB);
-    assertThat(snapshot.forRequest(withReluctance(3.5)).findPath(A, B)).isEqualTo(PATH_AB_NEW);
+    assertEquals(PATH_AB, snapshot.forRequest(withReluctance(1.5)).findPath(A, B));
+    assertEquals(PATH_AB_NEW, snapshot.forRequest(withReluctance(3.5)).findPath(A, B));
   }
 
   /**

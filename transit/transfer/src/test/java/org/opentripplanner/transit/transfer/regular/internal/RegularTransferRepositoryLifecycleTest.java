@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Map;
@@ -67,7 +69,7 @@ class RegularTransferRepositoryLifecycleTest {
 
   @Test
   void initialSnapshotContainsTheGraphBuildPaths() {
-    assertThat(snapshot().forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
+    assertEquals(PATH_AB, snapshot().forRequest(WALK).findPath(A, B));
   }
 
   @Test
@@ -77,10 +79,10 @@ class RegularTransferRepositoryLifecycleTest {
     submit(repository -> repository.replaceTransfersFrom(WALK, A, Map.of(C, PATH_AC)));
 
     var after = snapshot();
-    assertThat(before.forRequest(WALK).findPath(A, C)).isNull();
-    assertThat(before.forRequest(WALK).findPath(A, B)).isEqualTo(PATH_AB);
-    assertThat(after.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(after.forRequest(WALK).findPath(A, B)).isNull();
+    assertNull(before.forRequest(WALK).findPath(A, C));
+    assertEquals(PATH_AB, before.forRequest(WALK).findPath(A, B));
+    assertEquals(PATH_AC, after.forRequest(WALK).findPath(A, C));
+    assertNull(after.forRequest(WALK).findPath(A, B));
   }
 
   @Test
@@ -97,17 +99,17 @@ class RegularTransferRepositoryLifecycleTest {
       repository.replaceTransfersFrom(WALK, B, Map.of(C, PATH_BC));
     });
 
-    assertThat(second.get()).isNotSameInstanceAs(first.get());
+    assertNotSame(first.get(), second.get());
     var snapshot = snapshot();
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isEqualTo(PATH_BC);
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertEquals(PATH_BC, snapshot.forRequest(WALK).findPath(B, C));
   }
 
   @Test
   void writesAreNotVisibleInTheBuildRepository() throws Exception {
     submit(repository -> repository.replaceTransfersFrom(WALK, A, Map.of(C, PATH_AC)));
 
-    assertThat(buildRepository.calculateNumberOfTransferPaths(WALK)).isEqualTo(1);
+    assertEquals(1, buildRepository.calculateNumberOfTransferPaths(WALK));
   }
 
   @Test
@@ -125,9 +127,9 @@ class RegularTransferRepositoryLifecycleTest {
     submit(repository -> repository.replaceTransfersFrom(WALK, C, Map.of()));
 
     var snapshot = snapshot();
-    assertThat(snapshot.forRequest(WALK).findPath(A, C)).isEqualTo(PATH_AC);
-    assertThat(snapshot.forRequest(WALK).findPath(A, B)).isNull();
-    assertThat(snapshot.forRequest(WALK).findPath(B, C)).isNull();
+    assertEquals(PATH_AC, snapshot.forRequest(WALK).findPath(A, C));
+    assertNull(snapshot.forRequest(WALK).findPath(A, B));
+    assertNull(snapshot.forRequest(WALK).findPath(B, C));
   }
 
   private void submit(Consumer<RegularTransferRepository<String>> write) throws Exception {

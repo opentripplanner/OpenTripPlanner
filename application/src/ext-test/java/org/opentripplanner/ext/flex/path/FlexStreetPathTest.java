@@ -2,6 +2,9 @@ package org.opentripplanner.ext.flex.path;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -82,17 +85,17 @@ class FlexStreetPathTest implements PlanTestConstants {
 
     assertThat(legs).hasSize(1);
     var leg = (FlexStreetLeg) legs.getFirst();
-    assertThat(leg.path()).isSameInstanceAs(subject);
-    assertThat(leg.computeMode()).isEqualTo(TraverseMode.FLEX);
-    assertThat(leg.from().vertex()).isEqualTo(FROM);
-    assertThat(leg.to().vertex()).isEqualTo(TO);
-    assertThat(leg.generalizedCost()).isEqualTo(3999);
-    assertThat(leg.distanceMeters()).isEqualTo(1000);
-    assertThat(leg.geometry()).isEqualTo(subject.geometry());
-    assertThat(leg.elevationProfile()).isNull();
+    assertSame(subject, leg.path());
+    assertEquals(TraverseMode.FLEX, leg.computeMode());
+    assertEquals(FROM, leg.from().vertex());
+    assertEquals(TO, leg.to().vertex());
+    assertEquals(3999, leg.generalizedCost());
+    assertEquals(1000, leg.distanceMeters());
+    assertEquals(subject.geometry(), leg.geometry());
+    assertNull(leg.elevationProfile());
     assertThat(leg.computeSteps()).isEmpty();
-    assertThat(leg.rentedVehicle()).isFalse();
-    assertThat(leg.vehicleRentalNetwork()).isNull();
+    assertFalse(leg.rentedVehicle());
+    assertNull(leg.vehicleRentalNetwork());
   }
 
   @Test

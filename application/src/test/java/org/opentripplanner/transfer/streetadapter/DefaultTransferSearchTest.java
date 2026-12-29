@@ -1,6 +1,9 @@
 package org.opentripplanner.transfer.streetadapter;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
 
@@ -66,7 +69,7 @@ class DefaultTransferSearchTest {
     var result = subject.findNearbyStops(FROM, MaxDurationsPreference.of(Duration.ofMinutes(30)));
 
     assertThat(stopIds(result)).containsExactly(PLAIN);
-    assertThat(finder.durationLimit).isEqualTo(Duration.ofMinutes(30));
+    assertEquals(Duration.ofMinutes(30), finder.durationLimit);
   }
 
   @Test
@@ -77,7 +80,7 @@ class DefaultTransferSearchTest {
     var result = subject.findNearbyStops(PLAIN, new CarMaxDuration(Duration.ofHours(3)));
 
     assertThat(result).isEmpty();
-    assertThat(finder.calls).isEqualTo(0);
+    assertEquals(0, finder.calls);
   }
 
   @Test
@@ -97,8 +100,8 @@ class DefaultTransferSearchTest {
     var result = subject.findNearbyStops(from, new CarMaxDuration(Duration.ofHours(3)));
 
     assertThat(stopIds(result)).containsExactly(CAR);
-    assertThat(finder.calls).isEqualTo(1);
-    assertThat(finder.durationLimit).isEqualTo(Duration.ofHours(3));
+    assertEquals(1, finder.calls);
+    assertEquals(Duration.ofHours(3), finder.durationLimit);
   }
 
   @Test
@@ -116,7 +119,7 @@ class DefaultTransferSearchTest {
 
     // The transfer to the stop that does not allow bicycles is too long to be accepted
     assertThat(stopIds(result)).containsExactly(PLAIN, BICYCLE);
-    assertThat(finder.durationLimit).isEqualTo(Duration.ofMinutes(40));
+    assertEquals(Duration.ofMinutes(40), finder.durationLimit);
   }
 
   @Test
@@ -132,7 +135,7 @@ class DefaultTransferSearchTest {
     var result = subject.findNearbyStops(FROM, preference);
 
     assertThat(stopIds(result)).containsExactly(PLAIN);
-    assertThat(finder.durationLimit).isEqualTo(Duration.ofMinutes(20));
+    assertEquals(Duration.ofMinutes(20), finder.durationLimit);
   }
 
   @Test
@@ -143,7 +146,7 @@ class DefaultTransferSearchTest {
     var result = subject.findNearbyStops(FROM, MaxDurationsPreference.of(Duration.ofMinutes(30)));
 
     assertThat(result).isEmpty();
-    assertThat(finder.calls).isEqualTo(0);
+    assertEquals(0, finder.calls);
   }
 
   @Test
@@ -167,8 +170,8 @@ class DefaultTransferSearchTest {
     var subject = subject(StreetMode.WALK, Map.of(), FROM);
     var maxDurations = MaxDurationsPreference.of(Duration.ofMinutes(10));
 
-    assertThat(subject.accepts(FROM, PLAIN, new PathCriteria(1000, 600), maxDurations)).isTrue();
-    assertThat(subject.accepts(FROM, PLAIN, new PathCriteria(1000, 601), maxDurations)).isFalse();
+    assertTrue(subject.accepts(FROM, PLAIN, new PathCriteria(1000, 600), maxDurations));
+    assertFalse(subject.accepts(FROM, PLAIN, new PathCriteria(1000, 601), maxDurations));
   }
 
   @Test
@@ -231,7 +234,7 @@ class DefaultTransferSearchTest {
       );
       var path = new NearbyStop(PLAIN, edge.getDistanceMeters(), List.of(edge), null);
 
-      assertThat(criteria(path).c1()).isEqualTo(MAX_RAPTOR_C1);
+      assertEquals(MAX_RAPTOR_C1, criteria(path).c1());
     }
 
     @Test
@@ -242,27 +245,27 @@ class DefaultTransferSearchTest {
       );
       var path = new NearbyStop(PLAIN, edge.getDistanceMeters(), List.of(edge), null);
 
-      assertThat(criteria(path).c1()).isLessThan(MAX_RAPTOR_C1);
+      assertTrue(criteria(path).c1() < MAX_RAPTOR_C1);
     }
 
     @Test
     void theCostOfAVeryLongPathWithoutEdgesIsCapped() {
-      assertThat(criteria(withoutEdges(8_000_000)).c1()).isEqualTo(MAX_RAPTOR_C1);
+      assertEquals(MAX_RAPTOR_C1, criteria(withoutEdges(8_000_000)).c1());
     }
 
     @Test
     void theCostOfAPathWithoutEdgesDoesNotOverflow() {
-      assertThat(criteria(withoutEdges(Integer.MAX_VALUE)).c1()).isEqualTo(MAX_RAPTOR_C1);
+      assertEquals(MAX_RAPTOR_C1, criteria(withoutEdges(Integer.MAX_VALUE)).c1());
     }
 
     @Test
     void aNegativeCostOfAPathWithoutEdgesIsCapped() {
-      assertThat(criteria(withoutEdges(-5)).c1()).isEqualTo(MAX_RAPTOR_C1);
+      assertEquals(MAX_RAPTOR_C1, criteria(withoutEdges(-5)).c1());
     }
 
     @Test
     void theCostOfAShortPathWithoutEdgesIsNotCapped() {
-      assertThat(criteria(withoutEdges(200)).c1()).isLessThan(MAX_RAPTOR_C1);
+      assertTrue(criteria(withoutEdges(200)).c1() < MAX_RAPTOR_C1);
     }
 
     private PathCriteria criteria(NearbyStop path) {
@@ -290,16 +293,16 @@ class DefaultTransferSearchTest {
       var criteria = criteria(StreetMode.WALK);
 
       // 500 m at 1.5 m/s / 1.5 = 500 seconds
-      assertThat(criteria.durationInSeconds()).isEqualTo(500);
-      assertThat(criteria.c1()).isEqualTo(CostLimit.toRaptorCostWholeSeconds(500 * 2.0));
+      assertEquals(500, criteria.durationInSeconds());
+      assertEquals(CostLimit.toRaptorCostWholeSeconds(500 * 2.0), criteria.c1());
     }
 
     @Test
     void aBikePathUsesTheBikeSpeedDividedByTheDetourFactorAndTheBikeReluctance() {
       var criteria = criteria(StreetMode.BIKE);
 
-      assertThat(criteria.durationInSeconds()).isEqualTo(500);
-      assertThat(criteria.c1()).isEqualTo(CostLimit.toRaptorCostWholeSeconds(500 * 2.0));
+      assertEquals(500, criteria.durationInSeconds());
+      assertEquals(CostLimit.toRaptorCostWholeSeconds(500 * 2.0), criteria.c1());
     }
 
     @Test
@@ -307,8 +310,8 @@ class DefaultTransferSearchTest {
       var criteria = criteria(StreetMode.CAR);
 
       // 500 m at 25 km/h is 72 seconds, the walking speed of 1.5 m/s would give 333 seconds
-      assertThat(criteria.durationInSeconds()).isEqualTo(72);
-      assertThat(criteria.c1()).isEqualTo(CostLimit.toRaptorCostWholeSeconds(72 * 4.0));
+      assertEquals(72, criteria.durationInSeconds());
+      assertEquals(CostLimit.toRaptorCostWholeSeconds(72 * 4.0), criteria.c1());
     }
 
     private PathCriteria criteria(StreetMode mode) {

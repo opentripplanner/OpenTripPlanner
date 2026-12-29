@@ -1,6 +1,7 @@
 package org.opentripplanner.ext.ojp.resource;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import jakarta.xml.bind.JAXBException;
@@ -57,7 +58,7 @@ class SecureXmlTest {
   private static void assertDoctypeRejected(Exception ex) {
     var messages = causeMessages(ex);
     assertThat(messages.toString()).contains("DOCTYPE");
-    assertThat(messages.toString()).doesNotContain(CANARY);
+    assertFalse(messages.toString().contains(CANARY));
   }
 
   private static List<String> causeMessages(Throwable ex) {

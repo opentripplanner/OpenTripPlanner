@@ -1,6 +1,8 @@
 package org.opentripplanner.transfer.streetadapter;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.street.model.StreetModelForTest.intersectionVertex;
 
 import java.util.List;
@@ -29,7 +31,7 @@ class ClosableFacilitiesTest {
     var path = path(STREET, ELEVATOR);
 
     assertThat(ClosableFacilities.ids(path)).containsExactly("Lutz:1");
-    assertThat(ClosableFacilities.mayBeClosed(path)).isTrue();
+    assertTrue(ClosableFacilities.mayBeClosed(path));
   }
 
   @Test
@@ -37,7 +39,7 @@ class ClosableFacilitiesTest {
     var path = path(STREET, ELEVATOR_WITHOUT_ID);
 
     assertThat(ClosableFacilities.ids(path)).isEmpty();
-    assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
+    assertFalse(ClosableFacilities.mayBeClosed(path));
   }
 
   @Test
@@ -45,7 +47,7 @@ class ClosableFacilitiesTest {
     var path = new NearbyStop(STOP, 0, null, null);
 
     assertThat(ClosableFacilities.ids(path)).isEmpty();
-    assertThat(ClosableFacilities.mayBeClosed(path)).isFalse();
+    assertFalse(ClosableFacilities.mayBeClosed(path));
   }
 
   private static NearbyStop path(Edge... edges) {

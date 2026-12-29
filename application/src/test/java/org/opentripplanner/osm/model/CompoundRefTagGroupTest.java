@@ -1,6 +1,8 @@
 package org.opentripplanner.osm.model;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -49,15 +51,18 @@ public class CompoundRefTagGroupTest {
 
   @Test
   void equalsAndHashCode() {
-    assertThat(CompoundRefTagGroup.of("manufacturer", "ref")).isEqualTo(
+    assertEquals(
+      CompoundRefTagGroup.of("manufacturer", "ref"),
       CompoundRefTagGroup.of("manufacturer", "ref")
     );
-    assertThat(CompoundRefTagGroup.of("manufacturer", "ref").hashCode()).isEqualTo(
+    assertEquals(
+      CompoundRefTagGroup.of("manufacturer", "ref").hashCode(),
       CompoundRefTagGroup.of("manufacturer", "ref").hashCode()
     );
-    assertThat(CompoundRefTagGroup.of("manufacturer", "ref")).isNotEqualTo(
-      CompoundRefTagGroup.of("ref", "manufacturer")
+    assertNotEquals(
+      CompoundRefTagGroup.of("ref", "manufacturer"),
+      CompoundRefTagGroup.of("manufacturer", "ref")
     );
-    assertThat(CompoundRefTagGroup.of("ref")).isNotEqualTo(CompoundRefTagGroup.of("manufacturer"));
+    assertNotEquals(CompoundRefTagGroup.of("manufacturer"), CompoundRefTagGroup.of("ref"));
   }
 }

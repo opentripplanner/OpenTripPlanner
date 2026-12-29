@@ -1,6 +1,8 @@
 package org.opentripplanner.core.model.basic;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -32,46 +34,42 @@ class NormalizedRatioTest {
     "1.0, 1.0",
   })
   void theValueIsRoundedToAStepOfFiveHundredths(double input, double expected) {
-    assertThat(normalized(input).asDouble()).isWithin(EPSILON).of(expected);
+    assertEquals(expected, normalized(input).asDouble(), EPSILON);
   }
 
   @Test
   void normalizingANormalizedRatioReturnsItself() {
     var subject = normalized(0.35);
 
-    assertThat(subject.normalize()).isSameInstanceAs(subject);
+    assertSame(subject, subject.normalize());
   }
 
   @Test
   void ratiosThatRoundToTheSameStepAreEqual() {
-    assertThat(normalized(0.11)).isEqualTo(normalized(0.09));
-    assertThat(normalized(0.11).hashCode()).isEqualTo(normalized(0.09).hashCode());
-    assertThat(normalized(0.11)).isNotEqualTo(normalized(0.2));
+    assertEquals(normalized(0.09), normalized(0.11));
+    assertEquals(normalized(0.09).hashCode(), normalized(0.11).hashCode());
+    assertNotEquals(normalized(0.2), normalized(0.11));
   }
 
   @Test
   void theDistanceToItselfIsZero() {
-    assertThat(normalized(0.4).normalizedDistance(normalized(0.4))).isEqualTo(0.0);
+    assertEquals(0.0, normalized(0.4).normalizedDistance(normalized(0.4)));
   }
 
   @Test
   void theDistanceIsTheDifferenceBetweenTheRatios() {
-    assertThat(normalized(0.2).normalizedDistance(normalized(0.7)))
-      .isWithin(EPSILON)
-      .of(0.5);
-    assertThat(normalized(0.7).normalizedDistance(normalized(0.2)))
-      .isWithin(EPSILON)
-      .of(0.5);
+    assertEquals(0.5, normalized(0.2).normalizedDistance(normalized(0.7)), EPSILON);
+    assertEquals(0.5, normalized(0.7).normalizedDistance(normalized(0.2)), EPSILON);
   }
 
   @Test
   void theDistanceIsInTheRangeFromZeroToOne() {
-    assertThat(normalized(0.0).normalizedDistance(normalized(1.0))).isEqualTo(1.0);
+    assertEquals(1.0, normalized(0.0).normalizedDistance(normalized(1.0)));
   }
 
   @Test
   void aSmallDifferenceThatRoundsToTheSameStepHasNoDistance() {
-    assertThat(normalized(0.11).normalizedDistance(normalized(0.09))).isEqualTo(0.0);
+    assertEquals(0.0, normalized(0.11).normalizedDistance(normalized(0.09)));
   }
 
   @Test
@@ -83,7 +81,7 @@ class NormalizedRatioTest {
     }
 
     try (var in = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
-      assertThat(in.readObject()).isEqualTo(subject);
+      assertEquals(subject, in.readObject());
     }
   }
 }

@@ -1,6 +1,7 @@
 package org.opentripplanner.raptor.data.transfers.regular.streetadapter;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.id.FeedScopedId;
@@ -37,31 +38,32 @@ class RaptorStopIndexAdaptorTest {
 
   @Test
   void sizeIsTheSizeOfTheSharedIndexSpace() {
-    assertThat(subject.size()).isEqualTo(siteRepository.stopIndexSize());
+    assertEquals(siteRepository.stopIndexSize(), subject.size());
   }
 
   @Test
   void mapsRegularStopBetweenIdAndIndex() {
-    assertThat(subject.toStopIndex(STOP_ID)).isEqualTo(stopIndex);
-    assertThat(subject.toStopId(stopIndex)).isEqualTo(STOP_ID);
+    assertEquals(stopIndex, subject.toStopIndex(STOP_ID));
+    assertEquals(STOP_ID, subject.toStopId(stopIndex));
   }
 
   @Test
   void unknownIdIsNotFound() {
-    assertThat(subject.toStopIndex(FeedScopedIdForTestFactory.id("UNKNOWN"))).isEqualTo(
-      RaptorConstants.NOT_FOUND
+    assertEquals(
+      RaptorConstants.NOT_FOUND,
+      subject.toStopIndex(FeedScopedIdForTestFactory.id("UNKNOWN"))
     );
   }
 
   @Test
   void flexStopsAreNotInTheIndex() {
-    assertThat(subject.toStopIndex(AREA_STOP_ID)).isEqualTo(RaptorConstants.NOT_FOUND);
-    assertThat(subject.toStopId(areaStopIndex)).isNull();
+    assertEquals(RaptorConstants.NOT_FOUND, subject.toStopIndex(AREA_STOP_ID));
+    assertNull(subject.toStopId(areaStopIndex));
   }
 
   @Test
   void indexOutOfRangeHasNoId() {
-    assertThat(subject.toStopId(-1)).isNull();
-    assertThat(subject.toStopId(subject.size())).isNull();
+    assertNull(subject.toStopId(-1));
+    assertNull(subject.toStopId(subject.size()));
   }
 }

@@ -1,7 +1,7 @@
 package org.opentripplanner.street.linking;
 
-import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.street.model.StreetModelFactory.areaGroup;
 import static org.opentripplanner.street.model.StreetModelFactory.intersectionVertex;
 
@@ -24,7 +24,7 @@ class PermanentAreaVertexLinkingTest {
     var env = LinkingEnvironment.of().addVertices(v0, v1, v2, v3).build();
     var boardingLocation = intersectionVertex(0.1, -0.1);
 
-    assertThat(env.linker().addPermanentAreaVertex(boardingLocation, areaGroup)).isTrue();
+    assertTrue(env.linker().addPermanentAreaVertex(boardingLocation, areaGroup));
 
     assertWithMessage("Inspect graph at %s", env.graph().geoJsonUrl())
       .that(env.graph().summarizeEdges())
@@ -52,7 +52,7 @@ class PermanentAreaVertexLinkingTest {
     var env = LinkingEnvironment.of().addVertices(v0, v1, v2, v3).build();
     var boardingLocation = intersectionVertex(0, 0);
 
-    assertThat(env.linker().addPermanentAreaVertex(boardingLocation, areaGroup)).isTrue();
+    assertTrue(env.linker().addPermanentAreaVertex(boardingLocation, areaGroup));
 
     assertWithMessage("Inspect graph at %s", env.graph().geoJsonUrl())
       .that(env.graph().summarizeEdges())

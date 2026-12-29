@@ -2,6 +2,8 @@ package org.opentripplanner.graph_builder.module.boardinglocations.moduletests;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.OSM;
 import static org.opentripplanner.graph_builder.module.BoardingLocationCoordinateSource.TRANSIT;
 
@@ -43,16 +45,16 @@ class BoardingLocationNodeTest {
         "(53.55018,10) linked to (53.55018,10)[F:node-stop]"
       );
     // The length is the point of TRANSIT mode and is not part of the edge summary above.
-    assertWithMessage("the 20 m offset must cost its real distance")
-      .that(result.connectors(stop).getFirst().getDistanceMeters())
-      .isWithin(0.5)
-      .of(20);
+    assertEquals(
+      20,
+      result.connectors(stop).getFirst().getDistanceMeters(),
+      0.5,
+      "the 20 m offset must cost its real distance"
+    );
     // The summary only shows coordinates: make sure the vertex at the node is the node itself.
     var osmNode = result.connectors(stop).getFirst().getToVertex();
-    assertThat(osmNode).isInstanceOf(OsmBoardingLocationVertex.class);
-    assertWithMessage("the OSM node must not be moved")
-      .that(osmNode.getCoordinate())
-      .isEqualTo(NODE.asJtsCoordinate());
+    assertInstanceOf(OsmBoardingLocationVertex.class, osmNode);
+    assertEquals(NODE.asJtsCoordinate(), osmNode.getCoordinate(), "the OSM node must not be moved");
     assertThat(result.issueTypes()).contains("StopFarFromBoardingLocation");
   }
 

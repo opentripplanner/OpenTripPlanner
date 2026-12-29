@@ -1,6 +1,9 @@
 package org.opentripplanner.transit.transfer.regular.api.preferences;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Reluctance;
@@ -18,25 +21,25 @@ class BicyclePreferencesTest {
     var subject = preferences(1.3, 2.0);
     var same = preferences(1.3, 2.0);
 
-    assertThat(same).isNotSameInstanceAs(subject);
-    assertThat(same).isEqualTo(subject);
-    assertThat(same.hashCode()).isEqualTo(subject.hashCode());
+    assertNotSame(subject, same);
+    assertEquals(subject, same);
+    assertEquals(subject.hashCode(), same.hashCode());
   }
 
   @Test
   void preferencesWithDifferentValuesAreNotEqual() {
     var subject = preferences(1.3, 2.0);
 
-    assertThat(preferences(1.3, 3.0)).isNotEqualTo(subject);
-    assertThat(preferences(1.5, 2.0)).isNotEqualTo(subject);
+    assertNotEquals(subject, preferences(1.3, 3.0));
+    assertNotEquals(subject, preferences(1.5, 2.0));
   }
 
   @Test
   void distanceToSelfIsZero() {
     var subject = preferences(1.3, 2.0);
 
-    assertThat(subject.normalizedDistance(subject)).isEqualTo(0.0);
-    assertThat(subject.normalizedDistance(preferences(1.3, 2.0))).isEqualTo(0.0);
+    assertEquals(0.0, subject.normalizedDistance(subject));
+    assertEquals(0.0, subject.normalizedDistance(preferences(1.3, 2.0)));
   }
 
   @Test
@@ -46,11 +49,9 @@ class BicyclePreferencesTest {
     AbstractUserPreferences<?> sameReluctance = preferences(1.5, 2.0);
     AbstractUserPreferences<?> bothDiffer = preferences(1.5, 3.0);
 
-    assertThat(subject.normalizedDistance(sameSpeed)).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(sameReluctance)).isGreaterThan(0.0);
-    assertThat(subject.normalizedDistance(bothDiffer)).isGreaterThan(
-      subject.normalizedDistance(sameSpeed)
-    );
+    assertTrue(subject.normalizedDistance(sameSpeed) > 0.0);
+    assertTrue(subject.normalizedDistance(sameReluctance) > 0.0);
+    assertTrue(subject.normalizedDistance(bothDiffer) > subject.normalizedDistance(sameSpeed));
   }
 
   @Test
@@ -59,9 +60,7 @@ class BicyclePreferencesTest {
     var other = preferences(1.5, 3.0);
     AbstractUserPreferences<?> abstractSubject = subject;
 
-    assertThat(subject.normalizedDistance(other)).isEqualTo(
-      abstractSubject.normalizedDistance(other)
-    );
+    assertEquals(abstractSubject.normalizedDistance(other), subject.normalizedDistance(other));
   }
 
   @Test
@@ -72,9 +71,9 @@ class BicyclePreferencesTest {
       .withReluctance(Reluctance.of(2.0))
       .build();
 
-    assertThat(subject).isNotEqualTo(walk);
-    assertThat(subject.type()).isEqualTo(TransferProfileType.BICYCLE);
-    assertThat(subject.normalizedDistance(walk)).isGreaterThan(100.0);
+    assertNotEquals(walk, subject);
+    assertEquals(TransferProfileType.BICYCLE, subject.type());
+    assertTrue(subject.normalizedDistance(walk) > 100.0);
   }
 
   @Test
@@ -86,15 +85,16 @@ class BicyclePreferencesTest {
       .build();
     var sameWalk = subject.copyOf().withWalk(subject.walk()).build();
 
-    assertThat(slowWalk).isNotEqualTo(subject);
-    assertThat(sameWalk).isEqualTo(subject);
-    assertThat(subject.normalizedDistance(slowWalk)).isGreaterThan(0.0);
+    assertNotEquals(subject, slowWalk);
+    assertEquals(subject, sameWalk);
+    assertTrue(subject.normalizedDistance(slowWalk) > 0.0);
   }
 
   @Test
   void theDefaultWalkingWithTheBicycleIsTheDefaultOfTheRequest() {
-    assertThat(BicyclePreferences.DEFAULT.walk()).isEqualTo(
-      BicycleWalk.of(Speed.ofMetersPerSecond(1.35), Reluctance.of(5.0))
+    assertEquals(
+      BicycleWalk.of(Speed.ofMetersPerSecond(1.35), Reluctance.of(5.0)),
+      BicyclePreferences.DEFAULT.walk()
     );
   }
 
@@ -107,15 +107,16 @@ class BicyclePreferencesTest {
       .build();
     var same = subject.copyOf().withOptimize(subject.optimize()).build();
 
-    assertThat(fastest).isNotEqualTo(subject);
-    assertThat(same).isEqualTo(subject);
-    assertThat(subject.normalizedDistance(fastest)).isGreaterThan(0.0);
+    assertNotEquals(subject, fastest);
+    assertEquals(subject, same);
+    assertTrue(subject.normalizedDistance(fastest) > 0.0);
   }
 
   @Test
   void theDefaultOptimizationIsTheSafestStreets() {
-    assertThat(BicyclePreferences.DEFAULT.optimize()).isEqualTo(
-      TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0)
+    assertEquals(
+      TimeSlopeSafetyTrianglePreference.of(0.0, 0.0, 1.0),
+      BicyclePreferences.DEFAULT.optimize()
     );
   }
 
@@ -142,9 +143,9 @@ class BicyclePreferencesTest {
       .withOptimize(TimeSlopeSafetyTrianglePreference.of(0.25, 0.45, 0.3))
       .build();
 
-    assertThat(base.normalizedDistance(avoidCycling)).isWithin(1e-9).of(0.1);
-    assertThat(base.normalizedDistance(faster)).isWithin(1e-9).of(0.1);
-    assertThat(base.normalizedDistance(otherTriangle)).isWithin(1e-9).of(0.1);
+    assertEquals(0.1, base.normalizedDistance(avoidCycling), 1e-9);
+    assertEquals(0.1, base.normalizedDistance(faster), 1e-9);
+    assertEquals(0.1, base.normalizedDistance(otherTriangle), 1e-9);
   }
 
   @Test
@@ -159,12 +160,8 @@ class BicyclePreferencesTest {
       .build();
 
     // time 1 + safety 1 * weight, divided by three: the user wants more safety than the profile has
-    assertThat(safe.normalizedDistance(fast))
-      .isWithin(1e-9)
-      .of((1.0 + 8.0) / 3.0);
-    assertThat(fast.normalizedDistance(safe))
-      .isWithin(1e-9)
-      .of((1.0 + 3.0) / 3.0);
+    assertEquals((1.0 + 8.0) / 3.0, safe.normalizedDistance(fast), 1e-9);
+    assertEquals((1.0 + 3.0) / 3.0, fast.normalizedDistance(safe), 1e-9);
   }
 
   @Test
@@ -181,11 +178,7 @@ class BicyclePreferencesTest {
       .withWalk(BicycleWalk.of(Speed.ofMetersPerSecond(1.3), Reluctance.of(2.5)))
       .build();
 
-    assertThat(base.normalizedDistance(fasterWalking))
-      .isWithin(1e-9)
-      .of(0.1 / 3);
-    assertThat(base.normalizedDistance(avoidWalking))
-      .isWithin(1e-9)
-      .of(0.1 / 3);
+    assertEquals(0.1 / 3, base.normalizedDistance(fasterWalking), 1e-9);
+    assertEquals(0.1 / 3, base.normalizedDistance(avoidWalking), 1e-9);
   }
 }

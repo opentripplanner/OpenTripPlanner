@@ -1,6 +1,7 @@
 package org.opentripplanner.transfer.dataimport;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.transit.transfer.regular.api.parameters.TransferParameters.DEFAULT_REUSE_LIMIT;
 
@@ -40,8 +41,9 @@ class RegularTransferStatisticsTest {
 
     var subject = statistics(WITH_TRANSFERS, walk);
 
-    assertThat(subject.messages(Duration.ofSeconds(1)).getFirst()).isEqualTo(
-      "Profile 'walk'. Street paths: 555 110 - No transfers: 12% stops, 2 (50%) patterns - WalkPreferences{}."
+    assertEquals(
+      "Profile 'walk'. Street paths: 555 110 - No transfers: 12% stops, 2 (50%) patterns - WalkPreferences{}.",
+      subject.messages(Duration.ofSeconds(1)).getFirst()
     );
   }
 
@@ -58,9 +60,10 @@ class RegularTransferStatisticsTest {
 
     var subject = statistics(WITH_TRANSFERS, walk, wheelchair);
 
-    assertThat(subject.messages(Duration.ofSeconds(1)).get(1)).isEqualTo(
+    assertEquals(
       "Profile 'wheelchair'. Street paths: 569 979, 54% reused from earlier profiles (10s + 1%) " +
-        "- No transfers: 12% stops, 2 (50%) patterns - WheelchairPreferences{}."
+        "- No transfers: 12% stops, 2 (50%) patterns - WheelchairPreferences{}.",
+      subject.messages(Duration.ofSeconds(1)).get(1)
     );
   }
 
@@ -108,8 +111,9 @@ class RegularTransferStatisticsTest {
     var messages = subject.messages(Duration.ofMillis(28_951));
     assertThat(messages).hasSize(3);
     // 555 110 + (569 979 - 308 529) street paths are stored
-    assertThat(messages.getLast()).isEqualTo(
-      "Regular transfers generated in 28s951ms. 816 560 unique street paths in 2 profiles - No transfers: 12% stops, 2 (50%) patterns."
+    assertEquals(
+      "Regular transfers generated in 28s951ms. 816 560 unique street paths in 2 profiles - No transfers: 12% stops, 2 (50%) patterns.",
+      messages.getLast()
     );
   }
 

@@ -1,6 +1,9 @@
 package org.opentripplanner.ext.carpooling.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.opentripplanner.ext.carpooling.CarpoolTestCoordinates.OSLO_CENTER;
 import static org.opentripplanner.ext.carpooling.CarpoolTestCoordinates.OSLO_EAST;
 import static org.opentripplanner.ext.carpooling.RoutableCarpoolTripTestData.withDummyVertices;
@@ -39,7 +42,7 @@ class DefaultCarpoolingRepositoryTest {
 
     int removed = repository.removeExpiredTrips(NOON.plusHours(1).toInstant(), Duration.ZERO);
 
-    assertThat(removed).isEqualTo(1);
+    assertEquals(1, removed);
     assertThat(repository.getCarpoolTrips()).containsExactly(ongoing);
   }
 
@@ -53,7 +56,7 @@ class DefaultCarpoolingRepositoryTest {
 
     int removed = repository.removeExpiredTrips(NOON.toInstant(), Duration.ZERO);
 
-    assertThat(removed).isEqualTo(0);
+    assertEquals(0, removed);
     assertThat(repository.getCarpoolTrips()).containsExactly(trip);
   }
 
@@ -65,8 +68,8 @@ class DefaultCarpoolingRepositoryTest {
     var trip = withDummyVertices(tripEndingAt(NOON));
     repository.upsertCarpoolTrip(trip);
 
-    assertThat(repository.getCarpoolTrip(trip.trip().getId())).isSameInstanceAs(trip);
-    assertThat(repository.getCarpoolTrip(FeedScopedId.ofNullable("TEST", "unknown"))).isNull();
+    assertSame(trip, repository.getCarpoolTrip(trip.trip().getId()));
+    assertNull(repository.getCarpoolTrip(FeedScopedId.ofNullable("TEST", "unknown")));
   }
 
   @Test
@@ -82,7 +85,7 @@ class DefaultCarpoolingRepositoryTest {
     // Cut-off is NOON.plusHours(3) - 2h = NOON.plusHours(1), so only the trip ending at noon expires.
     int removed = repository.removeExpiredTrips(NOON.plusHours(3).toInstant(), Duration.ofHours(2));
 
-    assertThat(removed).isEqualTo(1);
+    assertEquals(1, removed);
     assertThat(repository.getCarpoolTrips()).containsExactly(ongoing);
   }
 
@@ -94,24 +97,21 @@ class DefaultCarpoolingRepositoryTest {
     repository.upsertCarpoolTrip(withDummyVertices(tripEndingAt(NOON)));
 
     // First sweep runs and purges the expired trip.
-    assertThat(
-      repository.removeExpiredTrips(NOON.plusHours(1).toInstant(), Duration.ZERO)
-    ).isEqualTo(1);
+    assertEquals(1, repository.removeExpiredTrips(NOON.plusHours(1).toInstant(), Duration.ZERO));
 
     // A second, already-expired trip is added shortly after.
     var addedAfterSweep = withDummyVertices(tripEndingAt(NOON));
     repository.upsertCarpoolTrip(addedAfterSweep);
 
     // A call within the sweep interval is throttled: nothing is scanned or removed.
-    assertThat(
+    assertEquals(
+      0,
       repository.removeExpiredTrips(NOON.plusHours(1).plusMinutes(30).toInstant(), Duration.ZERO)
-    ).isEqualTo(0);
+    );
     assertThat(repository.getCarpoolTrips()).containsExactly(addedAfterSweep);
 
     // Once the interval has elapsed the next call sweeps again.
-    assertThat(
-      repository.removeExpiredTrips(NOON.plusHours(2).toInstant(), Duration.ZERO)
-    ).isEqualTo(1);
+    assertEquals(1, repository.removeExpiredTrips(NOON.plusHours(2).toInstant(), Duration.ZERO));
     assertThat(repository.getCarpoolTrips()).isEmpty();
   }
 
@@ -125,8 +125,8 @@ class DefaultCarpoolingRepositoryTest {
     repository.upsertCarpoolTrip(trip);
     repository.upsertCarpoolTrip(withDummyVertices(tripEndingAt(NOON)));
 
-    assertThat(repository.countCarpoolTrips("TEST")).isEqualTo(2);
-    assertThat(repository.countCarpoolTrips("OTHER")).isEqualTo(0);
+    assertEquals(2, repository.countCarpoolTrips("TEST"));
+    assertEquals(0, repository.countCarpoolTrips("OTHER"));
   }
 
   @Test
@@ -143,7 +143,7 @@ class DefaultCarpoolingRepositoryTest {
     repository.removeCarpoolTrip(removed.trip().getId());
     repository.removeExpiredTrips(NOON.plusHours(1).toInstant(), Duration.ZERO);
 
-    assertThat(repository.countCarpoolTrips("TEST")).isEqualTo(1);
+    assertEquals(1, repository.countCarpoolTrips("TEST"));
   }
 
   private static CarpoolTrip tripEndingAt(ZonedDateTime endTime) {

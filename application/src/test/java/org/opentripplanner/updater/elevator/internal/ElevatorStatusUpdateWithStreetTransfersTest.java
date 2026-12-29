@@ -1,6 +1,8 @@
 package org.opentripplanner.updater.elevator.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.inService;
 import static org.opentripplanner.transit.elevatorstatus.model.ElevatorStatusTestFactory.outOfService;
 
@@ -167,8 +169,8 @@ class ElevatorStatusUpdateWithStreetTransfersTest extends GraphRoutingTest {
 
     update(outOfService(E1));
 
-    assertThat(distanceFromAToB()).isGreaterThan(distance);
-    assertThat(durationFromAToB()).isGreaterThan(duration);
+    assertTrue(distanceFromAToB() > distance);
+    assertTrue(durationFromAToB() > duration);
   }
 
   @Test
@@ -180,8 +182,8 @@ class ElevatorStatusUpdateWithStreetTransfersTest extends GraphRoutingTest {
     update(inService(E1));
 
     // The transfer is re-costed through the elevator, so the street has it in service then
-    assertThat(distanceFromAToB()).isEqualTo(distance);
-    assertThat(durationFromAToB()).isEqualTo(duration);
+    assertEquals(distance, distanceFromAToB());
+    assertEquals(duration, durationFromAToB());
   }
 
   private void generate(

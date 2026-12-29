@@ -1,6 +1,7 @@
 package org.opentripplanner.apis.transmodel.mapping;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.opentripplanner.apis.transmodel.mapping.SeverityMapper.getTransmodelSeverity;
 
 import org.junit.jupiter.api.Test;
@@ -12,18 +13,18 @@ class SeverityMapperTest {
 
   @Test
   void mapNullToNormal() {
-    assertThat(getTransmodelSeverity(null)).isEqualTo("normal");
+    assertEquals("normal", getTransmodelSeverity(null));
   }
 
   @Test
   void mapSeverities() {
-    assertThat(getTransmodelSeverity(AlertSeverity.UNKNOWN_SEVERITY)).isEqualTo("unknown");
-    assertThat(getTransmodelSeverity(AlertSeverity.INFO)).isEqualTo("noImpact");
-    assertThat(getTransmodelSeverity(AlertSeverity.VERY_SLIGHT)).isEqualTo("verySlight");
-    assertThat(getTransmodelSeverity(AlertSeverity.SLIGHT)).isEqualTo("slight");
-    assertThat(getTransmodelSeverity(AlertSeverity.WARNING)).isEqualTo("normal");
-    assertThat(getTransmodelSeverity(AlertSeverity.SEVERE)).isEqualTo("severe");
-    assertThat(getTransmodelSeverity(AlertSeverity.VERY_SEVERE)).isEqualTo("verySevere");
+    assertEquals("unknown", getTransmodelSeverity(AlertSeverity.UNKNOWN_SEVERITY));
+    assertEquals("noImpact", getTransmodelSeverity(AlertSeverity.INFO));
+    assertEquals("verySlight", getTransmodelSeverity(AlertSeverity.VERY_SLIGHT));
+    assertEquals("slight", getTransmodelSeverity(AlertSeverity.SLIGHT));
+    assertEquals("normal", getTransmodelSeverity(AlertSeverity.WARNING));
+    assertEquals("severe", getTransmodelSeverity(AlertSeverity.SEVERE));
+    assertEquals("verySevere", getTransmodelSeverity(AlertSeverity.VERY_SEVERE));
   }
 
   /**
@@ -32,6 +33,6 @@ class SeverityMapperTest {
   @ParameterizedTest
   @EnumSource(AlertSeverity.class)
   void undefinedIsNeverReturned(AlertSeverity severity) {
-    assertThat(getTransmodelSeverity(severity)).isNotEqualTo("undefined");
+    assertNotEquals("undefined", getTransmodelSeverity(severity));
   }
 }

@@ -1,6 +1,8 @@
 package org.opentripplanner.transfer.dataimport;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -37,10 +39,10 @@ class StopsVisitedByPatternsTest {
 
   @Test
   void containsTheStopsVisitedByAPattern() {
-    assertThat(subject.contains(A.getId())).isTrue();
-    assertThat(subject.contains(B.getId())).isTrue();
-    assertThat(subject.contains(C.getId())).isTrue();
-    assertThat(subject.contains(D.getId())).isFalse();
+    assertTrue(subject.contains(A.getId()));
+    assertTrue(subject.contains(B.getId()));
+    assertTrue(subject.contains(C.getId()));
+    assertFalse(subject.contains(D.getId()));
   }
 
   @Test

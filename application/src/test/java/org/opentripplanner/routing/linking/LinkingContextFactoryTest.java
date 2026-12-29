@@ -3,6 +3,7 @@ package org.opentripplanner.routing.linking;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -487,7 +488,7 @@ class LinkingContextFactoryTest {
   }
 
   private void assertTemporaryVertexOnStop(Vertex vertex, RegularStop stop) {
-    assertThat(vertex).isInstanceOf(TemporaryStreetLocation.class);
+    assertInstanceOf(TemporaryStreetLocation.class, vertex);
     assertEquals(stop.getLat(), vertex.getLat(), 0.0001);
     assertEquals(stop.getLon(), vertex.getLon(), 0.0001);
   }

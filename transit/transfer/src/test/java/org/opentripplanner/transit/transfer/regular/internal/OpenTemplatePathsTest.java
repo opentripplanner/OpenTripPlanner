@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +29,7 @@ class OpenTemplatePathsTest {
   void theStoredPathsAreUsedIfNothingIsClosed() {
     var subject = new OpenTemplatePaths<>(paths, Set.of());
 
-    assertThat(subject.findPath(PROFILE, A, B)).isEqualTo("best");
+    assertEquals("best", subject.findPath(PROFILE, A, B));
     assertThat(subject.pathsFrom(PROFILE, A)).containsExactly(B, "best", C, "plain");
     assertThat(forEachPath(subject)).containsExactly("0->1", "best", "0->2", "plain");
   }
@@ -36,19 +38,20 @@ class OpenTemplatePathsTest {
   void theFirstAlternativeWithoutAClosedIdIsUsed() {
     var subject = new OpenTemplatePaths<>(paths, Set.of("e1"));
 
-    assertThat(subject.findPath(PROFILE, A, B)).isEqualTo("usesE2");
+    assertEquals("usesE2", subject.findPath(PROFILE, A, B));
     assertThat(subject.pathsFrom(PROFILE, A)).containsExactly(B, "usesE2", C, "plain");
     assertThat(forEachPath(subject)).containsExactly("0->1", "usesE2", "0->2", "plain");
-    assertThat(
+    assertEquals(
+      "detour",
       new OpenTemplatePaths<>(paths, Set.of("e1", "e2")).findPath(PROFILE, A, B)
-    ).isEqualTo("detour");
+    );
   }
 
   @Test
   void thereIsNoPathIfEveryPathDependsOnAClosedId() {
     var subject = new OpenTemplatePaths<>(paths, Set.of("e1", "e2", "e3"));
 
-    assertThat(subject.findPath(PROFILE, A, B)).isNull();
+    assertNull(subject.findPath(PROFILE, A, B));
     assertThat(subject.pathsFrom(PROFILE, A)).containsExactly(C, "plain");
     assertThat(forEachPath(subject)).containsExactly("0->2", "plain");
   }
@@ -57,7 +60,7 @@ class OpenTemplatePathsTest {
   void theStoredPathIsUsedIfTheClosedIdIsNotOnThePair() {
     var subject = new OpenTemplatePaths<>(paths, Set.of("e2", "other"));
 
-    assertThat(subject.findPath(PROFILE, A, B)).isEqualTo("best");
+    assertEquals("best", subject.findPath(PROFILE, A, B));
     assertThat(subject.pathsFrom(PROFILE, A)).containsExactly(B, "best", C, "plain");
   }
 
@@ -67,7 +70,7 @@ class OpenTemplatePathsTest {
     overlaid.replace(PROFILE, A, Map.of(B, "replaced"));
     var subject = new OpenTemplatePaths<>(overlaid, Set.of("e1", "e2", "e3"));
 
-    assertThat(subject.findPath(PROFILE, A, B)).isEqualTo("replaced");
+    assertEquals("replaced", subject.findPath(PROFILE, A, B));
     assertThat(subject.pathsFrom(PROFILE, A)).containsExactly(B, "replaced");
     assertThat(forEachPath(subject)).containsExactly("0->1", "replaced");
   }
@@ -76,8 +79,8 @@ class OpenTemplatePathsTest {
   void thereIsNoPathWithoutAProfileOrAStoredPath() {
     var subject = new OpenTemplatePaths<>(paths, Set.of("e1"));
 
-    assertThat(subject.findPath(null, A, B)).isNull();
-    assertThat(subject.findPath(PROFILE, B, A)).isNull();
+    assertNull(subject.findPath(null, A, B));
+    assertNull(subject.findPath(PROFILE, B, A));
   }
 
   private static Map<String, String> forEachPath(OpenTemplatePaths<String> subject) {

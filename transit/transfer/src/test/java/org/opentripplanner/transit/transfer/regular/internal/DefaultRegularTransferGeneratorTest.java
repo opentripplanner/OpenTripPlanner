@@ -1,6 +1,9 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -71,11 +74,12 @@ class DefaultRegularTransferGeneratorTest {
 
     generator.generateTransfersForAllStops();
 
-    assertThat(
+    assertSame(
+      cheapAB,
       TestLifecycles.initialSnapshot(buildRepository, userPreferences)
         .forRequest(userPreferences)
         .findPath(stopIndex.toStopIndex(A), stopIndex.toStopIndex(B))
-    ).isSameInstanceAs(cheapAB);
+    );
   }
 
   @Test
@@ -97,11 +101,11 @@ class DefaultRegularTransferGeneratorTest {
 
     generator.generateTransfersForAllStops();
 
-    assertThat(
+    assertNull(
       TestLifecycles.initialSnapshot(buildRepository, userPreferences)
         .forRequest(userPreferences)
         .findPath(stopIndex.toStopIndex(A), stopIndex.toStopIndex(B))
-    ).isNull();
+    );
   }
 
   @Test
@@ -124,12 +128,13 @@ class DefaultRegularTransferGeneratorTest {
 
     generator.generateTransfersForAllStops();
 
-    assertThat(buildRepository.calculateNumberOfTransferPaths(userPreferences)).isEqualTo(1);
-    assertThat(
+    assertEquals(1, buildRepository.calculateNumberOfTransferPaths(userPreferences));
+    assertEquals(
+      pathAB,
       TestLifecycles.initialSnapshot(buildRepository, userPreferences)
         .forRequest(userPreferences)
         .findPath(0, 1)
-    ).isEqualTo(pathAB);
+    );
   }
 
   @Test
@@ -153,10 +158,8 @@ class DefaultRegularTransferGeneratorTest {
     var transfers = TestLifecycles.initialSnapshot(buildRepository, userPreferences).forRequest(
       userPreferences
     );
-    assertThat(
-      transfers.findPath(stopIndex.toStopIndex(A), stopIndex.toStopIndex(B))
-    ).isSameInstanceAs(path);
-    assertThat(transfers.findPath(stopIndex.toStopIndex(A), stopIndex.toStopIndex(C))).isNull();
+    assertSame(path, transfers.findPath(stopIndex.toStopIndex(A), stopIndex.toStopIndex(B)));
+    assertNull(transfers.findPath(stopIndex.toStopIndex(A), stopIndex.toStopIndex(C)));
   }
 
   @Test
@@ -281,7 +284,7 @@ class DefaultRegularTransferGeneratorTest {
       test.second
     );
 
-    assertThat(path).isSameInstanceAs(test.p1);
+    assertSame(test.p1, path);
   }
 
   @Test
@@ -294,7 +297,7 @@ class DefaultRegularTransferGeneratorTest {
       test.second
     );
 
-    assertThat(path).isSameInstanceAs(test.p2);
+    assertSame(test.p2, path);
   }
 
   @Test
@@ -306,7 +309,7 @@ class DefaultRegularTransferGeneratorTest {
       test.first
     );
 
-    assertThat(path).isSameInstanceAs(test.p1);
+    assertSame(test.p1, path);
   }
 
   @Test
@@ -319,7 +322,7 @@ class DefaultRegularTransferGeneratorTest {
       test.first
     );
 
-    assertThat(path).isSameInstanceAs(test.p2);
+    assertSame(test.p2, path);
   }
 
   @Test
@@ -334,7 +337,7 @@ class DefaultRegularTransferGeneratorTest {
       test.third
     );
 
-    assertThat(path).isSameInstanceAs(test.p2);
+    assertSame(test.p2, path);
   }
 
   @Test
@@ -350,7 +353,7 @@ class DefaultRegularTransferGeneratorTest {
       test.second
     );
 
-    assertThat(path).isSameInstanceAs(test.p1);
+    assertSame(test.p1, path);
   }
 
   @Test
@@ -359,11 +362,11 @@ class DefaultRegularTransferGeneratorTest {
 
     var statistics = test.generateStatistics(List.of(test.firstProfile(), test.secondProfile()));
 
-    assertThat(statistics.get("first").paths()).isEqualTo(1);
-    assertThat(statistics.get("first").reused()).isEqualTo(0);
-    assertThat(statistics.get("second").paths()).isEqualTo(1);
-    assertThat(statistics.get("second").reused()).isEqualTo(1);
-    assertThat(statistics.get("second").stored()).isEqualTo(0);
+    assertEquals(1, statistics.get("first").paths());
+    assertEquals(0, statistics.get("first").reused());
+    assertEquals(1, statistics.get("second").paths());
+    assertEquals(1, statistics.get("second").reused());
+    assertEquals(0, statistics.get("second").stored());
   }
 
   @Test
@@ -374,8 +377,8 @@ class DefaultRegularTransferGeneratorTest {
       List.of(test.firstProfile(), test.secondProfile(NO_REUSE))
     );
 
-    assertThat(statistics.get("second").reused()).isEqualTo(0);
-    assertThat(statistics.get("second").stored()).isEqualTo(1);
+    assertEquals(0, statistics.get("second").reused());
+    assertEquals(1, statistics.get("second").stored());
   }
 
   @Test
@@ -397,9 +400,7 @@ class DefaultRegularTransferGeneratorTest {
       List.of(test.firstProfile(), test.secondProfile(NO_REUSE))
     );
 
-    assertThat(statistics.get("first").reuseLimit()).isEqualTo(
-      TransferParameters.DEFAULT_REUSE_LIMIT
-    );
-    assertThat(statistics.get("second").reuseLimit()).isEqualTo(NO_REUSE);
+    assertEquals(TransferParameters.DEFAULT_REUSE_LIMIT, statistics.get("first").reuseLimit());
+    assertEquals(NO_REUSE, statistics.get("second").reuseLimit());
   }
 }

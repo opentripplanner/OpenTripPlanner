@@ -2,6 +2,7 @@ package org.opentripplanner.street.geometry;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.street.geometry.DouglasPeuckerAlgorithm.calculateDistance;
@@ -44,7 +45,7 @@ class DouglasPeuckerAlgorithmTest {
   @Test
   void simplifyRejectsDoesNothingForTwoPoints() {
     var line = GeometryUtils.makeLineString(BERLIN, HAMBURG);
-    assertThat(DouglasPeuckerAlgorithm.of(line, 5)).isSameInstanceAs(line);
+    assertSame(line, DouglasPeuckerAlgorithm.of(line, 5));
   }
 
   @Test

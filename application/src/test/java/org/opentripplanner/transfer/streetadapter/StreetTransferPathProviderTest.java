@@ -1,6 +1,7 @@
 package org.opentripplanner.transfer.streetadapter;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ class StreetTransferPathProviderTest {
       null
     );
 
-    assertThat(OTPFeature.ConsiderPatternsForDirectTransfers.isOn()).isTrue();
-    assertThat(finder).isInstanceOf(PatternConsideringNearbyStopFinder.class);
+    assertTrue(OTPFeature.ConsiderPatternsForDirectTransfers.isOn());
+    assertInstanceOf(PatternConsideringNearbyStopFinder.class, finder);
   }
 }

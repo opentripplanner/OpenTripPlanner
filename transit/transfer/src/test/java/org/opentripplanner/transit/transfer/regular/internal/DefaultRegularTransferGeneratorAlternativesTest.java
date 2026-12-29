@@ -3,6 +3,7 @@ package org.opentripplanner.transit.transfer.regular.internal;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -237,7 +238,7 @@ class DefaultRegularTransferGeneratorAlternativesTest {
 
     var subject = generate(true, FIRST, SECOND);
 
-    assertThat(subject.bestPath(SECOND, B_INDEX)).isSameInstanceAs(p1);
+    assertSame(p1, subject.bestPath(SECOND, B_INDEX));
   }
 
   @Test
@@ -248,8 +249,8 @@ class DefaultRegularTransferGeneratorAlternativesTest {
 
     var subject = generate(true, FIRST, SECOND);
 
-    assertThat(subject.bestPath(FIRST, B_INDEX)).isSameInstanceAs(p1);
-    assertThat(subject.bestPath(SECOND, B_INDEX)).isSameInstanceAs(p2);
+    assertSame(p1, subject.bestPath(FIRST, B_INDEX));
+    assertSame(p2, subject.bestPath(SECOND, B_INDEX));
   }
 
   @Test
@@ -260,7 +261,7 @@ class DefaultRegularTransferGeneratorAlternativesTest {
 
     var subject = generate(false, FIRST, SECOND);
 
-    assertThat(subject.bestPath(SECOND, B_INDEX)).isSameInstanceAs(p1);
+    assertSame(p1, subject.bestPath(SECOND, B_INDEX));
   }
 
   @Test

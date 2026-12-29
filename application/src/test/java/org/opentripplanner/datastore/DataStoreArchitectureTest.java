@@ -9,7 +9,7 @@ import static org.opentripplanner.OtpArchitectureModules.GOOGLE_COLLECTIONS;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.opentripplanner._support.arch.ArchComponent;
+import org.opentripplanner._support.arch.ArchClasses;
 import org.opentripplanner._support.arch.Package;
 
 public class DataStoreArchitectureTest {
@@ -67,6 +67,6 @@ public class DataStoreArchitectureTest {
       .matching(DATASTORE.packageIdentifierAllSubPackages())
       .should()
       .beFreeOfCycles()
-      .check(ArchComponent.OTP_CLASSES);
+      .check(ArchClasses.inPackage(DATASTORE.packageIdentifier()));
   }
 }

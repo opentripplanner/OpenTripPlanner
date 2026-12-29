@@ -2,6 +2,7 @@ package org.opentripplanner.ext.fares.service.gtfs.v2;
 
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 import static org.opentripplanner.model.plan.TestItineraryBuilder.newItinerary;
 import static org.opentripplanner.transit.model._data.TransitRepositoryForTest.groupOfRoutes;
@@ -56,7 +57,7 @@ class FreeTransferInNetworkTest implements PlanTestConstants {
   void differentNetwork() {
     var i1 = newItinerary(A, 0).bus(1, 0, 50, B).build();
     var result = service.calculateFares(i1);
-    assertThat(result.legProducts().isEmpty());
+    assertTrue(result.legProducts().isEmpty());
   }
 
   @Test

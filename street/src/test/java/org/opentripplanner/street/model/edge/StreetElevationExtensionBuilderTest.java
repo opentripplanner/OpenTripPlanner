@@ -1,6 +1,5 @@
 package org.opentripplanner.street.model.edge;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -119,6 +118,6 @@ class StreetElevationExtensionBuilderTest {
       .build()
       .orElseThrow();
 
-    assertThat(extension.getEffectiveBikeDistance()).isGreaterThan(0);
+    assertTrue(extension.getEffectiveBikeDistance() > 0);
   }
 }

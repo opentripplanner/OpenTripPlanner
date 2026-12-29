@@ -1,6 +1,7 @@
 package org.opentripplanner.transit.transfer.regular.api.preferences;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.core.model.basic.Reluctance;
@@ -15,22 +16,18 @@ class BicycleWalkTest {
 
   @Test
   void keepsTheValues() {
-    assertThat(SUBJECT.speed()).isEqualTo(Speed.ofMetersPerSecond(1.2));
-    assertThat(SUBJECT.reluctance()).isEqualTo(Reluctance.of(5.0));
+    assertEquals(Speed.ofMetersPerSecond(1.2), SUBJECT.speed());
+    assertEquals(Reluctance.of(5.0), SUBJECT.reluctance());
   }
 
   @Test
   void equalValuesAreEqual() {
     var same = BicycleWalk.of(Speed.ofMetersPerSecond(1.2), Reluctance.of(5.0));
 
-    assertThat(same).isEqualTo(SUBJECT);
-    assertThat(same.hashCode()).isEqualTo(SUBJECT.hashCode());
-    assertThat(BicycleWalk.of(Speed.ofMetersPerSecond(1.5), Reluctance.of(5.0))).isNotEqualTo(
-      SUBJECT
-    );
-    assertThat(BicycleWalk.of(Speed.ofMetersPerSecond(1.2), Reluctance.of(6.0))).isNotEqualTo(
-      SUBJECT
-    );
+    assertEquals(SUBJECT, same);
+    assertEquals(SUBJECT.hashCode(), same.hashCode());
+    assertNotEquals(SUBJECT, BicycleWalk.of(Speed.ofMetersPerSecond(1.5), Reluctance.of(5.0)));
+    assertNotEquals(SUBJECT, BicycleWalk.of(Speed.ofMetersPerSecond(1.2), Reluctance.of(6.0)));
   }
 
   @Test
@@ -41,12 +38,12 @@ class BicycleWalkTest {
       0.1 / Speed.ofMetersPerSecond(1.3).normalizedDistance(Speed.ofMetersPerSecond(1.4)) / 3.0;
     double reluctanceWeight = 0.1 / Reluctance.of(2.0).normalizedDistance(Reluctance.of(2.5)) / 3.0;
 
-    assertThat(SUBJECT.normalizedDistance(SUBJECT)).isEqualTo(0.0);
-    assertThat(SUBJECT.normalizedDistance(other))
-      .isWithin(1e-9)
-      .of(
-        speedWeight * SUBJECT.speed().normalizedDistance(other.speed()) +
-          reluctanceWeight * SUBJECT.reluctance().normalizedDistance(other.reluctance())
-      );
+    assertEquals(0.0, SUBJECT.normalizedDistance(SUBJECT));
+    assertEquals(
+      speedWeight * SUBJECT.speed().normalizedDistance(other.speed()) +
+        reluctanceWeight * SUBJECT.reluctance().normalizedDistance(other.reluctance()),
+      SUBJECT.normalizedDistance(other),
+      1e-9
+    );
   }
 }

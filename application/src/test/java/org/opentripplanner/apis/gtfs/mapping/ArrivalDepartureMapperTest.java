@@ -1,7 +1,6 @@
 package org.opentripplanner.apis.gtfs.mapping;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.apis.gtfs.generated.GraphQLTypes.GraphQLArrivalDeparture;
@@ -24,6 +23,6 @@ class ArrivalDepartureMapperTest {
 
   @Test
   void nullDefaultsToBoth() {
-    assertThat(ArrivalDepartureMapper.map(null)).isEqualTo(ArrivalDeparture.BOTH);
+    assertEquals(ArrivalDeparture.BOTH, ArrivalDepartureMapper.map(null));
   }
 }

@@ -1,6 +1,10 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +74,7 @@ class RegularTransferCacheStatisticsTest {
     for (int i = 0; i < 3; ++i) {
       subject.record(key(2.0));
     }
-    assertThat(resolved.get()).isEqualTo(0);
+    assertEquals(0, resolved.get());
 
     subject.entries(
       k -> false,
@@ -80,7 +84,7 @@ class RegularTransferCacheStatisticsTest {
       }
     );
 
-    assertThat(resolved.get()).isEqualTo(1);
+    assertEquals(1, resolved.get());
   }
 
   @Test
@@ -102,17 +106,17 @@ class RegularTransferCacheStatisticsTest {
       .filter(e -> e.source() == UserPreferenceSource.PROFILE)
       .findFirst()
       .orElseThrow();
-    assertThat(profile.id()).isEqualTo("walk");
-    assertThat(profile.closestProfileId()).isEqualTo("walk");
-    assertThat(profile.cached()).isTrue();
+    assertEquals("walk", profile.id());
+    assertEquals("walk", profile.closestProfileId());
+    assertTrue(profile.cached());
     var onDemand = entries
       .stream()
       .filter(e -> e.source() == UserPreferenceSource.ON_DEMAND)
       .findFirst()
       .orElseThrow();
-    assertThat(onDemand.id()).isNull();
-    assertThat(onDemand.closestProfileId()).isEqualTo("walk");
-    assertThat(onDemand.cached()).isFalse();
+    assertNull(onDemand.id());
+    assertEquals("walk", onDemand.closestProfileId());
+    assertFalse(onDemand.cached());
   }
 
   @Test
@@ -126,8 +130,8 @@ class RegularTransferCacheStatisticsTest {
 
     // Only the key with one hit is dropped, the new key has one hit
     assertThat(hits(subject)).containsExactly(3L, 2L, 1L).inOrder();
-    assertThat(isTracked(subject, key(2.0))).isFalse();
-    assertThat(isTracked(subject, key(4.0))).isTrue();
+    assertFalse(isTracked(subject, key(2.0)));
+    assertTrue(isTracked(subject, key(4.0)));
   }
 
   @Test
@@ -140,7 +144,7 @@ class RegularTransferCacheStatisticsTest {
     subject.record(key(4.0));
 
     assertThat(hits(subject)).containsExactly(10_001L, 10_000L, 1L).inOrder();
-    assertThat(isTracked(subject, key(2.0))).isFalse();
+    assertFalse(isTracked(subject, key(2.0)));
   }
 
   @Test
@@ -149,14 +153,14 @@ class RegularTransferCacheStatisticsTest {
 
     for (int i = 1; i <= 200; ++i) {
       subject.record(key(i * 0.5));
-      assertThat(subject.entries(k -> false, k -> ON_DEMAND).size()).isAtMost(5);
+      assertTrue(subject.entries(k -> false, k -> ON_DEMAND).size() <= 5);
     }
   }
 
   @Test
   void theLimitIsThreeTimesTheCacheSizeButAtLeastOneHundred() {
-    assertThat(RegularTransferCacheStatistics.MIN_CAPACITY).isEqualTo(100);
-    assertThat(RegularTransferCacheStatistics.CACHE_SIZE_FACTOR).isEqualTo(3);
+    assertEquals(100, RegularTransferCacheStatistics.MIN_CAPACITY);
+    assertEquals(3, RegularTransferCacheStatistics.CACHE_SIZE_FACTOR);
   }
 
   @Test

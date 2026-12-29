@@ -1,6 +1,8 @@
 package org.opentripplanner.transit.transfer.regular.internal;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -25,18 +27,18 @@ class ProfileMatcherTest {
 
   @Test
   void noProfilesHasNoClosestProfile() {
-    assertThat(new ProfileMatcher(List.of()).closestProfile(WALK_2)).isNull();
+    assertNull(new ProfileMatcher(List.of()).closestProfile(WALK_2));
   }
 
   @Test
   void theClosestProfileIsThePreferencesThemselvesIfTheyAreAProfile() {
-    assertThat(subject.closestProfile(walk(2.0))).isEqualTo(WALK_2);
+    assertEquals(WALK_2, subject.closestProfile(walk(2.0)));
   }
 
   @Test
   void theClosestProfileIsTheClosestOfTheSameType() {
-    assertThat(subject.closestProfile(walk(3.0))).isEqualTo(WALK_2);
-    assertThat(subject.closestProfile(walk(7.0))).isEqualTo(WALK_8);
+    assertEquals(WALK_2, subject.closestProfile(walk(3.0)));
+    assertEquals(WALK_8, subject.closestProfile(walk(7.0)));
   }
 
   @Test
@@ -44,7 +46,7 @@ class ProfileMatcherTest {
     // The wheelchair profile is the only one with the same type, even though a walk profile has
     // the same reluctance
     var walkLikeWheelchair = WheelchairPreferences.of().withReluctance(Reluctance.of(2.0)).build();
-    assertThat(subject.closestProfile(walkLikeWheelchair)).isEqualTo(WHEELCHAIR_4);
+    assertEquals(WHEELCHAIR_4, subject.closestProfile(walkLikeWheelchair));
   }
 
   @Test
@@ -61,12 +63,8 @@ class ProfileMatcherTest {
   void theFirstDeclaredProfileWinsATie() {
     var request = walk(2.0);
 
-    assertThat(new ProfileMatcher(List.of(WALK_1, WALK_3_5)).closestProfile(request)).isEqualTo(
-      WALK_1
-    );
-    assertThat(new ProfileMatcher(List.of(WALK_3_5, WALK_1)).closestProfile(request)).isEqualTo(
-      WALK_3_5
-    );
+    assertEquals(WALK_1, new ProfileMatcher(List.of(WALK_1, WALK_3_5)).closestProfile(request));
+    assertEquals(WALK_3_5, new ProfileMatcher(List.of(WALK_3_5, WALK_1)).closestProfile(request));
   }
 
   @Test
@@ -74,7 +72,7 @@ class ProfileMatcherTest {
     var closer = walk(2.5);
     var matcher = new ProfileMatcher(List.of(WALK_1, WALK_3_5, closer));
 
-    assertThat(matcher.closestProfile(walk(2.0))).isEqualTo(closer);
+    assertEquals(closer, matcher.closestProfile(walk(2.0)));
   }
 
   private static WalkPreferences walk(double reluctance) {

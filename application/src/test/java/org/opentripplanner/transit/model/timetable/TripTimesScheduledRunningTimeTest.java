@@ -1,6 +1,9 @@
 package org.opentripplanner.transit.model.timetable;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -28,7 +31,7 @@ class TripTimesScheduledRunningTimeTest {
 
     var period = subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 6, 5)));
 
-    assertThat(period).isNotNull();
+    assertNotNull(period);
     assertThat(period.start()).hasValue(instant("2024-06-05T08:01:00Z"));
     assertThat(period.end()).hasValue(instant("2024-06-05T09:25:00Z"));
   }
@@ -42,7 +45,7 @@ class TripTimesScheduledRunningTimeTest {
 
     var period = subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 6, 5)));
 
-    assertThat(period).isNotNull();
+    assertNotNull(period);
     assertThat(period.start()).hasValue(instant("2024-06-05T21:50:00Z"));
     assertThat(period.end()).hasValue(instant("2024-06-05T22:30:00Z"));
   }
@@ -58,7 +61,7 @@ class TripTimesScheduledRunningTimeTest {
 
     var period = subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 3, 31)));
 
-    assertThat(period).isNotNull();
+    assertNotNull(period);
     assertThat(period.start()).hasValue(instant("2024-03-30T23:30:00Z"));
     assertThat(period.end()).hasValue(instant("2024-03-31T08:00:00Z"));
   }
@@ -70,8 +73,8 @@ class TripTimesScheduledRunningTimeTest {
       new int[] { TimeUtils.time("10:00"), TimeUtils.time("11:00") }
     );
 
-    assertThat(subject.getScheduledArrivalTime(1)).isEqualTo(StopTime.MISSING_VALUE);
-    assertThat(subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 6, 5)))).isNull();
+    assertEquals(StopTime.MISSING_VALUE, subject.getScheduledArrivalTime(1));
+    assertNull(subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 6, 5))));
   }
 
   @Test
@@ -81,7 +84,7 @@ class TripTimesScheduledRunningTimeTest {
       new int[] { TimeUtils.time("10:00"), TimeUtils.time("09:00") }
     );
 
-    assertThat(subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 6, 5)))).isNull();
+    assertNull(subject.scheduledRunningTime(startOfService(LocalDate.of(2024, 6, 5))));
   }
 
   private static Instant startOfService(LocalDate serviceDate) {
