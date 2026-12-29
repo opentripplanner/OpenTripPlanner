@@ -173,8 +173,7 @@ class TaxiRouterDirectRoutingTest implements PlanTestConstants {
     return taxiRouter.routeDirect(
       new Graph(),
       transitService,
-      TestServerContext.createStreetLimitationParametersService(),
-      TestServerContext.createVehicleRentalService(),
+      TestServerContext.createDirectStreetSearch(),
       TestServerContext.createStreetDetailsService(),
       null,
       request,

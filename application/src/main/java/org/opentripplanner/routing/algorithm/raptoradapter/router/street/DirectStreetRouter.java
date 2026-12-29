@@ -1,7 +1,5 @@
 package org.opentripplanner.routing.algorithm.raptoradapter.router.street;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.ext.dataoverlay.configuration.DataOverlayParameterBindings;
@@ -10,20 +8,20 @@ import org.opentripplanner.framework.application.OTPRequestTimeoutException;
 import org.opentripplanner.model.plan.Itinerary;
 import org.opentripplanner.routing.algorithm.mapping.StreetLegMapper;
 import org.opentripplanner.routing.api.request.RouteRequest;
-import org.opentripplanner.routing.error.PathNotFoundException;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
-import org.opentripplanner.street.geometry.SphericalDistanceLibrary;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
+import org.opentripplanner.street.api.search.DirectStreetSearchRequest;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
+import org.opentripplanner.streetadapter.StreetSearchRequestMapper;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
 
 /**
  * Generates "direct" street routes, i.e. those that do not use transit and are on the street
- * network for the entire itinerary.
+ * network for the entire itinerary. The street search itself is done by the
+ * {@link DirectStreetSearch} of the street module.
  *
  * @see DirectFlexRouter
  */
@@ -32,93 +30,43 @@ public class DirectStreetRouter {
   public static List<Itinerary> route(
     Graph graph,
     TransitService transitService,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
     RouteRequest request,
     LinkingContext linkingContext
   ) {
     if (request.journey().direct().mode() == StreetMode.NOT_SET) {
-      return Collections.emptyList();
+      return List.of();
     }
     OTPRequestTimeoutException.checkForTimeout();
-    try {
-      var maxCarSpeed = streetLimitationParametersService.maxCarSpeed();
-      if (!straightLineDistanceIsWithinLimit(request, maxCarSpeed, linkingContext)) {
-        return Collections.emptyList();
-      }
 
-      // we could also get a persistent router-scoped GraphPathFinder but there's no setup cost here
-      var dataOverlayContexts = DataOverlayContext.listExtensionRequestContexts(
-        request.preferences().system().dataOverlay(),
-        dataOverlayParameterBindings
-      );
-      GraphPathFinder gpFinder = new GraphPathFinder(
-        dataOverlayContexts,
-        streetLimitationParametersService,
-        vehicleRentalService
-      );
-      var paths = gpFinder.find(request, linkingContext);
-
-      // Convert the internal StreetPaths to itineraries
-      final StreetLegMapper streetLegMapper = new StreetLegMapper(
-        new TransitServiceResolver(transitService),
-        transitService.getTimeZone(),
-        streetDetailsService,
-        graph.ellipsoidToGeoidDifference
-      );
-      List<Itinerary> itineraries = new ArrayList<>();
-      for (var path : paths) {
-        streetLegMapper.mapToItinerary(path, request, null).ifPresent(itineraries::add);
-      }
-      return itineraries;
-    } catch (PathNotFoundException e) {
-      return Collections.emptyList();
-    }
-  }
-
-  private static boolean straightLineDistanceIsWithinLimit(
-    RouteRequest request,
-    float maxCarSpeed,
-    LinkingContext linkingContext
-  ) {
-    // TODO This currently only calculates the distances between the first fromVertex
-    //      and the first toVertex
-    double distance = SphericalDistanceLibrary.distance(
-      linkingContext.findVertices(request.from()).iterator().next().getCoordinate(),
-      linkingContext.findVertices(request.to()).iterator().next().getCoordinate()
+    var mode = request.journey().direct().mode();
+    var dataOverlayContexts = DataOverlayContext.listExtensionRequestContexts(
+      request.preferences().system().dataOverlay(),
+      dataOverlayParameterBindings
     );
-    return distance < calculateDistanceMaxLimit(request, maxCarSpeed);
-  }
+    var streetRequest = StreetSearchRequestMapper.map(request)
+      .withExtensionRequestContexts(dataOverlayContexts)
+      .withMode(mode)
+      .build();
+    var searchRequest = DirectStreetSearchRequest.of()
+      .withRequest(streetRequest)
+      .withFrom(linkingContext.findVertices(request.from()))
+      .withTo(linkingContext.findVertices(request.to()))
+      .withMaxDuration(request.preferences().street().maxDirectDuration().valueOf(mode))
+      .build();
 
-  /**
-   * Calculates the maximum distance in meters based on the maxDirectStreetDuration and the fastest
-   * mode available. This assumes that it is not possible to exceed the speed defined in the
-   * RouteRequest.
-   */
-  static double calculateDistanceMaxLimit(RouteRequest request, float maxCarSpeed) {
-    var preferences = request.preferences();
-    double distanceLimit;
-    StreetMode mode = request.journey().direct().mode();
-
-    double durationLimit = preferences.street().maxDirectDuration().valueOf(mode).toSeconds();
-
-    if (mode.includesDriving()) {
-      distanceLimit = durationLimit * maxCarSpeed;
-    } else if (mode.includesBiking()) {
-      distanceLimit = durationLimit * preferences.bike().speed();
-    } else if (mode.includesScooter()) {
-      distanceLimit = durationLimit * preferences.scooter().speed();
-    } else if (mode.includesWalking()) {
-      var walkSpeed = request.journey().wheelchair()
-        ? preferences.wheelchair().speed()
-        : preferences.walk().speed();
-      distanceLimit = durationLimit * walkSpeed;
-    } else {
-      throw new IllegalStateException("Could not set max limit for StreetMode");
-    }
-
-    return distanceLimit;
+    var streetLegMapper = new StreetLegMapper(
+      new TransitServiceResolver(transitService),
+      transitService.getTimeZone(),
+      streetDetailsService,
+      graph.ellipsoidToGeoidDifference
+    );
+    return directStreetSearch
+      .findPath(searchRequest)
+      .flatMap(path -> streetLegMapper.mapToItinerary(path, request, null))
+      .stream()
+      .toList();
   }
 }

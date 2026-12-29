@@ -17,12 +17,11 @@ import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessE
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.DirectStreetRouter;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.search.TraverseMode;
-import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
 import org.opentripplanner.transit.service.TransitServiceResolver;
@@ -68,8 +67,7 @@ public class TaxiRouter {
   public List<Itinerary> routeDirect(
     Graph graph,
     TransitService transitService,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings,
     RouteRequest request,
@@ -91,8 +89,7 @@ public class TaxiRouter {
     var itineraries = DirectStreetRouter.route(
       graph,
       transitService,
-      streetLimitationParametersService,
-      vehicleRentalService,
+      directStreetSearch,
       streetDetailsService,
       dataOverlayParameterBindings,
       request,
