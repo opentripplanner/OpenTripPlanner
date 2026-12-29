@@ -14,11 +14,11 @@ import org.opentripplanner.service.vehiclerental.GeofencingZoneService;
 import org.opentripplanner.street.api.path.StreetPath;
 import org.opentripplanner.street.model.edge.ExtensionRequestContext;
 import org.opentripplanner.street.model.vertex.Vertex;
+import org.opentripplanner.street.search.ArriveByDestinationZones;
 import org.opentripplanner.street.search.EuclideanRemainingWeightHeuristic;
 import org.opentripplanner.street.search.StreetSearchBuilder;
 import org.opentripplanner.street.search.strategy.DominanceFunctions;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
-import org.opentripplanner.streetadapter.RentalStreetSearchRules;
 import org.opentripplanner.streetadapter.StreetSearchRequestMapper;
 
 /// A helper class for finding paths through the street graph.
@@ -67,7 +67,7 @@ class GraphPathFinder {
       .withExtensionRequestContexts(extensionRequestContexts)
       .withMode(mode)
       .withArriveByDestinationZones(
-        RentalStreetSearchRules.arriveByDestinationZones(
+        ArriveByDestinationZones.find(
           geofencingZoneService,
           request.arriveBy(),
           mode,
