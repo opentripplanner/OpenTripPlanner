@@ -49,6 +49,11 @@ public final class DefaultVertexArrival implements VertexArrival {
     return Duration.ofSeconds(state.getElapsedTimeSeconds());
   }
 
+  @Override
+  public Duration waitingDuration() {
+    return Duration.ZERO;
+  }
+
   /// The start of the path. For arriveBy searches this is the time of the state, otherwise the
   /// start time of the search.
   @Override

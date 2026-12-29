@@ -36,6 +36,15 @@ class CompositeStreetPathTest {
   }
 
   @Test
+  void waitingDurationIsTheGapsBetweenTheParts() {
+    assertEquals(Duration.ofSeconds(60), SUBJECT.waitingDuration());
+    assertEquals(
+      Duration.ofSeconds(60),
+      StreetPath.concat(SUBJECT.toVertexArrival()).waitingDuration()
+    );
+  }
+
+  @Test
   void generalizedCost() {
     assertEquals(FIRST.generalizedCost().plus(SECOND.generalizedCost()), SUBJECT.generalizedCost());
   }

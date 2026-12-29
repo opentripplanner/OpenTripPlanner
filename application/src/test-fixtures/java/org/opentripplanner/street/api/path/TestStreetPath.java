@@ -39,6 +39,11 @@ public class TestStreetPath implements StreetPath {
   }
 
   @Override
+  public Duration waitingDuration() {
+    return Duration.ZERO;
+  }
+
+  @Override
   public ElevationChange elevationChange() {
     return new ElevationChange(0, 0);
   }

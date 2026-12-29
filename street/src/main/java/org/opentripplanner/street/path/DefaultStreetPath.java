@@ -86,6 +86,11 @@ public final class DefaultStreetPath implements StreetPath {
   }
 
   @Override
+  public Duration waitingDuration() {
+    return Duration.ZERO;
+  }
+
+  @Override
   public ElevationChange elevationChange() {
     return calculateElevations();
   }
