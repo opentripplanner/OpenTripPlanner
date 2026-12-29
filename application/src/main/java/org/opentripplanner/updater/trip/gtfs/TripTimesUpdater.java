@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.OptionalLong;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.deduplicator.DeduplicatorService;
 import org.opentripplanner.model.PickDrop;
@@ -335,8 +334,8 @@ class TripTimesUpdater {
       comparands.add(
         new StopListDiffComparand(
           pattern.getStop(i),
-          OptionalLong.of(midnightSecondsSinceEpoch + tripTimes.getScheduledArrivalTime(i)),
-          OptionalLong.of(midnightSecondsSinceEpoch + tripTimes.getScheduledDepartureTime(i))
+          midnightSecondsSinceEpoch + tripTimes.getScheduledArrivalTime(i),
+          midnightSecondsSinceEpoch + tripTimes.getScheduledDepartureTime(i)
         )
       );
     }
@@ -345,7 +344,7 @@ class TripTimesUpdater {
 
   /**
    * The stops of the replacement trip, with their scheduled arrival and departure times. Each time
-   * is the scheduled time, or the real-time time if no scheduled time is given, and is empty if the
+   * is the scheduled time, or the real-time time if no scheduled time is given, and is null if the
    * stop has no such event (e.g. a skipped stop).
    */
   private static List<StopListDiffComparand> replacementComparands(
@@ -354,11 +353,13 @@ class TripTimesUpdater {
     var comparands = new ArrayList<StopListDiffComparand>(replacement.size());
     for (var it : replacement) {
       var update = it.stopTimeUpdate();
+      var arrival = update.scheduledArrivalTimeWithRealTimeFallback();
+      var departure = update.scheduledDepartureTimeWithRealTimeFallback();
       comparands.add(
         new StopListDiffComparand(
           it.stop(),
-          update.scheduledArrivalTimeWithRealTimeFallback(),
-          update.scheduledDepartureTimeWithRealTimeFallback()
+          arrival.isPresent() ? arrival.getAsLong() : null,
+          departure.isPresent() ? departure.getAsLong() : null
         )
       );
     }

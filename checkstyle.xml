@@ -38,6 +38,15 @@
             <message key="import.illegal"
                      value="Use org.jspecify.annotations (@Nullable, @NullMarked) instead of JSR-305 or Jakarta."/>
         </module>
+        <!-- Optional should only be used as a return type. Fields, parameters and record components
+             should use @Nullable instead. -->
+        <module name="MatchXpath">
+            <property name="id" value="OptionalFieldOrParameter"/>
+            <property name="query"
+                      value="(//OBJBLOCK/VARIABLE_DEF | //METHOD_DEF/PARAMETERS/PARAMETER_DEF | //CTOR_DEF/PARAMETERS/PARAMETER_DEF | //RECORD_COMPONENT_DEF)/TYPE/(IDENT | DOT/IDENT)[matches(@text, '^Optional(Int|Long|Double)?$')]"/>
+            <message key="matchxpath.match"
+                     value="Do not use Optional as a field, parameter or record component type. Use @Nullable instead."/>
+        </module>
         <module name="NeedBraces"/>
         <module name="RedundantImport"/>
         <module name="SimplifyBooleanReturn"/>

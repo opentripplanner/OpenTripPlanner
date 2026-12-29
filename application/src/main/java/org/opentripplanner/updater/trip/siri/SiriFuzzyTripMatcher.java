@@ -11,11 +11,11 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.transit.model.calendar.TripCalendars;
 import org.opentripplanner.transit.model.network.Route;
@@ -92,7 +92,7 @@ public class SiriFuzzyTripMatcher {
       throw UpdateException.of(INVALID_DEPARTURE_TIME);
     }
 
-    Optional<Route> route = journeyWrapper.lineRef().map(entityResolver::resolveRoute);
+    Route route = journeyWrapper.lineRef().map(entityResolver::resolveRoute).orElse(null);
 
     CallWrapper lastCall = calls.getLast();
     // accepts a quay id or a scheduled stop point id
@@ -155,13 +155,13 @@ public class SiriFuzzyTripMatcher {
     return possibleTrips.getFirst().tripAndPattern();
   }
 
-  private static Set<Trip> filterByRoute(Set<Trip> trips, Optional<Route> route) {
-    if (route.isEmpty()) {
+  private static Set<Trip> filterByRoute(Set<Trip> trips, @Nullable Route route) {
+    if (route == null) {
       return trips;
     }
     return trips
       .stream()
-      .filter(trip -> trip.getRoute().equals(route.get()))
+      .filter(trip -> trip.getRoute().equals(route))
       .collect(Collectors.toSet());
   }
 

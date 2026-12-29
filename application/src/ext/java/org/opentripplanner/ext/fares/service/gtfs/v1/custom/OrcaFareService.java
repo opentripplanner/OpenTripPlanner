@@ -290,11 +290,11 @@ public class OrcaFareService extends DefaultFareService {
   private Optional<Money> getLegFare(
     FareType fareType,
     RideType rideType,
-    Optional<Money> defaultFare,
+    @Nullable Money defaultFare,
     Leg leg
   ) {
     if (rideType == null) {
-      return defaultFare;
+      return Optional.ofNullable(defaultFare);
     }
     if (rideType == RideType.COMM_TRANS_LOCAL_SWIFT) {
       var date = leg.startTime().withZoneSameInstant(COMMUNITY_TRANSIT_TIME_ZONE).toLocalDate();
@@ -310,11 +310,11 @@ public class OrcaFareService extends DefaultFareService {
       return Optional.empty();
     }
     return switch (fareType) {
-      case youth, electronicYouth -> getYouthFare(fareType, rideType, defaultFare);
+      case youth, electronicYouth -> getYouthFare(fareType, rideType);
       case electronicSpecial -> getLiftFare(rideType, defaultFare, leg);
       case electronicSenior, senior -> getSeniorFare(fareType, rideType, defaultFare, leg);
       case regular, electronicRegular -> getRegularFare(fareType, rideType, defaultFare, leg);
-      default -> defaultFare;
+      default -> Optional.ofNullable(defaultFare);
     };
   }
 
@@ -328,12 +328,12 @@ public class OrcaFareService extends DefaultFareService {
   private Optional<Money> getRegularFare(
     FareType fareType,
     RideType rideType,
-    Optional<Money> defaultFare,
+    @Nullable Money defaultFare,
     Leg leg
   ) {
     Route route = leg.route();
     if (route == null) {
-      return defaultFare;
+      return Optional.ofNullable(defaultFare);
     }
     return switch (rideType) {
       case KC_WATER_TAXI_VASHON_ISLAND -> usesOrca(fareType)
@@ -342,7 +342,7 @@ public class OrcaFareService extends DefaultFareService {
       case KC_WATER_TAXI_WEST_SEATTLE -> usesOrca(fareType)
         ? optionalUSD(5.25f)
         : optionalUSD(6.25f);
-      case WASHINGTON_STATE_FERRIES -> defaultFare.map(df ->
+      case WASHINGTON_STATE_FERRIES -> Optional.ofNullable(defaultFare).map(df ->
         getWashingtonStateFerriesFare(route.getLongName(), fareType, df)
       );
       case KC_METRO, SEATTLE_STREET_CAR, SOUND_TRANSIT_BUS, SOUND_TRANSIT_LINK -> optionalUSD(
@@ -356,19 +356,19 @@ public class OrcaFareService extends DefaultFareService {
         SKAGIT_LOCAL,
         SKAGIT_CROSS_COUNTY -> fareType.equals(FareType.electronicRegular)
         ? Optional.empty()
-        : defaultFare;
+        : Optional.ofNullable(defaultFare);
       case MONORAIL -> optionalUSD(4.00f);
-      default -> defaultFare;
+      default -> Optional.ofNullable(defaultFare);
     };
   }
 
   /**
    * Apply Orca lift discount fares based on the ride type.
    */
-  private Optional<Money> getLiftFare(RideType rideType, Optional<Money> defaultFare, Leg leg) {
+  private Optional<Money> getLiftFare(RideType rideType, @Nullable Money defaultFare, Leg leg) {
     var route = leg.route();
     if (route == null) {
-      return defaultFare;
+      return Optional.ofNullable(defaultFare);
     }
     return switch (rideType) {
       case
@@ -386,16 +386,16 @@ public class OrcaFareService extends DefaultFareService {
         PIERCE_COUNTY_TRANSIT,
         SEATTLE_STREET_CAR -> optionalUSD(1.00f);
       case MONORAIL -> optionalUSD(2.00f);
-      case WASHINGTON_STATE_FERRIES -> defaultFare.map(df ->
+      case WASHINGTON_STATE_FERRIES -> Optional.ofNullable(defaultFare).map(df ->
         getWashingtonStateFerriesFare(route.getLongName(), FareType.electronicSpecial, df)
       );
-      case KITSAP_TRANSIT_FAST_FERRY -> defaultFare.map(Money::half);
+      case KITSAP_TRANSIT_FAST_FERRY -> Optional.ofNullable(defaultFare).map(Money::half);
       case
         SKAGIT_LOCAL,
         SKAGIT_CROSS_COUNTY,
         WHATCOM_CROSS_COUNTY,
         WHATCOM_LOCAL -> Optional.empty();
-      default -> defaultFare;
+      default -> Optional.ofNullable(defaultFare);
     };
   }
 
@@ -405,12 +405,12 @@ public class OrcaFareService extends DefaultFareService {
   private Optional<Money> getSeniorFare(
     FareType fareType,
     RideType rideType,
-    Optional<Money> defaultFare,
+    @Nullable Money defaultFare,
     Leg leg
   ) {
     var route = leg.route();
     if (route == null) {
-      return defaultFare;
+      return Optional.ofNullable(defaultFare);
     }
     // Many agencies only provide senior discount if using ORCA
     return switch (rideType) {
@@ -428,24 +428,22 @@ public class OrcaFareService extends DefaultFareService {
       case MONORAIL -> optionalUSD(2.00f);
       case KC_WATER_TAXI_VASHON_ISLAND -> optionalUSD(3f);
       case KC_WATER_TAXI_WEST_SEATTLE -> optionalUSD(2.5f);
-      case KITSAP_TRANSIT_FAST_FERRY -> defaultFare.map(Money::half);
+      case KITSAP_TRANSIT_FAST_FERRY -> Optional.ofNullable(defaultFare).map(Money::half);
       // Discount specific to Skagit transit and not Orca.
-      case WASHINGTON_STATE_FERRIES -> defaultFare.map(df ->
+      case WASHINGTON_STATE_FERRIES -> Optional.ofNullable(defaultFare).map(df ->
         getWashingtonStateFerriesFare(route.getLongName(), fareType, df)
       );
-      case WHATCOM_CROSS_COUNTY, SKAGIT_CROSS_COUNTY -> defaultFare.map(Money::half);
-      default -> defaultFare;
+      case WHATCOM_CROSS_COUNTY, SKAGIT_CROSS_COUNTY -> Optional.ofNullable(defaultFare).map(
+        Money::half
+      );
+      default -> Optional.ofNullable(defaultFare);
     };
   }
 
   /**
    * Apply youth discount fares based on the ride type. Youth ride free in Washington.
    */
-  private Optional<Money> getYouthFare(
-    FareType fareType,
-    RideType rideType,
-    Optional<Money> defaultFare
-  ) {
+  private Optional<Money> getYouthFare(FareType fareType, RideType rideType) {
     return switch (rideType) {
       case
         UNKNOWN,
@@ -514,7 +512,12 @@ public class OrcaFareService extends DefaultFareService {
     for (Leg leg : legs) {
       RideType rideType = getRideType(leg);
       Optional<Money> singleLegPrice = getRidePrice(leg, FareType.regular, fareRules);
-      Optional<Money> optionalLegFare = getLegFare(fareType, rideType, singleLegPrice, leg);
+      Optional<Money> optionalLegFare = getLegFare(
+        fareType,
+        rideType,
+        singleLegPrice.orElse(null),
+        leg
+      );
       if (optionalLegFare.isEmpty()) {
         // If there is no fare for this leg then skip the rest of the logic.
         continue;

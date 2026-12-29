@@ -4,7 +4,6 @@ import static com.google.common.truth.Truth.assertThat;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.transit.model._data.TransitRepositoryForTest;
 import org.opentripplanner.transit.model.site.RegularStop;
@@ -92,17 +91,17 @@ class StopListDiffTest {
   @Test
   void repeatedStopIsResolvedByTime() {
     var original = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(200), OptionalLong.empty()),
-      new StopListDiffComparand(C, OptionalLong.of(300), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(400), OptionalLong.empty()),
-      new StopListDiffComparand(D, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 100L, null),
+      new StopListDiffComparand(B, 200L, null),
+      new StopListDiffComparand(C, 300L, null),
+      new StopListDiffComparand(B, 400L, null),
+      new StopListDiffComparand(D, 500L, null)
     );
     // The replacement B is scheduled close to the second B of the original trip
     var replacement = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(410), OptionalLong.empty()),
-      new StopListDiffComparand(D, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 100L, null),
+      new StopListDiffComparand(B, 410L, null),
+      new StopListDiffComparand(D, 500L, null)
     );
 
     assertThat(StopListDiff.diff(original, replacement))
@@ -120,13 +119,13 @@ class StopListDiffTest {
   void timeDoesNotReduceTheNumberOfKeptStops() {
     // Matching the far away B keeps C as well, which is preferred over a close time match
     var original = List.of(
-      new StopListDiffComparand(B, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(C, OptionalLong.of(200), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(300), OptionalLong.empty())
+      new StopListDiffComparand(B, 100L, null),
+      new StopListDiffComparand(C, 200L, null),
+      new StopListDiffComparand(B, 300L, null)
     );
     var replacement = List.of(
-      new StopListDiffComparand(B, OptionalLong.of(290), OptionalLong.empty()),
-      new StopListDiffComparand(C, OptionalLong.of(300), OptionalLong.empty())
+      new StopListDiffComparand(B, 290L, null),
+      new StopListDiffComparand(C, 300L, null)
     );
 
     assertThat(StopListDiff.diff(original, replacement))
@@ -151,15 +150,15 @@ class StopListDiffTest {
   @Test
   void removedAndAddedStopsAreOrderedByArrival() {
     var original = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(C, OptionalLong.of(300), OptionalLong.empty()),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(B, 100L, null),
+      new StopListDiffComparand(C, 300L, null),
+      new StopListDiffComparand(E, 500L, null)
     );
     var replacement = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(D, OptionalLong.of(200), OptionalLong.empty()),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(D, 200L, null),
+      new StopListDiffComparand(E, 500L, null)
     );
 
     assertThat(StopListDiff.diff(original, replacement))
@@ -170,19 +169,19 @@ class StopListDiffTest {
   @Test
   void removedStopsGoFirstOnEqualOrMissingTimes() {
     var original = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(B, 100L, null),
+      new StopListDiffComparand(E, 500L, null)
     );
     var replacementSameTime = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(D, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(D, 100L, null),
+      new StopListDiffComparand(E, 500L, null)
     );
     var replacementNoTime = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(D, OptionalLong.empty(), OptionalLong.empty()),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(D, null, null),
+      new StopListDiffComparand(E, 500L, null)
     );
     var expected = List.of(new Kept(0, 0), new Removed(1), new Added(1), new Kept(2, 2));
 
@@ -199,13 +198,11 @@ class StopListDiffTest {
     // The first B has a long dwell. Comparing the departure-only replacement B with the scheduled
     // arrivals would match the second B (|100 - 410| > |700 - 410|).
     var original = List.of(
-      new StopListDiffComparand(B, OptionalLong.of(100), OptionalLong.of(400)),
-      new StopListDiffComparand(C, OptionalLong.of(500), OptionalLong.of(500)),
-      new StopListDiffComparand(B, OptionalLong.of(700), OptionalLong.of(700))
+      new StopListDiffComparand(B, 100L, 400L),
+      new StopListDiffComparand(C, 500L, 500L),
+      new StopListDiffComparand(B, 700L, 700L)
     );
-    var replacement = List.of(
-      new StopListDiffComparand(B, OptionalLong.empty(), OptionalLong.of(410))
-    );
+    var replacement = List.of(new StopListDiffComparand(B, null, 410L));
 
     assertThat(StopListDiff.diff(original, replacement))
       .containsExactly(new Kept(0, 0), new Removed(1), new Removed(2))
@@ -216,13 +213,11 @@ class StopListDiffTest {
   void arrivalIsPreferredOverDeparture() {
     // The departure is closer to the first B, but the arrival is compared when both have one
     var original = List.of(
-      new StopListDiffComparand(B, OptionalLong.of(100), OptionalLong.of(400)),
-      new StopListDiffComparand(C, OptionalLong.of(500), OptionalLong.of(500)),
-      new StopListDiffComparand(B, OptionalLong.of(700), OptionalLong.of(700))
+      new StopListDiffComparand(B, 100L, 400L),
+      new StopListDiffComparand(C, 500L, 500L),
+      new StopListDiffComparand(B, 700L, 700L)
     );
-    var replacement = List.of(
-      new StopListDiffComparand(B, OptionalLong.of(690), OptionalLong.of(410))
-    );
+    var replacement = List.of(new StopListDiffComparand(B, 690L, 410L));
 
     assertThat(StopListDiff.diff(original, replacement))
       .containsExactly(new Removed(0), new Removed(1), new Kept(2, 0))
@@ -232,13 +227,11 @@ class StopListDiffTest {
   @Test
   void noTimeOfTheSameKindCountsAsNoTime() {
     var original = List.of(
-      new StopListDiffComparand(B, OptionalLong.of(100), OptionalLong.empty()),
-      new StopListDiffComparand(C, OptionalLong.empty(), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.of(700), OptionalLong.empty())
+      new StopListDiffComparand(B, 100L, null),
+      new StopListDiffComparand(C, null, null),
+      new StopListDiffComparand(B, 700L, null)
     );
-    var replacement = List.of(
-      new StopListDiffComparand(B, OptionalLong.empty(), OptionalLong.of(700))
-    );
+    var replacement = List.of(new StopListDiffComparand(B, null, 700L));
 
     assertThat(StopListDiff.diff(original, replacement))
       .containsExactly(new Kept(0, 0), new Removed(1), new Removed(2))
@@ -248,14 +241,14 @@ class StopListDiffTest {
   @Test
   void removedAndAddedStopsAreOrderedByDeparture() {
     var original = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(B, OptionalLong.empty(), OptionalLong.of(100)),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(B, null, 100L),
+      new StopListDiffComparand(E, 500L, null)
     );
     var replacement = List.of(
-      new StopListDiffComparand(A, OptionalLong.of(0), OptionalLong.empty()),
-      new StopListDiffComparand(D, OptionalLong.empty(), OptionalLong.of(50)),
-      new StopListDiffComparand(E, OptionalLong.of(500), OptionalLong.empty())
+      new StopListDiffComparand(A, 0L, null),
+      new StopListDiffComparand(D, null, 50L),
+      new StopListDiffComparand(E, 500L, null)
     );
 
     assertThat(StopListDiff.diff(original, replacement))
@@ -265,7 +258,7 @@ class StopListDiffTest {
 
   private static List<StopListDiffComparand> comparands(RegularStop... stops) {
     return Arrays.stream(stops)
-      .map(s -> new StopListDiffComparand(s, OptionalLong.empty(), OptionalLong.empty()))
+      .map(s -> new StopListDiffComparand(s, null, null))
       .toList();
   }
 }

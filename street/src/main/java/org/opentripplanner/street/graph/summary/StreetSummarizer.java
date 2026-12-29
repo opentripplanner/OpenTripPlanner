@@ -5,9 +5,9 @@ import java.text.DecimalFormatSymbols;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.NotImplementedException;
+import org.jspecify.annotations.Nullable;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.street.model.edge.Edge;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
@@ -99,7 +99,7 @@ class StreetSummarizer {
         summarizeVertex(esc.getFromVertex()),
         summarizeVertex(esc.getToVertex()),
         DISTANCE_FORMAT.format(esc.getDistanceMeters()),
-        summarizeDuration(esc.getDuration())
+        summarizeDuration(esc.getDuration().orElse(null))
       );
       case PathwayEscalatorEdge esc -> String.format(
         "%s → %s PATHWAY ESCALATOR '%s' %sm%s",
@@ -107,7 +107,7 @@ class StreetSummarizer {
         summarizeVertex(esc.getToVertex()),
         esc.getName().toString(Locale.ROOT),
         DISTANCE_FORMAT.format(esc.getDistanceMeters()),
-        summarizeDuration(esc.getDuration())
+        summarizeDuration(esc.getDuration().orElse(null))
       );
       case PathwayEdge pathway -> String.format(
         "%s → %s PATHWAY '%s' %sm%s ♿%s",
@@ -115,7 +115,7 @@ class StreetSummarizer {
         summarizeVertex(pathway.getToVertex()),
         pathway.getName().toString(Locale.ROOT),
         DISTANCE_FORMAT.format(pathway.getDistanceMeters()),
-        summarizeDuration(pathway.traversalTime()),
+        summarizeDuration(pathway.traversalTime().orElse(null)),
         summarizeBoolean(pathway.isWheelchairAccessible())
       );
       default -> throw new NotImplementedException(
@@ -171,8 +171,8 @@ class StreetSummarizer {
   }
 
   /// The duration in seconds, e.g. `" 30s"`, or an empty string if it is unknown.
-  private static String summarizeDuration(Optional<Duration> duration) {
-    return duration.map(d -> " " + d.toSeconds() + "s").orElse("");
+  private static String summarizeDuration(@Nullable Duration duration) {
+    return duration == null ? "" : " " + duration.toSeconds() + "s";
   }
 
   private static String summarizeBoolean(boolean b) {
