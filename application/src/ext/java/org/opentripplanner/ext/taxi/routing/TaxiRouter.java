@@ -62,7 +62,8 @@ public class TaxiRouter {
 
   /**
    * Routes a direct taxi itinerary by delegating to {@link DirectStreetRouter} and decorating the
-   * resulting itineraries with taxi provider information.
+   * resulting itineraries with taxi provider information. If the request has via locations, the
+   * taxi is only used from the origin to the first via location, and the rest is walked.
    */
   public List<Itinerary> routeDirect(
     Graph graph,
@@ -73,9 +74,14 @@ public class TaxiRouter {
     RouteRequest request,
     LinkingContext linkingContext
   ) {
+    if (!DirectStreetRouter.isSupported(request)) {
+      return List.of();
+    }
     var siteResolver = new TransitServiceResolver(transitService);
     var pickupOptional = siteResolver.findCoordinate(request.from());
-    var dropoffOptional = siteResolver.findCoordinate(request.to());
+    var dropoffOptional = request.isViaSearch()
+      ? request.listVisitViaLocations().getFirst().coordinate()
+      : siteResolver.findCoordinate(request.to());
     if (pickupOptional.isEmpty() || dropoffOptional.isEmpty()) {
       return List.of();
     }

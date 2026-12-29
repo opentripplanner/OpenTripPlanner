@@ -317,13 +317,6 @@ public class RoutingWorker {
     if (request.isStartOnBoardAccessRequest()) {
       return RoutingResult.empty();
     }
-    // TODO: Add support for via search to the direct-street search and remove this.
-    //       The direct search is used to prune away silly transit results and it
-    //       would be nice to also support via as a feature in the direct-street
-    //       search.
-    if (request.isViaSearch()) {
-      return RoutingResult.empty();
-    }
     // Direct taxi routing is handled separately in routeDirectTaxi().
     if (request.journey().direct().mode() == StreetMode.TAXI) {
       return RoutingResult.empty();
@@ -416,10 +409,6 @@ public class RoutingWorker {
   private RoutingResult routeDirectTaxi() {
     // Start-on-board trip locations don't have street vertices, so direct routing is not applicable
     if (request.isStartOnBoardAccessRequest()) {
-      return RoutingResult.empty();
-    }
-    // See the equivalent TODO in routeDirectStreet() for why via search is not supported here.
-    if (request.isViaSearch()) {
       return RoutingResult.empty();
     }
     if (request.journey().direct().mode() != StreetMode.TAXI) {
