@@ -76,6 +76,7 @@ import org.opentripplanner.street.linking.VertexLinker;
 import org.opentripplanner.street.service.StreetLimitationParametersServiceModule;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.configure.StreetDetailsServiceModule;
+import org.opentripplanner.streetadapter.configure.DirectStreetSearchModule;
 import org.opentripplanner.streetadapter.configure.ElevatorEdgeIndexModule;
 import org.opentripplanner.transfer.configure.RegularTransferRepositoryModule;
 import org.opentripplanner.transfer.regular.TransferRepository;
@@ -115,6 +116,7 @@ import org.opentripplanner.warmup.configure.WarmupModule;
     TaxiServiceModule.class,
     EmpiricalDelayServiceModule.class,
     DeduplicatorServiceModule.class,
+    DirectStreetSearchModule.class,
     GeocoderModule.class,
     InteractiveLauncherModule.class,
     StreetDetailsServiceModule.class,

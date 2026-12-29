@@ -190,8 +190,7 @@ public class SplitEdgeTurnRestrictionsTest {
       var itineraries = DirectStreetRouter.route(
         graph,
         transitService,
-        TestServerContext.createStreetLimitationParametersService(),
-        TestServerContext.createVehicleRentalService(),
+        TestServerContext.createDirectStreetSearch(),
         TestServerContext.createStreetDetailsService(),
         null,
         request,

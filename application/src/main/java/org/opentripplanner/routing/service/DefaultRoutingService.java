@@ -33,9 +33,8 @@ import org.opentripplanner.routing.linking.LinkingContextFactory;
 import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.service.shape.ShapeService;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.service.TransitService;
@@ -59,8 +58,7 @@ public class DefaultRoutingService implements RoutingService {
   private final Graph graph;
   private final RaptorServiceFactory<TripSchedule> raptorServiceFactory;
   private final MeterRegistry meterRegistry;
-  private final StreetLimitationParametersService streetLimitationParametersService;
-  private final VehicleRentalService vehicleRentalService;
+  private final DirectStreetSearch directStreetSearch;
   private final StreetDetailsService streetDetailsService;
   private final FlexTransferService transferService;
   private final RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers;
@@ -102,8 +100,7 @@ public class DefaultRoutingService implements RoutingService {
     Graph graph,
     RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     MeterRegistry meterRegistry,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     FlexTransferService transferService,
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
@@ -128,8 +125,7 @@ public class DefaultRoutingService implements RoutingService {
     this.graph = graph;
     this.raptorServiceFactory = raptorServiceFactory;
     this.meterRegistry = meterRegistry;
-    this.streetLimitationParametersService = streetLimitationParametersService;
-    this.vehicleRentalService = vehicleRentalService;
+    this.directStreetSearch = directStreetSearch;
     this.streetDetailsService = streetDetailsService;
     this.transferService = transferService;
     this.regularTransfers = regularTransfers;
@@ -186,8 +182,7 @@ public class DefaultRoutingService implements RoutingService {
       graph,
       raptorServiceFactory,
       meterRegistry,
-      streetLimitationParametersService,
-      vehicleRentalService,
+      directStreetSearch,
       streetDetailsService,
       transferService,
       regularTransfers,
