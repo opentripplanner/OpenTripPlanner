@@ -1,5 +1,6 @@
 package org.opentripplanner.updater.trip.gtfs;
 
+import static org.opentripplanner.updater.spi.UpdateErrorType.NO_SERVICE_ON_DATE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.NO_TRIP_FOR_CANCELLATION_FOUND;
 import static org.opentripplanner.updater.trip.UpdateIncrementality.FULL_DATASET;
 
@@ -80,6 +81,12 @@ class CanceledTripHandler {
     var tripTimes = pattern.getScheduledTimetable().getTripTimes(tripUpdate.tripId());
     if (tripTimes == null) {
       throw UpdateException.of(tripUpdate.tripId(), NO_TRIP_FOR_CANCELLATION_FOUND);
+    }
+
+    var serviceId = tripTimes.getTrip().getServiceId();
+    var serviceDates = buffer.getTripCalendars().listServiceDates(serviceId);
+    if (!serviceDates.contains(tripUpdate.startDate())) {
+      throw UpdateException.of(tripUpdate.tripId(), NO_SERVICE_ON_DATE);
     }
 
     var builder = tripTimes.createRealTimeFromScheduledTimes();
