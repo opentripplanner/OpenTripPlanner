@@ -19,7 +19,9 @@ import org.opentripplanner.gbfs.manifest.GbfsManifestLoader;
 import org.opentripplanner.gbfs.network.GbfsNetworkOverrides;
 import org.opentripplanner.gbfs.network.GbfsNetworkParameters;
 import org.opentripplanner.gbfs.network.GeofencingZoneOtpPhase;
+import org.opentripplanner.graph_builder.issue.api.DataImportIssue;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
+import org.opentripplanner.graph_builder.issue.service.DefaultDataImportIssueStore;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.test.support.ResourceLoader;
 
@@ -89,6 +91,54 @@ class VehicleRentalGeofencingGraphBuilderTest {
     );
 
     assertThrows(OtpAppException.class, builder::buildGraph);
+  }
+
+  /**
+   * One network has a valid zone and four with different problems, the other lists a zones feed that
+   * is empty. Both are recorded in the report, and the usable zones are still applied.
+   */
+  @Test
+  void reportsProblemsWithIndividualZones() {
+    var graph = new Graph();
+    graph.index();
+    var issueStore = new DefaultDataImportIssueStore();
+    var builder = new VehicleRentalGeofencingGraphBuilder(
+      new VehicleRentalGeofencingParameters(
+        ResourceLoader.of(VehicleRentalGeofencingGraphBuilderTest.class).uri(
+          "/gbfs/manifest-geofencing-problems.json"
+        ),
+        null,
+        HttpHeaders.empty()
+      ),
+      allNetworks(GRAPH_BUILD),
+      graph,
+      issueStore
+    );
+
+    builder.buildGraph();
+
+    assertThat(issueStore.listIssues().stream().map(DataImportIssue::getType).toList())
+      .containsExactly(
+        "GeofencingZoneUnreliable",
+        "GeofencingZoneIgnored",
+        "GeofencingZoneIgnored",
+        "GeofencingZoneIgnored",
+        "GeofencingZonesMissing"
+      )
+      .inOrder();
+    assertThat(issueStore.listIssues().get(1).getMessage()).isEqualTo(
+      "Geofencing zone for rental network 'geofencing-problems' was ignored: " +
+        "zone 'Without geometry' at index 2 has no geometry"
+    );
+    var applied = graph.vehicleRentalGeofencingZones();
+    assertThat(applied.keySet()).containsExactly("geofencing-problems");
+    assertThat(
+      applied
+        .get("geofencing-problems")
+        .stream()
+        .map(z -> z.name().toString())
+        .toList()
+    ).containsExactly("Valid", "Self-intersecting");
   }
 
   private static List<String> selectNetworks(GbfsNetworkOverrides overrides) {
