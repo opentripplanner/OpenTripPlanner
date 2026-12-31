@@ -28,7 +28,7 @@ class GbfsFeedLoaderAndMapperTest {
       );
 
       var subject = GbfsFeedLoaderAndMapper.create(
-        parameters(),
+        parameters(TIER_OSLO),
         autoConfiguration,
         httpClientFactory
       );
@@ -40,9 +40,34 @@ class GbfsFeedLoaderAndMapperTest {
     }
   }
 
-  private static GbfsVehicleRentalDataSourceParameters parameters() {
+  /** Zones that cannot be used must not prevent the rest of the feed from being loaded. */
+  @Test
+  void loadsTheUsableZonesOfAFeedWithProblems() {
+    try (var httpClientFactory = new OtpHttpClientFactory()) {
+      var subject = GbfsFeedLoaderAndMapper.create(
+        parameters("file:src/test/resources/gbfs/geofencing-problems/gbfs.json"),
+        httpClientFactory
+      );
+      subject.update();
+      subject.getUpdated();
+
+      assertThat(subject.getGeofencingZones()).hasSize(2);
+      assertThat(
+        subject.getGeofencingZoneProblems().stream().map(GeofencingZoneProblem::type).toList()
+      )
+        .containsExactly(
+          GeofencingZoneProblem.Type.INVALID_GEOMETRY,
+          GeofencingZoneProblem.Type.MISSING_GEOMETRY,
+          GeofencingZoneProblem.Type.UNREADABLE_GEOMETRY,
+          GeofencingZoneProblem.Type.NO_RULES
+        )
+        .inOrder();
+    }
+  }
+
+  private static GbfsVehicleRentalDataSourceParameters parameters(String url) {
     return new GbfsVehicleRentalDataSourceParameters(
-      TIER_OSLO,
+      url,
       "en",
       false,
       HttpHeaders.empty(),
