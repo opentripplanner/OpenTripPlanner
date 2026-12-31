@@ -30,6 +30,9 @@ public interface ViaLocation {
    * The minimum wait time is used to force the trip to stay the given duration at the via location
    * before the trip is continued. This cannot be used together with allow-pass-through, since a
    * pass-through stop is visited on-board.
+   * <p>
+   * The time is part of the duration of the trip, but not of its generalized cost. Waiting longer
+   * than the minimum wait time, like for the next departure, is part of the cost.
    */
   default Duration minimumWaitTime() {
     return Duration.ZERO;

@@ -5404,7 +5404,9 @@ input PlanVisitViaLocationInput {
   label: String
   """
   The minimum wait time is used to force the trip to stay the given duration at the
-  via-location before the itinerary is continued.
+  via-location before the itinerary is continued. The time is part of the duration of the
+  itinerary, but not of its generalized cost. Waiting longer than the minimum wait time, like for
+  the next departure, is part of the cost.
   """
   minimumWaitTime: Duration = "PT0S"
   """
