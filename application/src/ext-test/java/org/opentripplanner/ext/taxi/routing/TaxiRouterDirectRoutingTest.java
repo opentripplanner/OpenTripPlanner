@@ -158,7 +158,9 @@ class TaxiRouterDirectRoutingTest implements PlanTestConstants {
       .buildRequest();
 
     var linkingContext = new LinkingContext(
-      Map.of(fromLocation, Set.of(fromVertex), toLocation, Set.of(toVertex)),
+      Set.of(fromVertex),
+      Set.of(toVertex),
+      Map.of(),
       Set.of(),
       Set.of()
     );

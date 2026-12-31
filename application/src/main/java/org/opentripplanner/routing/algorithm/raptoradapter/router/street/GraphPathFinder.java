@@ -46,8 +46,8 @@ class GraphPathFinder {
   }
 
   List<StreetPath> find(RouteRequest request, LinkingContext linkingContext) {
-    Set<Vertex> from = linkingContext.findVertices(request.from());
-    Set<Vertex> to = linkingContext.findVertices(request.to());
+    Set<Vertex> from = linkingContext.fromVertices();
+    Set<Vertex> to = linkingContext.toVertices();
     OTPRequestTimeoutException.checkForTimeout();
 
     var paths = findPaths(request, from, to);

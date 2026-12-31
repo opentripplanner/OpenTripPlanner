@@ -3,19 +3,24 @@ package org.opentripplanner.routing.linking;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.model.GenericLocation;
+import org.opentripplanner.routing.api.request.via.PassThroughViaLocation;
+import org.opentripplanner.routing.api.request.via.ViaLocation;
+import org.opentripplanner.routing.api.request.via.VisitViaLocation;
+import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.model.StreetMode;
 
 class LinkingContextRequestTest {
 
   private static final GenericLocation FROM = GenericLocation.fromCoordinate(1.0, 2.0);
   private static final GenericLocation TO = GenericLocation.fromCoordinate(3.0, 4.0);
-  private static final List<GenericLocation> VIA = List.of(
-    GenericLocation.fromCoordinate(5.0, 6.0),
-    GenericLocation.fromCoordinate(7.0, 8.0)
+  private static final List<ViaLocation> VIA = List.of(
+    new VisitViaLocation("Via1", null, List.of(), new WgsCoordinate(5.0, 6.0)),
+    new PassThroughViaLocation("Via2", List.of(id("1")))
   );
   private static final StreetMode ACCESS_MODE = StreetMode.WALK;
   private static final StreetMode EGRESS_MODE = StreetMode.BIKE_RENTAL;
@@ -25,7 +30,7 @@ class LinkingContextRequestTest {
   private final LinkingContextRequest subject = LinkingContextRequest.of()
     .withFrom(FROM)
     .withTo(TO)
-    .withViaLocationsWithCoordinates(VIA)
+    .withViaLocations(VIA)
     .withAccessMode(ACCESS_MODE)
     .withEgressMode(EGRESS_MODE)
     .withDirectMode(DIRECT_MODE)
@@ -43,8 +48,8 @@ class LinkingContextRequestTest {
   }
 
   @Test
-  void viaLocationsWithCoordinates() {
-    assertEquals(VIA, subject.viaLocationsWithCoordinates());
+  void viaLocations() {
+    assertEquals(VIA, subject.viaLocations());
   }
 
   @Test
@@ -89,7 +94,9 @@ class LinkingContextRequestTest {
       "LinkingContextRequest{" +
         "from: (1.0, 2.0), " +
         "to: (3.0, 4.0), " +
-        "viaLocationsWithCoordinates: [(5.0, 6.0), (7.0, 8.0)], " +
+        "viaLocations: [" +
+        "VisitViaLocation{label: Via1, coordinate: (5.0, 6.0)}, " +
+        "PassThroughViaLocation{label: Via2, stopLocationIds: [F:1]}], " +
         "accessMode: WALK, " +
         "egressMode: BIKE_RENTAL, " +
         "directMode: CAR, " +

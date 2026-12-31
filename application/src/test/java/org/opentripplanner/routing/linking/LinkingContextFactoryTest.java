@@ -15,8 +15,14 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.model.GenericLocation;
+import org.opentripplanner.routing.api.request.via.PassThroughViaLocation;
+import org.opentripplanner.routing.api.request.via.ViaLocation;
+import org.opentripplanner.routing.api.request.via.VisitViaLocation;
 import org.opentripplanner.routing.api.response.InputField;
 import org.opentripplanner.routing.api.response.RoutingErrorCode;
 import org.opentripplanner.routing.error.RoutingValidationException;
@@ -53,6 +59,18 @@ class LinkingContextFactoryTest {
   private static final WgsCoordinate TOP = new WgsCoordinate(1, 0);
   private static final WgsCoordinate DISTANT = new WgsCoordinate(70, 70);
   private static final int DISTANCE = 20;
+
+  /** A location on the street edge between CENTER and RIGHT. */
+  private static final GenericLocation ON_CENTER_RIGHT_EDGE = GenericLocation.fromCoordinate(
+    0,
+    0.5
+  );
+  /** A location on the street edge between RIGHT and TOP. */
+  private static final GenericLocation ON_RIGHT_TOP_EDGE = GenericLocation.fromCoordinate(0.5, 0.5);
+  private static final ViaLocation PASS_THROUGH_VIA = new PassThroughViaLocation(
+    null,
+    List.of(id("B"))
+  );
 
   private static final FeedScopedId ALPHA_ID = id("alpha");
   private static final FeedScopedId OMEGA_ID = id("omega");
@@ -128,8 +146,8 @@ class LinkingContextFactoryTest {
       .withDirectMode(StreetMode.WALK)
       .build();
     var linkingContext = linkingContextFactory.create(container, request);
-    assertThat(linkingContext.findVertices(from)).hasSize(1);
-    assertThat(linkingContext.findVertices(to)).hasSize(1);
+    assertThat(linkingContext.fromVertices()).hasSize(1);
+    assertThat(linkingContext.toVertices()).hasSize(1);
   }
 
   @Test
@@ -143,8 +161,8 @@ class LinkingContextFactoryTest {
       .withDirectMode(StreetMode.WALK)
       .build();
     var linkingContext = linkingContextFactory.create(container, request);
-    assertEquals(stopA, toStop(linkingContext.findVertices(from)));
-    assertEquals(stopB, toStop(linkingContext.findVertices(to)));
+    assertEquals(stopA, toStop(linkingContext.fromVertices()));
+    assertEquals(stopB, toStop(linkingContext.toVertices()));
   }
 
   @Test
@@ -176,7 +194,7 @@ class LinkingContextFactoryTest {
       .withDirectMode(StreetMode.WALK)
       .build();
     var linkingContext = linkingContextFactory.create(container, request);
-    assertThat(toStops(linkingContext.findVertices(from))).containsExactly(stopC, stopD);
+    assertThat(toStops(linkingContext.fromVertices())).containsExactly(stopC, stopD);
   }
 
   @Test
@@ -198,13 +216,13 @@ class LinkingContextFactoryTest {
       .withDirectMode(StreetMode.CAR)
       .build();
     var linkingContext = linkingContextFactory.create(container, request);
-    var fromVertices = linkingContext.findVertices(from);
+    var fromVertices = linkingContext.fromVertices();
     var fromVertex = fromVertices.iterator().next();
     assertEquals(stationAlpha.getCoordinate(), fromVertex.toWgsCoordinate());
     var fromOutgoing = fromVertex.getOutgoing();
     assertTrue(outgoingEdgeIsTraversableWith(fromOutgoing, TraverseMode.CAR));
 
-    var toVertices = linkingContext.findVertices(to);
+    var toVertices = linkingContext.toVertices();
     var toVertex = toVertices.iterator().next();
     assertEquals(multiModalStation.getCoordinate(), toVertex.toWgsCoordinate());
     var toIncoming = toVertex.getIncoming();
@@ -224,7 +242,7 @@ class LinkingContextFactoryTest {
       .withDirectMode(StreetMode.WALK)
       .build();
     var linkingContext = linkingContextFactory.create(container, request);
-    var fromVertices = List.copyOf(linkingContext.findVertices(from));
+    var fromVertices = List.copyOf(linkingContext.fromVertices());
     assertThat(fromVertices).hasSize(1);
 
     var station = ((StationCentroidVertex) fromVertices.getFirst()).getId();
@@ -236,11 +254,11 @@ class LinkingContextFactoryTest {
     try (var container = new TemporaryVerticesContainer()) {
       var from = GenericLocation.fromCoordinate(0.5, 0.5);
       var to = GenericLocation.fromCoordinate(0.6, 0.4);
-      var via = GenericLocation.fromCoordinate(0.4, 0.6);
+      var via = visitVia(GenericLocation.fromCoordinate(0.4, 0.6));
       var request = LinkingContextRequest.of()
         .withFrom(from)
         .withTo(to)
-        .withViaLocationsWithCoordinates(List.of(via))
+        .withViaLocations(List.of(via))
         .withDirectMode(StreetMode.WALK)
         .withAccessMode(StreetMode.CAR)
         .withTransferMode(StreetMode.CAR)
@@ -248,7 +266,7 @@ class LinkingContextFactoryTest {
         .build();
       var subject = linkingContextFactory.create(container, request);
 
-      var fromVertices = subject.findVertices(from);
+      var fromVertices = subject.fromVertices();
       assertThat(fromVertices).hasSize(1);
       var fromVertex = fromVertices.iterator().next();
       var fromOutgoing = fromVertex.getOutgoing();
@@ -261,7 +279,7 @@ class LinkingContextFactoryTest {
       assertTrue(outgoingEdgeIsTraversableWith(fromOutgoing, TraverseMode.CAR));
       assertFalse(outgoingEdgeIsTraversableWith(fromOutgoing, TraverseMode.BICYCLE));
 
-      var toVertices = subject.findVertices(to);
+      var toVertices = subject.toVertices();
       assertThat(toVertices).hasSize(1);
       var toVertex = toVertices.iterator().next();
       var toIncoming = toVertex.getIncoming();
@@ -274,7 +292,7 @@ class LinkingContextFactoryTest {
       assertTrue(incomingEdgeIsTraversableWith(toIncoming, TraverseMode.CAR));
       assertFalse(incomingEdgeIsTraversableWith(toIncoming, TraverseMode.BICYCLE));
 
-      var viaVertices = subject.findVertices(via);
+      var viaVertices = subject.findViaVertices(via.coordinateLocation());
       assertThat(viaVertices).hasSize(1);
       var viaVertex = viaVertices.iterator().next();
       var viaIncoming = viaVertex.getIncoming();
@@ -296,24 +314,24 @@ class LinkingContextFactoryTest {
   void verticesShouldInheritNamesFromLocations() {
     try (var container = new TemporaryVerticesContainer()) {
       var from = GenericLocation.fromCoordinate(0.5, 0.5, "First");
-      var via = GenericLocation.fromCoordinate(0.4, 0.6, "Second");
+      var via = visitVia(GenericLocation.fromCoordinate(0.4, 0.6, "Second"));
       var to = GenericLocation.fromCoordinate(0.6, 0.4, "Third");
       var request = LinkingContextRequest.of()
         .withFrom(from)
         .withTo(to)
-        .withViaLocationsWithCoordinates(List.of(via))
+        .withViaLocations(List.of(via))
         .withDirectMode(StreetMode.WALK)
         .build();
       var locale = Locale.ENGLISH;
       var subject = linkingContextFactory.create(container, request);
 
-      var fromVertex = subject.findVertices(from).iterator().next();
+      var fromVertex = subject.fromVertices().iterator().next();
       assertEquals("First", fromVertex.getName().toString(locale));
 
-      var viaVertex = subject.findVertices(via).iterator().next();
+      var viaVertex = subject.findViaVertices(via.coordinateLocation()).iterator().next();
       assertEquals("Second", viaVertex.getName().toString(locale));
 
-      var toVertex = subject.findVertices(to).iterator().next();
+      var toVertex = subject.toVertices().iterator().next();
       assertEquals("Third", toVertex.getName().toString(locale));
     }
   }
@@ -323,23 +341,23 @@ class LinkingContextFactoryTest {
     try (var container = new TemporaryVerticesContainer()) {
       var from = GenericLocation.fromCoordinate(0.5, 0.5);
       var to = GenericLocation.fromCoordinate(0.6, 0.4);
-      var via = GenericLocation.fromCoordinate(0.4, 0.6);
+      var via = visitVia(GenericLocation.fromCoordinate(0.4, 0.6));
       var request = LinkingContextRequest.of()
         .withFrom(from)
         .withTo(to)
-        .withViaLocationsWithCoordinates(List.of(via))
+        .withViaLocations(List.of(via))
         .withDirectMode(StreetMode.WALK)
         .build();
       var locale = Locale.ENGLISH;
       var subject = linkingContextFactory.create(container, request);
 
-      var fromVertex = subject.findVertices(from).iterator().next();
+      var fromVertex = subject.fromVertices().iterator().next();
       assertEquals("Origin", fromVertex.getName().toString(locale));
 
-      var toVertex = subject.findVertices(to).iterator().next();
+      var toVertex = subject.toVertices().iterator().next();
       assertEquals("Destination", toVertex.getName().toString(locale));
 
-      var viaVertex = subject.findVertices(via).iterator().next();
+      var viaVertex = subject.findViaVertices(via.coordinateLocation()).iterator().next();
       assertEquals("Via location", viaVertex.getName().toString(locale));
     }
   }
@@ -371,7 +389,7 @@ class LinkingContextFactoryTest {
     var request = LinkingContextRequest.of()
       .withFrom(GenericLocation.fromCoordinate(80, 80))
       .withTo(GenericLocation.fromCoordinate(85, 85))
-      .withViaLocationsWithCoordinates(List.of(GenericLocation.fromCoordinate(87.0, 87.0, "Via1")))
+      .withViaLocations(List.of(visitVia(GenericLocation.fromCoordinate(87.0, 87.0, "Via1"))))
       .withDirectMode(StreetMode.WALK)
       .build();
     var exception = assertThrows(RoutingValidationException.class, () ->
@@ -411,6 +429,144 @@ class LinkingContextFactoryTest {
     assertEquals(RoutingErrorCode.WALKING_BETTER_THAN_TRANSIT, fromError.code);
   }
 
+  private static List<Arguments> viaLocationsAllowingSameOriginAndDestinationCases() {
+    return List.of(
+      Arguments.of("visit via coordinate", visitVia(ON_CENTER_RIGHT_EDGE)),
+      Arguments.of("visit via stop", new VisitViaLocation(null, null, List.of(id("B")), null)),
+      Arguments.of("pass-through", PASS_THROUGH_VIA)
+    );
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("viaLocationsAllowingSameOriginAndDestinationCases")
+  void originAndDestinationCanBeAtSameLocationWithVia(String name, ViaLocation via) {
+    try (var container = new TemporaryVerticesContainer()) {
+      // A round trip, the origin and destination are equal but separate objects
+      var from = GenericLocation.fromCoordinate(0.5, 0.5);
+      var to = GenericLocation.fromCoordinate(0.5, 0.5);
+      var request = LinkingContextRequest.of()
+        .withFrom(from)
+        .withTo(to)
+        .withViaLocations(List.of(via))
+        .withDirectMode(StreetMode.WALK)
+        .build();
+      var subject = linkingContextFactory.create(container, request);
+
+      // The origin and destination vertices should be linked in their own directions
+      assertThat(subject.fromVertices()).hasSize(1);
+      var fromVertex = subject.fromVertices().iterator().next();
+      assertThat(fromVertex.getOutgoing()).isNotEmpty();
+      assertThat(fromVertex.getIncoming()).isEmpty();
+      assertThat(subject.toVertices()).hasSize(1);
+      var toVertex = subject.toVertices().iterator().next();
+      assertThat(toVertex.getIncoming()).isNotEmpty();
+      assertThat(toVertex.getOutgoing()).isEmpty();
+    }
+  }
+
+  @Test
+  void originAndDestinationCanBeAtSameStopWithVia() {
+    try (var container = new TemporaryVerticesContainer()) {
+      var request = LinkingContextRequest.of()
+        .withFrom(stopToLocation(stopA))
+        .withTo(stopToLocation(stopA))
+        .withViaLocations(List.of(PASS_THROUGH_VIA))
+        .withDirectMode(StreetMode.WALK)
+        .build();
+      var subject = linkingContextFactory.create(container, request);
+
+      assertEquals(stopA, toStop(subject.fromVertices()));
+      assertEquals(stopA, toStop(subject.toVertices()));
+    }
+  }
+
+  @Test
+  void locationsSeparatedByViaWithoutCoordinateCanBeAtSameLocation() {
+    try (var container = new TemporaryVerticesContainer()) {
+      var request = LinkingContextRequest.of()
+        .withFrom(ON_RIGHT_TOP_EDGE)
+        .withTo(ON_CENTER_RIGHT_EDGE)
+        .withViaLocations(List.of(PASS_THROUGH_VIA, visitVia(ON_RIGHT_TOP_EDGE)))
+        .withDirectMode(StreetMode.WALK)
+        .build();
+
+      var subject = linkingContextFactory.create(container, request);
+
+      assertThat(subject.fromVertices()).hasSize(1);
+      assertThat(subject.toVertices()).hasSize(1);
+    }
+  }
+
+  @Test
+  void sameViaLocationCanBeVisitedMoreThanOnce() {
+    try (var container = new TemporaryVerticesContainer()) {
+      var via = visitVia(ON_CENTER_RIGHT_EDGE);
+      var request = LinkingContextRequest.of()
+        .withFrom(ON_RIGHT_TOP_EDGE)
+        .withTo(ON_RIGHT_TOP_EDGE)
+        .withViaLocations(List.of(via, PASS_THROUGH_VIA, via))
+        .withDirectMode(StreetMode.WALK)
+        .build();
+
+      var subject = linkingContextFactory.create(container, request);
+
+      assertThat(subject.findViaVertices(via.coordinateLocation())).hasSize(1);
+    }
+  }
+
+  private static List<Arguments> adjacentLocationsAtSameLocationCases() {
+    var sameStop = GenericLocation.fromStopId(id("A"));
+    var sameVia = visitVia(ON_CENTER_RIGHT_EDGE);
+    return List.of(
+      Arguments.of("same stop as origin and destination", sameStop, List.of(), sameStop),
+      Arguments.of(
+        "origin and first via",
+        ON_RIGHT_TOP_EDGE,
+        List.of(visitVia(ON_RIGHT_TOP_EDGE), PASS_THROUGH_VIA),
+        ON_CENTER_RIGHT_EDGE
+      ),
+      Arguments.of(
+        "two adjacent vias",
+        ON_RIGHT_TOP_EDGE,
+        List.of(sameVia, sameVia),
+        ON_RIGHT_TOP_EDGE
+      ),
+      Arguments.of(
+        "last via and destination",
+        ON_RIGHT_TOP_EDGE,
+        List.of(PASS_THROUGH_VIA, visitVia(ON_CENTER_RIGHT_EDGE)),
+        ON_CENTER_RIGHT_EDGE
+      )
+    );
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("adjacentLocationsAtSameLocationCases")
+  void adjacentLocationsAtSameLocationShouldThrow(
+    String name,
+    GenericLocation from,
+    List<ViaLocation> viaLocations,
+    GenericLocation to
+  ) {
+    var container = new TemporaryVerticesContainer();
+    var request = LinkingContextRequest.of()
+      .withFrom(from)
+      .withTo(to)
+      .withViaLocations(viaLocations)
+      .withDirectMode(StreetMode.WALK)
+      .build();
+    var exception = assertThrows(RoutingValidationException.class, () ->
+      linkingContextFactory.create(container, request)
+    );
+    container.close();
+
+    assertThat(exception.getRoutingErrors()).hasSize(1);
+    assertEquals(
+      RoutingErrorCode.WALKING_BETTER_THAN_TRANSIT,
+      exception.getRoutingErrors().getFirst().code
+    );
+  }
+
   @Test
   void nonExistingPlaceIdWithCoordinatesShouldFallbackToCoordinates() {
     var container = new TemporaryVerticesContainer();
@@ -440,11 +596,11 @@ class LinkingContextFactoryTest {
     var linkingContext = linkingContextFactory.create(container, request);
 
     // Verify that vertices were created from the coordinates
-    var fromVertices = linkingContext.findVertices(from);
+    var fromVertices = linkingContext.fromVertices();
     assertThat(fromVertices).hasSize(1);
     assertTemporaryVertexOnStop(fromVertices.stream().findFirst().get(), stopA);
 
-    var toVertices = linkingContext.findVertices(to);
+    var toVertices = linkingContext.toVertices();
     assertThat(toVertices).hasSize(1);
     assertTemporaryVertexOnStop(toVertices.stream().findFirst().get(), stopD);
 
@@ -484,6 +640,10 @@ class LinkingContextFactoryTest {
     graph.index();
     graph.calculateConvexHull();
     return graph;
+  }
+
+  private static VisitViaLocation visitVia(GenericLocation location) {
+    return new VisitViaLocation(location.label(), null, List.of(), location.wgsCoordinate());
   }
 
   private void assertTemporaryVertexOnStop(Vertex vertex, RegularStop stop) {

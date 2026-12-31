@@ -316,14 +316,6 @@ class RouteRequestTest {
     assertEquals(THIRD_VIA, visitViaLocations.getLast());
   }
 
-  @Test
-  void listViaLocationsWithCoordinates() {
-    var visitViaLocationsWithCoordinates = subject.listViaLocationsWithCoordinates();
-    assertThat(visitViaLocationsWithCoordinates).hasSize(1);
-    var visitViaLocationWithCoordinate = visitViaLocationsWithCoordinates.getFirst();
-    assertEquals(FIRST_VIA.coordinateLocation(), visitViaLocationWithCoordinate);
-  }
-
   private void expectOneRoutingValidationException(
     Runnable body,
     RoutingErrorCode expCode,

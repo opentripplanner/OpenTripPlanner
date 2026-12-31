@@ -1,13 +1,14 @@
 package org.opentripplanner.routing.linking.mapping;
 
-import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentripplanner.model.GenericLocation;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.api.request.request.StreetRequest;
+import org.opentripplanner.routing.api.request.via.PassThroughViaLocation;
 import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.routing.api.request.via.VisitViaLocation;
 import org.opentripplanner.street.geometry.WgsCoordinate;
@@ -18,7 +19,8 @@ class LinkingContextRequestMapperTest {
   private static final GenericLocation FROM = GenericLocation.fromCoordinate(1.0, 0.0, "from");
   private static final GenericLocation TO = GenericLocation.fromCoordinate(0.0, 1.0, "to");
   private static final List<ViaLocation> VIA = List.of(
-    new VisitViaLocation("via", null, List.of(), WgsCoordinate.GREENWICH)
+    new VisitViaLocation("via", null, List.of(), WgsCoordinate.GREENWICH),
+    new PassThroughViaLocation("pass-through", List.of(id("1")))
   );
   private static final StreetMode DIRECT_MODE = StreetMode.CAR;
   private static final StreetMode ACCESS_MODE = StreetMode.BIKE_TO_PARK;
@@ -42,11 +44,7 @@ class LinkingContextRequestMapperTest {
     var subject = LinkingContextRequestMapper.map(REQUEST);
     assertEquals(FROM, subject.from());
     assertEquals(TO, subject.to());
-    assertThat(subject.viaLocationsWithCoordinates()).hasSize(1);
-    assertEquals(
-      VIA.getFirst().coordinate().map(WgsCoordinate::asJtsCoordinate).get(),
-      subject.viaLocationsWithCoordinates().getFirst().getCoordinate()
-    );
+    assertEquals(VIA, subject.viaLocations());
     assertEquals(DIRECT_MODE, subject.directMode());
     assertEquals(ACCESS_MODE, subject.accessMode());
     assertEquals(EGRESS_MODE, subject.egressMode());

@@ -257,7 +257,7 @@ public class StreetModeLinkingTest extends GraphRoutingTest {
         assertFromLink(
           expectedFromStreetName.name(),
           streetMode,
-          linkingContext.findVertices(location).iterator().next()
+          linkingContext.fromVertices().iterator().next()
         );
 
         var request2 = LinkingContextRequest.of()
@@ -270,7 +270,7 @@ public class StreetModeLinkingTest extends GraphRoutingTest {
           assertToLink(
             expectedToStreetName.name(),
             streetMode,
-            linkingContext2.findVertices(location).iterator().next()
+            linkingContext2.toVertices().iterator().next()
           );
         }
       }

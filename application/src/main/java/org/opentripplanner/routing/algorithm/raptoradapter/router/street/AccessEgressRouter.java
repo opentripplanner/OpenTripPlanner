@@ -54,8 +54,8 @@ public class AccessEgressRouter {
       .collect(Collectors.toSet());
 
     var originVertices = accessOrEgress.isAccess()
-      ? linkingContext.findVertices(request.from())
-      : linkingContext.findVertices(request.to());
+      ? linkingContext.fromVertices()
+      : linkingContext.toVertices();
     var streetAccessEgress = StreetNearbyStopFinder.of(null)
       .withIgnoreStops(ignoreStops)
       .withExtensionRequestContexts(extensionRequestContexts)

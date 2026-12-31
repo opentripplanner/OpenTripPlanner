@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.model.GenericLocation;
+import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.street.model.StreetMode;
 import org.opentripplanner.utils.tostring.ToStringBuilder;
 
@@ -13,7 +14,7 @@ public class LinkingContextRequest {
 
   private final GenericLocation from;
   private final GenericLocation to;
-  private final List<GenericLocation> viaLocationsWithCoordinates;
+  private final List<ViaLocation> viaLocations;
   private final StreetMode accessMode;
   private final StreetMode egressMode;
   private final StreetMode directMode;
@@ -22,7 +23,7 @@ public class LinkingContextRequest {
   private LinkingContextRequest() {
     this.from = null;
     this.to = null;
-    this.viaLocationsWithCoordinates = List.of();
+    this.viaLocations = List.of();
     this.accessMode = StreetMode.NOT_SET;
     this.egressMode = StreetMode.NOT_SET;
     this.directMode = StreetMode.NOT_SET;
@@ -32,7 +33,7 @@ public class LinkingContextRequest {
   public LinkingContextRequest(LinkingContextRequestBuilder builder) {
     this.from = Objects.requireNonNull(builder.from());
     this.to = builder.to();
-    this.viaLocationsWithCoordinates = builder.viaLocationsWithCoordinates();
+    this.viaLocations = List.copyOf(builder.viaLocations());
     this.accessMode = builder.accessMode();
     this.egressMode = builder.egressMode();
     this.directMode = builder.directMode();
@@ -56,8 +57,13 @@ public class LinkingContextRequest {
     return to;
   }
 
-  public List<GenericLocation> viaLocationsWithCoordinates() {
-    return viaLocationsWithCoordinates;
+  /**
+   * All via locations in the order they should be visited. Only the visit via locations with a
+   * coordinate are linked to the street graph, but the other via locations are still needed to
+   * know which of the linked locations are adjacent to each other in the trip.
+   */
+  public List<ViaLocation> viaLocations() {
+    return viaLocations;
   }
 
   public StreetMode accessMode() {
@@ -85,7 +91,7 @@ public class LinkingContextRequest {
     return (
       Objects.equals(from, other.from) &&
       Objects.equals(to, other.to) &&
-      Objects.equals(viaLocationsWithCoordinates, other.viaLocationsWithCoordinates) &&
+      Objects.equals(viaLocations, other.viaLocations) &&
       accessMode == other.accessMode &&
       egressMode == other.egressMode &&
       directMode == other.directMode &&
@@ -95,15 +101,7 @@ public class LinkingContextRequest {
 
   @Override
   public int hashCode() {
-    return Objects.hash(
-      from,
-      to,
-      viaLocationsWithCoordinates,
-      accessMode,
-      egressMode,
-      directMode,
-      transferMode
-    );
+    return Objects.hash(from, to, viaLocations, accessMode, egressMode, directMode, transferMode);
   }
 
   @Override
@@ -111,7 +109,7 @@ public class LinkingContextRequest {
     return ToStringBuilder.of(LinkingContextRequest.class)
       .addObj("from", from, DEFAULT.from)
       .addObj("to", to, DEFAULT.to)
-      .addCol("viaLocationsWithCoordinates", viaLocationsWithCoordinates)
+      .addCol("viaLocations", viaLocations)
       .addEnum("accessMode", accessMode, DEFAULT.accessMode)
       .addEnum("egressMode", egressMode, DEFAULT.egressMode)
       .addEnum("directMode", directMode, DEFAULT.directMode)

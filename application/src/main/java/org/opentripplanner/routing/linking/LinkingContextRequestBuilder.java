@@ -2,6 +2,7 @@ package org.opentripplanner.routing.linking;
 
 import java.util.List;
 import org.opentripplanner.model.GenericLocation;
+import org.opentripplanner.routing.api.request.via.ViaLocation;
 import org.opentripplanner.street.model.StreetMode;
 
 public class LinkingContextRequestBuilder {
@@ -9,7 +10,7 @@ public class LinkingContextRequestBuilder {
   private final LinkingContextRequest original;
   private GenericLocation from;
   private GenericLocation to;
-  private List<GenericLocation> viaLocationsWithCoordinates;
+  private List<ViaLocation> viaLocations;
   private StreetMode accessMode;
   private StreetMode egressMode;
   private StreetMode directMode;
@@ -19,7 +20,7 @@ public class LinkingContextRequestBuilder {
     this.original = original;
     this.from = original.from();
     this.to = original.to();
-    this.viaLocationsWithCoordinates = original.viaLocationsWithCoordinates();
+    this.viaLocations = original.viaLocations();
     this.accessMode = original.accessMode();
     this.egressMode = original.egressMode();
     this.directMode = original.directMode();
@@ -36,10 +37,8 @@ public class LinkingContextRequestBuilder {
     return this;
   }
 
-  public LinkingContextRequestBuilder withViaLocationsWithCoordinates(
-    List<GenericLocation> viaLocationsWithCoordinates
-  ) {
-    this.viaLocationsWithCoordinates = viaLocationsWithCoordinates;
+  public LinkingContextRequestBuilder withViaLocations(List<ViaLocation> viaLocations) {
+    this.viaLocations = viaLocations;
     return this;
   }
 
@@ -71,8 +70,8 @@ public class LinkingContextRequestBuilder {
     return to;
   }
 
-  public List<GenericLocation> viaLocationsWithCoordinates() {
-    return viaLocationsWithCoordinates;
+  public List<ViaLocation> viaLocations() {
+    return viaLocations;
   }
 
   public StreetMode accessMode() {
