@@ -54,6 +54,7 @@ public final class GeofencingZone implements Serializable {
   private final Integer maximumSpeedKph;
 
   private final int priority;
+  private final boolean hasBoundaryMarkers;
 
   public GeofencingZone(
     FeedScopedId id,
@@ -77,6 +78,53 @@ public final class GeofencingZone implements Serializable {
     this.vehicleTypeIds = vehicleTypeIds;
     this.maximumSpeedKph = maximumSpeedKph;
     this.priority = priority;
+    this.hasBoundaryMarkers = false;
+  }
+
+  private GeofencingZone(GeofencingZone source, boolean hasBoundaryMarkers) {
+    this.id = source.id;
+    this.name = source.name;
+    this.geometry = source.geometry;
+    this.dropOffBanned = source.dropOffBanned;
+    this.traversalBanned = source.traversalBanned;
+    this.rideStartBanned = source.rideStartBanned;
+    this.businessArea = source.businessArea;
+    this.vehicleTypeIds = source.vehicleTypeIds;
+    this.maximumSpeedKph = source.maximumSpeedKph;
+    this.priority = source.priority;
+    this.hasBoundaryMarkers = hasBoundaryMarkers;
+  }
+
+  /** Whether application to the street graph produced at least one pair of boundary markers. */
+  public boolean hasBoundaryMarkers() {
+    return hasBoundaryMarkers;
+  }
+
+  /** Boundary markers belong to this graph and do not participate in feed change detection. */
+  public GeofencingZone withBoundaryMarkers(boolean present) {
+    return present == hasBoundaryMarkers ? this : new GeofencingZone(this, present);
+  }
+
+  /**
+   * A markerless zone cannot be exited after pickup. Keep its bans but let later zones
+   * supply explicit permissions for other fields. Leave the spatial index unchanged.
+   */
+  public GeofencingZone forPickup() {
+    if (hasBoundaryMarkers) {
+      return this;
+    }
+    return new GeofencingZone(
+      id,
+      name,
+      geometry,
+      Boolean.TRUE.equals(dropOffBanned) ? Boolean.TRUE : null,
+      Boolean.TRUE.equals(traversalBanned) ? Boolean.TRUE : null,
+      Boolean.TRUE.equals(rideStartBanned) ? Boolean.TRUE : null,
+      businessArea,
+      vehicleTypeIds,
+      maximumSpeedKph,
+      priority
+    );
   }
 
   public FeedScopedId id() {
@@ -145,7 +193,7 @@ public final class GeofencingZone implements Serializable {
   }
 
   /**
-   * Deep equality check comparing all fields including geometry and restriction values. Use this
+   * Deep equality check comparing feed fields including geometry and restriction values. Use this
    * when you need to detect any change to a zone (e.g., to decide whether to re-apply zones after a
    * GBFS update). This is expensive due to JTS Geometry comparison and should not be used on hot
    * paths — use {@link #equals(Object)} (id+priority only) for set lookups during routing.

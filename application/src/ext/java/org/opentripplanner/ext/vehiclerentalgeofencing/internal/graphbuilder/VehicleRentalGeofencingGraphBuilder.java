@@ -168,14 +168,14 @@ public class VehicleRentalGeofencingGraphBuilder implements GraphBuilderModule {
       graph::findEdges,
       network.parameters().requireDropOffInsideBusinessArea()
     );
-    var boundaryVertices = applier.applyGeofencingZones(zones);
+    var applied = applier.applyGeofencingZones(zones);
 
-    graph.setVehicleRentalGeofencingZones(network.network(), zones);
+    graph.setVehicleRentalGeofencingZones(network.network(), applied.zones());
 
     LOG.info(
       "Applied {} geofencing zones with {} boundary vertices for network {}",
       zones.size(),
-      boundaryVertices.size(),
+      applied.boundaryVertices().size(),
       network.network()
     );
   }
