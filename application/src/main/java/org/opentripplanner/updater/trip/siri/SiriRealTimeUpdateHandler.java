@@ -1,5 +1,6 @@
 package org.opentripplanner.updater.trip.siri;
 
+import static org.opentripplanner.updater.spi.UpdateErrorType.NO_SERVICE_ON_DATE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.NO_START_DATE;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TRIP_NOT_FOUND;
 import static org.opentripplanner.updater.spi.UpdateErrorType.TRIP_NOT_FOUND_IN_PATTERN;
@@ -19,6 +20,7 @@ import org.opentripplanner.transit.model.timetable.RealTimeTripTimesBuilder;
 import org.opentripplanner.transit.model.timetable.RealTimeTripUpdate;
 import org.opentripplanner.transit.model.timetable.Timetable;
 import org.opentripplanner.transit.model.timetable.Trip;
+import org.opentripplanner.transit.model.timetable.TripIdAndServiceDate;
 import org.opentripplanner.transit.repository.TimetableRepository;
 import org.opentripplanner.transit.service.TransitRepository;
 import org.opentripplanner.updater.spi.DataValidationExceptionMapper;
@@ -253,6 +255,7 @@ public class SiriRealTimeUpdateHandler {
       LOG.debug("tripId {} not found in pattern.", trip.getId());
       throw UpdateException.of(trip.getId(), TRIP_NOT_FOUND_IN_PATTERN);
     }
+    validateServiceOnDate(trip, serviceDate);
     var tripUpdate = new ModifiedTripBuilder(
       existingTripTimes,
       pattern,
@@ -308,6 +311,7 @@ public class SiriRealTimeUpdateHandler {
       LOG.debug("tripId {} not found in pattern.", trip.getId());
       throw UpdateException.of(trip.getId(), TRIP_NOT_FOUND_IN_PATTERN);
     }
+    validateServiceOnDate(trip, serviceDate);
     var tripUpdate = new ExtraCallTripBuilder(
       journey,
       transitRepository,
@@ -323,6 +327,21 @@ public class SiriRealTimeUpdateHandler {
       : null;
 
     return tripUpdate.withHideTripInScheduledPattern(deleteFrom);
+  }
+
+  /**
+   * Reject the update if the trip does not run on the service date. A dated service journey that is
+   * cancelled or replaced in the planned data is not part of the trip calendar, but it can still be
+   * updated.
+   */
+  private void validateServiceOnDate(Trip trip, LocalDate serviceDate) throws UpdateException {
+    var serviceDates = buffer.getTripCalendars().listServiceDates(trip.getServiceId());
+    if (
+      !serviceDates.contains(serviceDate) &&
+      buffer.getTripOnServiceDate(new TripIdAndServiceDate(trip.getId(), serviceDate)) == null
+    ) {
+      throw UpdateException.of(trip.getId(), NO_SERVICE_ON_DATE);
+    }
   }
 
   /**
