@@ -3,6 +3,7 @@ package org.opentripplanner.raptor.rangeraptor.internalapi;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.model.RaptorStartOnBoardAccess;
+import org.opentripplanner.raptor.api.model.RaptorTripScheduleStopPosition;
 import org.opentripplanner.raptor.api.view.ArrivalView;
 import org.opentripplanner.raptor.rangeraptor.RangeRaptor;
 import org.opentripplanner.raptor.spi.RaptorConstrainedBoardingSearch;
@@ -85,13 +86,21 @@ public interface RoutingStrategy<T extends RaptorTripSchedule> {
   }
 
   /**
-   * Board the given {@code trip} at the given {@code stopPositionInPattern} using an start-on-board
-   * access arrival as the previous state.
+   * Board the given {@code trip} at the stop position of the {@code boarding}, using an on-board
+   * arrival as the previous state, like a start-on-board access or a trip continuing through a
+   * pass-through via location. If there is a constrained transfer from the previous state to the
+   * trip, like a stay-seated or guaranteed transfer, the trip is boarded with it, as it was before
+   * the pass-through.
+   *
+   * @param txSearch the constrained transfers to the pattern, or {@code null} if constrained
+   *                 transfers are not in use
    */
   default void boardWithStartOnBoardAccess(
     ArrivalView<T> prevArrival,
     T trip,
-    int stopPositionInPattern
+    RaptorTripScheduleStopPosition boarding,
+    int boardSlack,
+    @Nullable RaptorConstrainedBoardingSearch<T> txSearch
   ) {
     throw createStartOnBoardAccessNotSupportedException();
   }
