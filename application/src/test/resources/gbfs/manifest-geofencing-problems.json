@@ -1,0 +1,27 @@
+{
+  "last_updated": "2025-11-05T12:00:00+00:00",
+  "ttl": 0,
+  "version": "3.0",
+  "data": {
+    "datasets": [
+      {
+        "system_id": "geofencing-problems",
+        "versions": [
+          {
+            "version": "2.3",
+            "url": "file:src/test/resources/gbfs/geofencing-problems/gbfs.json"
+          }
+        ]
+      },
+      {
+        "system_id": "no-geofencing-zones",
+        "versions": [
+          {
+            "version": "2.3",
+            "url": "file:src/test/resources/gbfs/no-geofencing-zones/gbfs.json"
+          }
+        ]
+      }
+    ]
+  }
+}
