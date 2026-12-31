@@ -64,6 +64,20 @@ read is recorded in the build issue report and the build continues. That network
 without its zones, and the updater does not compute them either, because the phases are mutually
 exclusive. Check the report after a build if a network's restrictions appear to be missing.
 
+Problems with the zones themselves do not stop the build either, and are also recorded in the
+report:
+
+- `GeofencingZoneIgnored`: a zone without a geometry, without rules, or with a malformed ring, for
+  example one that is not closed. Any restrictions it was meant to impose are absent from the graph.
+- `GeofencingZoneUnreliable`: a zone whose geometry is invalid, for example because it intersects
+  itself. The zone is kept, but OTP may be wrong about which places are inside it.
+- `GeofencingZonesMissing`: a network that lists a `geofencing_zones` feed from which no zone could
+  be loaded.
+
+The build log only counts the issues of each type. Set
+[`dataImportReport`](../BuildConfiguration.md) to `true` to see which networks and zones they
+concern.
+
 ## Limitations
 
 A GBFS updater configured directly under `updaters` in `router-config.json` does not read the shared
