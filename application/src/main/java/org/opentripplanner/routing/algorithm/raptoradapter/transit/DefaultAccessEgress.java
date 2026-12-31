@@ -101,6 +101,11 @@ public class DefaultAccessEgress implements RoutingAccessEgress {
   }
 
   @Override
+  public int travelDurationInSeconds() {
+    return durationInSeconds() - (int) arrival.waitingDuration().toSeconds();
+  }
+
+  @Override
   public boolean hasOpeningHours() {
     return false;
   }

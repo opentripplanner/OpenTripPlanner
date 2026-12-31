@@ -28,5 +28,13 @@ public interface RoutingAccessEgress extends RaptorAccessEgress {
    */
   boolean isWalkOnly();
 
+  /**
+   * The time spent traveling: the {@link #durationInSeconds() duration} without any waiting at
+   * via locations.
+   */
+  default int travelDurationInSeconds() {
+    return durationInSeconds();
+  }
+
   TimeAndCost penalty();
 }
