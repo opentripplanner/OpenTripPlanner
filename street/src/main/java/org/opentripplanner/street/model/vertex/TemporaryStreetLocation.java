@@ -17,8 +17,24 @@ public final class TemporaryStreetLocation extends StreetLocation implements Tem
 
   private static final AtomicLong ID_COUNTER = new AtomicLong(0);
 
+  private final boolean viaLocation;
+
   public TemporaryStreetLocation(Coordinate nearestPoint, I18NString name) {
+    this(nearestPoint, name, false);
+  }
+
+  public TemporaryStreetLocation(Coordinate nearestPoint, I18NString name, boolean viaLocation) {
     super("TempVertex-" + ID_COUNTER.incrementAndGet(), nearestPoint, name);
+    this.viaLocation = viaLocation;
+  }
+
+  /**
+   * True if this vertex is created for a via location of a request, rather than for its origin or
+   * destination. An origin or destination at the same coordinate as a via location gets its own
+   * vertex, which is not a via location.
+   */
+  public boolean isViaLocation() {
+    return viaLocation;
   }
 
   @Override

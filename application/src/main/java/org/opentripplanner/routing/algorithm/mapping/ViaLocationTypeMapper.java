@@ -9,7 +9,8 @@ import org.opentripplanner.street.model.vertex.TemporaryStreetLocation;
 import org.opentripplanner.transit.model.site.StopLocation;
 
 /**
- * Maps locations to {@link ViaLocationType} based on their existence in the route request.
+ * Maps the places of an itinerary to a {@link ViaLocationType}. A stop is matched by its id against
+ * the via locations of the request. Coordinate location is matched by a flag on the location.
  */
 public class ViaLocationTypeMapper {
 
@@ -38,16 +39,7 @@ public class ViaLocationTypeMapper {
   }
 
   @Nullable
-  public static ViaLocationType map(
-    List<ViaLocation> viaLocations,
-    TemporaryStreetLocation location
-  ) {
-    var isViaLocation = viaLocations.stream().anyMatch(viaLocation ->
-      viaLocation
-        .coordinate()
-        .stream()
-        .anyMatch(coordinate -> coordinate.asJtsCoordinate().equals(location.getCoordinate()))
-    );
-    return isViaLocation ? ViaLocationType.VISIT : null;
+  public static ViaLocationType map(TemporaryStreetLocation location) {
+    return location.isViaLocation() ? ViaLocationType.VISIT : null;
   }
 }

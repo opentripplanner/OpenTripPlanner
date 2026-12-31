@@ -190,11 +190,7 @@ public class StreetLegMapper {
         v,
         place.realTimeVehicleParking()
       );
-      case TemporaryStreetLocation v -> Place.normal(
-        v,
-        place.name(),
-        ViaLocationTypeMapper.map(viaLocations, v)
-      );
+      case TemporaryStreetLocation v -> Place.normal(v, place.name(), ViaLocationTypeMapper.map(v));
       default -> Place.normal(place.vertex(), place.name());
     };
   }
