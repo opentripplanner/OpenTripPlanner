@@ -18,8 +18,9 @@ import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 /// or egress.
 public interface StreetPath {
   /// Combine arrivals which follow each other in time into a single path, for example a walk, a
-  /// ride on a flexible trip and another walk. Each part must start where and when the previous
-  /// one ends.
+  /// ride on a flexible trip and another walk. Each part must start where the previous one ends,
+  /// and at the same time or later. A gap between the parts is spent waiting at that place, like
+  /// at a via location.
   static StreetPath concat(VertexArrival... parts) {
     return new CompositeStreetPath(List.of(parts));
   }
@@ -31,7 +32,8 @@ public interface StreetPath {
   /// The generalized cost (weight) of traversing the path.
   Cost generalizedCost();
 
-  /// The time it takes to traverse the path, rounded up to whole seconds.
+  /// The time between the start and the end of the path, rounded up to whole seconds. For a path
+  /// made of parts, see [#concat(VertexArrival...)], this includes any waiting between the parts.
   Duration duration();
 
   /// The time the path starts, in whole seconds.

@@ -45,11 +45,11 @@ import org.opentripplanner.service.shape.ShapeRepository;
 import org.opentripplanner.service.shape.ShapeRepositorySnapshot;
 import org.opentripplanner.service.shape.ShapeService;
 import org.opentripplanner.service.shape.internal.DefaultShapeService;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
 import org.opentripplanner.standalone.api.HttpRequestScoped;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.standalone.config.routerconfig.TransitRoutingConfig;
 import org.opentripplanner.standalone.config.routerconfig.VectorTileConfig;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
@@ -233,8 +233,7 @@ public class RequestScopedModule {
     TransitAlertService transitAlertService,
     Graph graph,
     RaptorServiceFactory<TripSchedule> raptorServiceFactory,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     FlexTransferService transferService,
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
@@ -257,8 +256,7 @@ public class RequestScopedModule {
       graph,
       raptorServiceFactory,
       Metrics.globalRegistry,
-      streetLimitationParametersService,
-      vehicleRentalService,
+      directStreetSearch,
       streetDetailsService,
       transferService,
       regularTransfers,

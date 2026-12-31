@@ -21,6 +21,8 @@ import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 /// part of the street network at all, like a ride on a flexible trip. Therefore, the search can't
 /// be continued or repeated.
 ///
+/// The duration includes any waiting between the parts, but the cost doesn't.
+///
 /// The cost, duration, times and modes are read from the parts, which is cheap. The parts are only
 /// turned into paths, once, when the details of the path are needed, like for the legs.
 public final class CompositeStreetPath implements StreetPath {

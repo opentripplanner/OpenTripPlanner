@@ -15,10 +15,9 @@ import org.opentripplanner.place.api.NearbyStop;
 import org.opentripplanner.routing.algorithm.raptoradapter.router.street.AccessEgressType;
 import org.opentripplanner.routing.api.request.RouteRequest;
 import org.opentripplanner.routing.linking.LinkingContext;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.geometry.WgsCoordinate;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transit.service.TransitService;
 
@@ -27,8 +26,7 @@ public class DefaultTaxiService implements TaxiService {
   private final TaxiRouteIndex taxiRouteIndex;
   private final TaxiRouter taxiRouter;
   private final Graph graph;
-  private final StreetLimitationParametersService streetLimitationParametersService;
-  private final VehicleRentalService vehicleRentalService;
+  private final DirectStreetSearch directStreetSearch;
   private final StreetDetailsService streetDetailsService;
 
   @Nullable
@@ -37,18 +35,14 @@ public class DefaultTaxiService implements TaxiService {
   public DefaultTaxiService(
     List<TaxiRoute> routes,
     Graph graph,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings
   ) {
     this.taxiRouteIndex = TaxiRouteIndex.createAndIndex(routes);
     this.taxiRouter = new TaxiRouter(taxiRouteIndex);
     this.graph = Objects.requireNonNull(graph);
-    this.streetLimitationParametersService = Objects.requireNonNull(
-      streetLimitationParametersService
-    );
-    this.vehicleRentalService = Objects.requireNonNull(vehicleRentalService);
+    this.directStreetSearch = Objects.requireNonNull(directStreetSearch);
     this.streetDetailsService = Objects.requireNonNull(streetDetailsService);
     this.dataOverlayParameterBindings = dataOverlayParameterBindings;
   }
@@ -81,8 +75,7 @@ public class DefaultTaxiService implements TaxiService {
     return taxiRouter.routeDirect(
       graph,
       transitService,
-      streetLimitationParametersService,
-      vehicleRentalService,
+      directStreetSearch,
       streetDetailsService,
       dataOverlayParameterBindings,
       request,

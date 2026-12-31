@@ -54,11 +54,10 @@ import org.opentripplanner.routing.services.TransitAlertService;
 import org.opentripplanner.routing.via.ViaCoordinateTransferFactory;
 import org.opentripplanner.service.paging.PagingService;
 import org.opentripplanner.service.shape.ShapeService;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.linking.TemporaryVerticesContainer;
 import org.opentripplanner.street.model.StreetMode;
-import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.transfer.regular.FlexTransferService;
 import org.opentripplanner.transit.model.network.grouppriority.TransitGroupPriorityService;
@@ -86,8 +85,7 @@ public class RoutingWorker {
   private final Graph graph;
   private final RaptorServiceFactory<TripSchedule> raptorServiceFactory;
   private final MeterRegistry meterRegistry;
-  private final StreetLimitationParametersService streetLimitationParametersService;
-  private final VehicleRentalService vehicleRentalService;
+  private final DirectStreetSearch directStreetSearch;
   private final StreetDetailsService streetDetailsService;
   private final FlexTransferService transferService;
   private final RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers;
@@ -136,8 +134,7 @@ public class RoutingWorker {
     Graph graph,
     RaptorServiceFactory<TripSchedule> raptorServiceFactory,
     MeterRegistry meterRegistry,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     FlexTransferService transferService,
     RegularTransferRepositorySnapshot<NearbyStop, RouteRequest> regularTransfers,
@@ -165,8 +162,7 @@ public class RoutingWorker {
     this.graph = graph;
     this.raptorServiceFactory = raptorServiceFactory;
     this.meterRegistry = meterRegistry;
-    this.streetLimitationParametersService = streetLimitationParametersService;
-    this.vehicleRentalService = vehicleRentalService;
+    this.directStreetSearch = directStreetSearch;
     this.streetDetailsService = streetDetailsService;
     this.transferService = transferService;
     this.regularTransfers = regularTransfers;
@@ -321,13 +317,6 @@ public class RoutingWorker {
     if (request.isStartOnBoardAccessRequest()) {
       return RoutingResult.empty();
     }
-    // TODO: Add support for via search to the direct-street search and remove this.
-    //       The direct search is used to prune away silly transit results and it
-    //       would be nice to also support via as a feature in the direct-street
-    //       search.
-    if (request.isViaSearch()) {
-      return RoutingResult.empty();
-    }
     // Direct taxi routing is handled separately in routeDirectTaxi().
     if (request.journey().direct().mode() == StreetMode.TAXI) {
       return RoutingResult.empty();
@@ -356,8 +345,7 @@ public class RoutingWorker {
         DirectStreetRouter.route(
           graph,
           transitService,
-          streetLimitationParametersService,
-          vehicleRentalService,
+          directStreetSearch,
           streetDetailsService,
           dataOverlayParameterBindings,
           directBuilder.buildRequest(),
@@ -421,10 +409,6 @@ public class RoutingWorker {
   private RoutingResult routeDirectTaxi() {
     // Start-on-board trip locations don't have street vertices, so direct routing is not applicable
     if (request.isStartOnBoardAccessRequest()) {
-      return RoutingResult.empty();
-    }
-    // See the equivalent TODO in routeDirectStreet() for why via search is not supported here.
-    if (request.isViaSearch()) {
       return RoutingResult.empty();
     }
     if (request.journey().direct().mode() != StreetMode.TAXI) {

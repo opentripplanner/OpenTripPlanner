@@ -43,6 +43,7 @@ import org.opentripplanner.service.worldenvelope.internal.DefaultWorldEnvelopeSe
 import org.opentripplanner.service.worldenvelope.model.WorldEnvelope;
 import org.opentripplanner.standalone.config.RouterConfig;
 import org.opentripplanner.standalone.config.routerconfig.RaptorEnvironmentFactory;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.graph.Graph;
 import org.opentripplanner.street.internal.DefaultStreetRepository;
 import org.opentripplanner.street.linking.VertexLinker;
@@ -51,6 +52,7 @@ import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsRepository;
 import org.opentripplanner.street.service.streetdetails.internal.DefaultStreetDetailsService;
+import org.opentripplanner.streetadapter.configure.DirectStreetSearchModule;
 import org.opentripplanner.transfer.configure.StreetTransferFactory;
 import org.opentripplanner.transfer.dataimport.RegularTransitTransferGenerator;
 import org.opentripplanner.transfer.dataimport.StopsAllowedForModes;
@@ -218,8 +220,7 @@ public class TestServerContext {
       graph,
       raptorServiceFactory,
       Metrics.globalRegistry,
-      createStreetLimitationParametersService(),
-      createVehicleRentalService(),
+      createDirectStreetSearch(),
       createStreetDetailsService(),
       TransferServiceTestFactory.transferService(transferRepository),
       regularTransfers,
@@ -283,6 +284,13 @@ public class TestServerContext {
 
   public static StreetLimitationParametersService createStreetLimitationParametersService() {
     return new DefaultStreetLimitationParametersService(new DefaultStreetRepository());
+  }
+
+  public static DirectStreetSearch createDirectStreetSearch() {
+    return DirectStreetSearchModule.directStreetSearch(
+      createStreetLimitationParametersService(),
+      createVehicleRentalService()
+    );
   }
 
   public static ViaCoordinateTransferFactory createViaTransferResolver(

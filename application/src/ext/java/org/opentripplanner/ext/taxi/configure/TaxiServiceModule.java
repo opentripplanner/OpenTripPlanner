@@ -9,9 +9,8 @@ import org.opentripplanner.ext.taxi.TaxiRepository;
 import org.opentripplanner.ext.taxi.TaxiService;
 import org.opentripplanner.ext.taxi.internal.DefaultTaxiService;
 import org.opentripplanner.framework.application.OTPFeature;
-import org.opentripplanner.service.vehiclerental.VehicleRentalService;
+import org.opentripplanner.street.api.search.DirectStreetSearch;
 import org.opentripplanner.street.graph.Graph;
-import org.opentripplanner.street.service.StreetLimitationParametersService;
 import org.opentripplanner.street.service.streetdetails.StreetDetailsService;
 
 @Module
@@ -23,8 +22,7 @@ public class TaxiServiceModule {
   public TaxiService provideTaxiService(
     @Nullable TaxiRepository taxiRepository,
     Graph graph,
-    StreetLimitationParametersService streetLimitationParametersService,
-    VehicleRentalService vehicleRentalService,
+    DirectStreetSearch directStreetSearch,
     StreetDetailsService streetDetailsService,
     @Nullable DataOverlayParameterBindings dataOverlayParameterBindings
   ) {
@@ -34,8 +32,7 @@ public class TaxiServiceModule {
     return new DefaultTaxiService(
       taxiRepository.getRoutes(),
       graph,
-      streetLimitationParametersService,
-      vehicleRentalService,
+      directStreetSearch,
       streetDetailsService,
       dataOverlayParameterBindings
     );
