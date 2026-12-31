@@ -1,11 +1,15 @@
 package org.opentripplanner.updater.trip.gtfs.moduletests.cancellation;
 
+import static com.google.common.truth.Truth.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.opentripplanner.core.model.id.FeedScopedIdForTestFactory.id;
+import static org.opentripplanner.updater.spi.UpdateErrorType.NO_SERVICE_ON_DATE;
+import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertFailure;
 import static org.opentripplanner.updater.spi.UpdateResultAssertions.assertSuccess;
 import static org.opentripplanner.updater.trip.UpdateIncrementality.DIFFERENTIAL;
 
@@ -61,6 +65,55 @@ class CancellationDeletionTest implements RealtimeTestConstants {
     assertEquals(cancelled, forToday.isCanceled());
     assertEquals(deleted, forToday.isDeleted());
     assertTrue(forToday.isCanceledOrDeleted());
+  }
+
+  /**
+   * A trip departing after midnight belongs to the previous service date. Using the calendar date
+   * instead must be rejected when the trip has no service on that date, even when other trips run on
+   * it.
+   */
+  @ParameterizedTest
+  @MethodSource("cases")
+  void scheduledTripWithoutServiceOnDate(
+    ScheduleRelationship relationship,
+    boolean cancelled,
+    boolean deleted
+  ) {
+    var serviceDate = envBuilder.defaultServiceDate();
+    var nextDate = serviceDate.plusDays(1);
+    var env = envBuilder
+      .addTrip(
+        TripInput.of(TRIP_1_ID)
+          .withServiceDates(serviceDate)
+          .addStop(STOP_A, "24:14")
+          .addStop(STOP_B, "24:44")
+      )
+      .addTrip(
+        TripInput.of(TRIP_2_ID)
+          .withServiceDates(nextDate)
+          .addStop(STOP_A, "24:14")
+          .addStop(STOP_B, "24:44")
+      )
+      .build();
+    var rt = GtfsRtTestHelper.of(env);
+
+    var wrongDate = rt.tripUpdate(TRIP_1_ID, nextDate, relationship).build();
+    assertFailure(NO_SERVICE_ON_DATE, rt.applyTripUpdate(wrongDate));
+
+    assertThat(env.transitService().listCanceledTrips()).isEmpty();
+    var pattern = env.tripData(TRIP_1_ID).scheduledTripPattern();
+    assertSame(
+      pattern.getScheduledTimetable(),
+      env.timetableSnapshot().resolve(pattern, nextDate),
+      "A rejected update should not change the timetable"
+    );
+
+    var correctDate = rt.tripUpdate(TRIP_1_ID, serviceDate, relationship).build();
+    assertSuccess(rt.applyTripUpdate(correctDate));
+
+    var tripTimes = env.tripData(TRIP_1_ID).tripTimes();
+    assertEquals(cancelled, tripTimes.isCanceled());
+    assertEquals(deleted, tripTimes.isDeleted());
   }
 
   /**
