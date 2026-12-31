@@ -3,10 +3,10 @@ package org.opentripplanner.gbfs;
 import com.google.common.hash.Hashing;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.geojson.MultiPolygon;
 import org.jspecify.annotations.Nullable;
@@ -15,11 +15,10 @@ import org.locationtech.jts.operation.valid.IsValidOp;
 import org.locationtech.jts.operation.valid.TopologyValidationError;
 import org.opentripplanner.core.model.i18n.I18NString;
 import org.opentripplanner.core.model.id.FeedScopedId;
+import org.opentripplanner.gbfs.GeofencingZoneProblem.Type;
 import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
 import org.opentripplanner.street.geometry.GeometryUtils;
 import org.opentripplanner.street.geometry.UnsupportedGeometryException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Abstract mapper for GBFS geofencing zones. Subclasses implement version-specific access to GBFS
@@ -35,19 +34,17 @@ import org.slf4j.LoggerFactory;
  */
 public abstract class GbfsGeofencingZoneMapper<F, R> {
 
-  private static final Logger LOG = LoggerFactory.getLogger(GbfsGeofencingZoneMapper.class);
-
   private final String systemId;
 
   public GbfsGeofencingZoneMapper(String systemId) {
     this.systemId = systemId;
   }
 
-  protected abstract MultiPolygon featureGeometry(F feature);
+  protected abstract @Nullable MultiPolygon featureGeometry(F feature);
 
   protected abstract @Nullable I18NString featureName(F feature);
 
-  protected abstract List<R> featureRules(F feature);
+  protected abstract @Nullable List<R> featureRules(F feature);
 
   protected abstract @Nullable Boolean ruleBansDropOff(R rule);
 
@@ -60,35 +57,64 @@ public abstract class GbfsGeofencingZoneMapper<F, R> {
   protected abstract @Nullable Integer ruleMaximumSpeedKph(R rule);
 
   /**
+   * Convert all features of a feed. A feature without a usable geometry or without rules is left
+   * out and reported, and does not affect the other features.
+   */
+  protected MappedGeofencingZones mapFeatures(@Nullable List<F> features) {
+    if (features == null) {
+      return MappedGeofencingZones.EMPTY;
+    }
+    var zones = new ArrayList<GeofencingZone>();
+    var problems = new ArrayList<GeofencingZoneProblem>();
+    for (int i = 0; i < features.size(); i++) {
+      zones.addAll(toInternalModel(features.get(i), i, problems));
+    }
+    return new MappedGeofencingZones(zones, problems);
+  }
+
+  /**
    * Convert a GBFS feature to internal model(s). Rules within the zone are grouped by
    * {@code vehicle_type_ids} scope — the first rule per scope wins (GBFS precedence semantic). Each
    * distinct scope produces one {@link GeofencingZone}.
    *
    * @param feature   The GBFS feature (zone)
    * @param zoneIndex Position in GBFS feature array (used as inter-zone priority)
+   * @param problems  Problems with the feature are added to this list
    * @return List of GeofencingZone objects, one per distinct vehicle type scope
    */
-  protected List<GeofencingZone> toInternalModel(F feature, int zoneIndex) {
-    Geometry geometry;
-    try {
-      geometry = GeometryUtils.convertGeoJsonToJtsGeometry(featureGeometry(feature));
-      TopologyValidationError validation = new IsValidOp(geometry).getValidationError();
-      if (validation != null) {
-        LOG.warn(
-          "Invalid JTS geometry name={}, zoneIndex={} validation={}",
-          featureName(feature),
-          zoneIndex,
-          validation
-        );
-      }
-    } catch (UnsupportedGeometryException e) {
-      LOG.error("Could not convert geofencing zone", e);
-      return Collections.emptyList();
+  private List<GeofencingZone> toInternalModel(
+    F feature,
+    int zoneIndex,
+    List<GeofencingZoneProblem> problems
+  ) {
+    var name = readableName(feature);
+    var geoJson = featureGeometry(feature);
+    if (geoJson == null) {
+      problems.add(problem(Type.MISSING_GEOMETRY, zoneIndex, name, null));
+      return List.of();
     }
 
     var rules = featureRules(feature);
     if (rules == null || rules.isEmpty()) {
-      return Collections.emptyList();
+      problems.add(problem(Type.NO_RULES, zoneIndex, name, null));
+      return List.of();
+    }
+
+    Geometry geometry;
+    try {
+      geometry = GeometryUtils.convertGeoJsonToJtsGeometry(geoJson);
+      if (geometry.isEmpty()) {
+        problems.add(problem(Type.MISSING_GEOMETRY, zoneIndex, name, null));
+        return List.of();
+      }
+      TopologyValidationError validation = new IsValidOp(geometry).getValidationError();
+      if (validation != null) {
+        problems.add(problem(Type.INVALID_GEOMETRY, zoneIndex, name, validation.toString()));
+      }
+    } catch (UnsupportedGeometryException | RuntimeException e) {
+      // The GeoJSON and JTS libraries throw unchecked exceptions for malformed rings
+      problems.add(problem(Type.UNREADABLE_GEOMETRY, zoneIndex, name, e.getMessage()));
+      return List.of();
     }
 
     // Group by vehicle type scope, keeping only the first rule per scope (GBFS first-wins).
@@ -100,7 +126,6 @@ public abstract class GbfsGeofencingZoneMapper<F, R> {
       firstRuleByScope.putIfAbsent(scope, rule);
     }
 
-    var name = featureName(feature);
     var baseId = fallbackId(geometry);
     var scopes = new ArrayList<>(firstRuleByScope.entrySet());
     var zones = new ArrayList<GeofencingZone>(scopes.size());
@@ -137,6 +162,27 @@ public abstract class GbfsGeofencingZoneMapper<F, R> {
     }
 
     return zones;
+  }
+
+  /**
+   * The name is only a label, so a malformed one, for example with two texts for the same language,
+   * is treated as absent instead of making the zone, or the whole feed, unusable.
+   */
+  private @Nullable I18NString readableName(F feature) {
+    try {
+      return featureName(feature);
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
+  private static GeofencingZoneProblem problem(
+    Type type,
+    int zoneIndex,
+    @Nullable I18NString name,
+    @Nullable String detail
+  ) {
+    return new GeofencingZoneProblem(type, zoneIndex, Objects.toString(name, null), detail);
   }
 
   /**

@@ -8,4 +8,7 @@ public interface GbfsFeedMapper {
   List<VehicleRentalPlace> getUpdates();
 
   List<GeofencingZone> getGeofencingZones();
+
+  /** The problems found when the zones of {@link #getGeofencingZones()} were mapped. */
+  List<GeofencingZoneProblem> getGeofencingZoneProblems();
 }

@@ -52,13 +52,12 @@ public class GeofencingZoneApplier {
    * and identifies boundary-crossing edges.
    */
   public Set<Vertex> applyGeofencingZones(Collection<GeofencingZone> geofencingZones) {
-    var zonesWithGeometry = geofencingZones
+    var zones = geofencingZones
       .stream()
-      .filter(z -> z.geometry() != null)
       .filter(z -> requireDropOffInsideBusinessArea || !z.isBusinessArea())
       .toList();
 
-    return Set.copyOf(addBoundaryExtensions(zonesWithGeometry));
+    return Set.copyOf(addBoundaryExtensions(zones));
   }
 
   /**

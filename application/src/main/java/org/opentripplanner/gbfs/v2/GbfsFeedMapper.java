@@ -16,6 +16,8 @@ import org.mobilitydata.gbfs.v2_3.vehicle_types.GBFSVehicleType;
 import org.mobilitydata.gbfs.v2_3.vehicle_types.GBFSVehicleTypes;
 import org.opentripplanner.framework.application.OTPFeature;
 import org.opentripplanner.gbfs.GbfsDataSourceParameters;
+import org.opentripplanner.gbfs.GeofencingZoneProblem;
+import org.opentripplanner.gbfs.MappedGeofencingZones;
 import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalPlace;
@@ -37,7 +39,7 @@ public class GbfsFeedMapper implements org.opentripplanner.gbfs.GbfsFeedMapper {
 
   private final GbfsFeedLoader loader;
   private final GbfsDataSourceParameters params;
-  private List<GeofencingZone> geofencingZones = List.of();
+  private MappedGeofencingZones geofencingZones = MappedGeofencingZones.EMPTY;
   private boolean logGeofencingZonesDoesNotExistWarning = true;
 
   public GbfsFeedMapper(GbfsFeedLoader loader, GbfsDataSourceParameters params) {
@@ -143,7 +145,12 @@ public class GbfsFeedMapper implements org.opentripplanner.gbfs.GbfsFeedMapper {
 
   @Override
   public List<GeofencingZone> getGeofencingZones() {
-    return this.geofencingZones;
+    return geofencingZones.zones();
+  }
+
+  @Override
+  public List<GeofencingZoneProblem> getGeofencingZoneProblems() {
+    return geofencingZones.problems();
   }
 
   public static Map<String, RentalVehicleType> mapVehicleTypes(

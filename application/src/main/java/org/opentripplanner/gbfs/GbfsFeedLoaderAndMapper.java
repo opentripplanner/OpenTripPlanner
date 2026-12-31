@@ -116,4 +116,9 @@ public class GbfsFeedLoaderAndMapper {
   public List<GeofencingZone> getGeofencingZones() {
     return mapper.getGeofencingZones();
   }
+
+  /** The problems found when the zones of {@link #getGeofencingZones()} were mapped. */
+  public List<GeofencingZoneProblem> getGeofencingZoneProblems() {
+    return mapper.getGeofencingZoneProblems();
+  }
 }

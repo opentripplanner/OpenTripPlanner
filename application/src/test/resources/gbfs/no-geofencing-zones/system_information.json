@@ -1,0 +1,11 @@
+{
+  "last_updated": 1670236314,
+  "ttl": 0,
+  "version": "2.3",
+  "data": {
+    "system_id": "no-geofencing-zones",
+    "language": "en",
+    "name": "Geofencing test network",
+    "timezone": "Europe/Oslo"
+  }
+}

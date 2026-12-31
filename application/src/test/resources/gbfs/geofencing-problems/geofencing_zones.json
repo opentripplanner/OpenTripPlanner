@@ -1,0 +1,122 @@
+{
+  "last_updated": 1667995610,
+  "ttl": 0,
+  "version": "2.3",
+  "data": {
+    "geofencing_zones": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [10, 59],
+                  [10.1, 59],
+                  [10.1, 59.1],
+                  [10, 59.1],
+                  [10, 59]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "name": "Valid",
+            "rules": [
+              {
+                "ride_allowed": false,
+                "ride_through_allowed": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [11, 59],
+                  [11.1, 59.1],
+                  [11.1, 59],
+                  [11, 59.1],
+                  [11, 59]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "name": "Self-intersecting",
+            "rules": [
+              {
+                "ride_allowed": false,
+                "ride_through_allowed": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": null,
+          "properties": {
+            "name": "Without geometry",
+            "rules": [
+              {
+                "ride_allowed": false,
+                "ride_through_allowed": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [10, 59],
+                  [10.1, 59],
+                  [10.1, 59.1],
+                  [10, 59.1]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "name": "Unclosed ring",
+            "rules": [
+              {
+                "ride_allowed": false,
+                "ride_through_allowed": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "MultiPolygon",
+            "coordinates": [
+              [
+                [
+                  [10, 59],
+                  [10.1, 59],
+                  [10.1, 59.1],
+                  [10, 59.1],
+                  [10, 59]
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "name": "Without rules"
+          }
+        }
+      ]
+    }
+  }
+}

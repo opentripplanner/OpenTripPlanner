@@ -1,0 +1,11 @@
+{
+  "last_updated": 1667995610,
+  "ttl": 0,
+  "version": "2.3",
+  "data": {
+    "geofencing_zones": {
+      "type": "FeatureCollection",
+      "features": []
+    }
+  }
+}
