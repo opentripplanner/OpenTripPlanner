@@ -93,4 +93,16 @@ final class ViaStopArrival<T extends RaptorTripSchedule> extends TransferStopArr
       viaWaitTime + slack
     );
   }
+
+  @Override
+  TransferStopArrival<T> withPrevious(McStopArrival<T> previous, int arrivalTime) {
+    return new ViaStopArrival<>(
+      previous,
+      stop(),
+      arrivalTime,
+      transferC1(),
+      viaTransfer,
+      viaWaitTime
+    );
+  }
 }

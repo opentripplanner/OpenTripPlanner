@@ -1,6 +1,7 @@
 package org.opentripplanner.raptor.rangeraptor.multicriteria;
 
 import static org.opentripplanner.raptor.api.view.PathLegType.ACCESS;
+import static org.opentripplanner.raptor.api.view.PathLegType.TRANSFER;
 
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -179,7 +180,7 @@ public class MultiCriteriaRoutingStrategy<
     final T trip = boarding.trip();
     final int boardTime = boarding.time();
 
-    if (prevArrival.arrivedBy(ACCESS)) {
+    if (isAccessOrTransferAfterAccess(prevArrival)) {
       int latestArrivalTime = boardTime - slackProvider.boardSlack(trip.pattern().slackIndex());
       prevArrival = prevArrival.timeShiftNewArrivalTime(latestArrivalTime);
     }
@@ -199,10 +200,23 @@ public class MultiCriteriaRoutingStrategy<
   }
 
   /**
+   * An access, or a transfer after an access, is time-shifted to arrive just in time for the
+   * boarding. The path does the same, so no wait cost is added for the time between the iteration
+   * departure time and the time the access needs to leave.
+   */
+  private static boolean isAccessOrTransferAfterAccess(McStopArrival<?> arrival) {
+    return (
+      arrival.arrivedBy(ACCESS) ||
+      (arrival.arrivedBy(TRANSFER) && arrival.previous().arrivedBy(ACCESS))
+    );
+  }
+
+  /**
    * Calculate a cost for riding a trip. It should include the cost from the beginning of the
    * journey all the way until a trip is boarded. Any slack at the end of the last leg is not part
-   * of this, because that is already accounted for. If the previous leg is an access leg, then it
-   * is already time-shifted, which is important for this calculation to be correct.
+   * of this, because that is already accounted for. If the previous leg is an access leg, or a
+   * transfer after an access leg, then it is already time-shifted, which is important for this
+   * calculation to be correct.
    * <p>
    * Note! This depends on the {@code prevArrival} being set.
    */
