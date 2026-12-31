@@ -2,12 +2,11 @@ package org.opentripplanner.routing.linking;
 
 import com.google.common.collect.Sets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -17,6 +16,8 @@ import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.opentripplanner.core.model.id.FeedScopedId;
 import org.opentripplanner.model.GenericLocation;
+import org.opentripplanner.routing.api.request.via.ViaLocation;
+import org.opentripplanner.routing.api.request.via.VisitViaLocation;
 import org.opentripplanner.routing.api.response.InputField;
 import org.opentripplanner.routing.api.response.RoutingError;
 import org.opentripplanner.routing.api.response.RoutingErrorCode;
@@ -58,9 +59,11 @@ public class LinkingContextFactory {
 
   /**
    * Links locations to the Graph used in the A-Star search. This method also validates that it was
-   * possible to link the locations to the graph and throws {@link RoutingValidationException} if it
-   * was not possible. The responsibility of cleaning up the temporary vertices and edges is on the
-   * {@link TemporaryVerticesContainer}.
+   * possible to link the locations to the graph, and that locations visited directly one after
+   * another are not at the same place, and throws {@link RoutingValidationException} if the
+   * validation fails. The origin and destination can be at the same place if there are via
+   * locations in between. The responsibility of cleaning up the temporary vertices and edges is on
+   * the {@link TemporaryVerticesContainer}.
    */
   public LinkingContext create(
     TemporaryVerticesContainer container,
@@ -72,10 +75,12 @@ public class LinkingContextFactory {
     var to = request.to();
     var toVertices = getToVertices(container, request);
     var toStopVertices = getStopVertices(request.to());
-    var visitViaLocationsWithCoordinates = request.viaLocationsWithCoordinates();
-    var verticesForVisitViaLocationsWithCoordinates = getVerticesForViaLocationsWithCoordinates(
-      container,
-      request
+    var viaVerticesByLocation = getVerticesForViaLocationsWithCoordinates(container, request);
+    var adjacentLocations = findAdjacentLinkedLocations(
+      fromVertices,
+      toVertices,
+      request.viaLocations(),
+      viaVerticesByLocation
     );
     checkIfVerticesFound(
       from,
@@ -84,24 +89,17 @@ public class LinkingContextFactory {
       to,
       toVertices,
       toStopVertices,
-      visitViaLocationsWithCoordinates,
-      verticesForVisitViaLocationsWithCoordinates
+      viaVerticesByLocation,
+      adjacentLocations
     );
-    addAdjustedEdges(
-      container,
+    addAdjustedEdges(container, adjacentLocations);
+    return new LinkingContext(
       fromVertices,
       toVertices,
-      visitViaLocationsWithCoordinates,
-      verticesForVisitViaLocationsWithCoordinates
+      viaVerticesByLocation,
+      fromStopVertices,
+      toStopVertices
     );
-    var verticesByLocation = getVerticesByLocation(
-      from,
-      fromVertices,
-      to,
-      toVertices,
-      verticesForVisitViaLocationsWithCoordinates
-    );
-    return new LinkingContext(verticesByLocation, fromStopVertices, toStopVertices);
   }
 
   /// Get vertices or create a temporary vertex for a given GenericLocation
@@ -154,7 +152,14 @@ public class LinkingContextFactory {
     TemporaryVerticesContainer container,
     LinkingContextRequest request
   ) {
-    var visitViaLocationsWithCoordinates = request.viaLocationsWithCoordinates();
+    // The same location can be visited more than once, in which case the vertices are shared
+    var visitViaLocationsWithCoordinates = request
+      .viaLocations()
+      .stream()
+      .map(LinkingContextFactory::coordinateLocation)
+      .filter(Objects::nonNull)
+      .distinct()
+      .toList();
     if (visitViaLocationsWithCoordinates.isEmpty()) {
       return Map.of();
     }
@@ -174,7 +179,7 @@ public class LinkingContextFactory {
     return visitViaLocationsWithCoordinates
       .stream()
       .collect(
-        Collectors.toMap(
+        Collectors.toUnmodifiableMap(
           location -> location,
           location ->
             getStreetVerticesForLocation(
@@ -194,62 +199,55 @@ public class LinkingContextFactory {
     return Set.of();
   }
 
-  private Map<GenericLocation, Set<Vertex>> getVerticesByLocation(
-    GenericLocation from,
-    Set<Vertex> fromVertices,
-    GenericLocation to,
-    Set<Vertex> toVertices,
-    Map<GenericLocation, Set<Vertex>> visitViaLocationVertices
-  ) {
-    var verticesByLocation = new HashMap<GenericLocation, Set<Vertex>>();
-    verticesByLocation.put(from, fromVertices);
-    verticesByLocation.put(to, toVertices);
-    verticesByLocation.putAll(visitViaLocationVertices);
-    return Collections.unmodifiableMap(verticesByLocation);
+  @Nullable
+  private static GenericLocation coordinateLocation(ViaLocation viaLocation) {
+    return viaLocation instanceof VisitViaLocation visitViaLocation
+      ? visitViaLocation.coordinateLocation()
+      : null;
   }
 
+  /**
+   * Finds the locations that are visited directly one after another, and that are both linked to
+   * the street graph. The origin and the destination are only adjacent if there are no via
+   * locations. Via locations without a coordinate are not linked, so the locations before and after
+   * them are not adjacent.
+   */
+  private static List<AdjacentLocations> findAdjacentLinkedLocations(
+    Set<Vertex> fromVertices,
+    Set<Vertex> toVertices,
+    List<ViaLocation> viaLocations,
+    Map<GenericLocation, Set<Vertex>> viaVerticesByLocation
+  ) {
+    var adjacentLocations = new ArrayList<AdjacentLocations>();
+    Set<Vertex> previous = fromVertices;
+    for (var viaLocation : viaLocations) {
+      var coordinateLocation = coordinateLocation(viaLocation);
+      Set<Vertex> current =
+        coordinateLocation == null ? null : viaVerticesByLocation.get(coordinateLocation);
+      if (previous != null && current != null) {
+        adjacentLocations.add(new AdjacentLocations(previous, current));
+      }
+      previous = current;
+    }
+    if (previous != null) {
+      adjacentLocations.add(new AdjacentLocations(previous, toVertices));
+    }
+    return adjacentLocations;
+  }
+
+  /**
+   * If adjacent locations are generated and lie along some of the same edges, we need to wire them
+   * up along those edges so that we don't get odd circuitous routes for really short trips.
+   */
   private void addAdjustedEdges(
     TemporaryVerticesContainer container,
-    Set<Vertex> fromVertices,
-    Set<Vertex> toVertices,
-    List<GenericLocation> visitViaLocationsWithCoordinates,
-    Map<GenericLocation, Set<Vertex>> visitViaLocationVertices
+    List<AdjacentLocations> adjacentLocations
   ) {
-    addAdjustedEdgesBetween(container, fromVertices, toVertices);
-    if (visitViaLocationsWithCoordinates.isEmpty()) {
-      return;
-    }
-    addAdjustedEdgesBetween(
-      container,
-      fromVertices,
-      visitViaLocationVertices.get(visitViaLocationsWithCoordinates.getFirst())
-    );
-    addAdjustedEdgesBetween(
-      container,
-      visitViaLocationVertices.get(visitViaLocationsWithCoordinates.getLast()),
-      toVertices
-    );
-    var i = 1;
-    while (i < visitViaLocationsWithCoordinates.size()) {
-      Set<Vertex> fromViaVertices = visitViaLocationVertices.get(
-        visitViaLocationsWithCoordinates.get(i - 1)
-      );
-      Set<Vertex> toViaVertices = visitViaLocationVertices.get(
-        visitViaLocationsWithCoordinates.get(i)
-      );
-      addAdjustedEdgesBetween(container, fromViaVertices, toViaVertices);
-      i++;
-    }
-  }
-
-  private void addAdjustedEdgesBetween(
-    TemporaryVerticesContainer container,
-    Set<Vertex> fromVertices,
-    Set<Vertex> toVertices
-  ) {
-    for (Vertex fromVertex : fromVertices) {
-      for (Vertex toVertex : toVertices) {
-        container.addEdgeCollection(SameEdgeAdjuster.adjust(fromVertex, toVertex, graph));
+    for (var locations : adjacentLocations) {
+      for (Vertex fromVertex : locations.previous()) {
+        for (Vertex toVertex : locations.next()) {
+          container.addEdgeCollection(SameEdgeAdjuster.adjust(fromVertex, toVertex, graph));
+        }
       }
     }
   }
@@ -351,8 +349,8 @@ public class LinkingContextFactory {
     @Nullable GenericLocation to,
     Set<Vertex> toVertices,
     Set<TransitStopVertex> toStopVertices,
-    List<GenericLocation> visitViaLocationsWithCoordinates,
-    Map<GenericLocation, Set<Vertex>> visitViaLocationVertices
+    Map<GenericLocation, Set<Vertex>> viaVerticesByLocation,
+    List<AdjacentLocations> adjacentLocations
   ) {
     List<RoutingError> routingErrors = new ArrayList<>();
 
@@ -375,24 +373,23 @@ public class LinkingContextFactory {
     }
 
     // check that vertices were found if visit via locations with coordinates were specified
-    if (!visitViaLocationsWithCoordinates.isEmpty()) {
-      var errors = visitViaLocationVertices
-        .entrySet()
-        .stream()
-        .filter(entry -> isDisconnected(entry.getValue(), LocationType.VISIT_VIA_LOCATION))
-        .map(entry ->
-          new RoutingError(
-            getRoutingErrorCodeForDisconnected(entry.getKey()),
-            InputField.INTERMEDIATE_PLACE
-          )
+    var viaErrors = viaVerticesByLocation
+      .entrySet()
+      .stream()
+      .filter(entry -> isDisconnected(entry.getValue(), LocationType.VISIT_VIA_LOCATION))
+      .map(entry ->
+        new RoutingError(
+          getRoutingErrorCodeForDisconnected(entry.getKey()),
+          InputField.INTERMEDIATE_PLACE
         )
-        .toList();
-      routingErrors.addAll(errors);
-    }
+      )
+      .toList();
+    routingErrors.addAll(viaErrors);
 
-    // if from and to share any vertices, the user is already at their destination, and the result
-    // is a trivial path
-    if (!Sets.intersection(fromVertices, toVertices).isEmpty()) {
+    // If adjacent locations share any vertices, the user is already at the next location, and the
+    // result is a trivial path. The origin and destination can be the same if there are via
+    // locations in between.
+    if (adjacentLocations.stream().anyMatch(AdjacentLocations::shareVertices)) {
       routingErrors.add(new RoutingError(RoutingErrorCode.WALKING_BETTER_THAN_TRANSIT, null));
     }
 
@@ -431,5 +428,31 @@ public class LinkingContextFactory {
       .stream()
       .flatMap(id -> graph.findStopVertex(id).stream())
       .collect(Collectors.toUnmodifiableSet());
+  }
+
+  /**
+   * The vertices of two locations that are visited directly one after another.
+   */
+  private static final class AdjacentLocations {
+
+    private final Set<Vertex> previous;
+    private final Set<Vertex> next;
+
+    private AdjacentLocations(Set<Vertex> previous, Set<Vertex> next) {
+      this.previous = previous;
+      this.next = next;
+    }
+
+    Set<Vertex> previous() {
+      return previous;
+    }
+
+    Set<Vertex> next() {
+      return next;
+    }
+
+    boolean shareVertices() {
+      return !Sets.intersection(previous, next).isEmpty();
+    }
   }
 }

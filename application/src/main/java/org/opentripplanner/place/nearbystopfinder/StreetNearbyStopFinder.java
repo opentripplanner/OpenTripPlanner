@@ -154,7 +154,7 @@ public class StreetNearbyStopFinder implements NearbyStopFinder {
         .withTraverseVisitor(visitor)
         .withDominanceFunction(new DominanceFunctions.ShortestDistance())
         .withRequest(request)
-        .withFrom(linkerContext.findVertices(from))
+        .withFrom(linkerContext.fromVertices())
         .run();
     }
   }

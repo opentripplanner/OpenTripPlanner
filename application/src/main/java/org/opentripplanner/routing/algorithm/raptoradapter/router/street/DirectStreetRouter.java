@@ -86,8 +86,8 @@ public class DirectStreetRouter {
     // TODO This currently only calculates the distances between the first fromVertex
     //      and the first toVertex
     double distance = SphericalDistanceLibrary.distance(
-      linkingContext.findVertices(request.from()).iterator().next().getCoordinate(),
-      linkingContext.findVertices(request.to()).iterator().next().getCoordinate()
+      linkingContext.fromVertices().iterator().next().getCoordinate(),
+      linkingContext.toVertices().iterator().next().getCoordinate()
     );
     return distance < calculateDistanceMaxLimit(request, maxCarSpeed);
   }

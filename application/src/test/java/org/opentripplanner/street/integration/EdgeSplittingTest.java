@@ -228,9 +228,9 @@ public class EdgeSplittingTest {
       );
       var linkingRequest = LinkingContextRequestMapper.map(walking);
       var linkingContext = linkingContextFactory.create(temporaryVerticesContainer, linkingRequest);
-      var fromVertices = linkingContext.findVertices(from);
+      var fromVertices = linkingContext.fromVertices();
       assertFalse(fromVertices.isEmpty());
-      var toVertices = linkingContext.findVertices(to);
+      var toVertices = linkingContext.toVertices();
       assertFalse(toVertices.isEmpty());
       var leg = route(StreetSearchRequestMapper.map(walking).build(), fromVertices, toVertices);
       // Between the two splits, without detouring via the other streets: 0.4 x 1500m
