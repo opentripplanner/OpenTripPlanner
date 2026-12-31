@@ -107,6 +107,11 @@ public final class FlexStreetPath implements StreetPath, Serializable {
   }
 
   @Override
+  public Duration waitingDuration() {
+    return Duration.ZERO;
+  }
+
+  @Override
   public Instant startTime() {
     return startTime;
   }

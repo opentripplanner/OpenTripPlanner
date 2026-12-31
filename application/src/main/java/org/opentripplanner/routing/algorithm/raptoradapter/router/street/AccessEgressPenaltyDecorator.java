@@ -57,7 +57,7 @@ public class AccessEgressPenaltyDecorator {
         ? input
         : input
             .stream()
-            .map(it -> it.withPenalty(penaltyWalking.calculate(it.durationInSeconds())))
+            .map(it -> it.withPenalty(penaltyWalking.calculate(it.travelDurationInSeconds())))
             .toList();
     }
 
@@ -74,7 +74,7 @@ public class AccessEgressPenaltyDecorator {
       .stream()
       .map(it -> {
         var penalty = it.isWalkOnly() ? penaltyWalking : penaltyRequestedMode;
-        return it.withPenalty(penalty.calculate(it.durationInSeconds()));
+        return it.withPenalty(penalty.calculate(it.travelDurationInSeconds()));
       })
       .toList();
   }

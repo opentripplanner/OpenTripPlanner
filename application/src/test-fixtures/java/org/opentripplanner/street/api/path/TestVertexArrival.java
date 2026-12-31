@@ -11,6 +11,7 @@ import org.opentripplanner.core.model.basic.Cost;
 public final class TestVertexArrival implements VertexArrival {
 
   private final Duration duration;
+  private final Duration waitingDuration;
   private final Cost generalizedCost;
   private final boolean containsModeCar;
   private final boolean containsOnlyWalkMode;
@@ -18,6 +19,7 @@ public final class TestVertexArrival implements VertexArrival {
 
   private TestVertexArrival(Builder builder) {
     this.duration = builder.duration;
+    this.waitingDuration = builder.waitingDuration;
     this.generalizedCost = builder.generalizedCost;
     this.containsModeCar = builder.containsModeCar;
     this.containsOnlyWalkMode = builder.containsOnlyWalkMode;
@@ -52,6 +54,11 @@ public final class TestVertexArrival implements VertexArrival {
   @Override
   public Duration duration() {
     return duration;
+  }
+
+  @Override
+  public Duration waitingDuration() {
+    return waitingDuration;
   }
 
   @Override
@@ -97,6 +104,7 @@ public final class TestVertexArrival implements VertexArrival {
   public static class Builder {
 
     private Duration duration = Duration.ZERO;
+    private Duration waitingDuration = Duration.ZERO;
     private Cost generalizedCost = Cost.ZERO;
     private boolean containsModeCar = false;
     private boolean containsOnlyWalkMode = true;
@@ -106,6 +114,12 @@ public final class TestVertexArrival implements VertexArrival {
 
     public Builder withDurationSeconds(int seconds) {
       this.duration = Duration.ofSeconds(seconds);
+      return this;
+    }
+
+    /// The part of the duration spent waiting at via locations.
+    public Builder withWaitingSeconds(int seconds) {
+      this.waitingDuration = Duration.ofSeconds(seconds);
       return this;
     }
 

@@ -29,6 +29,7 @@ public final class CompositeStreetPath implements StreetPath {
   /// stored.
   private final List<VertexArrival> parts;
   private final Duration duration;
+  private final Duration waitingDuration;
 
   /// The parts as paths, built when they are first needed.
   @Nullable
@@ -43,6 +44,7 @@ public final class CompositeStreetPath implements StreetPath {
     // paths, the same way as for a single street search.
     long millis = Duration.between(startTime(), endTime()).toMillis();
     this.duration = Duration.ofSeconds((millis + 999L) / 1000L);
+    this.waitingDuration = waitingDuration(this.parts);
   }
 
   @Override
@@ -53,6 +55,11 @@ public final class CompositeStreetPath implements StreetPath {
   @Override
   public Duration duration() {
     return duration;
+  }
+
+  @Override
+  public Duration waitingDuration() {
+    return waitingDuration;
   }
 
   @Override
@@ -150,6 +157,18 @@ public final class CompositeStreetPath implements StreetPath {
   @Override
   public String toString() {
     return "CompositeStreetPath" + parts;
+  }
+
+  /// The waiting in the gaps between the parts, plus the waiting inside each part. A part found by a
+  /// single search, or a ride on a flexible trip, doesn't wait. Only a part which is combined from
+  /// parts (a way through via locations) which is then combined with a ride on a flexible trip.
+  private static Duration waitingDuration(List<VertexArrival> parts) {
+    var waiting = parts.getFirst().waitingDuration();
+    for (int i = 1; i < parts.size(); i++) {
+      var gap = Duration.between(parts.get(i - 1).endTime(), parts.get(i).startTime());
+      waiting = waiting.plus(gap).plus(parts.get(i).waitingDuration());
+    }
+    return waiting;
   }
 
   private List<StreetPath> paths() {

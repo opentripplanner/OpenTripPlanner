@@ -97,6 +97,30 @@ class AccessEgressPenaltyDecoratorTest {
     assertEquals(expected, subject.decorateEgress(input));
   }
 
+  /**
+   * Waiting at via locations is not traveling, so it is left out of the penalty.
+   */
+  @Test
+  void penaltyIsCalculatedFromTheTimeSpentTraveling() {
+    int waitingSeconds = 600;
+    var withWaiting = new DefaultAccessEgress(
+      1,
+      TestVertexArrival.ofCarRental()
+        .withDurationSeconds(DURATION_CAR_RENTAL + waitingSeconds)
+        .withWaitingSeconds(waitingSeconds)
+        .build()
+    );
+    var subject = new AccessEgressPenaltyDecorator(
+      StreetMode.CAR_RENTAL,
+      StreetMode.WALK,
+      TimeAndCostPenaltyForEnum.of(StreetMode.class).with(StreetMode.CAR_RENTAL, PENALTY).build()
+    );
+
+    var result = subject.decorateAccess(List.of(withWaiting));
+
+    assertEquals(PENALTY.calculate(DURATION_CAR_RENTAL), result.iterator().next().penalty());
+  }
+
   @Test
   void doNotDecorateAnyIfNoPenaltyIsSet() {
     // Set penalty on BIKE, should not have an effect on the decoration
