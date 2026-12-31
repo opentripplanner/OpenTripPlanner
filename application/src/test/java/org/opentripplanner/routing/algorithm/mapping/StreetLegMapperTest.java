@@ -236,27 +236,27 @@ class StreetLegMapperTest {
   }
 
   static Stream<Arguments> temporaryLocationViaCases() {
+    var viaAtLocation = List.<ViaLocation>of(
+      new VisitViaLocation(null, null, List.of(), new WgsCoordinate(5, 5))
+    );
     return Stream.of(
-      argumentSet("no via", List.of(), null),
-      argumentSet(
-        "via at location",
-        List.of(new VisitViaLocation(null, null, List.of(), new WgsCoordinate(5, 5))),
-        ViaLocationType.VISIT
-      ),
-      argumentSet(
-        "via elsewhere",
-        List.of(new VisitViaLocation(null, null, List.of(), new WgsCoordinate(6, 6))),
-        null
-      )
+      argumentSet("no via", false, List.of(), null),
+      argumentSet("via location", true, viaAtLocation, ViaLocationType.VISIT),
+      argumentSet("origin or destination at via coordinate", false, viaAtLocation, null)
     );
   }
 
   @ParameterizedTest
   @MethodSource("temporaryLocationViaCases")
-  void temporaryLocation(List<ViaLocation> viaLocations, ViaLocationType expected) {
+  void temporaryLocation(
+    boolean isViaLocation,
+    List<ViaLocation> viaLocations,
+    ViaLocationType expected
+  ) {
     var location = new TemporaryStreetLocation(
       new WgsCoordinate(5, 5).asJtsCoordinate(),
-      I18NString.of("destination")
+      I18NString.of("destination"),
+      isViaLocation
     );
     var path = TestStreetPath.of(TestStreetLeg.of().withTo(location).build());
 

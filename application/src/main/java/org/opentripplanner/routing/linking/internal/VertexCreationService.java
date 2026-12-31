@@ -58,7 +58,11 @@ public class VertexCreationService {
         ? new LocalizedString(type.translationKey())
         : new NonLocalizedString(label);
 
-    var temporaryStreetLocation = new TemporaryStreetLocation(coordinate, name);
+    var temporaryStreetLocation = new TemporaryStreetLocation(
+      coordinate,
+      name,
+      type == LocationType.VISIT_VIA_LOCATION
+    );
 
     var disposableEdgeCollection = vertexLinker.linkVertexForRequest(
       temporaryStreetLocation,

@@ -345,6 +345,28 @@ class LinkingContextFactoryTest {
   }
 
   @Test
+  void onlyViaLocationVerticesAreViaLocations() {
+    try (var container = new TemporaryVerticesContainer()) {
+      var from = GenericLocation.fromCoordinate(0.5, 0.5, "Origin");
+      var firstVia = GenericLocation.fromCoordinate(0.4, 0.6, "First via");
+      var secondVia = GenericLocation.fromCoordinate(0.5, 0.5, "Back at origin");
+      var to = GenericLocation.fromCoordinate(0.6, 0.4);
+      var request = LinkingContextRequest.of()
+        .withFrom(from)
+        .withTo(to)
+        .withViaLocationsWithCoordinates(List.of(firstVia, secondVia))
+        .withDirectMode(StreetMode.WALK)
+        .build();
+      var subject = linkingContextFactory.create(container, request);
+
+      assertFalse(isViaLocation(subject.findVertices(from)));
+      assertTrue(isViaLocation(subject.findVertices(firstVia)));
+      assertTrue(isViaLocation(subject.findVertices(secondVia)));
+      assertFalse(isViaLocation(subject.findVertices(to)));
+    }
+  }
+
+  @Test
   void locationNotFoundException() {
     // Coordinate not found (but in bounds)
     var container = new TemporaryVerticesContainer();
@@ -490,6 +512,13 @@ class LinkingContextFactoryTest {
     assertThat(vertex).isInstanceOf(TemporaryStreetLocation.class);
     assertEquals(stop.getLat(), vertex.getLat(), 0.0001);
     assertEquals(stop.getLon(), vertex.getLon(), 0.0001);
+  }
+
+  private static boolean isViaLocation(Set<Vertex> vertices) {
+    assertThat(vertices).hasSize(1);
+    var vertex = vertices.iterator().next();
+    assertThat(vertex).isInstanceOf(TemporaryStreetLocation.class);
+    return ((TemporaryStreetLocation) vertex).isViaLocation();
   }
 
   private RegularStop toStop(Set<? extends Vertex> fromVertices) {
