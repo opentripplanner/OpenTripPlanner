@@ -44,6 +44,12 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
   private int toTime = NOT_SET;
   private int c2 = RaptorConstants.NOT_SET;
 
+  /**
+   * The time the traveler stays at a via location at the end of this leg, before the journey
+   * continues. It is not waiting for the next leg, so it is not part of the wait cost.
+   */
+  private int viaWaitTime = 0;
+
   private PathBuilderLeg<T> prev = null;
   private PathBuilderLeg<T> next = null;
 
@@ -58,6 +64,7 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
     this.toTime = other.toTime;
     this.leg = other.leg;
     this.c2 = other.c2;
+    this.viaWaitTime = other.viaWaitTime;
 
     // Mutable fields
     if (other.next != null) {
@@ -306,6 +313,10 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
     return new PathBuilderLeg<>(new MyEgressLeg(egress));
   }
 
+  void setViaWaitTime(int viaWaitTime) {
+    this.viaWaitTime = viaWaitTime;
+  }
+
   void setPrev(PathBuilderLeg<T> prev) {
     this.prev = prev;
   }
@@ -460,13 +471,16 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
   }
 
   /**
-   * Find the stop arrival time for this leg, this include alight-slack for transit legs.
+   * Find the stop arrival time for this leg, this include alight-slack for transit legs and the
+   * time spent at a via location at the end of the leg.
    */
   private int stopArrivalTime(RaptorSlackProvider slackProvider) {
     if (!isTransit()) {
-      return toTime;
+      return toTime + viaWaitTime;
     }
-    return toTime + slackProvider.alightSlack(asTransitLeg().trip.pattern().slackIndex());
+    return (
+      toTime + slackProvider.alightSlack(asTransitLeg().trip.pattern().slackIndex()) + viaWaitTime
+    );
   }
 
   private int waitTimeAfterPrevStopArrival(RaptorSlackProvider slackProvider) {
@@ -522,7 +536,7 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
     else {
       int toTime = nextTransitLeg.transitStopArrivalTimeBefore(slackProvider, hasRides());
       if (next.isTransfer()) {
-        toTime -= next.asTransferLeg().durationInSeconds;
+        toTime -= next.asTransferLeg().durationInSeconds + next.viaWaitTime;
       }
       toTime = accessPath.latestArrivalTime(toTime);
       assertTimeExist(
@@ -535,15 +549,10 @@ public class PathBuilderLeg<T extends RaptorTripSchedule> {
   }
 
   private void setTransferTimeBasedOnPreviousLeg(RaptorSlackProvider slackProvider) {
-    int newFromTime;
-    if (prev.isTransit()) {
-      newFromTime =
-        prev.toTime() + slackProvider.alightSlack(prev.asTransitLeg().trip.pattern().slackIndex());
-    } else if (prev.isAccess()) {
-      newFromTime = prev.toTime();
-    } else {
+    if (!prev.isTransit() && !prev.isAccess()) {
       throw new IllegalStateException("Unexpected leg type before TransferLeg: " + this);
     }
+    int newFromTime = prev.stopArrivalTime(slackProvider);
     setTime(newFromTime, newFromTime + asTransferLeg().durationInSeconds);
   }
 

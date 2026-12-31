@@ -247,7 +247,9 @@ public final class DefaultRangeRaptorWorker<T extends RaptorTripSchedule> implem
           transitWorker.boardWithStartOnBoardAccess(
             arrival.accessStopArrival(),
             trip,
-            boarding.stopPositionInPattern()
+            boarding,
+            boardSlack,
+            txSearch
           );
         }
       }

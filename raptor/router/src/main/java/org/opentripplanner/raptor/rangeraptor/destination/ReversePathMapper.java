@@ -67,7 +67,8 @@ public final class ReversePathMapper<T extends RaptorTripSchedule> implements Pa
           pathBuilder.transit(transit.trip(), times);
           break;
         case TRANSFER:
-          TransferLegMapper.addTransfer(pathBuilder, arrival, arrival.previous().stop());
+          // Via searches run forward in time only, so there is no via wait time to add
+          TransferLegMapper.addTransfer(pathBuilder, arrival, arrival.previous().stop(), 0);
           break;
         case EGRESS:
           throw new IllegalStateException("Unexpected arrival: " + arrival);

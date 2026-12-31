@@ -112,6 +112,15 @@ class AbstractAccessEgressDecoratorTest {
   }
 
   @Test
+  void numberOfViaLocationsVisited() {
+    var delegate = DELEGATE.withViaLocationsVisited(2);
+
+    var subject = AbstractAccessEgressDecorator.accessEgressWithExtraSlack(delegate, SLACK);
+
+    assertEquals(2, subject.numberOfViaLocationsVisited());
+  }
+
+  @Test
   void testToString() {
     assertEquals("Walk 10m C₁1_200 ~ 7", subject.toString());
     assertEquals("Walk 10m C₁1_200 Open(10:00 10:35) ~ 7", subjectWOpeningHours.toString());

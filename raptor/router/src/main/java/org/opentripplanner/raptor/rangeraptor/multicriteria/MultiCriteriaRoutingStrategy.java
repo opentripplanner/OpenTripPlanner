@@ -6,6 +6,7 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.opentripplanner.raptor.api.model.RaptorAccessEgress;
 import org.opentripplanner.raptor.api.model.RaptorStartOnBoardAccess;
+import org.opentripplanner.raptor.api.model.RaptorTripScheduleStopPosition;
 import org.opentripplanner.raptor.api.view.ArrivalView;
 import org.opentripplanner.raptor.rangeraptor.internalapi.OnTripAccessArrivals;
 import org.opentripplanner.raptor.rangeraptor.internalapi.RoutingStrategy;
@@ -117,22 +118,63 @@ public class MultiCriteriaRoutingStrategy<
   public void boardWithStartOnBoardAccess(
     ArrivalView<T> prevArrival,
     T trip,
-    int stopPositionInPattern
+    RaptorTripScheduleStopPosition onTripBoarding,
+    int boardSlack,
+    @Nullable RaptorConstrainedBoardingSearch<T> txSearch
   ) {
     if (!(prevArrival instanceof McStopArrival<T> prevMcArrival)) {
       throw new IllegalArgumentException(prevArrival.toString());
     }
+    int stopPositionInPattern = onTripBoarding.stopPositionInPattern();
 
-    // Use the trip's exact departure time to find the same trip that was riding in the previous segment
-    var boarding = boardingSupport.searchForRegularBoarding(
-      trip.departure(stopPositionInPattern),
-      stopPositionInPattern,
-      RaptorConstants.ZERO
+    var boarding = searchForConstrainedBoardingOfTrip(
+      prevMcArrival,
+      onTripBoarding,
+      boardSlack,
+      txSearch
     );
+    if (boarding == null) {
+      // Use the trip's exact departure time to find the same trip that was riding in the previous segment
+      boarding = boardingSupport.searchForRegularBoarding(
+        trip.departure(stopPositionInPattern),
+        stopPositionInPattern,
+        RaptorConstants.ZERO
+      );
+    }
     if (boarding.empty()) {
       throw new IllegalArgumentException("Unable to board trip " + trip + " from " + prevArrival);
     }
     board(prevMcArrival, prevArrival.stop(), boarding);
+  }
+
+  /**
+   * Search for a boarding of the trip at the stop position of the {@code onTripBoarding} with a
+   * constrained transfer from the {@code prevArrival}. It has another cost than a regular boarding.
+   *
+   * @return the boarding, or {@code null} if there is no such constrained transfer to the trip
+   */
+  @Nullable
+  private RaptorBoardOrAlightEvent<T> searchForConstrainedBoardingOfTrip(
+    McStopArrival<T> prevArrival,
+    RaptorTripScheduleStopPosition onTripBoarding,
+    int boardSlack,
+    @Nullable RaptorConstrainedBoardingSearch<T> txSearch
+  ) {
+    int stopPos = onTripBoarding.stopPositionInPattern();
+    if (txSearch == null || !txSearch.transferExistTargetStop(stopPos)) {
+      return null;
+    }
+    var boarding = boardingSupport.searchForConstrainedBoarding(
+      prevArrival.mostRecentTransitArrival(),
+      prevArrival.arrivalTime(),
+      boardSlack,
+      txSearch
+    );
+    boolean sameTrip =
+      !boarding.empty() &&
+      boarding.tripScheduleIndex() == onTripBoarding.tripScheduleIndex() &&
+      boarding.stopPositionInPattern() == stopPos;
+    return sameTrip && !boarding.transferConstraint().isNotAllowed() ? boarding : null;
   }
 
   private void boardWithRegularTransfer(

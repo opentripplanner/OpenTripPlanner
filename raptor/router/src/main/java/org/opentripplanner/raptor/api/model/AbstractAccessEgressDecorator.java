@@ -110,6 +110,11 @@ public class AbstractAccessEgressDecorator implements RaptorAccessEgress {
   }
 
   @Override
+  public int numberOfViaLocationsVisited() {
+    return delegate.numberOfViaLocationsVisited();
+  }
+
+  @Override
   public boolean arrivedOnBoard() {
     return delegate.arrivedOnBoard();
   }
