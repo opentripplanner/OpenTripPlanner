@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev-2.x
+      - perf-raptor-via-fixes
 
 # There is only one performance-test runner, so runs queue up behind each other anyway.
 # Without this, GitHub picks the newest queued run first; `queue: max` makes it process
@@ -32,7 +33,7 @@ jobs:
           - location: germany # all of Germany (500k stops, 200k patterns) but no OSM
             iterations: 1
             jfr-delay: "50s"
-            profile: core
+            profile: extended
 
           - location: norway
             iterations: 4
@@ -42,7 +43,7 @@ jobs:
           - location: skanetrafiken
             iterations: 1
             jfr-delay: "50s"
-            profile: core
+            profile: extended
 
           # extended locations that are run only after merging to dev-2.x
 
@@ -64,7 +65,7 @@ jobs:
           - location: helsinki
             iterations: 1
             jfr-delay: "50s"
-            profile: extended
+            profile: core
 
     steps:
       - uses: actions/checkout@v7
