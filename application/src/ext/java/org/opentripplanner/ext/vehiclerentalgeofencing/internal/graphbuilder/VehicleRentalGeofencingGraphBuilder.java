@@ -2,6 +2,7 @@ package org.opentripplanner.ext.vehiclerentalgeofencing.internal.graphbuilder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.mobilitydata.gbfs.v3_0.gbfs.GBFSFeed;
 import org.mobilitydata.gbfs.v3_0.manifest.GBFSManifest;
 import org.opentripplanner.ext.vehiclerentalgeofencing.parameters.VehicleRentalGeofencingParameters;
@@ -17,7 +18,6 @@ import org.opentripplanner.gbfs.network.GbfsNetworkParameters;
 import org.opentripplanner.gbfs.network.GeofencingZoneOtpPhase;
 import org.opentripplanner.graph_builder.issue.api.DataImportIssueStore;
 import org.opentripplanner.graph_builder.model.GraphBuilderModule;
-import org.opentripplanner.service.vehiclerental.model.GeofencingZone;
 import org.opentripplanner.service.vehiclerental.street.geofencing.GeofencingZoneApplier;
 import org.opentripplanner.street.Scope;
 import org.opentripplanner.street.graph.Graph;
@@ -157,9 +157,22 @@ public class VehicleRentalGeofencingGraphBuilder implements GraphBuilderModule {
   }
 
   private void applyNetwork(SelectedNetwork network, OtpHttpClientFactory clientFactory) {
-    var zones = loadGeofencingZones(network, clientFactory);
+    var feed = loadFeed(network, clientFactory);
+    if (feed.isEmpty()) {
+      return;
+    }
+
+    for (var problem : feed.get().getGeofencingZoneProblems()) {
+      issueStore.add(
+        problem.zoneRemoved()
+          ? new GeofencingZoneIgnored(network.network(), problem)
+          : new GeofencingZoneUnreliable(network.network(), problem)
+      );
+    }
+
+    var zones = feed.get().getGeofencingZones();
     if (zones.isEmpty()) {
-      LOG.info("No geofencing zones loaded for network {}", network.network());
+      issueStore.add(new GeofencingZonesMissing(network.network()));
       return;
     }
 
@@ -180,7 +193,8 @@ public class VehicleRentalGeofencingGraphBuilder implements GraphBuilderModule {
     );
   }
 
-  private List<GeofencingZone> loadGeofencingZones(
+  /** Loads and maps the feed of a network. Empty, with an issue recorded, if it cannot be read. */
+  private Optional<GbfsFeedLoaderAndMapper> loadFeed(
     SelectedNetwork network,
     OtpHttpClientFactory clientFactory
   ) {
@@ -205,13 +219,13 @@ public class VehicleRentalGeofencingGraphBuilder implements GraphBuilderModule {
           "the GBFS feed could not be read"
         )
       );
-      return List.of();
+      return Optional.empty();
     }
 
     // getUpdated() must be called to trigger geofencing zone mapping internally
     loaderAndMapper.getUpdated();
 
-    return loaderAndMapper.getGeofencingZones();
+    return Optional.of(loaderAndMapper);
   }
 
   /** A manifest dataset that passed every selection rule, with its fetched auto-configuration. */
