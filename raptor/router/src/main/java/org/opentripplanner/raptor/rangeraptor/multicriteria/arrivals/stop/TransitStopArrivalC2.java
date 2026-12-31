@@ -10,9 +10,10 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
 /**
  * @param <T> The TripSchedule type defined by the user of the raptor API.
  */
-final class TransitStopArrivalC2<T extends RaptorTripSchedule>
+sealed class TransitStopArrivalC2<T extends RaptorTripSchedule>
   extends AbstractStopArrivalC2<T>
   implements TransitPathView<T>, TransitArrival<T>
+  permits ViaTransitStopArrivalC2
 {
 
   private final T trip;
@@ -64,14 +65,6 @@ final class TransitStopArrivalC2<T extends RaptorTripSchedule>
 
   @Override
   public McStopArrival<T> addSlackToArrivalTime(int slack) {
-    return new TransitStopArrivalC2<>(
-      previous(),
-      stop(),
-      arrivalTime() + slack,
-      c1(),
-      c2(),
-      boardStopPosition,
-      trip
-    );
+    return new ViaTransitStopArrivalC2<>(this, slack);
   }
 }

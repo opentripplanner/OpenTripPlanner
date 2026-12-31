@@ -65,7 +65,7 @@ class J10_ViaVisitSeveralStopsAndLocationsTest implements RaptorTestConstants {
     // time.
     assertEquals(
       "Walk 1m ~ A ~ BUS R1 0:05 0:08 ~ B ~ Walk 1m ~ C ~ BUS R2 0:10 0:14 ~ D ~ " +
-        "BUS R3 0:20 0:25 ~ E ~ Walk 1m [0:04 0:26 22m Tₙ2 C₁3_300]",
+        "BUS R3 0:20 0:25 ~ E ~ Walk 1m [0:04 0:26 22m Tₙ2 C₁3_180]",
       pathsToString(result)
     );
   }
@@ -101,7 +101,7 @@ class J10_ViaVisitSeveralStopsAndLocationsTest implements RaptorTestConstants {
     // left out.
     assertEquals(
       "Walk 1m ~ A ~ BUS R1 0:05 0:08 ~ B ~ Walk 1m ~ C ~ BUS R2 0:14 0:19 ~ D ~ Walk 1m " +
-        "[0:04 0:20 16m Tₙ1 C₁2_340]",
+        "[0:04 0:20 16m Tₙ1 C₁2_100]",
       pathsToString(result)
     );
   }

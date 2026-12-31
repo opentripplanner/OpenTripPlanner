@@ -54,7 +54,9 @@ public class ViaLocationInputType {
     "information and is not used in routing.";
   private static final String DOC_MINIMUM_WAIT_TIME = """
   The minimum wait time is used to force the trip to stay the given duration at the
-  via-location before the trip is continued.
+  via-location before the trip is continued. The time is part of the duration of the trip, but
+  not of its generalized cost. Waiting longer than the minimum wait time, like for the next
+  departure, is part of the cost.
   """;
   private static final String DOC_STOP_LOCATION_IDS = """
   A list of stop locations. A stop location can be a quay, a stop place, a multimodal

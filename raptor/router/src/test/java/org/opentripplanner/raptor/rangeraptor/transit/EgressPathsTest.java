@@ -97,6 +97,21 @@ class EgressPathsTest {
     );
   }
 
+  /**
+   * An egress through a via location is used in another segment of the search than an egress
+   * without, so the faster one without must not remove it, not even when both have a time penalty.
+   */
+  @Test
+  void egressWithTimePenaltyKeepsTheViaLocationsVisited() {
+    var withoutVia = walk(STOP_A, D1_m).withTimePenalty(D1_m);
+    var throughVia = walk(STOP_A, D2_m).withTimePenalty(D1_m).withViaLocationsVisited(1);
+
+    var subject = EgressPaths.create(List.of(withoutVia, throughVia), RaptorProfile.STANDARD);
+
+    assertEquals(List.of(D1_m), durations(subject.filterOnSegment(0)));
+    assertEquals(List.of(D2_m), durations(subject.filterOnSegment(1)));
+  }
+
   @Test
   void walkToDestinationEgressStops() {
     assertThat(subjectStd.egressesWitchStartByWalking()).contains(STOP_A, STOP_E);
@@ -108,5 +123,14 @@ class EgressPathsTest {
     int[] expected = { STOP_B, STOP_C, STOP_D };
     assertThat(subjectStd.egressesWitchStartByARide()).contains(expected);
     assertThat(subjectMc.egressesWitchStartByARide()).contains(expected);
+  }
+
+  /** The durations of the egress paths, without the time penalty. */
+  private static List<Integer> durations(EgressPaths paths) {
+    return paths
+      .listAll()
+      .stream()
+      .map(it -> it.durationInSeconds() - it.timePenalty())
+      .toList();
   }
 }

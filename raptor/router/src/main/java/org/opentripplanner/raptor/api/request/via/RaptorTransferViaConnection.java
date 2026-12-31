@@ -24,6 +24,10 @@ public final class RaptorTransferViaConnection extends ViaConnection {
     return transfer;
   }
 
+  public int minimumWaitTime() {
+    return minimumWaitTime;
+  }
+
   /**
    * Stop index where the connection ends - only transfers have this.
    */

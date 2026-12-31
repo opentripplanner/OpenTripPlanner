@@ -82,6 +82,61 @@ class J08_PassThroughWithConstrainedTransferTest implements RaptorTestConstants 
   }
 
   /**
+   * A trip boarded with a stay-seated transfer keeps the cost of that transfer through the
+   * pass-through point, where it continues in the next Raptor segment. The alternative is a regular
+   * transfer to a later trip (R3), which rides longer to a stop with a shorter egress, so it
+   * arrives at the same time. It costs more than staying seated, but less than staying seated with
+   * the cost of a regular boarding.
+   */
+  @Test
+  void staySeatedTransferKeepsItsCostThroughThePassThroughPoint() {
+    data
+      .access("Walk 30s ~ A")
+      .withTimetables(
+        """
+        -- R1
+        A     B
+        0:02  0:05
+        -- R2
+              B     C     D
+              0:05  0:08  0:12
+        -- R3
+              B     C     G
+              0:06  0:09  0:12:20
+        """
+      )
+      .egress("D ~ Walk 30s", "G ~ Walk 10s");
+
+    var tripR1 = data.getRoute(0).getTripSchedule(0);
+    var tripR2 = data.getRoute(1).getTripSchedule(0);
+
+    data.withConstrainedTransfer(
+      tripR1,
+      STOP_B,
+      tripR2,
+      STOP_B,
+      TestTransferConstraint.staySeated()
+    );
+    data.withSlackProvider(new TestSlackProvider(D30_s, D20_s, D10_s));
+
+    var requestBuilder = data.requestBuilder();
+    requestBuilder.profile(RaptorProfile.MULTI_CRITERIA).clearOptimizations();
+    requestBuilder
+      .searchParams()
+      .constrainedTransfers(true)
+      .earliestDepartureTime(T00_00)
+      .latestArrivalTime(T00_30)
+      .searchWindow(Duration.ofMinutes(15))
+      .timetable(true)
+      .addViaLocation(passThrough("C").addStop(STOP_C).build());
+
+    assertEquals(
+      "Walk 30s ~ A ~ BUS R1 0:02 0:05 ~ B ~ BUS R2 0:05 0:12 ~ D ~ Walk 30s [0:01:10 0:12:40 11m30s Tₙ0 C₁1_350]",
+      pathsToString(raptorService.route(requestBuilder.build(), data))
+    );
+  }
+
+  /**
    * Guaranteed walk transfer with pass-through: a feeder bus (R1) connects via a guaranteed
    * interchange with a 30s walk to the main train (R2). The walk arrival at the boarding stop
    * exceeds R2's scheduled departure — the constrained transfer holds the train. R2 then passes

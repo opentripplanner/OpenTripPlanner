@@ -155,6 +155,15 @@ public abstract class PathBuilder<T extends RaptorTripSchedule> {
     add(PathBuilderLeg.transitLeg(trip, times));
   }
 
+  /**
+   * Add a transit leg which ends at a via location, where the traveler stays the
+   * {@code viaWaitTime} before the journey continues. The time spent at the via location is not
+   * part of the wait cost.
+   */
+  public void transit(T trip, BoardAndAlightTime times, int viaWaitTime) {
+    add(withViaWaitTime(PathBuilderLeg.transitLeg(trip, times), viaWaitTime));
+  }
+
   public void transit(
     T trip,
     BoardAndAlightTime times,
@@ -174,21 +183,35 @@ public abstract class PathBuilder<T extends RaptorTripSchedule> {
 
   /** Add a regular transfer, see {@link #transfer(RaptorTransfer, int)}. */
   public void transfer(int toStop, int durationInSeconds, int c1) {
-    add(PathBuilderLeg.transferLeg(toStop, durationInSeconds, c1, null));
+    transfer(toStop, durationInSeconds, c1, 0);
+  }
+
+  /**
+   * Add a regular transfer, see {@link #transfer(RaptorTransfer, int)}, which ends at a via
+   * location, see {@link #transit(RaptorTripSchedule, BoardAndAlightTime, int)}.
+   */
+  public void transfer(int toStop, int durationInSeconds, int c1, int viaWaitTime) {
+    add(
+      withViaWaitTime(PathBuilderLeg.transferLeg(toStop, durationInSeconds, c1, null), viaWaitTime)
+    );
   }
 
   /**
    * Add the transfer of a via connection. The transfer is retained, since it can not be looked up
-   * in the transfer data later. The duration is the transfer duration, not including the minimum
-   * wait time of the via connection.
+   * in the transfer data later. The duration is the transfer duration, not including the
+   * {@code viaWaitTime}, which is the minimum wait time of the via connection, see
+   * {@link #transit(RaptorTripSchedule, BoardAndAlightTime, int)}.
    */
-  public void viaTransfer(RaptorTransfer viaTransfer, int toStop) {
+  public void viaTransfer(RaptorTransfer viaTransfer, int toStop, int viaWaitTime) {
     add(
-      PathBuilderLeg.transferLeg(
-        toStop,
-        viaTransfer.durationInSeconds(),
-        viaTransfer.c1(),
-        viaTransfer
+      withViaWaitTime(
+        PathBuilderLeg.transferLeg(
+          toStop,
+          viaTransfer.durationInSeconds(),
+          viaTransfer.c1(),
+          viaTransfer
+        ),
+        viaWaitTime
       )
     );
   }
@@ -319,6 +342,14 @@ public abstract class PathBuilder<T extends RaptorTripSchedule> {
     if (tx != null) {
       from.setConstrainedTransferAfterLeg(tx);
     }
+  }
+
+  private static <T extends RaptorTripSchedule> PathBuilderLeg<T> withViaWaitTime(
+    PathBuilderLeg<T> leg,
+    int viaWaitTime
+  ) {
+    leg.setViaWaitTime(viaWaitTime);
+    return leg;
   }
 
   private PathBuilderLeg<T> last(PathBuilderLeg<T> head) {

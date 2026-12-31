@@ -69,7 +69,7 @@ class J09_ViaVisitMinWaitAfterWalkTransferTest implements RaptorTestConstants {
     // the transfer slack (1m). R2 at 0:10 can only be reached if the wait time is ignored.
     assertEquals(
       "Walk 1m ~ A ~ BUS R1 0:05 0:08 ~ B ~ Walk 1m ~ C ~ BUS R2 0:12 0:17 ~ D ~ Walk 1m " +
-        "[0:04 0:18 14m Tₙ1 C₁2_220]",
+        "[0:04 0:18 14m Tₙ1 C₁2_100]",
       pathsToString(result)
     );
   }
