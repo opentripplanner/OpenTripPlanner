@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dev-2.x
+      - perf-direct-via-routing
 
 # There is only one performance-test runner, so runs queue up behind each other anyway.
 # Without this, GitHub picks the newest queued run first; `queue: max` makes it process
@@ -64,7 +65,7 @@ jobs:
           - location: helsinki
             iterations: 1
             jfr-delay: "50s"
-            profile: extended
+            profile: core
 
     steps:
       - uses: actions/checkout@v7
