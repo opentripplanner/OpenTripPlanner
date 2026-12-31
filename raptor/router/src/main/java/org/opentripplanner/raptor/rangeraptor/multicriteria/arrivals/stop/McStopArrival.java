@@ -71,8 +71,15 @@ public abstract sealed class McStopArrival<T extends RaptorTripSchedule>
     return previous;
   }
 
+  /**
+   * Move the access of this arrival in time, so the arrival is as close to the given arrival time
+   * as the access allows, but not after it. This is used to remove the wait time between the access
+   * and the first boarding. Only an access and a transfer following an access can be time-shifted.
+   */
   public McStopArrival<T> timeShiftNewArrivalTime(int newArrivalTime) {
-    throw new UnsupportedOperationException("No accessEgress for transfer stop arrival");
+    throw new UnsupportedOperationException(
+      "Only an access, or a transfer after an access, can be time-shifted"
+    );
   }
 
   /**

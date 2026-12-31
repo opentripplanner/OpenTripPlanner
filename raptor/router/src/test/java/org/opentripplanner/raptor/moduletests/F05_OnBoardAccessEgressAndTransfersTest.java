@@ -3,16 +3,20 @@ package org.opentripplanner.raptor.moduletests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.opentripplanner.raptor._data.api.PathUtils.pathsToString;
 import static org.opentripplanner.raptor._data.transit.TestTransfer.transfer;
+import static org.opentripplanner.raptor.moduletests.support.RaptorModuleTestConfig.TC_MULTI_CRITERIA;
 import static org.opentripplanner.raptor.moduletests.support.RaptorModuleTestConfig.multiCriteria;
 import static org.opentripplanner.raptor.moduletests.support.RaptorModuleTestConfig.standard;
+import static org.opentripplanner.raptor.spi.RaptorCostConverter.toRaptorCost;
 
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.opentripplanner.raptor.RaptorService;
 import org.opentripplanner.raptor._data.RaptorTestConstants;
 import org.opentripplanner.raptor._data.api.PathUtils;
+import org.opentripplanner.raptor._data.transit.TestAccessEgress;
 import org.opentripplanner.raptor._data.transit.TestTransitData;
 import org.opentripplanner.raptor._data.transit.TestTripSchedule;
 import org.opentripplanner.raptor.api.request.RaptorRequestBuilder;
@@ -27,6 +31,9 @@ import org.opentripplanner.raptor.moduletests.support.RaptorModuleTestCase;
  * by walking should not be possible.
  */
 public class F05_OnBoardAccessEgressAndTransfersTest implements RaptorTestConstants {
+
+  private static final String PATH =
+    "Flex 5m Rₙ1 ~ A ~ Walk 10s ~ B ~ BUS R1 0:10 0:20 ~ C ~ Walk 10s ~ D ~ Flex 5m Rₙ1 [0:03:50 0:26:10 22m20s Tₙ2 C₁2_560]";
 
   private final TestTransitData data = new TestTransitData();
   private final RaptorRequestBuilder<TestTripSchedule> requestBuilder = data.requestBuilder();
@@ -54,13 +61,10 @@ public class F05_OnBoardAccessEgressAndTransfersTest implements RaptorTestConsta
   }
 
   static List<RaptorModuleTestCase> testCases() {
-    var path =
-      "Flex 5m Rₙ1 ~ A ~ Walk 10s ~ B ~ BUS R1 0:10 0:20 ~ C ~ Walk 10s ~ D ~ Flex 5m Rₙ1 [0:03:50 0:26:10 22m20s Tₙ2 C₁2_560]";
-
     return RaptorModuleTestCase.of()
       .addMinDuration("22m20s", 2, T00_00, T00_30)
-      .add(standard(), PathUtils.withoutCost(path))
-      .add(multiCriteria(), path)
+      .add(standard(), PathUtils.withoutCost(PATH))
+      .add(multiCriteria(), PATH)
       .build();
   }
 
@@ -70,5 +74,20 @@ public class F05_OnBoardAccessEgressAndTransfersTest implements RaptorTestConsta
     var request = testCase.withConfig(requestBuilder);
     var response = raptorService.route(request, data);
     assertEquals(testCase.expected(), pathsToString(response));
+  }
+
+  /**
+   * The flex access to A and the walk to B must be time-shifted to arrive just in time for the
+   * boarding at B, before the wait is costed. A direct flex access to B, with the same departure
+   * and arrival time, costs 10 more. It wins if the wait is costed from the iteration departure.
+   */
+  @Test
+  void accessAndTransferIsTimeShiftedBeforeTheWaitIsCosted() {
+    data.access(TestAccessEgress.flex(STOP_B, D5_m + D10_s, 1, toRaptorCost(630)));
+
+    var request = TC_MULTI_CRITERIA.apply(requestBuilder).build();
+    var response = raptorService.route(request, data);
+
+    assertEquals(PATH, pathsToString(response));
   }
 }

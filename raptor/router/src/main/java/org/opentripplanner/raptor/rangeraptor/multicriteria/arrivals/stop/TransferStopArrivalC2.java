@@ -41,7 +41,22 @@ sealed class TransferStopArrivalC2<T extends RaptorTripSchedule>
   }
 
   @Override
+  public McStopArrival<T> timeShiftNewArrivalTime(int newArrivalTime) {
+    int duration = arrivalTime() - previous().arrivalTime();
+    var shiftedPrevious = previous().timeShiftNewArrivalTime(newArrivalTime - duration);
+    if (shiftedPrevious == previous()) {
+      return this;
+    }
+    return withPrevious(shiftedPrevious, shiftedPrevious.arrivalTime() + duration);
+  }
+
+  @Override
   public McStopArrival<T> addSlackToArrivalTime(int slack) {
     return ViaStopArrivalC2.ofRegularTransfer(this, slack);
+  }
+
+  /** Create a copy of this arrival, with a new previous arrival and arrival time. */
+  TransferStopArrivalC2<T> withPrevious(McStopArrival<T> previous, int arrivalTime) {
+    return new TransferStopArrivalC2<>(previous, stop(), arrivalTime, transferC1());
   }
 }
