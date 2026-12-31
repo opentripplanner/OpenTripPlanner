@@ -50,8 +50,9 @@ public class StopArrivalFactoryC2<T extends RaptorTripSchedule> implements McSto
   public McStopArrival<T> createViaTransferStopArrival(
     McStopArrival<T> previous,
     RaptorTransfer viaTransfer,
-    int arrivalTime
+    int arrivalTime,
+    int viaWaitTime
   ) {
-    return ViaStopArrivalC2.ofViaTransfer(previous, viaTransfer, arrivalTime);
+    return ViaStopArrivalC2.ofViaTransfer(previous, viaTransfer, arrivalTime, viaWaitTime);
   }
 }

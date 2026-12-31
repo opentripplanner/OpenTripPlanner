@@ -16,6 +16,8 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  *       Otherwise, the cost is zero. A search without c1 in the state does not compute the cost of
  *       the path either.</li>
  *   <li>The transfer of a via connection is kept in the state and used as is.</li>
+ *   <li>The wait time of a via visit is added to the leg, so it is not part of the wait cost of
+ *       the next leg.</li>
  * </ul>
  */
 final class TransferLegMapper {
@@ -23,16 +25,19 @@ final class TransferLegMapper {
   private TransferLegMapper() {}
 
   /**
-   * @param toStop the stop the transfer arrives at, in the direction from origin to destination.
+   * @param toStop      the stop the transfer arrives at, in the direction from origin to
+   *                    destination.
+   * @param viaWaitTime the wait time of a via visit at the {@code toStop}, after the transfer
    */
   static <T extends RaptorTripSchedule> void addTransfer(
     PathBuilder<T> pathBuilder,
     ArrivalView<T> transferArrival,
-    int toStop
+    int toStop,
+    int viaWaitTime
   ) {
     var viaTransfer = transferArrival.viaTransfer();
     if (viaTransfer != null) {
-      pathBuilder.viaTransfer(viaTransfer, toStop);
+      pathBuilder.viaTransfer(viaTransfer, toStop, viaWaitTime);
       return;
     }
     int duration = transferDuration(transferArrival);
@@ -41,7 +46,7 @@ final class TransferLegMapper {
     if (c1 == RaptorConstants.NOT_SET) {
       c1 = RaptorCostCalculator.ZERO_COST;
     }
-    pathBuilder.transfer(toStop, duration, c1);
+    pathBuilder.transfer(toStop, duration, c1, viaWaitTime);
   }
 
   /**

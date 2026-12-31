@@ -95,7 +95,7 @@ class TransferLegMapperTest implements RaptorTestConstants {
 
   private PathBuilderLeg<TestTripSchedule> map(ArrivalView<TestTripSchedule> arrival) {
     var builder = PathBuilder.tailPathBuilder(SLACK_PROVIDER, START, CALCULATOR, null, null);
-    TransferLegMapper.addTransfer(builder, arrival, STOP_B);
+    TransferLegMapper.addTransfer(builder, arrival, STOP_B, arrival.viaWaitTime());
     return builder.head();
   }
 

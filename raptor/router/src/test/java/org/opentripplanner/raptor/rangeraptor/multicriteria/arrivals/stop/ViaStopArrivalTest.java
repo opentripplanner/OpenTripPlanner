@@ -41,7 +41,8 @@ class ViaStopArrivalTest {
   private final ViaStopArrival<RaptorTripSchedule> subject = ViaStopArrival.ofViaTransfer(
     TRANSIT_ARRIVAL,
     VIA_TRANSFER,
-    TRANSIT_ALIGHT_TIME + TRANSFER_DURATION + MIN_WAIT_TIME
+    TRANSIT_ALIGHT_TIME + TRANSFER_DURATION + MIN_WAIT_TIME,
+    MIN_WAIT_TIME
   );
 
   @Test
@@ -64,6 +65,7 @@ class ViaStopArrivalTest {
   @Test
   void hopDurationIncludesTheMinimumWaitTime() {
     assertEquals(TRANSFER_DURATION + MIN_WAIT_TIME, subject.hopDuration());
+    assertEquals(MIN_WAIT_TIME, subject.viaWaitTime());
   }
 
   @Test

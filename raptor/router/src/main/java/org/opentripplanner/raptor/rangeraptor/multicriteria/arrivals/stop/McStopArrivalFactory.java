@@ -25,10 +25,16 @@ public interface McStopArrivalFactory<T extends RaptorTripSchedule> {
     int arrivalTime
   );
 
-  /** Create an arrival for the transfer of a via connection. The transfer is kept. */
+  /**
+   * Create an arrival for the transfer of a via connection. The transfer is kept.
+   *
+   * @param viaWaitTime the minimum wait time of the via connection, which is part of the time
+   *                    between the previous arrival and the {@code arrivalTime}
+   */
   McStopArrival<T> createViaTransferStopArrival(
     McStopArrival<T> previous,
     RaptorTransfer viaTransfer,
-    int arrivalTime
+    int arrivalTime,
+    int viaWaitTime
   );
 }

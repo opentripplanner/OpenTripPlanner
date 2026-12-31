@@ -11,8 +11,8 @@ import org.opentripplanner.raptor.spi.RaptorTripSchedule;
  *   <li>The transfer of a via connection. The via transfer is request specific and can not be
  *       looked up when the path is created, so it is kept in the state, see
  *       {@link #viaTransfer()}. The time between the previous arrival and this arrival includes
- *       the minimum wait time of the via connection, so the duration is taken from the
- *       transfer.</li>
+ *       the minimum wait time of the via connection, which is the {@link #viaWaitTime()}, so the
+ *       duration is taken from the transfer.</li>
  *   <li>A regular transfer where a via visit has added a wait time to the arrival time, see
  *       {@link #viaWaitTime()}. The wait time is the sum, if the arrival is a visit of more than
  *       one via location. The via transfer is {@code null}.</li>
@@ -44,7 +44,8 @@ final class ViaStopArrival<T extends RaptorTripSchedule> extends TransferStopArr
   static <T extends RaptorTripSchedule> ViaStopArrival<T> ofViaTransfer(
     McStopArrival<T> previous,
     RaptorTransfer viaTransfer,
-    int arrivalTime
+    int arrivalTime,
+    int viaWaitTime
   ) {
     return new ViaStopArrival<>(
       previous,
@@ -52,7 +53,7 @@ final class ViaStopArrival<T extends RaptorTripSchedule> extends TransferStopArr
       arrivalTime,
       viaTransfer.c1(),
       viaTransfer,
-      0
+      viaWaitTime
     );
   }
 

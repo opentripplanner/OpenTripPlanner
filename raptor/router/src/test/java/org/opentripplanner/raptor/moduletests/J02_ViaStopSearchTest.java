@@ -363,10 +363,11 @@ class J02_ViaStopSearchTest {
       .addEgressPaths(walk(STOP_C, D30_s));
 
     // We expect to bard the second trip at 0:05:45, since the minWaitTime is 45s and the
-    // transfer slack is 60s.
+    // transfer slack is 60s. The minWaitTime is spent at the via location, so it is not part of
+    // the wait cost.
     assertEquals(
       "Walk 30s ~ A ~ BUS R1 0:02 0:04 ~ B ~ BUS R2 0:05:45 0:11 ~ C ~ Walk 30s " +
-        "[0:01:30 0:11:30 10m Tₙ1 C₁1_860]",
+        "[0:01:30 0:11:30 10m Tₙ1 C₁1_815]",
       pathsToString(raptorService.route(requestBuilder.build(), data))
     );
   }
