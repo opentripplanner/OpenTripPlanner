@@ -53,7 +53,9 @@ class GeofencingZoneApplierTest {
 
   @Test
   void interiorVertexHasNoBoundaryExtensions() {
-    var boundaryVertices = applier.applyGeofencingZones(List.of(zone, businessArea));
+    var boundaryVertices = applier
+      .applyGeofencingZones(List.of(zone, businessArea))
+      .boundaryVertices();
 
     assertTrue(insideFrognerPark1.listGeofencingBoundaries().isEmpty());
     assertFalse(boundaryVertices.contains(insideFrognerPark1));
@@ -61,7 +63,9 @@ class GeofencingZoneApplierTest {
 
   @Test
   void boundaryVerticesGetExtensions() {
-    var boundaryVertices = applier.applyGeofencingZones(List.of(zone, businessArea));
+    var boundaryVertices = applier
+      .applyGeofencingZones(List.of(zone, businessArea))
+      .boundaryVertices();
 
     // fromv (insideFrognerPark2) should have a boundary extension
     var boundaries = insideFrognerPark2.listGeofencingBoundaries();

@@ -29,7 +29,7 @@ import org.opentripplanner.street.model.vertex.Vertex;
  * {@link GeofencingBoundaryExtension} is applied to boundary-crossing vertices for state-based zone
  * tracking. When {@code requireDropOffInsideBusinessArea} is false, boundary extensions are not
  * created for business-area-only zones, disabling boundary enforcement while keeping the zones in
- * the index for state tracking, speed limits, and debug tiles.
+ * the index for geometry queries and debug tiles.
  */
 public class GeofencingZoneApplier {
 
@@ -47,18 +47,12 @@ public class GeofencingZoneApplier {
     this.requireDropOffInsideBusinessArea = requireDropOffInsideBusinessArea;
   }
 
-  /**
-   * Applies the restrictions described in the geofencing zones to edges, builds a spatial index,
-   * and identifies boundary-crossing edges.
-   */
-  public Set<Vertex> applyGeofencingZones(Collection<GeofencingZone> geofencingZones) {
-    var zonesWithGeometry = geofencingZones
-      .stream()
-      .filter(z -> z.geometry() != null)
-      .filter(z -> requireDropOffInsideBusinessArea || !z.isBusinessArea())
-      .toList();
-
-    return Set.copyOf(addBoundaryExtensions(zonesWithGeometry));
+  /** Vertices for marker cleanup and the complete set of zones for the network's spatial index. */
+  public record Result(Set<Vertex> boundaryVertices, Set<GeofencingZone> zones) {
+    public Result {
+      boundaryVertices = Set.copyOf(boundaryVertices);
+      zones = Set.copyOf(zones);
+    }
   }
 
   /**
@@ -76,9 +70,9 @@ public class GeofencingZoneApplier {
    * {@code NetworkCommitmentHandler} read the zone set without filtering by the state's network.
    *
    * <p>
-   * BAs are excluded when {@code requireDropOffInsideBusinessArea} is false. Without boundary
-   * markers a BA never leaves {@code currentZones}; left in the set, its permissive flags can win
-   * {@code resolveField} and mask lower-priority restrictive zones.
+   * A zone without boundary markers can never leave {@code currentZones}. A permissive pickup
+   * zone could therefore override a later ban for the entire ride. Preserve restrictions at
+   * pickup even when the zone has no crossings.
    */
   public static void preResolveVertexZones(
     Collection<VehicleRentalPlaceVertex> vertices,
@@ -91,6 +85,8 @@ public class GeofencingZoneApplier {
         .findZonesContaining(vertex.getCoordinate(), network)
         .stream()
         .filter(z -> requireDropOffInsideBusinessArea || !z.isBusinessArea())
+        .filter(z -> z.hasBoundaryMarkers() || z.hasRestriction())
+        .map(GeofencingZone::forPickup)
         .collect(Collectors.toUnmodifiableSet());
       vertex.setInitialGeofencingZones(initial);
     }
@@ -101,12 +97,18 @@ public class GeofencingZoneApplier {
    * boundary-crossing edge has one vertex inside the zone and one outside. Uses vertex coordinates
    * to detect crossings without decompressing the compact edge geometry.
    */
-  private Set<Vertex> addBoundaryExtensions(List<GeofencingZone> zones) {
+  public Result applyGeofencingZones(Collection<GeofencingZone> zones) {
     var verticesUpdated = new HashSet<Vertex>();
+    var indexedZones = new HashSet<GeofencingZone>();
     var gf = GeometryUtils.getGeometryFactory();
     var reusablePoint = gf.createPoint(new Coordinate(0, 0));
 
     for (GeofencingZone zone : zones) {
+      var applied = zone.withBoundaryMarkers(false);
+      if (!requireDropOffInsideBusinessArea && zone.isBusinessArea()) {
+        indexedZones.add(applied);
+        continue;
+      }
       var geom = zone.geometry();
       var preparedZone = PreparedGeometryFactory.prepare(geom);
       var zoneBBox = geom.getEnvelopeInternal();
@@ -122,9 +124,9 @@ public class GeofencingZoneApplier {
 
       for (var e : candidates) {
         if (e instanceof StreetEdge streetEdge) {
-          addBoundaryIfCrossing(
+          applied = addBoundaryIfCrossing(
             streetEdge,
-            zone,
+            applied,
             zoneBBox,
             preparedZone,
             reusablePoint,
@@ -133,8 +135,9 @@ public class GeofencingZoneApplier {
           );
         }
       }
+      indexedZones.add(applied);
     }
-    return verticesUpdated;
+    return new Result(verticesUpdated, indexedZones);
   }
 
   /**
@@ -152,7 +155,7 @@ public class GeofencingZoneApplier {
     }
   }
 
-  private static void addBoundaryIfCrossing(
+  private static GeofencingZone addBoundaryIfCrossing(
     StreetEdge streetEdge,
     GeofencingZone zone,
     Envelope zoneBBox,
@@ -172,11 +175,14 @@ public class GeofencingZoneApplier {
     );
 
     if (fromInZone != toInZone) {
-      fromVertex.addGeofencingBoundary(new GeofencingBoundaryExtension(zone, toInZone));
-      toVertex.addGeofencingBoundary(new GeofencingBoundaryExtension(zone, !toInZone));
+      var marked = zone.withBoundaryMarkers(true);
+      fromVertex.addGeofencingBoundary(new GeofencingBoundaryExtension(marked, toInZone));
+      toVertex.addGeofencingBoundary(new GeofencingBoundaryExtension(marked, !toInZone));
       verticesUpdated.add(fromVertex);
       verticesUpdated.add(toVertex);
+      return marked;
     }
+    return zone;
   }
 
   private static boolean isVertexInZone(

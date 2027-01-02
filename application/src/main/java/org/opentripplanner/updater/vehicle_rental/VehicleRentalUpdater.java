@@ -254,12 +254,13 @@ public class VehicleRentalUpdater extends PollingGraphUpdater<StreetRealTimeUpda
           env -> graph.findEdges(env, Scope.REQUEST),
           requireDropOffInsideBusinessArea
         );
-        latestBoundaryVertices = applier.applyGeofencingZones(geofencingZones);
+        var applied = applier.applyGeofencingZones(geofencingZones);
+        latestBoundaryVertices = applied.boundaryVertices();
         latestAppliedGeofencingZones = geofencingZones;
         // A network has one source of zones, so registering under it replaces any earlier index.
         // One updater serves one GBFS feed, so every zone here carries the same resolved system id.
         var network = geofencingZones.iterator().next().id().getFeedId();
-        service.setGeofencingZones(network, geofencingZones);
+        service.setGeofencingZones(network, applied.zones());
 
         var end = System.currentTimeMillis();
         var millis = Duration.ofMillis(end - start);
